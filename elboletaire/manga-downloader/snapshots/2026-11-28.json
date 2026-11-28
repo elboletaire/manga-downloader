@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "date": "2026-11-28",
-  "takenAt": "2026-11-28T21:04:20.114Z",
+  "takenAt": "2026-11-28T21:18:43.724Z",
   "repo": {
-    "stars": 442,
+    "stars": 447,
     "forks": 46,
     "watchers": 3,
     "openIssues": 3
   },
   "docker": {
     "image": "elboletaire/manga-downloader",
-    "pulls": 53867
+    "pulls": 53872
   },
   "releases": [
     {
@@ -20,7 +20,7 @@
       "assets": [
         {
           "name": "manga-downloader-gui-v25.5.0-darwin-universal.zip",
-          "downloads": 55
+          "downloads": 56
         },
         {
           "name": "manga-downloader-gui-v25.5.0-linux-amd64.tar.gz",
@@ -36,11 +36,11 @@
         },
         {
           "name": "manga-downloader-gui-v25.5.0-windows-amd64-installer.exe",
-          "downloads": 158
+          "downloads": 164
         },
         {
           "name": "manga-downloader-gui-v25.5.0-windows-amd64.zip",
-          "downloads": 47
+          "downloads": 48
         },
         {
           "name": "manga-downloader-gui-v25.5.0-windows-arm64-installer.exe",
@@ -60,7 +60,7 @@
         },
         {
           "name": "manga-downloader-v25.5.0-darwin-arm64.tar.gz",
-          "downloads": 13
+          "downloads": 14
         },
         {
           "name": "manga-downloader-v25.5.0-darwin-arm64.tar.gz.md5",
