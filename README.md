@@ -918,7 +918,7 @@ environment variables.
 | [yurimoonsub.blogspot.com](https://yurimoonsub.blogspot.com) | Arabic, mostly NSFW | 2026-11-25 |
 | [yurionair.top](https://yurionair.top) | Yuri Verso, Portuguese, yuri, some NSFW | 2026-11-16 |
 | [zenithscans.com](https://zenithscans.com) | Turkish | ❌ failing since 2026-11-23 (checked 2026-11-29) |
-| [zenko.online](https://zenko.online) | Zenko, Ukrainian | — |
+| [zenko.online](https://zenko.online) | Zenko, Ukrainian | 2026-11-29 |
 | [zinmanga.net](https://www.zinmanga.net) | ZinManga, English | 2026-11-16 |
 | [zonatmo.org](https://zonatmo.org) | TuMangaOnline, former zonatmo.com | 2026-11-16 |
 
