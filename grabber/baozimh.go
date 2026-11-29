@@ -24,8 +24,9 @@ import (
 // The site geo-routes its visitors: mainland-China IPs get simplified-script
 // pages (from www.baozimh.com, via a 301, on cn.bzmgcn.com) while everyone
 // else gets traditional-script pages directly on www.baozimh.com or
-// www.twmanga.com - but the markup, selectors and reader are identical in both
-// scripts. Long chapters are split across several reader pages (each part is
+// www.twmanga.com, whose chapter links (/user/page_direct) redirect to the reader
+// on www.twbzmg.com (every domain is in baozimhDomains) - but the markup,
+// selectors and reader are identical in both scripts. Long chapters are split across several reader pages (each part is
 // "第N話(k/M)" and holds up to ~50 images); parts link each other with a
 // 下一頁/下一页 "next page" link (see FetchChapter).
 //
@@ -91,20 +92,20 @@ func baozimhChapterNumber(text string) (float64, bool) {
 	return number, true
 }
 
-// Test returns true if the URL points at any of the baozimh domains. The site
-// geo-routes visitors across baozimh.com (both scripts), the cn.bzmgcn.com
-// simplified mirror it redirects mainland-China visitors to, and the
-// www.twmanga.com traditional mirror. Matching the hostname (after stripping
-// "www.") rather than a substring keeps a lookalike like "baozimh.com.evil.io"
-// from matching.
+// baozimhDomains are the domains the site serves from: baozimh.com (both
+// scripts), the cn.bzmgcn.com simplified mirror it redirects mainland-China
+// visitors to, the www.twmanga.com traditional mirror, and www.twbzmg.com, where
+// twmanga's chapter links (/user/page_direct) redirect to the reader
+var baozimhDomains = []string{"baozimh.com", "bzmgcn.com", "twmanga.com", "twbzmg.com", "cnbzmg.com"}
+
+// Test returns true if the URL is on one of the baozimh domains or their
+// subdomains (www., cn.). Matching the host rather than a substring keeps a
+// lookalike like "baozimh.com.evil.io" from matching.
 func (m *Baozimh) Test() (bool, error) {
-	u, err := url.Parse(m.URL)
-	if err != nil {
-		return false, err
-	}
-	switch strings.TrimPrefix(u.Hostname(), "www.") {
-	case "baozimh.com", "bzmgcn.com", "twmanga.com", "cnbzmg.com":
-		return true, nil
+	for _, d := range baozimhDomains {
+		if hostMatchesDomain(m.URL, d) {
+			return true, nil
+		}
 	}
 	return false, nil
 }
