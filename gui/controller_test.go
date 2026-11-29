@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"image"
 	"image/color"
 	"image/png"
@@ -103,13 +104,12 @@ func (f *fakeSite) FetchChapter(l grabber.Filterable) (*grabber.Chapter, error) 
 // pngBytes is a PNG for the page at path. Each page gets its own colour, so a
 // chapter isn't one repeated image, which the downloader fails as a placeholder
 func pngBytes(path string) []byte {
-	var sum uint8
-	for i := 0; i < len(path); i++ {
-		sum += path[i]
-	}
+	h := fnv.New64a()
+	h.Write([]byte(path))
+	hash := h.Sum64()
 	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
 	for x := 0; x < 8; x++ {
-		img.Set(x, 0, color.RGBA{R: sum, G: 200, A: 255})
+		img.Set(x, 0, color.RGBA{R: uint8(hash), G: uint8(hash >> 8), A: 255})
 	}
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, img); err != nil {
