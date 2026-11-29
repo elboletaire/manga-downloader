@@ -2051,7 +2051,7 @@ grabber/sodsaime:
 grabber/yakshacomics:
 	go run . https://yakshacomics.com/manga/the-ultimate-wantless-godly-rich-system/ 73
 grabber/yaoiflix:
-	go run . https://yaoiflix.fit/manga/a-guide-thicker-than-blood/ 65
+	go run . https://yaoiflix.nl/manga/a-guide-thicker-than-blood-1/ 65
 
 # no code: recognised by their markup (tcb, Toivo Lite, WordPressCategory, Blogger)
 grabber/akanebanashimanga:

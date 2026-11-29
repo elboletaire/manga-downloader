@@ -100,6 +100,17 @@ var plainHTMLSelectors = []SiteSelector{
 			return c["isLocked"] == true && c["isShortLinkLocked"] != true
 		},
 	},
+	// yaoiflix.nl (Turkish, Next.js, formerly yaoiflix.fit): server-rendered
+	// rows with "Bölüm N" in a span, and plain <img>s on yaoicdn.xyz. It goes
+	// before mangavault, whose "ul.divide-y a" matches the same list.
+	{
+		Title:             "h1",
+		Rows:              `ul.divide-y li.group > a[href*="/bolum-"]`,
+		Chapter:           "span.font-semibold",
+		ChapterTitle:      "span.font-semibold",
+		ChapterTitleStrip: `^Bölüm\s*\d+(\.\d+)?$`,
+		Image:             `img[src*="yaoicdn.xyz"]`,
+	},
 	// zonatmo.org (TuMangaOnline, former zonatmo.com). A chapter row lists
 	// each upload in its own sub-row, with the uploader's group in a badge
 	// (none on some uploads), so every upload is its own release.

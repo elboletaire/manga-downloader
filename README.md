@@ -906,7 +906,7 @@ environment variables.
 | [xn--l3c0azab5a2gta.com](https://www.xn--l3c0azab5a2gta.com) | Thai | 2026-11-16 |
 | [xsano-manga.com](https://www.xsano-manga.com) | Arabic | 2026-11-23 |
 | [yakshacomics.com](https://yakshacomics.com) | English | 2026-11-16 |
-| [yaoiflix.fit](https://yaoiflix.fit) | Turkish, mostly NSFW | 2026-11-16 |
+| [yaoiflix.nl](https://yaoiflix.nl) | Turkish, mostly NSFW | 2026-11-29 |
 | [yaoihub.org](https://yaoihub.org) | English, mostly NSFW | 2026-11-16 |
 | [yaoiscan.me](https://yaoiscan.me) | English, NSFW | 2026-11-23 |
 | [yaoiscan.org](https://yaoiscan.org) | English, mostly NSFW, BL | 2026-11-16 |
