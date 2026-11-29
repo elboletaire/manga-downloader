@@ -2,7 +2,7 @@ cask "manga-downloader" do
   version "1.11.1"
   sha256 "1cf62b8b1bf2ec1887f044087d4ba69a394194b56abc10670de3604a965afa6d"
 
-  url "https://github.com/elboletaire/manga-downloader/releases/download/v#{version}/manga-downloader-gui-v#{version}-darwin-universal.zip"
+  url "https://github.com/elboletaire/manga-downloader/releases/download/v#{version}/manga-downloader-gui-v#{version}-darwin-universal.dmg"
   name "Manga Downloader"
   desc "Download manga chapters to CBZ, CBR, EPUB or PDF files"
   homepage "https://mangadownloader.cat/"
@@ -40,8 +40,5 @@ cask "manga-downloader" do
   caveats <<~EOS
     This cask is now called manga-downloader-app. To switch, run:
       brew uninstall --cask manga-downloader && brew install --cask elboletaire/tap/manga-downloader-app
-
-    Manga Downloader is not notarized yet, so macOS blocks it the first time it opens.
-    Go to System Settings > Privacy & Security and click "Open Anyway".
   EOS
 end
