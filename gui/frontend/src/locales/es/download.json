@@ -42,5 +42,12 @@
     "cancelHint": "Los capítulos que ya se descargan terminarán; no empezará ninguno nuevo."
   },
   "cancelling": "Cancelando…",
-  "failed": "No se puede descargar: {{error}}"
+  "failed": "No se puede descargar: {{error}}",
+  "counts": {
+    "label": "Contadores de progreso",
+    "download": "Capítulos descargados: {{done}}/{{total}}",
+    "prepare": "Imágenes preparadas: {{done}}/{{total}}",
+    "write": "Creando archivo: {{done}}/{{total}} imágenes",
+    "files": "Archivos guardados: {{done}}/{{total}}"
+  }
 }

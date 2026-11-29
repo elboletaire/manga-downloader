@@ -75,6 +75,7 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
           >
             <span style={{ transform: `scaleX(${overall.fraction})` }} />
           </div>
+          <ProgressCounts state={state} />
           {state.cancelling && <p className="hint">{t('download.progress.cancelHint')}</p>}
         </div>
         {/* aria-disabled, not disabled: a disabled button drops its focus, and Cancel's focus must survive to the run's end */}
@@ -106,6 +107,7 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
   const o = state.options;
   return (
     <div className="dock">
+      {state.summary && <ProgressCounts state={state} />}
       <p className="dock-dest" title={o.outputDir}>
         <T
           k="download.where"
@@ -181,4 +183,20 @@ function destinations(t: Translator): Record<Options['format'], Record<PackAs, s
 function destination(o: Options, t: Translator): string {
   const byPack = destinations(t)[o.format];
   return byPack?.[o.packAs] ?? byPack?.chapters ?? t('download.dest.files');
+}
+
+function ProgressCounts({ state }: { state: State }) {
+  const { t } = useI18n();
+  const p = state.progress;
+  if (!p) return null;
+  return (
+    <div className="progress-counts" aria-label={t('download.counts.label')}>
+      <p>{t('download.counts.download', { done: p.downloaded, total: p.chapters })}</p>
+      {p.images > 0 && <>
+        <p>{t('download.counts.prepare', { done: p.prepared, total: p.images })}</p>
+        <p>{t('download.counts.write', { done: p.written, total: p.images })}</p>
+      </>}
+      <p>{t('download.counts.files', { done: p.files, total: p.fileTotal })}</p>
+    </div>
+  );
 }

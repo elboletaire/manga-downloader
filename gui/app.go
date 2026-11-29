@@ -198,14 +198,15 @@ func (a *App) shutdown(context.Context) {
 // State is everything the window shows except the chapter list, the
 // selection and the log, which have their own calls and events
 type State struct {
-	URL           string   `json:"url"`
-	Loading       bool     `json:"loading"`
-	Loaded        bool     `json:"loaded"`
-	LoadError     string   `json:"loadError"`
-	LoadErrorMsg  *Message `json:"loadErrorMsg,omitempty"`
-	Title         string   `json:"title"`
-	ChapterCount  int      `json:"chapterCount"`
-	HasDuplicates bool     `json:"hasDuplicates"`
+	Progress      ProgressDTO `json:"progress"`
+	URL           string      `json:"url"`
+	Loading       bool        `json:"loading"`
+	Loaded        bool        `json:"loaded"`
+	LoadError     string      `json:"loadError"`
+	LoadErrorMsg  *Message    `json:"loadErrorMsg,omitempty"`
+	Title         string      `json:"title"`
+	ChapterCount  int         `json:"chapterCount"`
+	HasDuplicates bool        `json:"hasDuplicates"`
 	// HasGroupDuplicates is set when the list repeats a chapter number in one
 	// language with the groups telling the copies apart (see ChapterDTO.Group)
 	HasGroupDuplicates bool `json:"hasGroupDuplicates"`
@@ -371,6 +372,7 @@ type LogDTO struct {
 func (a *App) State() State {
 	c := a.ctrl
 	st := State{
+		Progress:           c.Progress(),
 		URL:                c.URL(),
 		Loading:            c.Loading(),
 		Loaded:             c.Loaded(),

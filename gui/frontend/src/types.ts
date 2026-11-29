@@ -110,7 +110,12 @@ export interface FilterChoice {
 }
 
 /** The window's state, without the chapter list, selection and log */
+export interface RunProgress {
+  downloaded: number; chapters: number; prepared: number; written: number; images: number; files: number; fileTotal: number;
+}
+
 export interface State {
+  progress?: RunProgress;
   url: string;
   loading: boolean;
   loaded: boolean;
