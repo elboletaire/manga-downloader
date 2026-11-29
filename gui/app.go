@@ -376,8 +376,8 @@ type ChapterDTO struct {
 	// Unnumbered is set for a chapter the site lists without a number: it
 	// is grouped with no other chapter in a parts run
 	Unnumbered bool `json:"unnumbered,omitempty"`
-	// Linked is set for the volume the loaded volume link names: it starts
-	// selected, and the list opens on it
+	// Linked is set for the chapter or volume the loaded link names: it
+	// starts selected, and the list opens on it
 	Linked bool `json:"linked,omitempty"`
 }
 

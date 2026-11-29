@@ -65,7 +65,7 @@ func TestUzaymanga(t *testing.T) {
 
 func TestUzaymangaReaderImages(t *testing.T) {
 	m := PlainHTML{site: SiteSelector{Image: `img[alt*="sayfa"]`}}
-	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter{Number: 2}, ""}, docFromHTML(t, uzaymangaReaderHTML))
+	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 2}}, docFromHTML(t, uzaymangaReaderHTML))
 
 	want := []string{
 		"https://cdn-u.example.can.re/_manga/25/2/1.avif",

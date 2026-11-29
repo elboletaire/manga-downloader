@@ -83,7 +83,7 @@ func TestManhwaonline(t *testing.T) {
 
 func TestManhwaonlineReaderImages(t *testing.T) {
 	m := PlainHTML{site: SiteSelector{Image: ".reading-content img"}}
-	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter{Number: 1}, ""}, docFromHTML(t, manhwaonlineReaderHTML))
+	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 1}}, docFromHTML(t, manhwaonlineReaderHTML))
 
 	want := []string{
 		"https://img11.manhwaonline.org/online/2405/1/1-1970f.jpg",
@@ -154,7 +154,7 @@ func TestManhwaonlinees(t *testing.T) {
 
 func TestManhwaonlineesReaderImages(t *testing.T) {
 	m := PlainHTML{site: SiteSelector{Image: "img.reader-page"}}
-	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter{Number: 1}, ""}, docFromHTML(t, manhwaonlineesReaderHTML))
+	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 1}}, docFromHTML(t, manhwaonlineesReaderHTML))
 
 	want := []string{
 		"https://stl.manhwa-online.com/dear-00/Cap%C3%ADtulo%2001/01.webp",

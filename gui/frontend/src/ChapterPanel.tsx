@@ -238,8 +238,8 @@ function ChapterList({
     anchor.current = -1;
   }, [chapters, list.reset]);
 
-  // a list loaded from a volume link opens on the volume it names, which the
-  // backend selected: its row is centred and made active. Once per list, so
+  // a list loaded from a chapter or volume link opens on the release it names,
+  // which the backend selected: its row is centred and made active. Once per list, so
   // folding a group or changing the grouping doesn't jump back.
   const landed = useRef<Chapter[] | null>(null);
   useEffect(() => {

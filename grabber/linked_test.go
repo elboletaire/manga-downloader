@@ -21,13 +21,14 @@ func TestLinkedIndex(t *testing.T) {
 		wantIndex int
 		wantNamed bool
 	}{
-		// a chapter link is treated as its series, so it names nothing
-		{"a chapter link", site("https://mangafire.to/title/abc-x/chapter/101"), -1, false},
+		// only the release the link names, not the other one of its number
+		{"a chapter link", site("https://mangafire.to/title/abc-x/chapter/101"), 1, true},
+		{"a chapter the listing lacks", site("https://mangafire.to/title/abc-x/chapter/999"), -1, true},
 		{"a volume link", site("https://mangafire.to/title/abc-x/volume/7"), 2, true},
 		{"a release the listing lacks", site("https://mangafire.to/title/abc-x/volume/999"), -1, true},
 		{"a series link", site("https://mangafire.to/title/abc-x"), -1, false},
-		// a site that can't name a release
-		{"not a Linker", NewPlainHTML(&Grabber{URL: "https://example.com/manga/x"}), -1, false},
+		// a site that can't name a release: only Site's methods, so no LinkedID
+		{"not a Linker", struct{ Site }{site("https://mangafire.to/title/abc-x/chapter/101")}, -1, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -2,11 +2,13 @@
 
 package grabber
 
-// Linker is a site whose pasted volume link names the release the user wants, so
-// the front ends can land on it; a chapter link is treated as its series
+// Linker is a site whose pasted chapter or volume link names the release the
+// user wants, so the front ends can land on it. The match is an exact
+// Chapter.ID: a link is never read for a chapter number, since its URL can hold
+// other numbers and one number can have several releases.
 type Linker interface {
 	// LinkedID is the Chapter.ID of the release the URL names, "" when it
-	// names none (a series URL)
+	// names none (a series URL). It's read once the chapters are fetched.
 	LinkedID() string
 }
 

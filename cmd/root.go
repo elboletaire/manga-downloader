@@ -102,18 +102,23 @@ func Run(cmd *cobra.Command, args []string) {
 	// true only if the user typed a range; distinguishes it from the
 	// synthesised "everything" range below
 	rangeRequested := len(args) > 1 && !allRequested
-	// a volume link with no range downloads the volume it names
+	// a chapter or volume link with no range downloads the release it names
 	linked := -1
 	if len(args) == 1 {
 		linked = series.Linked
 		if series.LinkMissing {
-			yellow("The link's volume isn't in this listing (another language, or locked?), so the whole series is offered instead")
+			yellow("The chapter or volume the link names isn't in this listing (another language or group, or locked?), so the whole series is offered instead")
 		}
 	}
 	switch {
 	case linked >= 0:
 		chosen := chapters[linked]
-		color.Blue("Downloading %s, the one the link names (give a range, or \"all\", for others)", core.ReleaseLabel(chosen, false, false))
+		// the tags tell which release it is when its number has several
+		label := core.ReleaseLabel(chosen, core.HasDuplicateChapterNumbers(chapters), core.HasGroupDuplicates(chapters))
+		color.Blue("Downloading %s, the one the link names (give a range, or \"all\", for others)", label)
+		if note := linkedChapterAlone(chosen, &settings); note != "" {
+			yellow("%s", note)
+		}
 		rngs, settings.Range = linkedRanges(chosen)
 		chapters = grabber.Filterables{chosen}
 	case len(args) == 1 || allRequested:
@@ -511,6 +516,28 @@ func truncateString(input string, maxLength int) string {
 
 	// Return substring up to the last found space
 	return truncated[:truncationPoint] + "..."
+}
+
+// linkedChapterAlone turns --bundle and --volumes off for the chapter a chapter
+// link names, returning the line saying so: they pack several chapters into one
+// file, which would read as the whole volume or bundle while holding only it.
+// A release holding a whole volume (a volume link's, or a row naming only its
+// volume) is packed as asked.
+func linkedChapterAlone(chosen grabber.Filterable, s *grabber.Settings) string {
+	if grabber.WholeVolume(chosen) {
+		return ""
+	}
+	var flag string
+	switch {
+	case s.Bundle:
+		flag = "--bundle"
+	case strings.TrimSpace(s.Volumes) != "":
+		flag = "--volumes"
+	default:
+		return ""
+	}
+	s.Bundle, s.Volumes = false, ""
+	return fmt.Sprintf("Saving it as a chapter file, as the link names one chapter: give a range for %s to pack several", flag)
 }
 
 // linkedRanges returns the range of the release a link names and its text,

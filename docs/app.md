@@ -15,8 +15,13 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
 1. **Paste the series' URL** into the box (or use its *Paste* button). The
    series loads on its own once you paste or stop typing; *Load* or Enter
    loads it at once. The window then turns into the full app, with the URL box
-   at the top and the chapter list below it. On mangafire.to, a volume link
-   opens the list on that volume, already selected:
+   at the top and the chapter list below it. A chapter link opens the list on
+   that chapter, already selected (a volume link on mangafire.to, on that
+   volume), on the sites that can tell which one it names; only that release
+   is selected when several groups or languages released the chapter. The
+   link only selects: *Pack as* packs it as it would any selection. When the
+   linked chapter isn't in the list (another language or group, or locked),
+   the activity log says so and nothing is selected:
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/02-loaded-dark.webp">
