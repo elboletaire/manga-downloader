@@ -50,8 +50,8 @@
 <g class="gs-rise" style="animation-delay:438ms"><path d="M687.5 252.0V216.7H707.9V252.0Z" fill="#2a6ddc"><title>v25.4.1, Desktop app: 389</title></path><path d="M687.5 214.7V211.4Q687.5 207.4 691.5 207.4H703.9Q707.9 207.4 707.9 211.4V214.7Z" fill="#e5642e"><title>v25.4.1, CLI: 89</title></path></g>
 <g class="gs-rise" style="animation-delay:453ms"><path d="M709.9 252.0V217.8H730.3V252.0Z" fill="#2a6ddc"><title>v25.5.0, Desktop app: 377</title></path><path d="M709.9 215.8V211.9Q709.9 207.9 713.9 207.9H726.3Q730.3 207.9 730.3 211.9V215.8Z" fill="#e5642e"><title>v25.5.0, CLI: 96</title></path></g>
 <g class="gs-rise" style="animation-delay:469ms"><path d="M732.3 252.0V166.5H752.6V252.0Z" fill="#2a6ddc"><title>v26.0.0, Desktop app: 927</title></path><path d="M732.3 164.5V155.3Q732.3 151.3 736.3 151.3H748.6Q752.6 151.3 752.6 155.3V164.5Z" fill="#e5642e"><title>v26.0.0, CLI: 152</title></path></g>
-<g class="gs-rise" style="animation-delay:484ms"><path d="M754.6 252.0V245.3H775.0V252.0Z" fill="#2a6ddc"><title>v26.1.0, Desktop app: 82</title></path><path d="M754.6 243.3V243.3Q754.6 241.1 756.9 241.1H772.7Q775.0 241.1 775.0 243.3V243.3Z" fill="#e5642e"><title>v26.1.0, CLI: 35</title></path></g>
-<g class="gs-fade" style="animation-delay:1600ms"><text x="764.8" y="233.1" fill="#0b0b0b" text-anchor="middle" font-size="12" font-weight="600">117</text></g>
+<g class="gs-rise" style="animation-delay:484ms"><path d="M754.6 252.0V242.5H775.0V252.0Z" fill="#2a6ddc"><title>v26.1.0, Desktop app: 113</title></path><path d="M754.6 240.5V240.5Q754.6 237.7 757.4 237.7H772.3Q775.0 237.7 775.0 240.5V240.5Z" fill="#e5642e"><title>v26.1.0, CLI: 40</title></path></g>
+<g class="gs-fade" style="animation-delay:1600ms"><text x="764.8" y="229.7" fill="#0b0b0b" text-anchor="middle" font-size="12" font-weight="600">153</text></g>
 <text x="71.2" y="272.0" fill="#6f6e69" text-anchor="middle">v1.11.0</text>
 <text x="138.3" y="272.0" fill="#6f6e69" text-anchor="middle">v1.13.0</text>
 <text x="205.4" y="272.0" fill="#6f6e69" text-anchor="middle">v1.15.1</text>
