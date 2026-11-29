@@ -32,6 +32,16 @@ type LelScansChapter struct {
 	URL string
 }
 
+// lelScansChapterPathRe captures the chapter of a reader path,
+// /scan-{slug}/{n}, whichever page follows it: the site gives each page a URL
+var lelScansChapterPathRe = regexp.MustCompile(`^(/scan-[^/]+/[\d.]+)(?:/\d+)?/?$`)
+
+// LinkedID returns the chapter a reader link (a chapter's, or one of its pages')
+// names, as the listing writes it, "" for any other URL
+func (m *LelScans) LinkedID() string {
+	return submatch(lelScansChapterPathRe, m.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a lelscan.net URL
 func (m *LelScans) Test() (bool, error) {
 	u, err := url.Parse(m.URL)

@@ -5,6 +5,7 @@ package grabber
 import (
 	"net/url"
 	"regexp"
+	"strings"
 )
 
 // Linker is a site whose pasted chapter or volume link names the release the
@@ -33,7 +34,48 @@ func LinkedIndex(site Site, chapters Filterables) (index int, named bool) {
 			return i, true
 		}
 	}
+	// an ID that is a chapter URL's path (chapterURLID) is matched as PlainHTML
+	// matches hrefs, so the link's trailing slash or added query doesn't matter
+	if strings.HasPrefix(id, "/") {
+		for i, c := range chapters {
+			if r, ok := c.(interface{ GetID() string }); ok && strings.HasPrefix(r.GetID(), "/") && sameRelease(id, r.GetID(), nil) {
+				return i, true
+			}
+		}
+	}
 	return -1, true
+}
+
+// pathLinkedID is LinkedID for a grabber whose Chapter.IDs are the chapterURLID
+// of its hrefs: the pasted link's, "" when the link is series, the page the
+// listing was read from, so a series link names nothing
+func (g *Grabber) pathLinkedID(series string) string {
+	return pathLinkedIDOf(g.pasted(), series)
+}
+
+// pathLinkedIDOf is pathLinkedID for link, a pasted link a grabber has
+// rewritten to the form its listing's hrefs take
+func pathLinkedIDOf(link, series string) string {
+	if samePath(link, series) {
+		return ""
+	}
+	return chapterURLID(link)
+}
+
+// listedPathLinkedID is pathLinkedID for a single-series site, which reaches
+// its listing from any page of the host: the link names a chapter only when a
+// listed chapter sits in its folder, so an /about/ or /tag/x/ page names nothing
+func (g *Grabber) listedPathLinkedID(series string, chapters Filterables) string {
+	id := g.pathLinkedID(series)
+	if id == "" {
+		return ""
+	}
+	for _, c := range chapters {
+		if r, ok := c.(interface{ GetID() string }); ok && sameFolder(id, r.GetID()) {
+			return id
+		}
+	}
+	return ""
 }
 
 // pasted returns the URL as pasted, before a grabber moved URL to its series;

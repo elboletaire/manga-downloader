@@ -58,6 +58,12 @@ type ToivoLiteChapter struct {
 	URL string
 }
 
+// LinkedID returns the chapter a chapter link names, "" for the site root the
+// chapters are listed on or another page of the site
+func (t *ToivoLite) LinkedID() string {
+	return t.listedPathLinkedID(t.BaseUrl(), t.chapters)
+}
+
 // Test returns true if the URL is a listed Toivo Lite host (no fetch). The
 // NewToivoLiteByMarkup instance also fetches any other URL once and checks its
 // markup, with no URL gate: the blog's root and every post carry the theme.

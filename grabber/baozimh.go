@@ -92,6 +92,32 @@ func baozimhChapterNumber(text string) (float64, bool) {
 	return number, true
 }
 
+// baozimhReaderRe matches the reader a chapter's page_direct link redirects to,
+// /comic/chapter/{comic_id}/{section_slot}_{chapter_slot}.html, a long chapter's
+// later parts with _{part} after it
+var baozimhReaderRe = regexp.MustCompile(`^/comic/chapter/([^/]+)/(\d+)_(\d+)(?:_\d+)?\.html$`)
+
+// LinkedID returns the page_direct link the listing names a chapter by, for a
+// reader link or a page_direct one, "" for any other URL. The slots are the
+// site's own, not chapter numbers.
+func (m *Baozimh) LinkedID() string {
+	u := m.pastedURL()
+	q := url.Values{}
+	switch match := baozimhReaderRe.FindStringSubmatch(u.Path); {
+	case match != nil:
+		q.Set("comic_id", match[1])
+		q.Set("section_slot", match[2])
+		q.Set("chapter_slot", match[3])
+	case u.Path == "/user/page_direct" && u.Query().Get("chapter_slot") != "":
+		for _, k := range []string{"comic_id", "section_slot", "chapter_slot"} {
+			q.Set(k, u.Query().Get(k))
+		}
+	default:
+		return ""
+	}
+	return "/user/page_direct?" + q.Encode()
+}
+
 // baozimhDomains are the domains the site serves from: baozimh.com (both
 // scripts), the cn.bzmgcn.com simplified mirror it redirects mainland-China
 // visitors to, the www.twmanga.com traditional mirror, and www.twbzmg.com, where

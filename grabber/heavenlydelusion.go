@@ -38,6 +38,12 @@ type HeavenlyDelusionChapter struct {
 // but must not become a phantom chapter.
 const heavenlyDelusionChapterPath = "/manga/"
 
+// LinkedID returns the chapter a chapter link names, "" for the site root or
+// another page of the site
+func (h *HeavenlyDelusion) LinkedID() string {
+	return h.listedPathLinkedID(h.BaseUrl(), h.chapters)
+}
+
 // Test returns true if the URL is a heavenly-delusion.com URL (host check, no fetch).
 func (h *HeavenlyDelusion) Test() (bool, error) {
 	return hostMatchesDomain(h.URL, heavenlyDelusionDomain), nil

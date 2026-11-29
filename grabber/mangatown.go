@@ -80,6 +80,26 @@ func mangahereSeriesURL(rawURL string) (string, bool) {
 	return u.String(), true
 }
 
+// mangahereChapterRe captures the chapter folder of a reader path in the
+// mangahere family, /manga/{slug}/(v{volume}/)c{chapter}, whichever page follows
+var mangahereChapterRe = regexp.MustCompile(`^(/manga/[^/]+/(?:v[^/]+/)?c[^/]+)(?:/(?:\d+\.html)?)?$`)
+
+// mangahereLinkedID returns the ID the listing gives the chapter a reader link
+// is a page of: its folder followed by page ("1.html" on mangahere and fanfox,
+// "" on mangatown, as their lists link it), "" for any other URL
+func mangahereLinkedID(u *url.URL, page string) string {
+	match := mangahereChapterRe.FindStringSubmatch(u.Path)
+	if match == nil {
+		return ""
+	}
+	return match[1] + "/" + page
+}
+
+// LinkedID returns the chapter a reader link is a page of, "" for any other URL
+func (m *Mangatown) LinkedID() string {
+	return mangahereLinkedID(m.pastedURL(), "")
+}
+
 // Test returns true if the URL is a mangatown.com URL. The mobile host serves
 // the same paths, but its markup differs, so the URL is moved to www. A chapter
 // or reader page URL is cut down to its series, which is what the grabber lists.
