@@ -180,6 +180,7 @@ grabber: \
 	grabber/apcomics \
 	grabber/apenasumafa \
 	grabber/apothecary \
+	grabber/aquamanga \
 	grabber/aquareader \
 	grabber/arbxcomix \
 	grabber/arhentai \
@@ -1719,6 +1720,8 @@ grabber/mistscans:
 # PlainHTML selector entries, no code: Madara, manhwaonline, Turkish and themesia markup
 grabber/afroditscans:
 	go run . https://afroditscans.com/manga/kont-un-gizli-hizmetcisi 1
+grabber/aquamanga:
+	go run . https://aquamanga.io/manga/legend-of-star-general/ 409
 grabber/hentai20:
 	go run . https://hentai20.io/manga/stop-smoking/ 1
 grabber/komikdewasa:

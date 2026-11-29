@@ -34,7 +34,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[590 supported sites](#supported-sites)**, from big aggregators to small
+- **[591 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -330,7 +330,7 @@ environment variables.
 ## Supported sites
 
 <details>
-<summary><b>Show all 590 supported sites</b></summary>
+<summary><b>Show all 591 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -358,6 +358,7 @@ environment variables.
 | [apcomics.org](https://apcomics.org) | English | 2026-11-23 |
 | [apenasuma-fa.blogspot.com](https://apenasuma-fa.blogspot.com) | Portuguese | 2026-11-16 |
 | [apollcomics.es](https://apollcomics.es) | Spanish | 2026-11-16 |
+| [aquamanga.io](https://aquamanga.io) | English, manhua | 2026-11-29 |
 | [aquareader.org](https://aquareader.org) | English | 2026-11-16 |
 | [arbxcomix.com](https://arbxcomix.com) | Arabic, mostly NSFW | 2026-11-23 |
 | [archiviumbar.com](https://archiviumbar.com) | Spanish | 2026-11-11 |

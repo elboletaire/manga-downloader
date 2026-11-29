@@ -362,6 +362,19 @@ var plainHTMLSelectors = []SiteSelector{
 		FollowSeriesLink: true,
 		Locked:           ".chapter-lock-badge",
 	},
+	// aquamanga.io: a Madara install whose series page lists its chapters in
+	// its own #aqua-ch-list instead of Madara's ajax/li rows, so the loose
+	// #chapters entry below (meowing.org platform) would claim its #chapters
+	// section and then read none of its pages (the reader is Madara's plain
+	// .reading-content, with no alt text and no lazy-load attributes). Its row
+	// is the <a> itself, the number in a child span, like mistscans/writerscans.
+	{
+		Title:        "h1.aqua-sp-title",
+		Rows:         "#chapters a.aqua-ch-item",
+		Chapter:      ".aqua-ch-item__name",
+		ChapterTitle: ".aqua-ch-item__name",
+		Image:        ".reading-content img",
+	},
 	// writerscans.com & mistscans.com (meowing.org platform): each chapter
 	// row is a plain <a> direct child of #chapters (the number in a child
 	// span, see FetchChapters/Chapter); reader page images are lazy-loaded
