@@ -45,6 +45,12 @@ type Settings struct {
 	// ReadingDirection is the way pages are ordered in EPUB (page turns) and
 	// PDF (two-page spreads): "rtl" (manga) or "ltr". Only EPUB and PDF outputs read it
 	ReadingDirection string
+	// Manhwa lays PDF images out as a continuous, phone-width vertical strip.
+	Manhwa bool
+	// GPUWorkers bounds parallel GPU image preparation processes (zero uses four).
+	GPUWorkers int
+	// CPUOnly disables GPU-assisted image preparation.
+	CPUOnly bool
 	// ConvertImages is the comma separated list of source image formats to
 	// transcode to JPEG when packing ("avif", "avif,webp" or "none"), so pages
 	// served in formats e-readers can't display end up readable
@@ -117,6 +123,9 @@ type Site interface {
 	GetFormat() string
 	// GetReadingDirection returns the reading direction for EPUB and PDF ("rtl" or "ltr")
 	GetReadingDirection() string
+	GetManhwa() bool
+	GetGPUWorkers() int
+	GetCPUOnly() bool
 	// GetConvertImages returns the set of source image formats to transcode to
 	// JPEG when packing
 	GetConvertImages() ConvertFormats
@@ -370,6 +379,15 @@ func (g Grabber) GetFormat() string {
 // GetReadingDirection returns the reading direction for EPUB and PDF ("rtl" or "ltr")
 func (g Grabber) GetReadingDirection() string {
 	return g.Settings.ReadingDirection
+}
+
+func (g Grabber) GetManhwa() bool  { return g.Settings.Manhwa }
+func (g Grabber) GetCPUOnly() bool { return g.Settings.CPUOnly }
+func (g Grabber) GetGPUWorkers() int {
+	if g.Settings.GPUWorkers == 0 {
+		return 4
+	}
+	return g.Settings.GPUWorkers
 }
 
 // GetConvertImages returns the set of source image formats to transcode to
