@@ -1083,6 +1083,10 @@ grabber/mkissa:
 # bestChallenge/challenge titles use the same API; 183559 is a free series
 grabber/naver:
 	go run . 'https://comic.naver.com/webtoon/list?titleId=183559' 2-3
+grabber/oremanga:
+	go run . https://www.oremanga.net/manga/blue-lock 367
+grabber/siikomik:
+	go run . https://siikomik.com/komik/reverse-try/ 1
 
 # sites needing a real browser: not part of the `grabber` target since they
 # open a Chrome window and may require solving an interactive challenge
@@ -1693,8 +1697,6 @@ grabber/anzmanga25:
 	go run . https://www.anzmanga25.com/manga/1cfg7v-kagurabachi 100
 grabber/onma:
 	go run . https://onma.me/manga/black-clover 300
-grabber/oremanga:
-	go run . https://www.oremanga.net/manga/blue-lock 367
 grabber/thunderscans:
 	go run . https://en-thunderscans.com/comics/full-time-awakening/ 108
 # a free, early episode (episode_no 2 is Season 1 Ep. 1, 52 pages); the
@@ -2022,8 +2024,6 @@ grabber/sasangeyou:
 	go run . https://sasangeyou.net/manga/ikura-de-yaremasuka-original/ 1
 grabber/shijiescans:
 	go run . https://shijiescans.com/seri/solo-leveling/ 100
-grabber/siikomik:
-	go run . https://siikomik.com/komik/reverse-try/ 1
 grabber/singmanga:
 	go run . https://www.sing-manga.com/manga/your-throne/ 129
 grabber/slowmanga:
