@@ -83,7 +83,7 @@
     "windowsPortable": "Aplicació d'escriptori: zip portàtil",
     "bit32": "32 bits",
     "appleSilicon": "Xip d'Apple",
-    "foot": "Els executables no estan signats, així que el Windows i el macOS t'avisaran la primera vegada. <a href=\"#faq-smartscreen\">Així pots saltar-te l'avís</a>."
+    "foot": "Els executables del Windows no estan signats, així que el Windows t'avisarà la primera vegada. <a href=\"#faq-smartscreen\">Així pots saltar-te l'avís</a>."
   },
   "cli": {
     "title": "Un sol binari, sense dependències",
@@ -205,8 +205,6 @@
     "title": "Quan alguna cosa no surt com esperaves",
     "smartscreenQ": "El Windows diu que ha protegit l'ordinador",
     "smartscreenA": "És el filtre SmartScreen. Només marca l'aplicació perquè no està signada. Fes clic a <strong>Més informació</strong> i després a <strong>Executa igualment</strong>. El Windows recordarà la teva elecció.",
-    "gatekeeperQ": "El macOS no l'obre",
-    "gatekeeperA": "El Gatekeeper bloqueja les aplicacions sense signar la primera vegada. Intenta obrir-la un cop i tanca l'avís; després ves a <strong>Configuració del Sistema → Privacitat i seguretat</strong>, desplaça't fins a <strong>Seguretat</strong> i fes clic a <strong>Obre igualment</strong>. Torna-la a obrir i confirma-ho. Només cal fer-ho una vegada, tant per a l'aplicació com per a la línia d'ordres.",
     "exeQ": "En fer doble clic a <code>manga-downloader.exe</code> només apareix una finestra un moment",
     "exeA": "Aquesta és l'eina de línia d'ordres, que s'executa des d'un terminal. Instal·la-la amb l'<a href=\"#install\">ordre del PowerShell</a> i executa-la des d'allà, o descarrega l'<a href=\"#desktop\">aplicació d'escriptori</a> si prefereixes fer clic.",
     "paywallQ": "El capítol més recent es descarrega buit o no hi és",

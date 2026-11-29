@@ -91,7 +91,9 @@ export function guiAssetNames(tag: string, p: Platform): string[] {
           ]
         : [`${base}-windows-amd64-installer.exe`, `${base}-windows-amd64.zip`]
     case 'macos':
-      return [`${base}-darwin-universal.zip`]
+      // Releases from before the DMG only have the zip, so it comes second
+      // (`ASSET_FALLBACKS` does the same for the grid).
+      return [`${base}-darwin-universal.dmg`, `${base}-darwin-universal.zip`]
     case 'linux':
       return [`${base}-linux-${p.arch === 'arm64' ? 'arm64' : 'amd64'}.tar.gz`]
     default:
@@ -191,7 +193,7 @@ export const ASSET_KEYS = [
   'gui-windows-arm64-installer.exe',
   'gui-windows-amd64.zip',
   'gui-windows-arm64.zip',
-  'gui-darwin-universal.zip',
+  'gui-darwin-universal.dmg',
   'gui-linux-amd64.tar.gz',
   'gui-linux-arm64.tar.gz',
   'windows-amd64.zip',
@@ -204,6 +206,11 @@ export const ASSET_KEYS = [
   'linux-386.tar.gz',
 ] as const
 
+/** Older keys to try when a release lacks the key's file, e.g. before the DMG existed. */
+const ASSET_FALLBACKS: Partial<Record<(typeof ASSET_KEYS)[number], string[]>> = {
+  'gui-darwin-universal.dmg': ['gui-darwin-universal.zip'],
+}
+
 export function assetNameForKey(tag: string, key: string): string {
   return key.startsWith('gui-')
     ? `manga-downloader-gui-${tag}-${key.slice(4)}`
@@ -213,7 +220,8 @@ export function assetNameForKey(tag: string, key: string): string {
 /** Resolves every key against a release; missing ones point at the releases page. */
 export function resolveAssets(release: Release | null, keys: readonly string[] = ASSET_KEYS): AssetRow[] {
   return keys.map((key) => {
-    const asset = release ? findAsset(release, [assetNameForKey(release.tag_name, key)]) : undefined
+    const names = [key, ...(ASSET_FALLBACKS[key as (typeof ASSET_KEYS)[number]] ?? [])]
+    const asset = release ? findAsset(release, names.map((k) => assetNameForKey(release.tag_name, k))) : undefined
     return asset
       ? { key, href: asset.browser_download_url, available: true, name: asset.name, size: formatSize(asset.size) }
       : { key, href: release?.html_url ?? RELEASES_URL, available: false }

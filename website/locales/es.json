@@ -83,7 +83,7 @@
     "windowsPortable": "Aplicación de escritorio: zip portable",
     "bit32": "32 bits",
     "appleSilicon": "Chip de Apple",
-    "foot": "Los ejecutables no están firmados, así que Windows y macOS te avisarán la primera vez. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>."
+    "foot": "Los ejecutables de Windows no están firmados, así que Windows te avisará la primera vez. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>."
   },
   "cli": {
     "title": "Un solo binario, sin dependencias",
@@ -205,8 +205,6 @@
     "title": "Cuando algo no sale como esperabas",
     "smartscreenQ": "Windows dice «Windows protegió su PC»",
     "smartscreenA": "Es el filtro SmartScreen. Solo marca la app porque no está firmada. Haz clic en <strong>Más información</strong> y luego en <strong>Ejecutar de todas formas</strong>. Windows recordará tu elección.",
-    "gatekeeperQ": "macOS no lo abre",
-    "gatekeeperA": "Gatekeeper bloquea las apps sin firmar la primera vez. Intenta abrirla una vez y cierra el aviso; luego ve a <strong>Ajustes del Sistema → Privacidad y seguridad</strong>, baja hasta <strong>Seguridad</strong> y haz clic en <strong>Abrir igualmente</strong>. Vuelve a abrirla y confirma. Solo tienes que hacerlo una vez, tanto para la app como para la línea de comandos.",
     "exeQ": "Al hacer doble clic en <code>manga-downloader.exe</code> solo aparece una ventana un instante",
     "exeA": "Esa es la herramienta de línea de comandos, que se usa desde una terminal. Instálala con el <a href=\"#install\">comando de PowerShell</a> y ejecútala desde ahí, o descarga la <a href=\"#desktop\">app de escritorio</a> si prefieres hacer clic.",
     "paywallQ": "El capítulo más reciente se descarga vacío o no aparece",

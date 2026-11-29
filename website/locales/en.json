@@ -83,7 +83,7 @@
     "windowsPortable": "Desktop app: portable zip",
     "bit32": "32-bit",
     "appleSilicon": "Apple silicon",
-    "foot": "The builds aren't signed, so Windows and macOS warn you the first time. <a href=\"#faq-smartscreen\">Here's how to get past it</a>."
+    "foot": "The Windows builds aren't signed, so Windows warns you the first time. <a href=\"#faq-smartscreen\">Here's how to get past it</a>."
   },
   "cli": {
     "title": "One binary, no dependencies",
@@ -205,8 +205,6 @@
     "title": "When things don't go to plan",
     "smartscreenQ": "Windows says \"Windows protected your PC\"",
     "smartscreenA": "That's SmartScreen. The app is only flagged because it isn't signed. Click <strong>More info</strong>, then <strong>Run anyway</strong>. Windows remembers your choice.",
-    "gatekeeperQ": "macOS won't open it",
-    "gatekeeperA": "Gatekeeper blocks unsigned apps the first time. Try to open it once and dismiss the warning, then go to <strong>System Settings → Privacy & Security</strong>, scroll down to <strong>Security</strong> and click <strong>Open Anyway</strong>. Open it again and confirm. You only need to do this once, for the app and for the command line alike.",
     "exeQ": "Double-clicking <code>manga-downloader.exe</code> just flashes a window",
     "exeA": "That's the command line tool, which runs from a terminal. Use the <a href=\"#install\">PowerShell one-liner</a> and run it from there, or get the <a href=\"#desktop\">desktop app</a> if you'd rather click.",
     "paywallQ": "The newest chapter downloads empty or is missing",
