@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300" role="img" aria-labelledby="title desc">
 <title id="title">Daily users</title>
-<desc id="desc">Daily users: about 106 daily users in total on 2026-11-27, approximate.</desc>
+<desc id="desc">Daily users: about 474 daily users in total on 2026-11-28, approximate.</desc>
 <style>.gs-draw{animation:gs-draw 1.6s linear backwards}@keyframes gs-draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}.gs-fade{animation:gs-fade .5s ease-out backwards}@keyframes gs-fade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion: reduce){.gs-draw,.gs-fade{animation:none!important}}</style>
 <rect x="0.5" y="0.5" width="799" height="299" rx="12" fill="#fcfcfb" stroke="#dcdedf"/>
 <g font-family='"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="11" fill="#52514e" style="font-variant-numeric:tabular-nums">
 <defs><linearGradient id="users-fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2a6ddc" stop-opacity="0.22"/><stop offset="1" stop-color="#2a6ddc" stop-opacity="0.02"/></linearGradient></defs>
 <text x="24" y="32" fill="#0b0b0b" font-size="16" font-weight="600">Daily users</text>
-<text x="24.0" y="50.0" fill="#6f6e69" font-size="12">Approximate users per day, 34 days to 2026-11-27</text>
+<text x="24.0" y="50.0" fill="#6f6e69" font-size="12">Approximate users per day, 35 days to 2026-11-28</text>
 <circle cx="550.8" cy="28.0" r="4" fill="#2a6ddc"/>
 <text x="560.8" y="32.0" fill="#52514e" font-size="12">Total (approx.)</text>
 <circle cx="690.8" cy="28.0" r="4" fill="#e5642e"/>
@@ -16,20 +16,20 @@
 <line x1="60.0" x2="776.0" y1="252.0" y2="252.0" stroke="#dcdedf"/>
 <text x="50.0" y="256.0" fill="#6f6e69" text-anchor="end">0</text>
 <line x1="60.0" x2="776.0" y1="194.7" y2="194.7" stroke="#e8eaeb"/>
-<text x="50.0" y="198.7" fill="#6f6e69" text-anchor="end">50</text>
+<text x="50.0" y="198.7" fill="#6f6e69" text-anchor="end">200</text>
 <line x1="60.0" x2="776.0" y1="137.3" y2="137.3" stroke="#e8eaeb"/>
-<text x="50.0" y="141.3" fill="#6f6e69" text-anchor="end">100</text>
+<text x="50.0" y="141.3" fill="#6f6e69" text-anchor="end">400</text>
 <line x1="60.0" x2="776.0" y1="80.0" y2="80.0" stroke="#e8eaeb"/>
-<text x="50.0" y="84.0" fill="#6f6e69" text-anchor="end">150</text>
+<text x="50.0" y="84.0" fill="#6f6e69" text-anchor="end">600</text>
 <text x="60.0" y="272.0" fill="#6f6e69">Oct 25</text>
-<text x="233.6" y="272.0" fill="#6f6e69" text-anchor="middle">Nov 2</text>
-<text x="428.8" y="272.0" fill="#6f6e69" text-anchor="middle">Nov 11</text>
-<text x="602.4" y="272.0" fill="#6f6e69" text-anchor="middle">Nov 19</text>
-<text x="776.0" y="272.0" fill="#6f6e69" text-anchor="end">Nov 27</text>
-<g class="gs-fade"><path d="M60.0 247.4L81.7 197.0L103.4 185.5L125.1 175.2L146.8 202.7L168.5 191.2L190.2 185.5L211.9 167.1L233.6 166.0L255.3 183.2L277.0 177.5L298.7 155.7L320.4 175.2L342.1 171.7L363.8 163.7L385.5 174.0L407.2 168.3L428.8 168.3L450.5 131.6L472.2 169.4L493.9 162.6L515.6 135.0L537.3 164.9L559.0 156.8L580.7 188.9L602.4 169.4L624.1 172.9L645.8 148.8L667.5 141.9L689.2 129.3L710.9 155.7L732.6 152.2L754.3 132.7L776.0 130.5L776.0 252.0L60.0 252.0Z" fill="url(#users-fade)"/></g>
-<g class="gs-draw"><path d="M60.0 247.4L81.7 199.3L103.4 186.6L125.1 177.5L146.8 203.8L168.5 194.7L190.2 186.6L211.9 169.4L233.6 167.1L255.3 183.2L277.0 178.6L298.7 161.4L320.4 175.2L342.1 171.7L363.8 167.1L385.5 177.5L407.2 170.6L428.8 171.7L450.5 135.0L472.2 170.6L493.9 164.9L515.6 138.5L537.3 166.0L559.0 159.1L580.7 192.4L602.4 170.6L624.1 172.9L645.8 151.1L667.5 141.9L689.2 132.7L710.9 158.0L732.6 154.5L754.3 133.9L776.0 133.9" fill="none" stroke="#e5642e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></g>
-<g class="gs-draw"><path d="M60.0 252.0L81.7 249.7L103.4 250.9L125.1 249.7L146.8 250.9L168.5 248.6L190.2 250.9L211.9 249.7L233.6 248.6L255.3 249.7L277.0 249.7L298.7 245.1L320.4 252.0L342.1 252.0L363.8 248.6L385.5 248.6L407.2 248.6L428.8 246.3L450.5 247.4L472.2 250.9L493.9 249.7L515.6 248.6L537.3 248.6L559.0 249.7L580.7 248.6L602.4 250.9L624.1 252.0L645.8 249.7L667.5 252.0L689.2 248.6L710.9 249.7L732.6 249.7L754.3 250.9L776.0 247.4" fill="none" stroke="#0d9683" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></g>
-<g class="gs-draw"><path d="M60.0 247.4L81.7 197.0L103.4 185.5L125.1 175.2L146.8 202.7L168.5 191.2L190.2 185.5L211.9 167.1L233.6 166.0L255.3 183.2L277.0 177.5L298.7 155.7L320.4 175.2L342.1 171.7L363.8 163.7L385.5 174.0L407.2 168.3L428.8 168.3L450.5 131.6L472.2 169.4L493.9 162.6L515.6 135.0L537.3 164.9L559.0 156.8L580.7 188.9L602.4 169.4L624.1 172.9L645.8 148.8L667.5 141.9L689.2 129.3L710.9 155.7L732.6 152.2L754.3 132.7L776.0 130.5" fill="none" stroke="#2a6ddc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></g>
-<g class="gs-fade" style="animation-delay:1600ms"><circle cx="776.0" cy="130.5" r="4" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-11-27: 106 users, approximate</title></circle><text x="768.0" y="120.5" fill="#0b0b0b" text-anchor="end" font-weight="600">106</text></g>
+<text x="249.5" y="272.0" fill="#6f6e69" text-anchor="middle">Nov 3</text>
+<text x="418.0" y="272.0" fill="#6f6e69" text-anchor="middle">Nov 11</text>
+<text x="607.5" y="272.0" fill="#6f6e69" text-anchor="middle">Nov 20</text>
+<text x="776.0" y="272.0" fill="#6f6e69" text-anchor="end">Nov 28</text>
+<g class="gs-fade"><path d="M60.0 250.9L81.1 238.2L102.1 235.4L123.2 232.8L144.2 239.7L165.3 236.8L186.4 235.4L207.4 230.8L228.5 230.5L249.5 234.8L270.6 233.4L291.6 227.9L312.7 232.8L333.8 231.9L354.8 229.9L375.9 232.5L396.9 231.1L418.0 231.1L439.1 221.9L460.1 231.4L481.2 229.6L502.2 222.8L523.3 230.2L544.4 228.2L565.4 236.2L586.5 231.4L607.5 232.2L628.6 226.2L649.6 224.5L670.7 221.3L691.8 227.9L712.8 227.1L733.9 222.2L754.9 221.6L776.0 116.1L776.0 252.0L60.0 252.0Z" fill="url(#users-fade)"/></g>
+<g class="gs-draw"><path d="M60.0 250.9L81.1 238.8L102.1 235.7L123.2 233.4L144.2 240.0L165.3 237.7L186.4 235.7L207.4 231.4L228.5 230.8L249.5 234.8L270.6 233.7L291.6 229.4L312.7 232.8L333.8 231.9L354.8 230.8L375.9 233.4L396.9 231.6L418.0 231.9L439.1 222.8L460.1 231.6L481.2 230.2L502.2 223.6L523.3 230.5L544.4 228.8L565.4 237.1L586.5 231.6L607.5 232.2L628.6 226.8L649.6 224.5L670.7 222.2L691.8 228.5L712.8 227.6L733.9 222.5L754.9 222.5L776.0 119.8" fill="none" stroke="#e5642e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></g>
+<g class="gs-draw"><path d="M60.0 252.0L81.1 251.4L102.1 251.7L123.2 251.4L144.2 251.7L165.3 251.1L186.4 251.7L207.4 251.4L228.5 251.1L249.5 251.4L270.6 251.4L291.6 250.3L312.7 252.0L333.8 252.0L354.8 251.1L375.9 251.1L396.9 251.1L418.0 250.6L439.1 250.9L460.1 251.7L481.2 251.4L502.2 251.1L523.3 251.1L544.4 251.4L565.4 251.1L586.5 251.7L607.5 252.0L628.6 251.4L649.6 252.0L670.7 251.1L691.8 251.4L712.8 251.4L733.9 251.7L754.9 250.9L776.0 246.0" fill="none" stroke="#0d9683" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></g>
+<g class="gs-draw"><path d="M60.0 250.9L81.1 238.2L102.1 235.4L123.2 232.8L144.2 239.7L165.3 236.8L186.4 235.4L207.4 230.8L228.5 230.5L249.5 234.8L270.6 233.4L291.6 227.9L312.7 232.8L333.8 231.9L354.8 229.9L375.9 232.5L396.9 231.1L418.0 231.1L439.1 221.9L460.1 231.4L481.2 229.6L502.2 222.8L523.3 230.2L544.4 228.2L565.4 236.2L586.5 231.4L607.5 232.2L628.6 226.2L649.6 224.5L670.7 221.3L691.8 227.9L712.8 227.1L733.9 222.2L754.9 221.6L776.0 116.1" fill="none" stroke="#2a6ddc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></g>
+<g class="gs-fade" style="animation-delay:1600ms"><circle cx="776.0" cy="116.1" r="4" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-11-28: 474 users, approximate</title></circle><text x="768.0" y="106.1" fill="#0b0b0b" text-anchor="end" font-weight="600">474</text></g>
 </g>
 </svg>
