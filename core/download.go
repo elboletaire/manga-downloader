@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"unicode"
@@ -303,6 +304,14 @@ func (r *volumeRun) archive() {
 // new chapters and returns the context's error once the started ones have
 // finished.
 func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, skip []ranges.Range, rng string, ev Events) (string, error) {
+	// Run in a separate frame so downloaded/prepared image buffers are no
+	// longer live when unused heap memory is returned to the OS. Desktop apps
+	// can otherwise keep a large idle heap until the next allocation or GC.
+	defer debug.FreeOSMemory()
+	return s.download(ctx, chapters, skip, rng, ev)
+}
+
+func (s *Series) download(ctx context.Context, chapters grabber.Filterables, skip []ranges.Range, rng string, ev Events) (string, error) {
 	if ev == nil {
 		ev = NoEvents{}
 	}
