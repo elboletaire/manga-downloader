@@ -42,5 +42,12 @@
     "cancelHint": "Chapters already downloading will finish; no new ones start."
   },
   "cancelling": "Cancelling…",
-  "failed": "Can't download: {{error}}"
+  "failed": "Can't download: {{error}}",
+  "counts": {
+    "label": "Live progress counters",
+    "download": "Downloaded chapters: {{done}}/{{total}}",
+    "prepare": "Prepared images: {{done}}/{{total}}",
+    "write": "Creating output: {{done}}/{{total}} images",
+    "files": "Saved files: {{done}}/{{total}}"
+  }
 }

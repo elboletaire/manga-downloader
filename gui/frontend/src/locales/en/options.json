@@ -79,5 +79,21 @@
   },
   "folder": {
     "dialogTitle": "Choose the output folder"
+  },
+  "manhwa": {
+    "title": "Manhwa / vertical scroll",
+    "label": "Continuous-scroll PDF",
+    "hint": "Saves each chapter as one uninterrupted vertical strip, joining images edge to edge. No page cuts through text or panels.",
+    "readerHint": "In Apple Books, tap Appearance and enable Vertical Scrolling. Requests fit-to-width; Books controls the final zoom. Re-download existing PDFs to apply this layout."
+  },
+  "gpu": {
+    "title": "Image processing",
+    "workers": "GPU workers",
+    "custom": "Custom worker count",
+    "hint": "Too many workers can fill RAM or GPU memory and may crash the app or your system. Saved automatically; applies to the next download.",
+    "invalid": "Enter a supported positive whole number.",
+    "mode": "Processor",
+    "cpuHint": "CPU processes images without GPU helpers.",
+    "gpuHint": "GPU accelerates JPEG encoding for supported images. WebP decoding still uses the CPU."
   }
 }
