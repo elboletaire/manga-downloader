@@ -128,13 +128,11 @@ func TestDoujinDesuResolveSeriesURLAndFetch(t *testing.T) {
 						"id":             "chap-1-5",
 						"chapter_number": 1.5,
 						"title":          "Extra Story",
-						"is_honeypot":    false,
 					},
 					{
 						"id":             "8303aac8-4394-4783-9a66-0dde2529c0c8",
 						"chapter_number": 1,
 						"title":          "The Wicked Shaman Chapter 1",
-						"is_honeypot":    false,
 					},
 				},
 			}
@@ -203,6 +201,33 @@ func TestDoujinDesuResolveSeriesURLAndFetch(t *testing.T) {
 	}
 	if ChapterLabel(fetched) != "The Wicked Shaman Chapter 1" {
 		t.Errorf("ChapterLabel = %q, want %q", ChapterLabel(fetched), "The Wicked Shaman Chapter 1")
+	}
+}
+
+func TestDoujinDesuRejectsHoneypotSeries(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id":          "trap-series",
+			"title":       "Trap Series",
+			"slug":        "trap-series",
+			"is_honeypot": true,
+			"chapters":    []any{},
+		})
+	}))
+	defer srv.Close()
+
+	d := NewDoujinDesu(&Grabber{
+		URL:      srv.URL + "/manga/trap-series",
+		Settings: &Settings{},
+	})
+
+	chapters, errs := d.FetchChapters()
+	if len(errs) == 0 {
+		t.Fatalf("expected error for honeypot series, got none (chapters=%d)", len(chapters))
+	}
+	if len(chapters) != 0 {
+		t.Errorf("expected 0 chapters for honeypot series, got %d", len(chapters))
 	}
 }
 

@@ -54,10 +54,11 @@ type DoujinDesuChapter struct {
 }
 
 type doujinDesuManga struct {
-	ID       string                 `json:"id"`
-	Title    string                 `json:"title"`
-	Slug     string                 `json:"slug"`
-	Chapters []doujinDesuAPIChapter `json:"chapters"`
+	ID         string                 `json:"id"`
+	Title      string                 `json:"title"`
+	Slug       string                 `json:"slug"`
+	IsHoneypot bool                   `json:"is_honeypot"`
+	Chapters   []doujinDesuAPIChapter `json:"chapters"`
 }
 
 type doujinDesuAPIChapter struct {
@@ -142,6 +143,10 @@ func (d *DoujinDesu) FetchChapters() (chapters Filterables, errs []error) {
 	}
 
 	for _, c := range info.Chapters {
+		// Normal chapters returned by /api/manga/{slug} omit is_honeypot
+		// completely (the site strips traps from public listings and leaves
+		// them in the sitemap); still guard defensively like the SPA's
+		// is_honeypot !== true filter.
 		if c.IsHoneypot {
 			continue
 		}
@@ -224,6 +229,9 @@ func (d *DoujinDesu) mangaInfo() (*doujinDesuManga, error) {
 	var info doujinDesuManga
 	if err := d.getAPI("/api/manga/"+url.PathEscape(slug), &info); err != nil {
 		return nil, err
+	}
+	if info.IsHoneypot {
+		return nil, errors.New("doujin.desu.xxx marked this series as a honeypot")
 	}
 
 	d.info = &info
