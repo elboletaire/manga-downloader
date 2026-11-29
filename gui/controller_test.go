@@ -100,15 +100,20 @@ func (f *fakeSite) FetchChapter(l grabber.Filterable) (*grabber.Chapter, error) 
 	return nil, fmt.Errorf("no chapter %g", l.GetNumber())
 }
 
-func pngBytes(t *testing.T) []byte {
-	t.Helper()
+// pngBytes is a PNG for the page at path. Each page gets its own colour, so a
+// chapter isn't one repeated image, which the downloader fails as a placeholder
+func pngBytes(path string) []byte {
+	var sum uint8
+	for i := 0; i < len(path); i++ {
+		sum += path[i]
+	}
 	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
 	for x := 0; x < 8; x++ {
-		img.Set(x, 0, color.RGBA{R: 200, A: 255})
+		img.Set(x, 0, color.RGBA{R: sum, G: 200, A: 255})
 	}
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, img); err != nil {
-		t.Fatal(err)
+		panic(err)
 	}
 	return buf.Bytes()
 }
@@ -117,7 +122,6 @@ func pngBytes(t *testing.T) []byte {
 // 1..n (with the given overrides), writing into a temp directory
 func newTestController(t *testing.T, bundle bool, gate chan struct{}, chapters ...fakeChapter) (*Controller, *fakeSite, string) {
 	t.Helper()
-	img := pngBytes(t)
 	var site *fakeSite
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if site.pageGate != nil && strings.HasPrefix(r.URL.Path, fmt.Sprintf("/%g/", site.pageGated)) {
@@ -128,7 +132,7 @@ func newTestController(t *testing.T, bundle bool, gate chan struct{}, chapters .
 			return
 		}
 		w.Header().Set("Content-Type", "image/png")
-		_, _ = w.Write(img)
+		_, _ = w.Write(pngBytes(r.URL.Path))
 	}))
 	t.Cleanup(server.Close)
 

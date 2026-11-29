@@ -39,6 +39,8 @@
     "locked": "ロック中の話",
     "emptyVolume": "どの話もダウンロードできませんでした",
     "exists": "{{name}}はすでに存在します",
-    "noPages": "ページが見つかりません"
+    "noPages": "ページが見つかりません",
+    "placeholderAll": "{{pages}} ページすべてが同じ画像です（ホストの代替画像と思われます）",
+    "placeholderMost": "{{pages}} ページ中 {{same}} ページが同じ画像です（ホストの代替画像と思われます）"
   }
 }

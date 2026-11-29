@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/elboletaire/manga-downloader/core"
+	"github.com/elboletaire/manga-downloader/pagecheck"
 )
 
 // Message is a string the window translates from Key and Args. Text is the
@@ -142,6 +143,15 @@ func messageOf(err error) *Message {
 	var ue *uiError
 	if errors.As(err, &ue) {
 		m := ue.Message
+		return &m
+	}
+	var pe *pagecheck.Error
+	if errors.As(err, &pe) {
+		if pe.Same == pe.Pages {
+			m := msg("job.reason.placeholderAll", map[string]any{"pages": pe.Pages})
+			return &m
+		}
+		m := msg("job.reason.placeholderMost", map[string]any{"same": pe.Same, "pages": pe.Pages})
 		return &m
 	}
 	for _, s := range sharedMessages {

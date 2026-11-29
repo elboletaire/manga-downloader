@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/core"
+	"github.com/elboletaire/manga-downloader/pagecheck"
 )
 
 // withCatalog swaps the English catalog for the test and restores it after
@@ -183,6 +184,22 @@ func TestMessageOf(t *testing.T) {
 	}
 	if m := messageOf(core.ErrExists); m == nil || m.Key != "job.reason.exists" {
 		t.Errorf("ErrExists = %+v, want job.reason.exists", m)
+	}
+
+	all := messageOf(&pagecheck.Error{Same: 42, Pages: 42})
+	if all == nil || all.Key != "job.reason.placeholderAll" {
+		t.Fatalf("placeholder of every page = %+v, want job.reason.placeholderAll", all)
+	}
+	if want := "all 42 pages are the same image, probably the host's placeholder"; all.Text != want {
+		t.Errorf("Text = %q, want %q", all.Text, want)
+	}
+
+	most := messageOf(fmt.Errorf("x: %w", &pagecheck.Error{Same: 30, Pages: 42}))
+	if most == nil || most.Key != "job.reason.placeholderMost" {
+		t.Fatalf("wrapped placeholder of most pages = %+v, want job.reason.placeholderMost", most)
+	}
+	if want := "30 of 42 pages are the same image, probably the host's placeholder"; most.Text != want {
+		t.Errorf("Text = %q, want %q", most.Text, want)
 	}
 }
 
