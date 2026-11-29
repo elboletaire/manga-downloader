@@ -50,7 +50,7 @@ type chapter struct {
 }
 
 // Install registers the fake grabber ahead of the real ones and routes page
-// requests to the placeholder transport. It's called from cmd's init.
+// requests to the page transport. It's called from cmd's init.
 func Install() {
 	all, err := loadSeries(seriesFiles)
 	if err != nil {

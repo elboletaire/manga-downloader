@@ -7,18 +7,19 @@ import (
 	"fmt"
 	"hash/fnv"
 	"image"
+	"image/color"
 	"image/jpeg"
 	"io"
 	"math"
+	"math/rand/v2"
 	stdhttp "net/http"
 	"strconv"
-	"sync"
 	"time"
 )
 
 // pageHost is the fake host of every page URL. The transport answers it with
-// a placeholder image and refuses everything else, so the demo build can't
-// reach the network.
+// a page image and refuses everything else, so the demo build can't reach the
+// network.
 const pageHost = "demo.invalid"
 
 // Page delays fall in [minPageDelay, maxPageDelay). They're fixed per URL so
@@ -65,7 +66,7 @@ type pages struct {
 	scale float64
 }
 
-// RoundTrip serves the placeholder for a page URL and fails any other request
+// RoundTrip serves the page image of a page URL and fails any other request
 // naming it
 func (p pages) RoundTrip(req *stdhttp.Request) (*stdhttp.Response, error) {
 	if req.URL.Host != pageHost {
@@ -79,7 +80,7 @@ func (p pages) RoundTrip(req *stdhttp.Request) (*stdhttp.Response, error) {
 	case <-time.After(delay):
 	}
 
-	body := placeholderJPEG()
+	body := pageImage(req.URL.String())
 	return &stdhttp.Response{
 		Status:        "200 OK",
 		StatusCode:    stdhttp.StatusOK,
@@ -93,12 +94,27 @@ func (p pages) RoundTrip(req *stdhttp.Request) (*stdhttp.Response, error) {
 	}, nil
 }
 
-// placeholderJPEG is the one image every page is answered with: a small plain
-// JPEG, so the packing and conversion steps still see a real image
-var placeholderJPEG = sync.OnceValue(func() []byte {
+// pageImage is the JPEG of the page at url: a plain grey page whose shade and
+// a few faint marks come from the URL, so no two pages of a chapter are the
+// same image (the downloader fails a chapter of one repeated image)
+func pageImage(url string) []byte {
+	h := fnv.New64a()
+	h.Write([]byte(url))
+	rnd := rand.New(rand.NewPCG(h.Sum64(), 0))
+
 	img := image.NewGray(image.Rect(0, 0, 240, 360))
+	shade := uint8(0xe0 + rnd.IntN(0x18))
 	for i := range img.Pix {
-		img.Pix[i] = 0xf0
+		img.Pix[i] = shade
+	}
+	// a few faint 16x16 blocks: a one-pixel mark wouldn't survive the JPEG
+	for range 4 {
+		x, y := rnd.IntN(240-16), rnd.IntN(360-16)
+		for dy := range 16 {
+			for dx := range 16 {
+				img.SetGray(x+dx, y+dy, color.Gray{Y: shade - 12})
+			}
+		}
 	}
 
 	var buf bytes.Buffer
@@ -106,4 +122,4 @@ var placeholderJPEG = sync.OnceValue(func() []byte {
 		panic(err)
 	}
 	return buf.Bytes()
-})
+}

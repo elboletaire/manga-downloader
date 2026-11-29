@@ -4,8 +4,10 @@ package demo
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -166,7 +168,7 @@ func TestParseDelayScale(t *testing.T) {
 	}
 }
 
-func TestPagesAreScaledPlaceholdersAndOtherHostsFail(t *testing.T) {
+func TestPagesAreScaledAndOtherHostsFail(t *testing.T) {
 	http.SetRoundTripper(pages{scale: 0.01})
 	defer http.SetRoundTripper(nil)
 
@@ -185,11 +187,52 @@ func TestPagesAreScaledPlaceholdersAndOtherHostsFail(t *testing.T) {
 	if !bytes.HasPrefix(data, []byte{0xff, 0xd8, 0xff}) {
 		t.Errorf("page is not a JPEG: %d bytes", len(data))
 	}
+	if other := pageImage(pageURL("chapter", 2)); bytes.Equal(data, other) {
+		t.Error("two pages of one chapter are the same image")
+	}
 
 	const other = "https://inmanga.com/anything"
 	_, err = http.GetText(http.RequestParams{URL: other, DisableRetry: true})
 	if err == nil || !strings.Contains(err.Error(), other) {
 		t.Errorf("other host: got %v, want an error naming it", err)
+	}
+}
+
+// a chapter goes through core end to end: its pages are real images, so it's
+// packed into an archive rather than failing as a repeated image
+func TestDownloadWritesAnArchive(t *testing.T) {
+	http.SetRoundTripper(pages{scale: 0.01})
+	defer http.SetRoundTripper(nil)
+
+	dir := t.TempDir()
+	settings := &grabber.Settings{
+		OutputDir:        dir,
+		Format:           packer.FormatCBZ,
+		FilenameTemplate: packer.FilenameTemplateDefault,
+		ConvertImages:    grabber.ConvertImagesDefault,
+		JPEGQuality:      grabber.JPEGQualityDefault,
+		MaxConcurrency:   grabber.MaxConcurrency{Chapters: 1, Pages: 4},
+	}
+	series, err := core.Open(identify(t, inmangaURL, settings), settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var chapters grabber.Filterables
+	for _, c := range series.Chapters {
+		if c.GetNumber() == 1140 {
+			chapters = append(chapters, c)
+		}
+	}
+	if len(chapters) != 1 {
+		t.Fatalf("got %d chapters numbered 1140, want 1", len(chapters))
+	}
+	if _, err := series.Download(context.Background(), chapters, nil, "1140", core.NoEvents{}); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+
+	if files, _ := filepath.Glob(filepath.Join(dir, "*.cbz")); len(files) != 1 {
+		t.Errorf("wrote %q, want one archive for chapter 1140", files)
 	}
 }
 
