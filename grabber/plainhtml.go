@@ -589,7 +589,9 @@ var plainHTMLSelectors = []SiteSelector{
 	// attribute, so only the lazy ones are taken. The reader's community banner
 	// is hosted on the site itself and is left out by the host filter.
 	// The reader also renders a short chapter list (.series-chapterlist);
-	// #chapnav holds the link back to the full series page.
+	// #chapnav holds the link back to the full series page. Since Nov 2026
+	// imgbox answers every image with its "Thumbnail Temporarily Unavailable"
+	// placeholder, so older imgbox-hosted chapters can't be downloaded.
 	{
 		Title:            ".series-titlex h2",
 		Rows:             ".series-chapterlist li",

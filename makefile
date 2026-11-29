@@ -1658,7 +1658,7 @@ grabber/madaradex:
 grabber/madarascans:
 	go run . https://madarascans.net/series/my-disciples-are-all-big-villains/ 481
 grabber/maid:
-	go run . https://www.maid.my.id/manga/watashi-no-oshi-wa-akuyaku-reijou/ 50
+	go run . https://www.maid.my.id/manga/watashi-no-oshi-wa-akuyaku-reijou/ 63
 grabber/mangaberri:
 	go run . https://mangaberri.com/title/dai-dark 37
 grabber/kingofshojo:

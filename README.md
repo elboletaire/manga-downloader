@@ -589,7 +589,7 @@ environment variables.
 | [magcomi.com](https://magcomi.com) | Japanese, Mag Garden (GigaViewer) | 2026-11-23 |
 | [magustoon.org](https://magustoon.org) | English, locked chapters skipped | 2026-11-16 |
 | [mahoushoujobu.com](https://mahoushoujobu.com) | English | 2026-11-16 |
-| [maid.my.id](https://www.maid.my.id) |  | 2026-11-16 |
+| [maid.my.id](https://www.maid.my.id) |  | 2026-11-29 |
 | [manga-ai-land.blogspot.com](https://manga-ai-land.blogspot.com) | Arabic | 2026-10-19 |
 | [manga-corporation.com](https://manga-corporation.com) | Manga-Corporation, French | 2026-11-23 |
 | [manga-lc.net](https://manga-lc.net) | Thai | 2026-11-16 |
