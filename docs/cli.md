@@ -250,11 +250,6 @@ The pages are dropped **before** they're downloaded, so they cost no time or
 bandwidth, and a page that's broken on the site's end can't fail the chapter
 around it — which is the only way to download a chapter whose page 404s.
 
-A chapter whose pages are all one repeated image fails with "all N pages are
-the same image, probably the host's placeholder" and isn't saved. That's
-usually an image host serving a "not available" picture for every page, which
-`--skip-pages` can't fix.
-
 The archive is still numbered `000`, `001`, … in order, with no holes left by
 the skipped pages. A position the chapter doesn't have is ignored.
 
@@ -262,6 +257,11 @@ the skipped pages. A position the chapter doesn't have is ignored.
 > Both `--skip-pages -1` and `--skip-pages=-1` work: the value right after the
 > flag is taken verbatim, dash and all. Use the `=` form if a shell or a
 > wrapper script trips on the leading dash.
+
+A chapter whose pages are all one repeated image fails with "all N pages are
+the same image, probably the host's placeholder" and isn't saved. That's
+usually an image host serving a "not available" picture for every page, which
+`--skip-pages` can't fix.
 
 ## File names
 
