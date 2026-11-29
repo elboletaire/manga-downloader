@@ -413,12 +413,13 @@ func TestLuascansPageURLs(t *testing.T) {
 <img src="https://media.example/1.jpg"><img data-src="https://media.example/2.jpg"><img src="">
 </div></div>
 <div class="relative flex w-full justify-center select-none"><img src="https://media.example/3.jpg" data-fallback-index="0"></div>
+<div><img data-comic-page="true" src="https://media.example/4.webp"></div>
 </body></html>`
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(page))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"https://media.example/1.jpg", "https://media.example/2.jpg", "https://media.example/3.jpg"}
+	want := []string{"https://media.example/1.jpg", "https://media.example/2.jpg", "https://media.example/3.jpg", "https://media.example/4.webp"}
 	if got := luascansPageURLs(doc); !reflect.DeepEqual(got, want) {
 		t.Errorf("luascansPageURLs() = %v, want %v", got, want)
 	}

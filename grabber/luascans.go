@@ -299,10 +299,11 @@ func (l *Luascans) FetchChapter(f Filterable) (*Chapter, error) {
 
 // luascansPageURLs returns the page images of a reader page, in order. It's
 // scoped under div.container so the footer logo isn't matched; omegascans.org
-// marks its pages with data-fallback-index instead
+// marks its pages with data-fallback-index instead, and luacomic.org's current
+// reader with data-comic-page
 func luascansPageURLs(doc *goquery.Document) []string {
 	var srcs []string
-	doc.Find("div.container > div.flex.flex-col.justify-center.items-center > img, img[data-fallback-index]").Each(func(i int, s *goquery.Selection) {
+	doc.Find("div.container > div.flex.flex-col.justify-center.items-center > img, img[data-fallback-index], img[data-comic-page]").Each(func(i int, s *goquery.Selection) {
 		src := s.AttrOr("src", "")
 		if src == "" {
 			src = s.AttrOr("data-src", "")

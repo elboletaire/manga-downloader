@@ -585,7 +585,7 @@ environment variables.
 | [linkmanga.com](https://linkmanga.com) \* | English | 2026-11-25 |
 | [loner-tl.blogspot.com](https://loner-tl.blogspot.com) | Arabic | 2026-10-19 |
 | [lovesjane.site](https://lovesjane.site) | English | 2026-11-16 |
-| [luacomic.org](https://luacomic.org) | LuaScans | 2026-10-29 |
+| [luacomic.org](https://luacomic.org) | LuaScans | 2026-11-29 |
 | [lunatoons.net](https://lunatoons.net) | English, some NSFW | 2026-11-23 |
 | [lupiteam.net](https://lupiteam.net) | LupiTeam, Italian | 2026-11-23 |
 | [m1.manhwalist.my.id](https://m1.manhwalist.my.id) | Indonesian | 2026-11-16 |
@@ -739,7 +739,7 @@ environment variables.
 | [nyraxmanga.com](https://nyraxmanga.com) | Nyrax, some NSFW | 2026-11-16 |
 | [nyxscans.com](https://nyxscans.com) | English, locked chapters skipped | 2026-11-23 |
 | [octopusmanga.com](https://octopusmanga.com) | English | 2026-11-23 |
-| [omegascans.org](https://omegascans.org) | English, some chapters paid | 2026-11-16 |
+| [omegascans.org](https://omegascans.org) | English, some chapters paid | 2026-11-29 |
 | [omniscientreadersviewpointt.com](https://omniscientreadersviewpointt.com) | English, single series, use a chapter URL | 2026-11-23 |
 | [onemanga.info](https://onemanga.info) | OneManga, English | 2026-11-11 |
 | [onepunchmannmanga.com](https://onepunchmannmanga.com) | English, single series, use a chapter URL | 2026-11-23 |
