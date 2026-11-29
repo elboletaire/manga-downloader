@@ -590,16 +590,14 @@ var plainHTMLSelectors = []SiteSelector{
 	// is hosted on the site itself and is left out by the host filter.
 	// The reader also renders a short chapter list (.series-chapterlist);
 	// #chapnav holds the link back to the full series page.
-	// oremanga.net (Thai) runs the same series theme: its reader keeps the
-	// pages in .reader-area-main and links the series from the side menu.
 	{
 		Title:            ".series-titlex h2",
 		Rows:             ".series-chapterlist li",
 		Link:             "a",
 		Chapter:          "a",
 		ChapterTitle:     "a",
-		Image:            `.reader-area img[data-lazy-src]:not([data-lazy-src*="maid.my.id"]), .reader-area-main img`,
-		SeriesLink:       `#chapnav a[href*="/manga/"], .coverz a[href*="/series/"]`,
+		Image:            `.reader-area img[data-lazy-src]:not([data-lazy-src*="maid.my.id"])`,
+		SeriesLink:       `#chapnav a[href*="/manga/"]`,
 		FollowSeriesLink: true,
 	},
 	// komiku.org (Indonesian): the series page lists every chapter in

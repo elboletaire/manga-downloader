@@ -200,6 +200,7 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		NewMangamoins(g),
 		NewJapscan(g),
 		NewTaiyo(g),
+		NewOremanga(g),
 		NewStonescape(g),
 		NewUtoon(g),
 		NewComix(g),

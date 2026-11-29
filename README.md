@@ -742,7 +742,7 @@ environment variables.
 | [onlinechainsawmanmanga.us](https://onlinechainsawmanmanga.us) | English, single series, use a chapter URL | 2026-11-23 |
 | [onma.me](https://onma.me) | Arabic, former onma.top | 2026-11-25 |
 | [orchisasia.org](https://www.orchisasia.org) | English, mostly NSFW | 2026-11-16 |
-| [oremanga.net](https://www.oremanga.net) | Oremanga, Thai | 2026-11-23 |
+| [oremanga.net](https://www.oremanga.net) | Oremanga, Thai | 2026-11-29 |
 | [orion-scans.com](https://orion-scans.com) | English, locked chapters skipped | 2026-11-23 |
 | [orvmanhwa.online](https://orvmanhwa.online) | English, single series, use a chapter URL | 2026-11-23 |
 | [ourfeel.jp](https://ourfeel.jp) | Japanese, Our Feel (GigaViewer) | 2026-11-23 |

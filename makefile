@@ -416,6 +416,7 @@ grabber: \
 	grabber/onepunchmannmanga \
 	grabber/onlinechainsawmanmanga \
 	grabber/orchisasia \
+	grabber/oremanga \
 	grabber/orvmanhwa \
 	grabber/ourfeel \
 	grabber/paritehaber \
@@ -1462,7 +1463,6 @@ grabber/html: \
 	grabber/nyanukafe \
 	grabber/nyraxmanga \
 	grabber/onma \
-	grabber/oremanga \
 	grabber/orionscans \
 	grabber/pornhwaz \
 	grabber/pzykosis \
@@ -1694,7 +1694,7 @@ grabber/anzmanga25:
 grabber/onma:
 	go run . https://onma.me/manga/black-clover 300
 grabber/oremanga:
-	go run . https://www.oremanga.net/series/blue-lock/ 300
+	go run . https://www.oremanga.net/manga/blue-lock 367
 grabber/thunderscans:
 	go run . https://en-thunderscans.com/comics/full-time-awakening/ 108
 # a free, early episode (episode_no 2 is Season 1 Ep. 1, 52 pages); the
