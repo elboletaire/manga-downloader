@@ -45,6 +45,16 @@ function delayedSend() {
 }
 
 describe('createOptionsWriter', () => {
+  it('preserves the hidden conversion limit when editing visible options', async () => {
+    const { sent, send, answer } = delayedSend();
+    const writer = createOptionsWriter(send);
+    writer.pushed({ ...base, concurrencyConvert: 8 });
+    const write = writer.patch({ jpegQuality: 75 });
+    await answer(0);
+    await write;
+    expect(sent[0]).toEqual({ ...base, concurrencyConvert: 8, jpegQuality: 75 });
+  });
+
   it('keeps a text edit when a checkbox is clicked before the text write returns', async () => {
     const { sent, send, answer } = delayedSend();
     const writer = createOptionsWriter(send);

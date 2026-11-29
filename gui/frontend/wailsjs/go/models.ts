@@ -193,6 +193,7 @@ export namespace main {
 	    language: string;
 	    scanlator: string;
 	    convertImages: string;
+	    concurrencyConvert?: number;
 	    jpegQuality: number;
 	    compress: boolean;
 	    skipPages: string;
@@ -213,6 +214,7 @@ export namespace main {
 	        this.language = source["language"];
 	        this.scanlator = source["scanlator"];
 	        this.convertImages = source["convertImages"];
+	        this.concurrencyConvert = source["concurrencyConvert"];
 	        this.jpegQuality = source["jpegQuality"];
 	        this.compress = source["compress"];
 	        this.skipPages = source["skipPages"];

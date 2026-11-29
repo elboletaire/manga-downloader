@@ -16,8 +16,9 @@ import (
 	"github.com/elboletaire/manga-downloader/packer"
 )
 
-// OptionsDTO are the options the window exposes. The frontend edits them and
-// gui.json stores them, so the JSON names are part of the saved file.
+// OptionsDTO are the options stored in gui.json and exchanged with the window.
+// Most are edited there; ConcurrencyConvert is saved tuning only. The JSON
+// names are part of the saved file.
 type OptionsDTO struct {
 	OutputDir        string `json:"outputDir"`
 	Format           string `json:"format"`
@@ -26,12 +27,14 @@ type OptionsDTO struct {
 	Language         string `json:"language"`
 	Scanlator        string `json:"scanlator"`
 	ConvertImages    string `json:"convertImages"`
-	JPEGQuality      int    `json:"jpegQuality"`
-	Compress         bool   `json:"compress"`
-	SkipPages        string `json:"skipPages"`
-	SkipExisting     bool   `json:"skipExisting"`
-	FilenameTemplate string `json:"filenameTemplate"`
-	BrowserVisible   bool   `json:"browserVisible"`
+	// ConcurrencyConvert is saved tuning with no control in the window.
+	ConcurrencyConvert int    `json:"concurrencyConvert,omitempty"`
+	JPEGQuality        int    `json:"jpegQuality"`
+	Compress           bool   `json:"compress"`
+	SkipPages          string `json:"skipPages"`
+	SkipExisting       bool   `json:"skipExisting"`
+	FilenameTemplate   string `json:"filenameTemplate"`
+	BrowserVisible     bool   `json:"browserVisible"`
 }
 
 // PrefsDTO are the app-only preferences, which the CLI has no flag for, so they
@@ -140,27 +143,28 @@ func defaultOutputDir() string {
 	return home
 }
 
-// optionsOf returns the options the window shows for s
+// optionsOf returns the saved options for s
 func optionsOf(s grabber.Settings) OptionsDTO {
 	return OptionsDTO{
-		OutputDir:        s.OutputDir,
-		Format:           s.Format,
-		ReadingDirection: s.ReadingDirection,
-		PackAs:           packAsOf(s),
-		Language:         s.Language,
-		Scanlator:        s.Scanlator,
-		ConvertImages:    s.ConvertImages,
-		JPEGQuality:      s.JPEGQuality,
-		Compress:         s.Compress,
-		SkipPages:        s.SkipPages,
-		SkipExisting:     s.SkipExisting,
-		FilenameTemplate: s.FilenameTemplate,
-		BrowserVisible:   s.BrowserVisible,
+		OutputDir:          s.OutputDir,
+		Format:             s.Format,
+		ReadingDirection:   s.ReadingDirection,
+		PackAs:             packAsOf(s),
+		Language:           s.Language,
+		Scanlator:          s.Scanlator,
+		ConvertImages:      s.ConvertImages,
+		ConcurrencyConvert: s.ConcurrencyConvert,
+		JPEGQuality:        s.JPEGQuality,
+		Compress:           s.Compress,
+		SkipPages:          s.SkipPages,
+		SkipExisting:       s.SkipExisting,
+		FilenameTemplate:   s.FilenameTemplate,
+		BrowserVisible:     s.BrowserVisible,
 	}
 }
 
 // applyOptions writes the window's options into s. Everything else in s, such
-// as the concurrency the window doesn't expose, is left alone.
+// as chapter/page download concurrency, is left alone.
 func applyOptions(s *grabber.Settings, o OptionsDTO) {
 	s.OutputDir = o.OutputDir
 	s.Format = o.Format
@@ -169,6 +173,7 @@ func applyOptions(s *grabber.Settings, o OptionsDTO) {
 	s.Language = o.Language
 	s.Scanlator = o.Scanlator
 	s.ConvertImages = o.ConvertImages
+	s.ConcurrencyConvert = o.ConcurrencyConvert
 	s.JPEGQuality = o.JPEGQuality
 	s.Compress = o.Compress
 	s.SkipPages = o.SkipPages
@@ -248,6 +253,10 @@ func loadOptions(path string, s *grabber.Settings) error {
 	if o.JPEGQuality < 1 || o.JPEGQuality > 100 {
 		notice.Warn("ignoring the saved jpeg-quality %d, using %d", o.JPEGQuality, grabber.JPEGQualityDefault)
 		o.JPEGQuality = grabber.JPEGQualityDefault
+	}
+	if o.ConcurrencyConvert < 0 {
+		notice.Warn("ignoring the saved concurrency-convert %d, using the automatic limit", o.ConcurrencyConvert)
+		o.ConcurrencyConvert = 0
 	}
 	applyOptions(s, o)
 

@@ -4,11 +4,31 @@ package core
 
 import (
 	"errors"
+	"strconv"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
 )
+
+func TestValidateConversionConcurrency(t *testing.T) {
+	for _, workers := range []int{-1, 0, 1, 4, 24, 64} {
+		t.Run(strconv.Itoa(workers), func(t *testing.T) {
+			s := &grabber.Settings{Format: packer.FormatCBZ, ConvertImages: grabber.ConvertImagesDefault, JPEGQuality: grabber.JPEGQualityDefault, ConcurrencyConvert: workers}
+			_, err := Validate(s)
+			if workers >= 0 {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				var se *SettingError
+				if !errors.As(err, &se) || se.Setting != "concurrency-convert" {
+					t.Fatalf("error: %v", err)
+				}
+			}
+		})
+	}
+}
 
 func TestValidateFormatAndReadingDirection(t *testing.T) {
 	tests := []struct {

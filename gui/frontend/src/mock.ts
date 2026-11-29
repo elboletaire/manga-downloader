@@ -256,6 +256,7 @@ function defaultOptions(shot: boolean, epub: boolean): Options {
     packAs: 'chapters',
     language: '',
     scanlator: '',
+    concurrencyConvert: 0,
     convertImages: 'avif',
     jpegQuality: 90,
     compress: false,

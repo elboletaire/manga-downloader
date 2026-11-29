@@ -20,6 +20,8 @@ export interface Options {
   scanlator: string;
   /** Comma-separated: "avif", "avif,webp", "webp" or "none". See convertImages.ts. */
   convertImages: string;
+  /** Optional gui.json tuning; zero/missing uses GOMAXPROCS. No app control. */
+  concurrencyConvert?: number;
   /** The quality (1-100) pages re-encoded to JPEG are written at, by convertImages and compress */
   jpegQuality: number;
   /** Re-encodes PNG pages to JPEG when that's smaller */

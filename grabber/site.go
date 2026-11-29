@@ -32,6 +32,8 @@ type Settings struct {
 	SkipExisting bool
 	// MaxConcurrency determines max download concurrency
 	MaxConcurrency MaxConcurrency
+	// ConcurrencyConvert limits JPEG conversions across a run. Zero uses GOMAXPROCS.
+	ConcurrencyConvert int
 	// Language is the preferred language for downloading chapters
 	Language string
 	// Scanlator keeps only the releases of this scanlation group, for sites
