@@ -383,8 +383,9 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 
 	// harvest any session cookies the server sets (e.g. a PHPSESSID tied to
 	// a CSRF token read off the page), so subsequent requests to the same
-	// site stay authenticated without a manual cookie jar
-	collectCookies(resp, req.URL.Hostname())
+	// site stay authenticated without a manual cookie jar. After a redirect
+	// the response is the last hop's, so its cookies belong to that host
+	collectCookies(resp, resp.Request.URL.Hostname())
 
 	if resp.StatusCode != 200 {
 		// drain a bounded amount before closing so the connection can go

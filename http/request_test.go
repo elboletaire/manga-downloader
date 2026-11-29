@@ -370,6 +370,54 @@ func TestRequestKeepsCookiesSetByRedirect(t *testing.T) {
 	body.Close()
 }
 
+func TestRequestStoresRedirectCookiesUnderFinalHost(t *testing.T) {
+	// the origin 307s to a second host that sets a cookie; the cookie must be
+	// kept under that host, not the origin's, so a later request there sends it
+	const name = "final_host_test"
+	final := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/final" {
+			http.SetCookie(w, &http.Cookie{Name: name, Value: "ok", Path: "/"})
+			io.WriteString(w, "final")
+			return
+		}
+		if c, err := r.Cookie(name); err == nil && c.Value == "ok" {
+			io.WriteString(w, "carried")
+			return
+		}
+		io.WriteString(w, "missing")
+	}))
+	defer final.Close()
+	// localhost is a second hostname for the same listener (no dot, so a
+	// Domain attribute can't name it: the host is what matters here)
+	finalURL := strings.Replace(final.URL, "127.0.0.1", "localhost", 1)
+
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, finalURL+"/final", http.StatusTemporaryRedirect)
+	}))
+	defer origin.Close()
+	t.Cleanup(func() {
+		session.Lock()
+		defer session.Unlock()
+		delete(session.cookies["localhost"], name)
+	})
+
+	body, err := Get(RequestParams{URL: origin.URL})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	body.Close()
+
+	body, err = Get(RequestParams{URL: finalURL + "/check"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	defer body.Close()
+	got, _ := io.ReadAll(body)
+	if string(got) != "carried" {
+		t.Errorf("follow-up request to the final host = %q, want the redirect's cookie sent", got)
+	}
+}
+
 func TestCollectCookiesIgnoresPublicSuffixDomain(t *testing.T) {
 	// a Domain without a dot would cover every host under it, so the cookie
 	// stays with the host that set it
