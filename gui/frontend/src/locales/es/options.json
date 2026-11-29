@@ -79,5 +79,21 @@
   },
   "folder": {
     "dialogTitle": "Elige la carpeta de salida"
+  },
+  "manhwa": {
+    "title": "Manhwa / desplazamiento vertical",
+    "label": "PDF de desplazamiento continuo",
+    "hint": "Guarda cada capítulo como una tira vertical continua, uniendo las imágenes sin márgenes. Ningún salto de página divide el texto ni las viñetas.",
+    "readerHint": "En Apple Books, toca Apariencia y activa el desplazamiento vertical. Solicita ajustar al ancho; Books controla el zoom final. Vuelve a descargar los PDF existentes."
+  },
+  "gpu": {
+    "title": "Procesamiento de imágenes",
+    "workers": "Procesos GPU",
+    "custom": "Número personalizado de procesos",
+    "hint": "Demasiados procesos pueden llenar la RAM o la memoria GPU y provocar un fallo de la aplicación o del sistema. Se guarda automáticamente para la próxima descarga.",
+    "invalid": "Introduce un número entero positivo compatible.",
+    "mode": "Procesador",
+    "cpuHint": "CPU procesa las imágenes sin procesos GPU.",
+    "gpuHint": "GPU acelera la codificación JPEG de imágenes compatibles. WebP se sigue decodificando en la CPU."
   }
 }
