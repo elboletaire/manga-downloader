@@ -103,6 +103,12 @@ func TestBaozimhSeriesURL(t *testing.T) {
 			"https://www.twmanga.com/",
 			"https://www.twmanga.com/",
 		},
+		{
+			// where twmanga's page_direct links redirect to
+			"twbzmg reader URL maps to its series on the same host",
+			"https://www.twbzmg.com/comic/chapter/zhihuojintiandelunhuiqishi-leehyunminiankanara/0_110.html",
+			"https://www.twbzmg.com/comic/zhihuojintiandelunhuiqishi-leehyunminiankanara",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -110,6 +116,27 @@ func TestBaozimhSeriesURL(t *testing.T) {
 				t.Errorf("baozimhSeriesURL(%q) = %q, want %q", tt.in, got, tt.want)
 			}
 		})
+	}
+}
+
+// the site's domains match with any subdomain, a lookalike doesn't
+func TestBaozimhTest(t *testing.T) {
+	cases := map[string]bool{
+		"https://www.baozimh.com/comic/x": true,
+		"https://cn.bzmgcn.com/comic/x":   true,
+		"https://www.twmanga.com/comic/x": true,
+		// page_direct on twmanga redirects to the reader here
+		"https://www.twbzmg.com/comic/chapter/x/0_110.html": true,
+		"https://TWBZMG.com/comic/x":                        true,
+		"https://www.cnbzmg.com/comic/x":                    true,
+		"https://baozimh.com.evil.io/comic/x":               false,
+		"https://nottwbzmg.com/comic/x":                     false,
+		"https://example.com/twbzmg.com/comic/x":            false,
+	}
+	for u, want := range cases {
+		if got, err := NewBaozimh(&Grabber{URL: u}).Test(); got != want || err != nil {
+			t.Errorf("Test(%s) = %v, %v; want %v", u, got, err, want)
+		}
 	}
 }
 
