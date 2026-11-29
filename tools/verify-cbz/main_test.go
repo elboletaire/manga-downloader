@@ -148,7 +148,7 @@ func TestVerifyPlaceholder(t *testing.T) {
 		{
 			name:    "majority identical",
 			files:   pages(t, "", 1, 1, 1, 2, 3),
-			wantErr: "3 of 5 pages are the same image (a placeholder?)",
+			wantErr: "3 of 5 pages are the same image, probably the host's placeholder",
 		},
 		{
 			name:  "half identical passes",

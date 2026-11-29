@@ -14,12 +14,11 @@
 // --convert-images=none.
 //
 // A CDN's placeholder picture served for every page (a "404" image, say) is
-// valid on its own, so the pages of each chapter are compared by their bytes:
-// a chapter of two or more pages that are all identical fails, and so does one
-// of four or more where one image makes up more than half the pages. A folder
-// is a chapter inside a volume or bundle archive, judged on its own; an archive
-// with no folders is one chapter. A chapter repeating a credits page once or
-// twice is fine.
+// valid on its own, so the pages of each chapter are compared by their bytes
+// with pagecheck's rule, which the downloader shares. A folder is a chapter
+// inside a volume or bundle archive, judged on its own; an archive with no
+// folders is one chapter. A chapter repeating a credits page once or twice is
+// fine.
 //
 // The downloader exits 0 even when individual chapters or pages fail, so
 // smoke tests must inspect the produced archives to detect broken sites.
@@ -42,6 +41,7 @@ import (
 
 	rar "github.com/elboletaire/go-rar"
 	"github.com/elboletaire/manga-downloader/packer/imgfmt"
+	"github.com/elboletaire/manga-downloader/pagecheck"
 )
 
 // MinPages is the minimum number of image entries a chapter archive must
@@ -50,9 +50,6 @@ const MinPages = 3
 
 // headSize is what imgfmt.Sniff reads: AVIF and WebP are told apart by bytes 4-11.
 const headSize = 12
-
-// digest is the sha256 of an entry's whole content.
-type digest = [sha256.Size]byte
 
 var allowAvif = flag.Bool("allow-avif", false, "accept AVIF entries (for archives downloaded with --convert-images=none)")
 
@@ -81,7 +78,7 @@ func main() {
 
 // verify reads the archive at path and checks its entries one at a time.
 func verify(path string) error {
-	c := &checker{folders: map[string]*folder{}}
+	c := &checker{folders: map[string]*pagecheck.Counter{}}
 	var err error
 	if strings.EqualFold(filepath.Ext(path), ".cbr") {
 		err = readCBR(path, c.check)
@@ -99,18 +96,12 @@ func verify(path string) error {
 // never has to sit in memory. Only the digests of the pages are kept.
 type checker struct {
 	images  int
-	folders map[string]*folder
-}
-
-// folder counts the pages of one chapter folder by their digests.
-type folder struct {
-	pages   int
-	digests map[digest]int
+	folders map[string]*pagecheck.Counter
 }
 
 // check takes an entry's name, its leading bytes (at most headSize) and the
 // digest of its whole content.
-func (c *checker) check(name string, head []byte, sum digest) error {
+func (c *checker) check(name string, head []byte, sum pagecheck.Digest) error {
 	if len(head) == 0 {
 		return fmt.Errorf("entry %q is empty", name)
 	}
@@ -132,15 +123,14 @@ func (c *checker) check(name string, head []byte, sum digest) error {
 	dir := path.Dir(name)
 	f, ok := c.folders[dir]
 	if !ok {
-		f = &folder{digests: map[digest]int{}}
+		f = &pagecheck.Counter{}
 		c.folders[dir] = f
 	}
-	f.pages++
-	f.digests[sum]++
+	f.Add(sum)
 	return nil
 }
 
-// done applies the MinPages rule, then the placeholder rule to each folder,
+// done applies the MinPages rule, then the pagecheck rule to each folder,
 // once every entry has been checked.
 func (c *checker) done() error {
 	if c.images < MinPages {
@@ -153,7 +143,7 @@ func (c *checker) done() error {
 	}
 	sort.Strings(dirs)
 	for _, dir := range dirs {
-		err := c.folders[dir].placeholder()
+		err := c.folders[dir].Err()
 		if err == nil {
 			continue
 		}
@@ -166,28 +156,9 @@ func (c *checker) done() error {
 	return nil
 }
 
-// placeholder fails a folder whose pages are one repeated image: all of them
-// when there are two or more, or more than half of them when there are four or
-// more. Fewer repeats are credits or blank pages, which chapters have.
-func (f *folder) placeholder() error {
-	most := 0
-	for _, n := range f.digests {
-		most = max(most, n)
-	}
-
-	switch {
-	case f.pages >= 2 && most == f.pages:
-		return fmt.Errorf("all %d pages are the same image (a placeholder?)", f.pages)
-	case f.pages >= 4 && most*2 > f.pages:
-		return fmt.Errorf("%d of %d pages are the same image (a placeholder?)", most, f.pages)
-	}
-
-	return nil
-}
-
 // readCBZ calls visit with the head and digest of every non-directory entry of
 // the zip at path, stopping at the first error.
-func readCBZ(path string, visit func(name string, head []byte, sum digest) error) error {
+func readCBZ(path string, visit func(name string, head []byte, sum pagecheck.Digest) error) error {
 	r, err := zip.OpenReader(path)
 	if err != nil {
 		return fmt.Errorf("cannot open as zip: %w", err)
@@ -210,7 +181,7 @@ func readCBZ(path string, visit func(name string, head []byte, sum digest) error
 // the RAR at path. Each entry is read to its end, so go-rar checks its CRC32;
 // nothing but the head and digest is kept. Compressed entries can't be opened,
 // and that's a failure.
-func readCBR(path string, visit func(name string, head []byte, sum digest) error) error {
+func readCBR(path string, visit func(name string, head []byte, sum pagecheck.Digest) error) error {
 	r, err := rar.OpenReader(path)
 	if err != nil {
 		return fmt.Errorf("cannot open as rar: %w", err)
@@ -235,7 +206,7 @@ func readCBR(path string, visit func(name string, head []byte, sum digest) error
 // visitEntry opens one entry, reads it to its end and passes its head and
 // digest to visit. Reading to the end makes the zip and RAR readers check the
 // entry's CRC32 too.
-func visitEntry(name string, open func() (io.ReadCloser, error), visit func(name string, head []byte, sum digest) error) error {
+func visitEntry(name string, open func() (io.ReadCloser, error), visit func(name string, head []byte, sum pagecheck.Digest) error) error {
 	rc, err := open()
 	if err != nil {
 		return fmt.Errorf("entry %q: %w", name, err)
@@ -254,7 +225,7 @@ func visitEntry(name string, open func() (io.ReadCloser, error), visit func(name
 		return fmt.Errorf("entry %q: %w", name, err)
 	}
 
-	var sum digest
+	var sum pagecheck.Digest
 	copy(sum[:], h.Sum(nil))
 	return visit(name, head[:n], sum)
 }
