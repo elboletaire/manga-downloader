@@ -47,6 +47,14 @@ type AtsumaruChapter struct {
 // atsumaruChapterRe matches reader URLs like /read/{mangaId}/{chapterId}
 var atsumaruChapterRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?atsu\.moe/read/([^/?#]+)/`)
 
+// atsumaruReaderIDRe captures the chapter id of a reader path, /read/{mangaId}/{chapterId}
+var atsumaruReaderIDRe = regexp.MustCompile(`^/read/[^/]+/([^/]+)`)
+
+// LinkedID returns the chapter id of a reader link, "" for any other URL
+func (a *Atsumaru) LinkedID() string {
+	return submatch(atsumaruReaderIDRe, a.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is an atsu.moe series or reader URL
 func (a *Atsumaru) Test() (bool, error) {
 	re := regexp.MustCompile(`atsu\.moe/(manga|read)/`)

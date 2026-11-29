@@ -36,6 +36,15 @@ type MangadeniziChapter struct {
 // mangadeniziChapterRe matches reader URLs like /read/{slug}/{chapter}
 var mangadeniziChapterRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?mangadenizi\.net/read/([^/?#]+)/`)
 
+// mangadeniziChapterSlugRe captures the chapter slug of a reader path,
+// /read/{series}/{chapter}
+var mangadeniziChapterSlugRe = regexp.MustCompile(`^/read/[^/]+/([^/]+)/?$`)
+
+// LinkedID returns the chapter slug of a reader link, "" for any other URL
+func (m *Mangadenizi) LinkedID() string {
+	return submatch(mangadeniziChapterSlugRe, m.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a mangadenizi.net URL
 func (m *Mangadenizi) Test() (bool, error) {
 	re := regexp.MustCompile(`mangadenizi\.net`)

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strings"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/elboletaire/manga-downloader/http"
@@ -51,6 +52,14 @@ func NewTaiyo(g *Grabber) *Taiyo {
 type TaiyoChapter struct {
 	Chapter
 	ChapterID string
+}
+
+// taiyoChapterIDRe captures the chapter UUID of a reader path, /chapter/{uuid}
+var taiyoChapterIDRe = regexp.MustCompile(`(?i)^/chapter/([a-f0-9-]+)(?:/|$)`)
+
+// LinkedID returns the chapter UUID of a reader link, "" for any other URL
+func (t *Taiyo) LinkedID() string {
+	return strings.ToLower(submatch(taiyoChapterIDRe, t.pastedURL().Path, 1))
 }
 
 // Test returns true if the URL is a taiyo.moe URL

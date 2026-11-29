@@ -57,6 +57,15 @@ var projectsukiImageRe = regexp.MustCompile(`/images/gallery/(\d+)/([0-9a-f]+)/0
 // to /read/{book}/{ch}/1.
 var projectsukiChapterURLRe = regexp.MustCompile(`/read/(\d+)/\d+(?:/|\?|#|$)`)
 
+// projectsukiLinkedRe captures the chapter id of a reader path,
+// /read/{book}/{chapter}, with or without the page after it
+var projectsukiLinkedRe = regexp.MustCompile(`^/read/\d+/(\d+)(?:/|$)`)
+
+// LinkedID returns the chapter id of a reader link, "" for any other URL
+func (p *Projectsuki) LinkedID() string {
+	return submatch(projectsukiLinkedRe, p.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a projectsuki.com URL
 func (p *Projectsuki) Test() (bool, error) {
 	re := regexp.MustCompile(`projectsuki\.com`)

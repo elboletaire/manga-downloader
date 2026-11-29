@@ -122,6 +122,15 @@ const manganeloChaptersMarker = "/api/manga/__SLUG__/chapters"
 // shape the markup check fetches
 var manganeloSeriesPathRe = regexp.MustCompile(`^/manga/[^/]+`)
 
+// manganeloChapterSlugRe captures the chapter slug of a reader path,
+// /manga/{series}/{chapter}
+var manganeloChapterSlugRe = regexp.MustCompile(`^/manga/[^/]+/([^/]+)/?$`)
+
+// LinkedID returns the chapter slug of a reader link, "" for any other URL
+func (m *Manganelo) LinkedID() string {
+	return submatch(manganeloChapterSlugRe, m.pastedURL().Path, 1)
+}
+
 // Test matches the manganelo family domains without a fetch. The markup
 // instance also matches a series or reader page elsewhere that carries the
 // chapters API marker, and never fetches a browser host.

@@ -52,6 +52,11 @@ func fansubsCatPage(rawURL string) (*goquery.Document, error) {
 	return goquery.NewDocumentFromReader(body)
 }
 
+// LinkedID returns the file a reader link opens (?f={file}), "" for any other URL
+func (f *FansubsCat) LinkedID() string {
+	return f.pastedURL().Query().Get("f")
+}
+
 // Test returns true if the page is a manga series of the Fansubs.cat catalogue,
 // by its markup. The page is shared with the other markup testers.
 func (f *FansubsCat) Test() (bool, error) {

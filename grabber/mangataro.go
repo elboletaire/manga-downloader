@@ -51,6 +51,15 @@ type MangataroChapter struct {
 // mangataroReaderRe matches reader URLs like /read/{series-slug}/...
 var mangataroReaderRe = regexp.MustCompile(`(?i)/read/([^/?#]+)/`)
 
+// mangataroChapterIDRe captures the chapter id a reader path ends with,
+// /read/{series}/ch{number}-{id}; the site's other numbers are ignored
+var mangataroChapterIDRe = regexp.MustCompile(`^/read/[^/]+/[^/]*-(\d+)/?$`)
+
+// LinkedID returns the chapter id of a reader link, "" for any other URL
+func (m *Mangataro) LinkedID() string {
+	return submatch(mangataroChapterIDRe, m.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a mangataro.org URL
 func (m *Mangataro) Test() (bool, error) {
 	re := regexp.MustCompile(`mangataro\.org`)

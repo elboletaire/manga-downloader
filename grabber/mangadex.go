@@ -168,6 +168,11 @@ type MangadexChapter struct {
 	Id string
 }
 
+// LinkedID returns the chapter UUID of a chapter link, "" for any other URL
+func (m *Mangadex) LinkedID() string {
+	return strings.ToLower(submatch(mangadexChapterURLRe, m.pasted(), 1))
+}
+
 // Test checks if the site is MangaDex
 func (m *Mangadex) Test() (bool, error) {
 	re := regexp.MustCompile(`mangadex\.org`)

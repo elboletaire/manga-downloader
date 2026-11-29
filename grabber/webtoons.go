@@ -63,6 +63,16 @@ type webtoonsEpisode struct {
 // webtoonsHostRe matches webtoons.com and its subdomains (www, m)
 var webtoonsHostRe = regexp.MustCompile(`(^|\.)webtoons\.com$`)
 
+// LinkedID returns the episode_no of an episode link, the episode's ID, "" for
+// any other URL
+func (w *Webtoons) LinkedID() string {
+	no, err := strconv.Atoi(w.pastedURL().Query().Get("episode_no"))
+	if err != nil {
+		return ""
+	}
+	return strconv.Itoa(no)
+}
+
 // Test returns true if the URL is a webtoons.com series, list or episode URL.
 // Any of them is rewritten to the series' episode list on www.webtoons.com,
 // built from the /{lang}/{genre}/{slug} path and the title_no query, which

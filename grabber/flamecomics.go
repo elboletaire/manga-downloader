@@ -37,6 +37,14 @@ type FlamecomicsChapter struct {
 	Token    string
 }
 
+// flamecomicsTokenRe captures the chapter token of a chapter path, /series/{id}/{token}
+var flamecomicsTokenRe = regexp.MustCompile(`(?i)^/series/\d+/([0-9a-f]+)/?$`)
+
+// LinkedID returns the token of a chapter link, "" for any other URL
+func (f *Flamecomics) LinkedID() string {
+	return strings.ToLower(submatch(flamecomicsTokenRe, f.pastedURL().Path, 1))
+}
+
 // Test returns true if the URL is a flamecomics.xyz series URL
 func (f *Flamecomics) Test() (bool, error) {
 	re := regexp.MustCompile(`flamecomics\.xyz/series/`)

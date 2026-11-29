@@ -39,6 +39,15 @@ type QimangaChapter struct {
 // qimangaHostRe matches the qimanga.com family domains case-insensitively.
 var qimangaHostRe = regexp.MustCompile(`(?i)qimanga\.com|qimanhwa\.com|aurorascans\.com`)
 
+// qimangaChapterSlugRe captures the chapter slug of a chapter path,
+// /series/{series}/{chapter}
+var qimangaChapterSlugRe = regexp.MustCompile(`^/series/[^/]+/([^/]+)/?$`)
+
+// LinkedID returns the chapter slug of a chapter link, "" for any other URL
+func (q *Qimanga) LinkedID() string {
+	return submatch(qimangaChapterSlugRe, q.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a qimanga.com URL (or one of its rebrand
 // aliases, which 301-redirect path-for-path to qimanga.com: aurorascans.com
 // -> qimanhwa.com -> qimanga.com)

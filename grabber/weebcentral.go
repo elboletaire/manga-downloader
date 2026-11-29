@@ -108,6 +108,12 @@ func weebCentralResolveSeriesURL(chapterURL string) (string, error) {
 	return seriesURL, nil
 }
 
+// LinkedID returns the chapter ULID of a chapter link, "" for any other URL
+func (w *WeebCentral) LinkedID() string {
+	// the listing writes ULIDs upper-case, a link may not
+	return strings.ToUpper(weebCentralChapterID(w.pasted()))
+}
+
 // Test returns true if the URL is a weebcentral.com URL. It only checks the
 // hostname (no fetch) so it can be tried early without extra requests.
 func (w *WeebCentral) Test() (bool, error) {

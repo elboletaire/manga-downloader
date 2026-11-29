@@ -89,6 +89,19 @@ func NewJapscan(g *Grabber) *Japscan {
 	return &Japscan{Grabber: g}
 }
 
+// LinkedID returns the path of a chapter link (/manga/{slug}/{n}/), which is
+// the chapter's ID, "" for any other URL
+func (j *Japscan) LinkedID() string {
+	path := j.pastedURL().Path
+	if !strings.HasSuffix(path, "/") {
+		path += "/"
+	}
+	if !japscanPathRe.MatchString(path) {
+		return ""
+	}
+	return path
+}
+
 // Test returns true if the URL is one of the japscan domains. It only checks
 // the hostname (no fetch), since starting a browser is expensive.
 func (j *Japscan) Test() (bool, error) {

@@ -52,6 +52,14 @@ func heavenMangaSlug(rawURL string) string {
 	return match[1]
 }
 
+// heavenMangaReaderIDRe captures the release id of a reader path, /manga/ver/{id}
+var heavenMangaReaderIDRe = regexp.MustCompile(`^/manga/ver/(\d+)/?$`)
+
+// LinkedID returns the release id of a reader link, "" for any other URL
+func (m *HeavenManga) LinkedID() string {
+	return submatch(heavenMangaReaderIDRe, m.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a heavenmanga.com URL
 func (m *HeavenManga) Test() (bool, error) {
 	u, err := url.Parse(m.URL)

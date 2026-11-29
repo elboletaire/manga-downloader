@@ -153,6 +153,11 @@ type gigaviewerFeed struct {
 	} `xml:"channel"`
 }
 
+// LinkedID returns the episode ID of an episode link, "" for any other URL
+func (g *Gigaviewer) LinkedID() string {
+	return gigaviewerEpisodeID(g.pastedURL().Path)
+}
+
 // Test returns true if the URL is on one of the GigaViewer hosts (host check, no
 // fetch). The NewGigaviewerByMarkup instance also fetches an episode or feed URL
 // on another host, once, and checks its markup.

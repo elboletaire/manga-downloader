@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/elboletaire/manga-downloader/http"
@@ -85,6 +86,12 @@ func (m *Mangaball) LanguageOptions() FilterOptions {
 type MangaballChapter struct {
 	Chapter
 	URL string
+}
+
+// LinkedID returns the chapter id of a chapter link (/chapter-detail/{id}), ""
+// for any other URL
+func (m *Mangaball) LinkedID() string {
+	return strings.ToLower(submatch(mangaballChapterRe, m.pasted(), 2))
 }
 
 // Test returns true if the URL is a mangaball.com or mangaball.net URL

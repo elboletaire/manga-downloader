@@ -43,6 +43,20 @@ var (
 	errNaverLogin = errors.New("this series requires a Naver login")
 )
 
+// LinkedID returns the episode an episode link names (detail?no={no}), "" for
+// any other URL
+func (n *Naver) LinkedID() string {
+	u := n.pastedURL()
+	if m := naverPathRe.FindStringSubmatch(u.Path); m == nil || m[2] != "detail" {
+		return ""
+	}
+	no, err := strconv.Atoi(u.Query().Get("no"))
+	if err != nil {
+		return ""
+	}
+	return strconv.Itoa(no)
+}
+
 // Test matches a comic.naver.com list or episode URL with a titleId. Both
 // resolve to the whole series' list.
 func (n *Naver) Test() (bool, error) {

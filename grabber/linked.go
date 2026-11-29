@@ -2,6 +2,11 @@
 
 package grabber
 
+import (
+	"net/url"
+	"regexp"
+)
+
 // Linker is a site whose pasted chapter or volume link names the release the
 // user wants, so the front ends can land on it. The match is an exact
 // Chapter.ID: a link is never read for a chapter number, since its URL can hold
@@ -29,4 +34,33 @@ func LinkedIndex(site Site, chapters Filterables) (index int, named bool) {
 		}
 	}
 	return -1, true
+}
+
+// pasted returns the URL as pasted, before a grabber moved URL to its series;
+// URL itself for a Grabber NewSite didn't make, "" without a Grabber
+func (g *Grabber) pasted() string {
+	if g == nil {
+		return ""
+	}
+	if g.link != "" {
+		return g.link
+	}
+	return g.URL
+}
+
+// pastedURL returns the pasted URL parsed, an empty one when it doesn't parse
+func (g *Grabber) pastedURL() *url.URL {
+	u, err := url.Parse(g.pasted())
+	if err != nil {
+		return &url.URL{}
+	}
+	return u
+}
+
+// submatch returns capture n of re in s, "" when re doesn't match
+func submatch(re *regexp.Regexp, s string, n int) string {
+	if m := re.FindStringSubmatch(s); len(m) > n {
+		return m[n]
+	}
+	return ""
 }
