@@ -21,8 +21,8 @@ import (
 // grepping the reader page's inline `<script>` for the `uid` variable). No
 // browser is needed: the images are plain, direct-fetchable WebPs once that
 // URL is built, without cookies or a referer. Newest 1-2 chapters can be
-// "early access" (locked behind coins, empty `#chapters_panel` reader with
-// no `.myImage` tags) while older ones are free.
+// "early access" (locked behind coins: the reader is a purchase page with no
+// `.myImage` tags and no h1, see resolveSeriesURL) while older ones are free.
 type GenzToon struct {
 	*Grabber
 	title string
@@ -44,15 +44,17 @@ type GenzToonChapter struct {
 var genzToonHostRe = regexp.MustCompile(`(?i)(^|\.)(genztoons\.org|genzupdates\.com)$`)
 
 // genzToonLockSelector matches the lock icon a paid row overlays on its
-// thumbnail. The `c` attribute isn't a reliable price, and the lock-open
-// icon is a different file.
-const genzToonLockSelector = `img[src*="material-symbols:lock.svg"]`
+// thumbnail, which iconify serves as material-symbols:lock.svg or, as the rows
+// link it now, material-symbols/lock.svg. The `c` attribute isn't a reliable
+// price, and the lock-open icons are other files.
+const genzToonLockSelector = `img[src*="material-symbols:lock.svg"], img[src*="material-symbols/lock.svg"]`
 
 // genzToonChapterPathRe matches the /chapter/ path prefix of reader pages.
 var genzToonChapterPathRe = regexp.MustCompile(`(?i)^/chapter/`)
 
-// genzToonSeriesPathRe matches the /series/ path prefix of series pages.
-var genzToonSeriesPathRe = regexp.MustCompile(`(?i)^/series/`)
+// genzToonSeriesPathRe matches a series page's path, /series/{slug}; the slug
+// is required, as the site's not-found page links the bare /series/ index
+var genzToonSeriesPathRe = regexp.MustCompile(`(?i)^/series/[^/?#]+`)
 
 // genzToonUidRe extracts the uid used to build a page's image URL from the
 // inline reader script, i.e. `https://cdn.meowing.org/uploads/${uid}`
@@ -70,7 +72,9 @@ func (g *GenzToon) Test() (bool, error) {
 }
 
 // resolveSeriesURL rewrites g.URL from a chapter URL to its series URL.
-// Reader pages nest the series title in `<h1><span><a href="/series/…">`.
+// Reader pages nest the series title in `<h1><span><a href="/series/…">`; a paid
+// chapter's reader is its purchase page, with no h1, which links the series from
+// the chapter card's "Chapter N - <a>" instead, so any /series/ link does then.
 // The title is extracted from the link text so FetchTitle needs no extra fetch.
 // For series URLs it is a no-op.
 func (g *GenzToon) resolveSeriesURL() error {
@@ -91,6 +95,11 @@ func (g *GenzToon) resolveSeriesURL() error {
 	}
 
 	link := doc.Find("h1 a[href]").First()
+	if !genzToonSeriesPathRe.MatchString(link.AttrOr("href", "")) {
+		link = doc.Find("a[href]").FilterFunction(func(_ int, a *goquery.Selection) bool {
+			return genzToonSeriesPathRe.MatchString(a.AttrOr("href", ""))
+		}).First()
+	}
 	href, ok := link.Attr("href")
 	if !ok || !genzToonSeriesPathRe.MatchString(href) {
 		return errSeriesNotFound(g.URL)
