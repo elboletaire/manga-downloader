@@ -34,7 +34,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[591 supported sites](#supported-sites)**, from big aggregators to small
+- **[592 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -324,7 +324,7 @@ environment variables.
 ## Supported sites
 
 <details>
-<summary><b>Show all 591 supported sites</b></summary>
+<summary><b>Show all 592 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -774,6 +774,7 @@ environment variables.
 | [readmanga18.com](https://readmanga18.com) | English, NSFW | 2026-11-23 |
 | [readspyxfamilymanga.com](https://readspyxfamilymanga.com) | English, single series, use a chapter URL | 2026-11-25 |
 | [reapertrans.com](https://reapertrans.com) | Thai | 2026-11-23 |
+| [remanga.org](https://remanga.org) | ReManga, Russian; 403 outside the CIS countries | — |
 | [resetscans.net](https://www.resetscans.net) | English, Reset Scans | 2026-11-10 |
 | [revivalscans.com](https://www.revivalscans.com) | English | 2026-11-11 |
 | [rimacomiplus.jp](https://rimacomiplus.jp) | Japanese (Comici) | 2026-11-23 |
