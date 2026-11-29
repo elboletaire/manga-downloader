@@ -5,8 +5,13 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/packer"
@@ -101,5 +106,101 @@ func TestVerifyCBZ(t *testing.T) {
 	bad := append(good[:2:2], packer.File{Name: "002.jpg", Data: html})
 	if err := verify(writeCBZ(t, bad)); err == nil {
 		t.Error("HTML named as jpg: verify() = nil, want an error")
+	}
+}
+
+// pngImage returns a tiny PNG whose top-left pixel is shade, so two calls with
+// different shades give files that differ by one pixel.
+func pngImage(t *testing.T, shade uint8) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	img.SetRGBA(0, 0, color.RGBA{R: shade, A: 255})
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// pages names one PNG per shade inside folder, so equal shades are identical
+// pages; an empty folder puts them at the archive's top level.
+func pages(t *testing.T, folder string, shades ...uint8) []packer.File {
+	t.Helper()
+	files := make([]packer.File, 0, len(shades))
+	for i, shade := range shades {
+		name := filepath.ToSlash(filepath.Join(folder, fmt.Sprintf("%03d.png", i)))
+		files = append(files, packer.File{Name: name, Data: pngImage(t, shade)})
+	}
+	return files
+}
+
+func TestVerifyPlaceholder(t *testing.T) {
+	tests := []struct {
+		name    string
+		files   []packer.File
+		wantErr string // a substring of the error; empty means it must pass
+	}{
+		{
+			name:    "all pages identical",
+			files:   pages(t, "", 7, 7, 7, 7, 7),
+			wantErr: "all 5 pages are the same image",
+		},
+		{
+			name:    "majority identical",
+			files:   pages(t, "", 1, 1, 1, 2, 3),
+			wantErr: "3 of 5 pages are the same image (a placeholder?)",
+		},
+		{
+			name:  "half identical passes",
+			files: pages(t, "", 1, 1, 2, 3),
+		},
+		{
+			name:  "one repeated credits page passes",
+			files: pages(t, "", 1, 2, 3, 4, 5, 1),
+		},
+		{
+			name:  "two identical pages in a short chapter pass",
+			files: pages(t, "", 1, 1, 2),
+		},
+		{
+			name: "single-page chapter passes",
+			files: append(
+				pages(t, "Chapter 1", 1, 2, 3),
+				pages(t, "Chapter 2", 1)...,
+			),
+		},
+		{
+			name: "same image in two chapters passes",
+			files: append(
+				pages(t, "Chapter 1", 1, 2, 3),
+				pages(t, "Chapter 2", 1, 4, 5)...,
+			),
+		},
+		{
+			name: "placeholder chapter in a volume fails",
+			files: append(
+				pages(t, "Chapter 1", 1, 2, 3, 4),
+				pages(t, "Chapter 2", 9, 9, 9)...,
+			),
+			wantErr: "Chapter 2: all 3 pages are the same image",
+		},
+	}
+
+	writers := map[string]func(*testing.T, []packer.File) string{
+		"cbz": writeCBZ,
+		"cbr": writeCBR,
+	}
+	for format, write := range writers {
+		for _, tt := range tests {
+			t.Run(format+" "+tt.name, func(t *testing.T) {
+				err := verify(write(t, tt.files))
+				switch {
+				case tt.wantErr == "" && err != nil:
+					t.Fatalf("verify() = %v, want nil", err)
+				case tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)):
+					t.Fatalf("verify() = %v, want an error containing %q", err, tt.wantErr)
+				}
+			})
+		}
 	}
 }
