@@ -232,6 +232,91 @@ func request(t string, params Params) (io.ReadCloser, http.Header, error) {
 	return nil, nil, fmt.Errorf("giving up after %d attempts: %w", attempts, lastErr)
 }
 
+// maxRedirects is the limit http.Client applies by default
+const maxRedirects = 10
+
+// redirectPolicy follows redirects like http.Client does, also keeping the
+// cookies each hop sets (a 307 can set a clearance cookie the next hop needs).
+// The caller's Cookie is resent on the origin's site, winning by name.
+func redirectPolicy(explicit, origHost string) func(*http.Request, []*http.Request) error {
+	return func(req *http.Request, via []*http.Request) error {
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("stopped after %d redirects", maxRedirects)
+		}
+		collectCookies(req.Response, via[len(via)-1].URL.Hostname())
+		host := req.URL.Hostname()
+		cookies := sessionCookies(host)
+		if explicit != "" && inDomain(host, origHost) {
+			cookies = mergeCookies(explicit, cookies)
+		}
+		if cookies != "" {
+			req.Header.Set("Cookie", cookies)
+		}
+		return nil
+	}
+}
+
+// explicitCookie returns the Cookie header the caller set in headers, whatever
+// the case of its name, or "" when it set none
+func explicitCookie(headers map[string]string) string {
+	for k, v := range headers {
+		if strings.EqualFold(k, "Cookie") {
+			return v
+		}
+	}
+	return ""
+}
+
+// mergeCookies joins a "name=value; ..." header with the session's cookies,
+// keeping the explicit cookie where both name the same one
+func mergeCookies(explicit, session string) string {
+	pairs := cookiePairs(explicit)
+	names := map[string]bool{}
+	for _, p := range pairs {
+		names[cookieName(p)] = true
+	}
+	for _, p := range cookiePairs(session) {
+		if !names[cookieName(p)] {
+			pairs = append(pairs, p)
+		}
+	}
+	return strings.Join(pairs, "; ")
+}
+
+// cookiePairs splits a "name=value; ..." header into its non-empty pairs
+func cookiePairs(header string) []string {
+	var pairs []string
+	for _, p := range strings.Split(header, ";") {
+		if p = strings.TrimSpace(p); p != "" {
+			pairs = append(pairs, p)
+		}
+	}
+	return pairs
+}
+
+func cookieName(pair string) string {
+	name, _, _ := strings.Cut(pair, "=")
+	return name
+}
+
+// inDomain reports whether host is domain or one of its subdomains
+func inDomain(host, domain string) bool {
+	return host == domain || strings.HasSuffix(host, "."+domain)
+}
+
+// collectCookies stores the cookies a response sets. A Domain is kept only
+// when it covers host and has a dot, so a response can't plant cookies for
+// another site or a public suffix like "com"; otherwise it belongs to host
+func collectCookies(resp *http.Response, host string) {
+	for _, c := range resp.Cookies() {
+		domain := strings.TrimPrefix(c.Domain, ".")
+		if domain == "" || !strings.Contains(domain, ".") || !inDomain(host, domain) {
+			domain = host
+		}
+		SetCookie(domain, c.Name, c.Value)
+	}
+}
+
 // doRequest performs a single attempt and reports whether to retry, plus any
 // server-requested delay (Retry-After). The request is built fresh on every
 // call so the body reader is never exhausted across retries.
@@ -240,8 +325,6 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 	if tr == nil {
 		tr = transport
 	}
-	client := &http.Client{Transport: tr}
-
 	rp, _ := params.(RequestParams)
 
 	var reqBody io.Reader
@@ -285,6 +368,7 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 		req.Header.Set(k, v)
 	}
 
+	client := &http.Client{Transport: tr, CheckRedirect: redirectPolicy(explicitCookie(rp.Headers), req.URL.Hostname())}
 	resp, err := client.Do(req)
 	if err != nil {
 		// transport-level failures (connection reset, timeout, DNS hiccup)
@@ -300,13 +384,7 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 	// harvest any session cookies the server sets (e.g. a PHPSESSID tied to
 	// a CSRF token read off the page), so subsequent requests to the same
 	// site stay authenticated without a manual cookie jar
-	for _, c := range resp.Cookies() {
-		domain := strings.TrimPrefix(c.Domain, ".")
-		if domain == "" {
-			domain = req.URL.Hostname()
-		}
-		SetCookie(domain, c.Name, c.Value)
-	}
+	collectCookies(resp, req.URL.Hostname())
 
 	if resp.StatusCode != 200 {
 		// drain a bounded amount before closing so the connection can go

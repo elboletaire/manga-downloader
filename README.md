@@ -732,7 +732,7 @@ environment variables.
 | [ntr-manga.net](https://www.ntr-manga.net) | Thai, mostly NSFW | 2026-11-23 |
 | [nyanukafe.com](https://nyanukafe.com) | English | 2026-11-23 |
 | [nyraxmanga.com](https://nyraxmanga.com) | Nyrax, some NSFW | 2026-11-16 |
-| [nyxscans.com](https://nyxscans.com) | English, locked chapters skipped | 2026-11-23 |
+| [nyxscans.com](https://nyxscans.com) | English, locked chapters skipped | 2026-11-29 |
 | [octopusmanga.com](https://octopusmanga.com) | English | 2026-11-23 |
 | [omegascans.org](https://omegascans.org) | English, some chapters paid | 2026-11-29 |
 | [omniscientreadersviewpointt.com](https://omniscientreadersviewpointt.com) | English, single series, use a chapter URL | 2026-11-23 |

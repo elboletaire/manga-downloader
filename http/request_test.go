@@ -331,6 +331,114 @@ func TestRequestPreservesSessionHeadersOnRetry(t *testing.T) {
 	}
 }
 
+// forgetSessionCookies removes cookies a test left in the session, which every
+// httptest server (all on 127.0.0.1) shares
+func forgetSessionCookies(t *testing.T, srv *httptest.Server, names ...string) {
+	t.Helper()
+	u, _ := url.Parse(srv.URL)
+	t.Cleanup(func() {
+		session.Lock()
+		defer session.Unlock()
+		for _, name := range names {
+			delete(session.cookies[u.Hostname()], name)
+		}
+	})
+}
+
+func TestRequestKeepsCookiesSetByRedirect(t *testing.T) {
+	// a 307 to the same URL sets a cookie the redirected request must carry,
+	// as nyxscans' shield does; without it the server redirects forever
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie("redirect_test"); err == nil && c.Value == "ok" {
+			io.WriteString(w, "ok")
+			return
+		}
+		// other tests leave cookies in the shared session, so only this one's matters
+		if _, err := r.Cookie("redirect_test"); err == nil {
+			t.Error("first hop already carried redirect_test")
+		}
+		http.SetCookie(w, &http.Cookie{Name: "redirect_test", Value: "ok", Path: "/"})
+		http.Redirect(w, r, r.URL.Path, http.StatusTemporaryRedirect)
+	}))
+	defer srv.Close()
+	forgetSessionCookies(t, srv, "redirect_test")
+
+	body, err := Get(RequestParams{URL: srv.URL})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	body.Close()
+}
+
+func TestCollectCookiesIgnoresPublicSuffixDomain(t *testing.T) {
+	// a Domain without a dot would cover every host under it, so the cookie
+	// stays with the host that set it
+	const host, name = "suffix-test.com", "suffix_test"
+	t.Cleanup(func() {
+		session.Lock()
+		defer session.Unlock()
+		delete(session.cookies[host], name)
+	})
+
+	resp := &http.Response{Header: http.Header{"Set-Cookie": {name + "=1; Domain=com; Path=/"}}}
+	collectCookies(resp, host)
+
+	if got := SessionCookie(host, name); got != "1" {
+		t.Errorf("cookie for %s = %q, want 1", host, got)
+	}
+	if got := SessionCookie("other.com", name); got != "" {
+		t.Errorf("cookie leaked to other.com: %q", got)
+	}
+}
+
+func TestRequestRedirectKeepsExplicitCookie(t *testing.T) {
+	// the redirect sets explicit=from-server; the caller's own explicit=mine
+	// must still reach the redirected request, alone under that name
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c, err := r.Cookie("redirect_test"); err == nil && c.Value == "ok" {
+			var explicit []string
+			for _, c := range r.Cookies() {
+				if c.Name == "explicit" {
+					explicit = append(explicit, c.Value)
+				}
+			}
+			if len(explicit) != 1 || explicit[0] != "mine" {
+				t.Errorf("explicit cookie on the redirected request = %q, want [mine]", explicit)
+			}
+			io.WriteString(w, "ok")
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "redirect_test", Value: "ok", Path: "/"})
+		http.SetCookie(w, &http.Cookie{Name: "explicit", Value: "from-server", Path: "/"})
+		http.Redirect(w, r, r.URL.Path, http.StatusTemporaryRedirect)
+	}))
+	defer srv.Close()
+	forgetSessionCookies(t, srv, "redirect_test", "explicit")
+
+	body, err := Get(RequestParams{URL: srv.URL, Headers: map[string]string{"Cookie": "explicit=mine"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	body.Close()
+}
+
+func TestRequestStopsAfterMaxRedirects(t *testing.T) {
+	var calls int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		http.Redirect(w, r, r.URL.Path, http.StatusTemporaryRedirect)
+	}))
+	defer srv.Close()
+
+	_, err := Get(RequestParams{URL: srv.URL, DisableRetry: true})
+	if err == nil || !strings.Contains(err.Error(), "stopped after 10 redirects") {
+		t.Fatalf("error = %v, want it to stop after 10 redirects", err)
+	}
+	if n := atomic.LoadInt32(&calls); n != 10 {
+		t.Errorf("server saw %d calls, want 10 (the first request and 9 redirects)", n)
+	}
+}
+
 func TestRetryDelayBoundedAndGrows(t *testing.T) {
 	// delay must stay within [d, 1.5d] for the exponential step d, and
 	// never exceed retryMaxDelay + retryMaxDelay/2 (the jitter ceiling)
