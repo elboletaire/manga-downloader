@@ -224,7 +224,7 @@ func oremangaCheckReader(label, access string, pageCount int, pages []oremangaPa
 		return fmt.Errorf("%s is %s, only free chapters can be downloaded", label, access)
 	}
 	if len(pages) < pageCount {
-		return fmt.Errorf("the reader lists %d of the chapter's %d pages", len(pages), pageCount)
+		return fmt.Errorf("%s: the reader lists %d of the chapter's %d pages", label, len(pages), pageCount)
 	}
 	if len(pages) == 0 {
 		return fmt.Errorf("no pages found for %s", label)
