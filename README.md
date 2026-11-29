@@ -431,6 +431,7 @@ environment variables.
 | [dojing.net](https://dojing.net) | Indonesian, mostly NSFW | 2026-11-16 |
 | [doodmanga.com](https://www.doodmanga.com) | Thai | 2026-11-11 |
 | [doujin-lc.net](https://doujin-lc.net) | Thai, mostly NSFW | 2026-11-23 |
+| [doujin.desu.xxx](https://doujin.desu.xxx) | Indonesian, mostly NSFW | 2026-11-29 |
 | [doujin69.com](https://doujin69.com) | Thai, mostly NSFW | 2026-11-23 |
 | [doujindistrict.com](https://doujindistrict.com) | English, mostly NSFW | 2026-11-23 |
 | [doujinmoon.com](https://doujinmoon.com) | Thai, mostly NSFW | 2026-11-16 |

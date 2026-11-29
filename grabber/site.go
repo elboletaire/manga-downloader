@@ -177,6 +177,7 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		NewMangapark(g),
 		NewGuya(g),
 		NewAtsumaru(g),
+		NewDoujinDesu(g),
 		NewGlobalcomix(g),
 		NewTanstackComic(g),
 		NewBigsolo(g),

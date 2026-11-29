@@ -239,6 +239,7 @@ grabber: \
 	grabber/desirescans \
 	grabber/diamondfansub \
 	grabber/divascans \
+	grabber/doujindesu \
 	grabber/doujinxh \
 	grabber/dragonballmangaa \
 	grabber/dragonballsupermanga \
@@ -2261,6 +2262,9 @@ grabber/comici:
 
 grabber/datgarscanlation:
 	go run . https://datgarscanlation.blogspot.com/2022/04/tonikaku-kawaii.html 160
+
+grabber/doujindesu:
+	go run . https://doujin.desu.xxx/manga/the-wicked-shaman 1
 
 grabber/doujinxh:
 	go run . https://doujinx-h.com/doujin/doraemon-bbm/ 1
