@@ -59,7 +59,10 @@ describe('asset names', () => {
       'manga-downloader-gui-v1.11.0-windows-arm64.zip',
       'manga-downloader-gui-v1.11.0-windows-amd64.zip',
     ])
-    expect(guiAssetNames(tag, { os: 'macos', arch: 'unknown' })).toEqual(['manga-downloader-gui-v1.11.0-darwin-universal.zip'])
+    expect(guiAssetNames(tag, { os: 'macos', arch: 'unknown' })).toEqual([
+      'manga-downloader-gui-v1.11.0-darwin-universal.dmg',
+      'manga-downloader-gui-v1.11.0-darwin-universal.zip',
+    ])
     expect(guiAssetNames(tag, { os: 'linux', arch: 'unknown' })).toEqual(['manga-downloader-gui-v1.11.0-linux-amd64.tar.gz'])
     expect(guiAssetNames(tag, { os: 'linux', arch: 'arm64' })).toEqual(['manga-downloader-gui-v1.11.0-linux-arm64.tar.gz'])
     expect(guiAssetNames(tag, { os: 'unknown', arch: 'unknown' })).toEqual([])
@@ -107,7 +110,7 @@ describe('chooseDownload', () => {
     assets: [
       asset('manga-downloader-gui-v1.11.0-windows-amd64.zip'),
       asset('manga-downloader-gui-v1.11.0-windows-arm64.zip'),
-      asset('manga-downloader-gui-v1.11.0-darwin-universal.zip'),
+      asset('manga-downloader-gui-v1.11.0-darwin-universal.dmg'),
       asset('manga-downloader-gui-v1.11.0-linux-amd64.tar.gz'),
       asset('manga-downloader-gui-v1.11.0-linux-arm64.tar.gz'),
     ],
@@ -116,7 +119,7 @@ describe('chooseDownload', () => {
   it.each([
     [{ os: 'windows', arch: 'amd64' }, 'windows-amd64.zip', 'Download for Windows'],
     [{ os: 'windows', arch: 'arm64' }, 'windows-arm64.zip', 'Download for Windows'],
-    [{ os: 'macos', arch: 'unknown' }, 'darwin-universal.zip', 'Download for macOS'],
+    [{ os: 'macos', arch: 'unknown' }, 'darwin-universal.dmg', 'Download for macOS'],
     [{ os: 'linux', arch: 'amd64' }, 'linux-amd64.tar.gz', 'Download for Linux'],
     [{ os: 'linux', arch: 'arm64' }, 'linux-arm64.tar.gz', 'Download for Linux'],
   ] as const)('offers the desktop app for %j', (platform, file, label) => {
@@ -144,6 +147,13 @@ describe('chooseDownload', () => {
     const c = chooseDownload(withGUI, { os: 'windows', arch: 'arm64' })
     expect(c.kind).toBe('gui')
     expect(c.href).toMatch(/gui-v1\.11\.0-windows-amd64\.zip$/)
+  })
+
+  it('falls back to the zip for a macOS release from before the DMG', () => {
+    const r: Release = { ...withGUI, assets: [asset('manga-downloader-gui-v1.11.0-darwin-universal.zip')] }
+    const c = chooseDownload(r, { os: 'macos', arch: 'unknown' })
+    expect(c.kind).toBe('gui')
+    expect(c.href).toMatch(/darwin-universal\.zip$/)
   })
 
   it('links to the releases page when the desktop app file is missing', () => {
@@ -178,6 +188,13 @@ describe('resolveAssets', () => {
     const rows = resolveAssets(cliOnly, ['gui-windows-amd64.zip', 'windows-amd64.zip'])
     expect(rows[0]).toMatchObject({ key: 'gui-windows-amd64.zip', available: false, href: cliOnly.html_url })
     expect(rows[1]).toMatchObject({ available: true, name: 'manga-downloader-v1.10.0-windows-amd64.zip', size: '10.0 MB' })
+  })
+
+  it('falls back to the zip for the DMG key on a release from before the DMG', () => {
+    const r: Release = { ...cliOnly, assets: [asset('manga-downloader-gui-v1.10.0-darwin-universal.zip')] }
+    const row = resolveAssets(r, ['gui-darwin-universal.dmg'])[0]
+    expect(row).toMatchObject({ key: 'gui-darwin-universal.dmg', available: true, name: 'manga-downloader-gui-v1.10.0-darwin-universal.zip' })
+    expect(row.href).toMatch(/darwin-universal\.zip$/)
   })
 
   it('falls back to the releases page without a release', () => {
