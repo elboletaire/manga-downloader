@@ -22,6 +22,12 @@ export interface Options {
   convertImages: string;
   /** The quality (1-100) pages re-encoded to JPEG are written at, by convertImages and compress */
   jpegQuality: number;
+  /** Chapters downloaded at once, 1-5 (the CLI's --concurrency) */
+  concurrency: number;
+  /** Pages of a chapter downloaded at once, 1-10 (the CLI's --concurrency-pages) */
+  concurrencyPages: number;
+  /** Retries for a failed page download, 0-3 (the CLI's --retry; 0 disables retrying) */
+  retry: number;
   /** Re-encodes PNG pages to JPEG when that's smaller */
   compress: boolean;
   skipPages: string;

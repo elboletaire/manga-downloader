@@ -27,6 +27,9 @@ type OptionsDTO struct {
 	Scanlator        string `json:"scanlator"`
 	ConvertImages    string `json:"convertImages"`
 	JPEGQuality      int    `json:"jpegQuality"`
+	Concurrency      int    `json:"concurrency"`
+	ConcurrencyPages int    `json:"concurrencyPages"`
+	Retry            int    `json:"retry"`
 	Compress         bool   `json:"compress"`
 	SkipPages        string `json:"skipPages"`
 	SkipExisting     bool   `json:"skipExisting"`
@@ -111,12 +114,34 @@ func applyPackAs(s *grabber.Settings, packAs string) {
 	}
 }
 
+// The CLI's defaults and hard limits for --concurrency, --concurrency-pages and
+// --retry (cmd/root.go, grabber.Site's settings)
+const (
+	DefaultChapterConcurrency = 5
+	MaxChapterConcurrency     = 5
+	DefaultPageConcurrency    = 10
+	MaxPageConcurrency        = 10
+	DefaultRetry              = 1
+	MaxRetry                  = 3
+)
+
+// savedCount returns a saved count when it's within [low, high], and def
+// otherwise, with a warning naming the CLI flag
+func savedCount(flag string, value, low, high, def int) int {
+	if value < low || value > high {
+		notice.Warn("ignoring the saved %s %d, using %d", flag, value, def)
+		return def
+	}
+
+	return value
+}
+
 // defaultSettings are the settings the CLI starts from, with the output
 // directory the GUI picks for a first run
 func defaultSettings() *grabber.Settings {
 	return &grabber.Settings{
-		MaxConcurrency:   grabber.MaxConcurrency{Chapters: 5, Pages: 10},
-		Retry:            1,
+		MaxConcurrency:   grabber.MaxConcurrency{Chapters: DefaultChapterConcurrency, Pages: DefaultPageConcurrency},
+		Retry:            DefaultRetry,
 		Format:           packer.FormatCBZ,
 		ReadingDirection: packer.ReadingDirectionRTL,
 		ConvertImages:    grabber.ConvertImagesDefault,
@@ -151,6 +176,9 @@ func optionsOf(s grabber.Settings) OptionsDTO {
 		Scanlator:        s.Scanlator,
 		ConvertImages:    s.ConvertImages,
 		JPEGQuality:      s.JPEGQuality,
+		Concurrency:      int(s.MaxConcurrency.Chapters),
+		ConcurrencyPages: int(s.MaxConcurrency.Pages),
+		Retry:            int(s.Retry),
 		Compress:         s.Compress,
 		SkipPages:        s.SkipPages,
 		SkipExisting:     s.SkipExisting,
@@ -159,8 +187,10 @@ func optionsOf(s grabber.Settings) OptionsDTO {
 	}
 }
 
-// applyOptions writes the window's options into s. Everything else in s, such
-// as the concurrency the window doesn't expose, is left alone.
+// applyOptions writes the window's options into s. Everything else in s is
+// left alone, and so is a concurrency or retry count outside the CLI's limits
+// (the window refuses those before they're sent), as a 0 concurrency would
+// never start a download.
 func applyOptions(s *grabber.Settings, o OptionsDTO) {
 	s.OutputDir = o.OutputDir
 	s.Format = o.Format
@@ -170,6 +200,15 @@ func applyOptions(s *grabber.Settings, o OptionsDTO) {
 	s.Scanlator = o.Scanlator
 	s.ConvertImages = o.ConvertImages
 	s.JPEGQuality = o.JPEGQuality
+	if o.Concurrency >= 1 && o.Concurrency <= MaxChapterConcurrency {
+		s.MaxConcurrency.Chapters = uint8(o.Concurrency)
+	}
+	if o.ConcurrencyPages >= 1 && o.ConcurrencyPages <= MaxPageConcurrency {
+		s.MaxConcurrency.Pages = uint8(o.ConcurrencyPages)
+	}
+	if o.Retry >= 0 && o.Retry <= MaxRetry {
+		s.Retry = uint8(o.Retry)
+	}
 	s.Compress = o.Compress
 	s.SkipPages = o.SkipPages
 	s.SkipExisting = o.SkipExisting
@@ -249,6 +288,11 @@ func loadOptions(path string, s *grabber.Settings) error {
 		notice.Warn("ignoring the saved jpeg-quality %d, using %d", o.JPEGQuality, grabber.JPEGQualityDefault)
 		o.JPEGQuality = grabber.JPEGQualityDefault
 	}
+	// the CLI's limits (--concurrency, --concurrency-pages, --retry), so a
+	// hand-edited value never reaches a download
+	o.Concurrency = savedCount("concurrency", o.Concurrency, 1, MaxChapterConcurrency, DefaultChapterConcurrency)
+	o.ConcurrencyPages = savedCount("concurrency-pages", o.ConcurrencyPages, 1, MaxPageConcurrency, DefaultPageConcurrency)
+	o.Retry = savedCount("retry", o.Retry, 0, MaxRetry, DefaultRetry)
 	applyOptions(s, o)
 
 	return nil

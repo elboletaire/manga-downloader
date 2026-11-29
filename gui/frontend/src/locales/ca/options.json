@@ -67,6 +67,23 @@
   "advanced": {
     "title": "Avançat"
   },
+  "concurrency": {
+    "chapters": {
+      "label": "Capítols alhora",
+      "hint": "De l'1 al 5: quants capítols es descarreguen alhora."
+    },
+    "pages": {
+      "label": "Pàgines alhora",
+      "hint": "De l'1 al 10: quantes pàgines d'un capítol es descarreguen alhora."
+    }
+  },
+  "retry": {
+    "label": "Reintents",
+    "hint": "Del 0 al 3: quantes vegades es torna a provar una pàgina que falla. Amb 0 no es reintenta."
+  },
+  "count": {
+    "invalid": "Escriu un nombre enter del {{min}} al {{max}}."
+  },
   "template": {
     "label": "Plantilla del nom del fitxer",
     "hint": "Fes servir <code>{{series}}</code>, <code>{{number}}</code>, <code>{{title}}</code>, <code>{{siteTitle}}</code>, <code>{{group}}</code>, <code>{{volume}}</code> i <code>{{version}}</code>; <code>{{padded}}</code> omple un número amb zeros. Si no la canvies, els volums es diuen <code>{{volumeName}}</code>, o <code>{{volumeGroupName}}</code> quan els seus capítols comparteixen grup.",

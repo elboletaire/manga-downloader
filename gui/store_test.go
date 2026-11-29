@@ -25,6 +25,9 @@ func TestOptionsSaveAndLoadRoundTrip(t *testing.T) {
 		Scanlator:        "group",
 		ConvertImages:    "avif,webp",
 		JPEGQuality:      85,
+		Concurrency:      3,
+		ConcurrencyPages: 6,
+		Retry:            0,
 		Compress:         true,
 		SkipPages:        "2,-1",
 		SkipExisting:     true,
@@ -261,6 +264,64 @@ func TestLoadOptionsRejectsJPEGQualityFallsBackToDefault(t *testing.T) {
 	}
 	if len(warnings) != 1 {
 		t.Errorf("got %d warnings, want 1: %q", len(warnings), warnings)
+	}
+}
+
+func TestLoadOptionsConcurrencyAndRetry(t *testing.T) {
+	tests := []struct {
+		name                   string
+		file                   string
+		chapters, pages, retry uint8
+		warnings               int
+	}{
+		{"missing keys keep the CLI's defaults", `{"format":"raw"}`, 5, 10, 1, 0},
+		{"in range", `{"concurrency":2,"concurrencyPages":4,"retry":3}`, 2, 4, 3, 0},
+		{"retry 0 disables retrying", `{"retry":0}`, 5, 10, 0, 0},
+		{"at the limits", `{"concurrency":1,"concurrencyPages":1}`, 1, 1, 1, 0},
+		{"out of range falls back", `{"concurrency":0,"concurrencyPages":11,"retry":4}`, 5, 10, 1, 3},
+		{"negative falls back", `{"concurrency":-1,"concurrencyPages":-1,"retry":-1}`, 5, 10, 1, 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "gui.json")
+			if err := os.WriteFile(path, []byte(tt.file), 0600); err != nil {
+				t.Fatal(err)
+			}
+			var warnings []string
+			notice.SetHandler(func(level notice.Level, msg string) {
+				if level == notice.LevelWarn {
+					warnings = append(warnings, msg)
+				}
+			})
+			defer notice.SetHandler(nil)
+
+			s := defaultSettings()
+			if err := loadOptions(path, s); err != nil {
+				t.Fatal(err)
+			}
+			if s.MaxConcurrency.Chapters != tt.chapters || s.MaxConcurrency.Pages != tt.pages || s.Retry != tt.retry {
+				t.Errorf("got concurrency %d, pages %d, retry %d; want %d, %d, %d",
+					s.MaxConcurrency.Chapters, s.MaxConcurrency.Pages, s.Retry, tt.chapters, tt.pages, tt.retry)
+			}
+			if len(warnings) != tt.warnings {
+				t.Errorf("got %d warnings, want %d: %q", len(warnings), tt.warnings, warnings)
+			}
+		})
+	}
+}
+
+func TestApplyOptionsKeepsCountsOutsideTheLimits(t *testing.T) {
+	s := defaultSettings()
+	o := optionsOf(*s)
+	o.Concurrency, o.ConcurrencyPages, o.Retry = 2, 3, 0
+	applyOptions(s, o)
+	if s.MaxConcurrency.Chapters != 2 || s.MaxConcurrency.Pages != 3 || s.Retry != 0 {
+		t.Fatalf("in-range counts not applied: %+v, retry %d", s.MaxConcurrency, s.Retry)
+	}
+	o.Concurrency, o.ConcurrencyPages, o.Retry = 0, 11, 4
+	applyOptions(s, o)
+	if s.MaxConcurrency.Chapters != 2 || s.MaxConcurrency.Pages != 3 || s.Retry != 0 {
+		t.Errorf("out-of-range counts changed the settings: %+v, retry %d", s.MaxConcurrency, s.Retry)
 	}
 }
 

@@ -194,6 +194,9 @@ export namespace main {
 	    scanlator: string;
 	    convertImages: string;
 	    jpegQuality: number;
+	    concurrency: number;
+	    concurrencyPages: number;
+	    retry: number;
 	    compress: boolean;
 	    skipPages: string;
 	    skipExisting: boolean;
@@ -214,6 +217,9 @@ export namespace main {
 	        this.scanlator = source["scanlator"];
 	        this.convertImages = source["convertImages"];
 	        this.jpegQuality = source["jpegQuality"];
+	        this.concurrency = source["concurrency"];
+	        this.concurrencyPages = source["concurrencyPages"];
+	        this.retry = source["retry"];
 	        this.compress = source["compress"];
 	        this.skipPages = source["skipPages"];
 	        this.skipExisting = source["skipExisting"];

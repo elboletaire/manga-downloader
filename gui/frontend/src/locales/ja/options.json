@@ -67,6 +67,23 @@
   "advanced": {
     "title": "詳細設定"
   },
+  "concurrency": {
+    "chapters": {
+      "label": "同時にダウンロードする話数",
+      "hint": "1から5まで。同時にダウンロードする話の数です。"
+    },
+    "pages": {
+      "label": "同時にダウンロードするページ数",
+      "hint": "1から10まで。1話の中で同時にダウンロードするページの数です。"
+    }
+  },
+  "retry": {
+    "label": "再試行回数",
+    "hint": "0から3まで。失敗したページをやり直す回数です。0では再試行しません。"
+  },
+  "count": {
+    "invalid": "{{min}}から{{max}}までの整数を入力してください。"
+  },
   "template": {
     "label": "ファイル名のテンプレート",
     "hint": "<code>{{series}}</code>、<code>{{number}}</code>、<code>{{title}}</code>、<code>{{siteTitle}}</code>、<code>{{group}}</code>、<code>{{volume}}</code>、<code>{{version}}</code> が使えます。<code>{{padded}}</code> は番号を0埋めします。既定のままなら、巻は <code>{{volumeName}}</code>、収録する話がすべて同じ翻訳グループの場合は <code>{{volumeGroupName}}</code> という名前になります。",
