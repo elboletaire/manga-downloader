@@ -385,6 +385,9 @@ the check.
 | `--scanlator`         | `-s`  | Only download the specified scanlation group (or `all`)        | `all`          |
 | `--convert-images`    |       | Formats to JPEG: `avif`, `webp` or `none`                      | `avif`         |
 | `--compress`          |       | Re-encode pages to JPEG when that's smaller (not GIF)          | off            |
+| `--manhwa`            |       | Continuous PDF page per chapter for vertical reading           | off            |
+| `--cpu-only`          |       | Disable GPU helpers and prepare images on the CPU              | off            |
+| `--gpu-workers`       |       | Parallel GPU image preparation processes                      | `4`            |
 | `--jpeg-quality`      |       | JPEG quality of re-encoded pages (1-100); lower shrinks JPEG pages more | `90`           |
 | `--skip-pages`        |       | Pages to exclude from every chapter (`-1` is the last)         | none           |
 | `--skip-existing`     |       | Skip chapters, volumes or bundles already in the output folder | off            |
@@ -403,3 +406,36 @@ for coming too fast (a 429) are retried after the wait the server asks for, up
 to a minute.
 
 [go template]: https://pkg.go.dev/text/template
+
+### Manhwa / continuous scroll
+
+Enable **Options → Manhwa / vertical scroll → Continuous-scroll PDF**, or use `--format pdf --manhwa` from the CLI. Each chapter becomes one uninterrupted vertical PDF page. Images are joined edge to edge at a common width without resampling or cuts through text or panels. Very tall chapters scale their PDF coordinates together to stay within PDF 1.4 page-size limits, while retaining original image pixels. Bundles retain one continuous page per chapter and chapter bookmarks. Source white space is preserved.
+
+In Apple Books, enable **Appearance → Vertical Scrolling** to read downward instead of turning pages. Enable it when multiple chapters are downloaded as a single file so the continuous chapter strips scroll vertically. The file requests fit-to-width and a continuous single-column layout, but the reader controls the final zoom and scrolling. Existing PDFs need to be re-downloaded; disable Skip existing files or use a new output folder.
+
+### Live packing progress
+
+Interactive terminal output includes an updating counter for downloaded chapters, prepared images, output images processed, and saved files. Preparation reports format detection and conversion before writing begins; completion is reported only after the archive is finalized. Image totals cover discovered output jobs. Non-terminal output keeps its existing line-based logging.
+
+
+### Image processing and memory cleanup
+
+Choose **CPU** or **GPU** under **Options → Image processing**. CPU uses
+bounded parallel conversion without GPU helpers. GPU accelerates JPEG encoding
+for supported opaque lossy WebP images when the optional Windows NVIDIA helper
+is installed; WebP decoding still uses the CPU. Missing or failed helpers fall
+back to CPU conversion. See the [helper build guide](../tools/gpu-image-helper/README.md).
+
+GPU workers defaults to 4. The app offers **4**, **8**, and a custom count,
+saved for the next download. Too many workers can fill RAM or GPU memory and
+may crash the app or system. The CPU fallback has a separate shared limit of
+four conversions and an estimated 768 MiB temporary-image budget.
+
+The CLI uses `--cpu-only` to disable GPU preparation and `--gpu-workers N` to
+set the GPU process limit. Both options apply to conversion during all packing
+modes. Original-image CBZ output avoids unnecessary conversion.
+
+Helpers stay warm within a run, then close after success, cancellation or
+failure. Unused image-buffer memory is returned to the operating system before
+the app becomes idle. Large bundles still retain downloaded and prepared images
+during the run; this cleanup does not cap their peak memory use.

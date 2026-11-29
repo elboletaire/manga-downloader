@@ -160,3 +160,36 @@ your system's language when the app follows it). If our server doesn't answer,
 the app asks GitHub directly. The server runs on Cloudflare, which sees your IP
 address like any web host; only a hash of it, salted with a key deleted monthly,
 is kept, to count monthly users.
+
+### Manhwa / continuous scroll
+
+Enable **Options → Manhwa / vertical scroll → Continuous-scroll PDF**, or use `--format pdf --manhwa` from the CLI. Each chapter becomes one uninterrupted vertical PDF page. Images are joined edge to edge at a common width without resampling or cuts through text or panels. Very tall chapters scale their PDF coordinates together to stay within PDF 1.4 page-size limits, while retaining original image pixels. Bundles retain one continuous page per chapter and chapter bookmarks. Source white space is preserved.
+
+In Apple Books, enable **Appearance → Vertical Scrolling** to read downward instead of turning pages. Enable it when multiple chapters are downloaded as a single file so the continuous chapter strips scroll vertically. The file requests fit-to-width and a continuous single-column layout, but the reader controls the final zoom and scrolling. Existing PDFs need to be re-downloaded; disable Skip existing files or use a new output folder.
+
+### Live progress counters
+
+The bottom of the Options/Activity panel shows Downloaded chapters, Prepared images, Creating output, and Saved files as counters that update in place. Preparation includes image conversion, so this count continues during the former 80-percent pause before bundle creation. Counters remain visible after completion. Only successful chapter downloads count as downloaded; only completed output files count as saved. Image totals cover output jobs discovered so far and become exact once all chapters are ready. Creating-output counts processed source images; unreadable images may still be skipped with existing warnings. A large individual image can take time between updates.
+
+
+### Image processing and memory cleanup
+
+Choose **CPU** or **GPU** under **Options → Image processing**. CPU uses
+bounded parallel conversion without GPU helpers. GPU accelerates JPEG encoding
+for supported opaque lossy WebP images when the optional Windows NVIDIA helper
+is installed; WebP decoding still uses the CPU. Missing or failed helpers fall
+back to CPU conversion. See the [helper build guide](../tools/gpu-image-helper/README.md).
+
+GPU workers defaults to 4. The app offers **4**, **8**, and a custom count,
+saved for the next download. Too many workers can fill RAM or GPU memory and
+may crash the app or system. The CPU fallback has a separate shared limit of
+four conversions and an estimated 768 MiB temporary-image budget.
+
+The CLI uses `--cpu-only` to disable GPU preparation and `--gpu-workers N` to
+set the GPU process limit. Both options apply to conversion during all packing
+modes. Original-image CBZ output avoids unnecessary conversion.
+
+Helpers stay warm within a run, then close after success, cancellation or
+failure. Unused image-buffer memory is returned to the operating system before
+the app becomes idle. Large bundles still retain downloaded and prepared images
+during the run; this cleanup does not cap their peak memory use.
