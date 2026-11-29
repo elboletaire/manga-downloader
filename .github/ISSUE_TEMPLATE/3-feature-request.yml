@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a new option or an improvement for the app or the command line (not a new site)
+description: Suggest new behaviour, a new option or an improvement (not a new site, and not something that's broken)
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -7,17 +7,21 @@ body:
     attributes:
       value: |
         > [!IMPORTANT]
-        > **Want a new site supported?** Please use the
-        > [Site request](https://github.com/elboletaire/manga-downloader/issues/new?template=site-request.yml)
-        > form instead: it asks for the series link we need to add it.
+        > This form is for **something the programs don't do yet**.
+        >
+        > - **Something is broken**, or a supported site stopped working? That's a
+        >   [Bug report](https://github.com/elboletaire/manga-downloader/issues/new?template=1-bug-report.yml).
+        > - **Want a new site supported?** Use the
+        >   [New site request](https://github.com/elboletaire/manga-downloader/issues/new?template=2-site-request.yml)
+        >   form: it asks for the series link we need to add it.
 
         Thanks for the idea!
   - type: checkboxes
     id: not-a-site
     attributes:
-      label: Not a site request
+      label: Not a bug or a site request
       options:
-        - label: This isn't a request to support a new site (that goes in the Site request form).
+        - label: This is new behaviour, not something broken (Bug report form) or a new site (New site request form).
           required: true
   - type: dropdown
     id: program

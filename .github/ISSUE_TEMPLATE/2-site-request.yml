@@ -1,25 +1,31 @@
-name: Site request
-description: Ask for a new manga or comic site to be supported, or for a supported site that moved to a new domain
+name: New site request
+description: Ask for a site that isn't on the supported list yet (a supported site that stopped working is a bug report)
 title: "[Site request]: "
 labels: ["site-support", "enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        > [!TIP]
-        > This is the right form for **a site that isn't supported yet**, or for a
-        > supported site that moved to a new domain. If a supported site stopped
-        > working, open a bug report for the
-        > [desktop app](https://github.com/elboletaire/manga-downloader/issues/new?template=bug-report-app.yml)
-        > or the
-        > [command line](https://github.com/elboletaire/manga-downloader/issues/new?template=bug-report-cli.yml)
+        > [!IMPORTANT]
+        > This form is only for **a site that isn't supported yet**, or for a
+        > supported site that moved to a new domain. If a site from the
+        > [supported sites](https://github.com/elboletaire/manga-downloader#supported-sites)
+        > list stopped working (errors, missing chapters, a redesign), open a
+        > [Bug report](https://github.com/elboletaire/manga-downloader/issues/new?template=1-bug-report.yml)
         > instead; for a new option or behaviour, use the
-        > [Feature request](https://github.com/elboletaire/manga-downloader/issues/new?template=feature-request.yml)
+        > [Feature request](https://github.com/elboletaire/manga-downloader/issues/new?template=3-feature-request.yml)
         > form.
 
         Thanks for taking the time to request a new site! Please fill in the
-        fields below — especially the **series link**, which is required to
+        fields below, especially the **series link**, which is required to
         investigate and test the site.
+  - type: checkboxes
+    id: not-supported
+    attributes:
+      label: Not a supported site
+      options:
+        - label: This domain isn't in the supported sites list (a listed site that fails goes in the Bug report form).
+          required: true
   - type: input
     id: site-name
     attributes:
