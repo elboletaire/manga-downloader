@@ -142,7 +142,7 @@
     "browserOnly": "ブラウザーが必要なサイトのみ",
     "legend_one": "<span class=\"site-badge\">ブラウザー</span>のタグが付いたサイト（{{count}}件）には、Chrome、Chromium、Brave、Edgeのいずれかのインストールが必要です。manga downloaderが自動で開き、サイトが必要とするときだけウィンドウを表示します。",
     "legend_other": "<span class=\"site-badge\">ブラウザー</span>のタグが付いたサイト（{{count}}件）には、Chrome、Chromium、Brave、Edgeのいずれかのインストールが必要です。manga downloaderが自動で開き、サイトが必要とするときだけウィンドウを表示します。",
-    "emptyText": "<strong>まだリストにありません。</strong>ひとまず試してみてください。同じプラットフォームのサイトは、そのまま動くことがよくあります。動かなければ、<a href=\"{{repo}}/issues/new\">リクエストしてください</a>。",
+    "emptyText": "<strong>まだリストにありません。</strong>ひとまず試してみてください。同じプラットフォームのサイトは、そのまま動くことがよくあります。動かなければ、<a href=\"{{repo}}/issues/new?template=2-site-request.yml\">リクエストしてください</a>。",
     "badge": {
       "label": "ブラウザー",
       "srPrefix": "要",

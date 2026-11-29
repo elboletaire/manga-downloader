@@ -1,0 +1,126 @@
+name: Bug report
+description: Something doesn't work in the app or the command line, including a supported site that stopped loading or downloading
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!TIP]
+        > This is the right form when **something that should work doesn't**:
+        > the app, the command line, the Docker images, or a site from the
+        > [supported sites](https://github.com/elboletaire/manga-downloader#supported-sites)
+        > list that fails. For a site that isn't on that list, use the
+        > [New site request](https://github.com/elboletaire/manga-downloader/issues/new?template=2-site-request.yml)
+        > form; for a new option or behaviour, the
+        > [Feature request](https://github.com/elboletaire/manga-downloader/issues/new?template=3-feature-request.yml)
+        > form.
+
+        Sites change constantly and fixes ship often, so please check first
+        whether the problem still happens with the
+        [latest release](https://github.com/elboletaire/manga-downloader/releases/latest).
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      description: >-
+        Pick the site option when a supported site fails, whichever program
+        you use, and name the program in the steps below.
+      options:
+        - A supported site fails to load or download (in either program)
+        - Desktop app
+        - Command line (CLI) or Docker
+        - Both the desktop app and the command line
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Link
+      description: >-
+        The series or chapter link you pasted into the app or passed to the
+        command. Write "none" if the problem doesn't involve a link.
+      placeholder: e.g. https://mangadex.org/title/...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: >-
+        App: the version shown in the bar at the bottom of the window.
+        Command line: the output of `manga-downloader --version`, or the
+        Docker image tag you pulled.
+      placeholder: e.g. v26.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other (specify below)
+    validations:
+      required: true
+  - type: dropdown
+    id: runner
+    attributes:
+      label: How did you install it? (optional)
+      options:
+        - Desktop app from the releases page or the website
+        - Command line binary from the releases page
+        - Homebrew
+        - Docker (elboletaire/manga-downloader)
+        - Docker with the browser (elboletaire/manga-downloader:browser)
+        - Other (specify below)
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Command or steps
+      description: >-
+        Command line: the exact command you ran, including the URL and all
+        flags. App: the chapters you selected and any option you changed
+        (format, "Pack as", reading direction, language, scanlation group,
+        image conversion, skipped pages, "Show the browser window"…), or
+        "defaults" if you didn't change anything.
+      placeholder: |
+        manga-downloader --language es https://mangadex.org/title/... 1-10
+        or: app, chapters 10 to 20, language Spanish, everything else default
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: >-
+        What did you expect, and what happened instead? If the download
+        "worked" but the CBZ, CBR, EPUB or PDF files are empty, broken or
+        don't open, say so. Screenshots are welcome here.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or log
+      description: >-
+        Command line: paste the program's output or error. App: open the log
+        at the bottom of the window, use its Copy button and paste it here.
+        Leave it empty only if there's nothing to paste.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? (optional)
+      description: >-
+        Whether it worked before, whether other series on the same site work,
+        or your browser setup if the site needs one
+        (Chrome/Chromium/Brave/Edge, or the `:browser` image).
+    validations:
+      required: false

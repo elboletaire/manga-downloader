@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Supported sites
+    url: https://github.com/elboletaire/manga-downloader#supported-sites
+    about: Check whether your site is on the list. If it is and it fails, open a Bug report; if it isn't, a New site request.
   - name: Questions and common problems
     url: https://mangadownloader.cat/#faq
     about: Windows or macOS warnings, paywalled chapters, sites behind a browser check, and more.
