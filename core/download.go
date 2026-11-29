@@ -11,6 +11,7 @@ import (
 	"github.com/elboletaire/manga-downloader/downloader"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
+	"github.com/elboletaire/manga-downloader/pagecheck"
 	"github.com/elboletaire/manga-downloader/ranges"
 )
 
@@ -56,8 +57,9 @@ type Events interface {
 	// Page reports the outcome of one page: err is nil on success, and idx is
 	// the page's index in c.Pages
 	Page(c *grabber.Chapter, idx int, err error)
-	// DownloadFailed reports a chapter whose download was aborted, or that
-	// came with no pages to download (ErrNoPages)
+	// DownloadFailed reports a chapter whose download was aborted, that came
+	// with no pages to download (ErrNoPages), or whose pages are one repeated
+	// image (pagecheck.ErrPlaceholder)
 	DownloadFailed(c *grabber.Chapter, err error)
 	// Archived reports one page written to the chapter's archive (not bundle mode)
 	Archived(c *grabber.Chapter)
@@ -523,6 +525,16 @@ loop:
 				}
 			})
 			if err != nil {
+				ev.DownloadFailed(chapter, err)
+				return
+			}
+			// one repeated image is a host's placeholder: fail it before it's packed,
+			// so the placeholder isn't saved and --skip-existing doesn't keep it
+			var pc pagecheck.Counter
+			for _, f := range files {
+				pc.AddData(f.Data)
+			}
+			if err := pc.Err(); err != nil {
 				ev.DownloadFailed(chapter, err)
 				return
 			}

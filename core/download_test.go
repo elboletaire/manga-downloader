@@ -21,6 +21,7 @@ import (
 
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
+	"github.com/elboletaire/manga-downloader/pagecheck"
 	"github.com/elboletaire/manga-downloader/ranges"
 )
 
@@ -152,6 +153,8 @@ type fakeChapter struct {
 	title string
 	// fetchDelay makes FetchChapter slow
 	fetchDelay time.Duration
+	// same serves every page as one image, as a host's placeholder does
+	same bool
 }
 
 // fakeSite serves fakeChapters from an httptest server
@@ -207,9 +210,13 @@ func (f *fakeSite) FetchChapter(l grabber.Filterable) (*grabber.Chapter, error) 
 		}
 		chapter.SetGroups(c.group)
 		for i := 0; i < pages; i++ {
+			url := fmt.Sprintf("%s/%g/%d", f.server.URL, c.number, i)
+			if c.same {
+				url = fmt.Sprintf("%s/%g/same", f.server.URL, c.number)
+			}
 			chapter.Pages = append(chapter.Pages, grabber.Page{
 				Number: int64(i + 1),
-				URL:    fmt.Sprintf("%s/%g/%d", f.server.URL, c.number, i),
+				URL:    url,
 			})
 		}
 		for i := range chapter.Pages {
@@ -650,6 +657,58 @@ func (e *errorsByChapter) DownloadFailed(c *grabber.Chapter, err error) {
 	e.errs[c.Number] = err
 	e.mu.Unlock()
 	e.recorder.DownloadFailed(c, err)
+}
+
+// a chapter whose pages are one repeated image is a host's placeholder: it
+// fails before anything is packed, and the rest of the run goes on
+func TestDownloadPlaceholderChapterFails(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 3, same: true},
+		fakeChapter{number: 2, pages: 2},
+	)
+	series, dir := newSeries(t, site, false)
+	ev := &errorsByChapter{recorder: &recorder{}, errs: map[float64]error{}}
+
+	if _, err := series.Download(context.Background(), listed(site), nil, "", ev); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+
+	err := ev.errs[1]
+	if !errors.Is(err, pagecheck.ErrPlaceholder) {
+		t.Fatalf("chapter 1 failed with %v, want pagecheck.ErrPlaceholder", err)
+	}
+	if want := "all 3 pages are the same image, probably the host's placeholder"; err.Error() != want {
+		t.Errorf("error %q, want %q", err, want)
+	}
+	if got := ev.count("packed "); got != 1 {
+		t.Errorf("want only chapter 2 packed: %q", ev.events)
+	}
+	if got := cbzFiles(t, dir); len(got) != 1 {
+		t.Errorf("wrote %q, want chapter 2's archive alone", got)
+	}
+}
+
+// in a bundle the placeholder chapter is left out, and the bundle is packed
+// from the others
+func TestDownloadBundlePlaceholderChapterFails(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 3, same: true},
+		fakeChapter{number: 2, pages: 2},
+	)
+	series, dir := newSeries(t, site, true)
+	ev := &errorsByChapter{recorder: &recorder{}, errs: map[float64]error{}}
+
+	name, err := series.Download(context.Background(), listed(site), nil, "1-2", ev)
+	if err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+
+	if err := ev.errs[1]; !errors.Is(err, pagecheck.ErrPlaceholder) {
+		t.Errorf("chapter 1 failed with %v, want pagecheck.ErrPlaceholder", err)
+	}
+	if entries := zipEntries(t, filepath.Join(dir, name)); len(entries) != 2 {
+		t.Errorf("bundle holds %d entries, want chapter 2's 2 pages: %q", len(entries), entries)
+	}
 }
 
 // a chapter the site fetches with no pages fails with ErrNoPages before anything
