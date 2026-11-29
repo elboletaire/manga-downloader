@@ -796,11 +796,11 @@ grabber/mangadelsiglotvmanga:
 grabber/re-yume:
 	go run . https://www.re-yume.my.id/2026/09/shangri-la-frontier-chapter-281.html 280-281
 
-# Madara wordpress site whose series URLs live under /gl/ instead of /manga/;
+# Madara wordpress site whose series URLs live under /comic/ instead of /manga/;
 # the generic Tcb grabber matches them through the same ajax/chapters endpoint.
 # Chapter 2 is not the newest (6 episodes), and it sits in the list-style reader.
 grabber/lilymanga:
-	go run . https://lilymanga.net/gl/a-love-hate-chord/ 2
+	go run . https://lilymanga.net/comic/a-love-hate-chord/ 2
 
 grabber/flamecomics:
 	go run . https://flamecomics.xyz/series/154 104
@@ -1005,7 +1005,7 @@ grabber/comicaction:
 grabber/comicborder:
 	go run . https://comicborder.com/episode/12207421984304147260 1
 grabber/comictrail:
-	go run . https://comic-trail.com/episode/12207421984031179174 45
+	go run . https://comic-trail.com/episode/13933686331767003152 1
 # KadoComi: a series URL, episode 1 is free
 grabber/comicwalker:
 	go run . https://comic-walker.com/detail/KC_000061_S 1
@@ -1827,7 +1827,7 @@ grabber/mangabu:
 grabber/mangaforfree:
 	go run . https://mangaforfree.com/manga/soeun/ 64
 grabber/mangaforfreenet:
-	go run . https://mangaforfree.net/manga/secret-class-a18/ 187
+	go run . https://mangaforfree.net/manga/secret-class-41/ 187
 grabber/mangafree:
 	go run . https://mangafree.info/manga/tears-on-a-withered-flower/ 67
 grabber/mangalt:
@@ -1841,7 +1841,7 @@ grabber/manhuanext:
 grabber/manhwaonlinees:
 	go run . https://manhwa-online.com/manga/dear-00-4/ 16
 grabber/manhwaclub:
-	go run . https://manhwaclub.net/manga/soeun-04/ 76
+	go run . https://manhwaclub.net/manga/soeun/ 76
 grabber/manhwanex:
 	go run . https://manhwanex.com/manga/top-tier-providence-secretly-cultivate-for-a-thousand-years/ 278
 grabber/manhwareads:
@@ -2440,7 +2440,7 @@ SMOKE_EXCLUDE =
 # 403 from GitHub's runners, while residential connections work
 SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven
 # Cloudflare-blocked, or rate-limited hard (429, or the app API)
-SMOKE_EXCLUDE += mangitto lilymanga mangaplus
+SMOKE_EXCLUDE += mangitto mangaplus
 # 429, reset, 530, a non-blog page or a stalled origin from GitHub's runners, while they pass locally
 SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legionscans asialotuss mangastep
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)

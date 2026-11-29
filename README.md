@@ -402,7 +402,7 @@ environment variables.
 | [comic-room-base.com](https://comic-room-base.com) | Japanese (Comici) | 2026-11-23 |
 | [comic-ryu.jp](https://comic-ryu.jp) | Japanese, Comic Ryu (Comici) | 2026-11-23 |
 | [comic-seasons.com](https://comic-seasons.com) | Japanese, Seasons (GigaViewer) | 2026-11-23 |
-| [comic-trail.com](https://comic-trail.com) | Japanese, Comic Trail (GigaViewer) | 2026-11-23 |
+| [comic-trail.com](https://comic-trail.com) | Japanese, Comic Trail (GigaViewer) | 2026-11-29 |
 | [comic-walker.com](https://comic-walker.com) | Japanese, KadoComi (KADOKAWA) | 2026-11-23 |
 | [comic-y-ours.com](https://comic-y-ours.com) | Japanese, Comic Y-Ours (GigaViewer) | 2026-11-23 |
 | [comic-zenon.com](https://comic-zenon.com) | Japanese, Comic Zenon (GigaViewer) | 2026-11-23 |
@@ -575,7 +575,7 @@ environment variables.
 | [lgbtics.com](https://lgbtics.com) | English, NSFW | 2026-11-23 |
 | [lhtranslation.net](https://lhtranslation.net) | LHTranslation | 2026-11-09 |
 | [lianscans.com](https://www.lianscans.com) | Indonesian, mostly NSFW | 2026-11-23 |
-| [lilymanga.net](https://lilymanga.net) | yuri, some NSFW | 2026-10-29 |
+| [lilymanga.net](https://lilymanga.net) | yuri, some NSFW | 2026-11-29 |
 | [limonmanga.com](https://limonmanga.com) |  | 2026-10-18 |
 | [linkmanga.com](https://linkmanga.com) \* | English | 2026-11-25 |
 | [loner-tl.blogspot.com](https://loner-tl.blogspot.com) | Arabic | 2026-10-19 |
@@ -617,7 +617,7 @@ environment variables.
 | [mangaeclipse.com](https://mangaeclipse.com) | Manga Eclipse | 2026-11-16 |
 | [mangafire.to](https://mangafire.to) \* |  | 2026-11-13 |
 | [mangaforfree.com](https://mangaforfree.com) | English | 2026-11-16 |
-| [mangaforfree.net](https://mangaforfree.net) | multilingual, mostly NSFW | 2026-11-25 |
+| [mangaforfree.net](https://mangaforfree.net) | multilingual, mostly NSFW | 2026-11-29 |
 | [mangafox.fun](https://mangafox.fun) | MangaFox, English | 2026-11-11 |
 | [mangafree.info](https://mangafree.info) | English | 2026-11-16 |
 | [mangagg.com](https://mangagg.com) | English | 2026-11-11 |
@@ -685,7 +685,7 @@ environment variables.
 | [manhwa68.com](https://manhwa68.com) | English, mostly NSFW | ❌ failing since 2026-11-16 (checked 2026-11-25) |
 | [manhwabreakup.com](https://www.manhwabreakup.com) | Thai | 2026-11-23 |
 | [manhwabuddy.com](https://manhwabuddy.com) | English, raws | 2026-11-16 |
-| [manhwaclub.net](https://manhwaclub.net) | multilingual | 2026-11-16 |
+| [manhwaclub.net](https://manhwaclub.net) | multilingual | 2026-11-29 |
 | [manhwaddict.com](https://manhwaddict.com) | English, NSFW | 2026-11-23 |
 | [manhwaden.com](https://www.manhwaden.com) | English | 2026-11-11 |
 | [manhwadesu.wiki](https://manhwadesu.wiki) | Indonesian, mostly NSFW | 2026-11-16 |
