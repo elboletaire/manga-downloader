@@ -15,6 +15,7 @@ Read this for any site or grabber work: adding, fixing, debugging, investigating
 6. Check whether the listing marks locked (paid, premium, early-access or members-only) chapters and, if so, set `Chapter.Locked` (see "Locked (paid) chapters" below).
 7. Verify with `tools/verify-cbz` on the downloaded archives, not just the smoke target's exit code.
 8. A fix refreshes the touched sites' README dates after the verified download: `make site-status TARGETS="<targets>"`, leaving unfixed sites' rows as they are.
+9. A failing site is never removed on sight. First look for a move (a redirect or notice on the old domain, `sites.md`, the site's socials) and follow it if there is one. Otherwise leave its row, smoke target and code in place, marked failing by `make site-status`, and remove them only once the "failing since" date is a month old, noting the removal and its reason in `sites.md`.
 
 ### Investigating a new site
 
