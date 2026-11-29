@@ -101,7 +101,8 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    </picture>
 
    If a chapter fails, the summary names it and says why; the other chapters
-   are still saved.
+   are still saved. That includes a chapter whose pages are all one repeated
+   image (a host's placeholder).
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/11-failed-dark.webp">

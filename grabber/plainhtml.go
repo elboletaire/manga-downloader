@@ -591,7 +591,8 @@ var plainHTMLSelectors = []SiteSelector{
 	// The reader also renders a short chapter list (.series-chapterlist);
 	// #chapnav holds the link back to the full series page. Since Nov 2026
 	// imgbox answers every image with its "Thumbnail Temporarily Unavailable"
-	// placeholder, so older imgbox-hosted chapters can't be downloaded.
+	// placeholder, so older imgbox-hosted chapters can't be downloaded (the
+	// downloader fails those chapters as such).
 	{
 		Title:            ".series-titlex h2",
 		Rows:             ".series-chapterlist li",
