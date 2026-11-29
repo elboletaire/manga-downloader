@@ -15,12 +15,15 @@ export interface Options {
   format: 'cbz' | 'cbr' | 'raw' | 'epub' | 'pdf';
   /** The way an EPUB's or PDF's pages turn: manga reads right to left. Only EPUB and PDF outputs read it */
   readingDirection: 'rtl' | 'ltr';
+  manhwa: boolean;
   packAs: PackAs;
   language: string;
   scanlator: string;
   /** Comma-separated: "avif", "avif,webp", "webp" or "none". See convertImages.ts. */
   convertImages: string;
   /** The quality (1-100) pages re-encoded to JPEG are written at, by convertImages and compress */
+  cpuOnly: boolean;
+  gpuWorkers: number;
   jpegQuality: number;
   /** Re-encodes PNG pages to JPEG when that's smaller */
   compress: boolean;
@@ -110,7 +113,12 @@ export interface FilterChoice {
 }
 
 /** The window's state, without the chapter list, selection and log */
+export interface RunProgress {
+  downloaded: number; chapters: number; prepared: number; written: number; images: number; files: number; fileTotal: number;
+}
+
 export interface State {
+  progress?: RunProgress;
   url: string;
   loading: boolean;
   loaded: boolean;

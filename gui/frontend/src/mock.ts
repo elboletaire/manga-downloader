@@ -253,10 +253,13 @@ function defaultOptions(shot: boolean, epub: boolean): Options {
     outputDir: shot ? '/Users/reader/Downloads/Manga' : '/home/reader/Downloads',
     format: epub ? 'epub' : 'cbz',
     readingDirection: 'rtl',
+    manhwa: false,
     packAs: 'chapters',
     language: '',
     scanlator: '',
     convertImages: 'avif',
+    cpuOnly: false,
+    gpuWorkers: 4,
     jpegQuality: 90,
     compress: false,
     skipPages: '',
@@ -532,6 +535,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   const reportsRelease = shot || isReleaseBuild(scenario);
 
   const snapshot = (): State => ({
+    progress: (() => {
+      const successful = jobs.filter(j => j.state !== 'failed' && j.state !== 'skipped');
+      const images = successful.reduce((n,j)=>n+Math.round(j.total/STEPS_PER_PAGE),0);
+      const written = successful.reduce((n,j)=>n+Math.max(0,j.done-downloadEnd(j.total)),0);
+      const downloaded = runBundle ? Math.min(runChapters,Math.floor((jobs[0]?.done??0)/Math.max(1,downloadEnd(jobs[0]?.total??0))*runChapters)) : successful.filter(j=>j.done>=downloadEnd(j.total)&&j.total>0).length;
+      return { downloaded, chapters:runChapters, prepared:written>0?images:0, written, images, files:successful.filter(j=>j.state==='done').length, fileTotal:runRows };
+    })(),
     url,
     loading,
     loaded,

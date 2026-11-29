@@ -143,6 +143,55 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
         </div>
       </section>
 
+      <section className="opt-group" aria-labelledby="opt-manhwa">
+        <h3 id="opt-manhwa">{t('options.manhwa.title')}</h3>
+        <Switch
+          label={t('options.manhwa.label')}
+          description={t('options.manhwa.hint')}
+          checked={o.manhwa && o.format === 'pdf'}
+          disabled={locked}
+          onChange={(manhwa) => set(manhwa ? { manhwa, format: 'pdf', readingDirection: 'ltr' } : { manhwa })}
+        />
+        <p className="hint">{t('options.manhwa.readerHint')}</p>
+      </section>
+
+      <section className="opt-group" aria-labelledby="opt-gpu">
+        <h3 id="opt-gpu">{t('options.gpu.title')}</h3>
+        <Segmented
+          label={t('options.gpu.mode')}
+          value={o.cpuOnly ? 'cpu' : 'gpu'}
+          disabled={locked}
+          options={[
+            { value: 'cpu', label: 'CPU' },
+            { value: 'gpu', label: 'GPU' },
+          ]}
+          onChange={(value) => set({ cpuOnly: value === 'cpu' })}
+        />
+        <p className="hint">{o.cpuOnly ? t('options.gpu.cpuHint') : t('options.gpu.gpuHint')}</p>
+        <Segmented
+          label={t('options.gpu.workers')}
+          value={String(o.gpuWorkers)}
+          disabled={locked || o.cpuOnly}
+          options={[4, 8].map((n) => ({ value: String(n), label: String(n) }))}
+          onChange={(value) => set({ gpuWorkers: Number(value) })}
+        />
+        <TextField
+          label={t('options.gpu.custom')}
+          value={String(o.gpuWorkers)}
+          mono
+          disabled={locked || o.cpuOnly}
+          onCommit={(text) => {
+            const workers = Number(text);
+            if (!Number.isInteger(workers) || workers < 1 || workers > 64) {
+              return Promise.reject(new Error(t('options.gpu.invalid')));
+            }
+            return onOptions({ gpuWorkers: workers });
+          }}
+          onError={onError}
+        />
+        <p className="hint warn-text">{t('options.gpu.hint')}</p>
+      </section>
+
       <section className="opt-group" aria-labelledby="opt-pages">
         <h3 id="opt-pages">{t('options.pages.title')}</h3>
         <fieldset className="field" disabled={locked}>

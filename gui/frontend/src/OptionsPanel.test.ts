@@ -12,6 +12,37 @@ const en = createT('en');
 const PACK_HINTS = packHints(en);
 const VOLUMES_HINT_NOT_LOADED = en('options.packHint.volumesNotLoaded');
 
+describe('GPU workers', () => {
+  it('offers 4 and 8, keeps a custom count, and warns about memory exhaustion', async () => {
+    const base = await createMockApi().state();
+    const markup = options({ ...base, options: { ...base.options, gpuWorkers: 7 } });
+    expect(markup).toContain('GPU workers');
+    for (const n of [4, 8]) expect(markup).toContain(`value="${n}"`);
+    for (const n of [12, 16]) expect(markup).not.toContain(`value="${n}"`);
+    expect(markup).not.toContain('1–64');
+    expect(markup).toContain('may crash the app or your system');
+    expect(markup).toContain('Custom worker count');
+    expect(markup).toContain('value="7"');
+  });
+
+  it('offers CPU and GPU and disables GPU worker fields in CPU mode', async () => {
+    const base = await createMockApi().state();
+    const markup = options({ ...base, options: { ...base.options, cpuOnly: true } });
+    expect(markup).toContain('Processor');
+    expect(markup).toMatch(/<input[^>]*checked=""[^>]*value="cpu"/);
+    expect(markup).toContain('value="gpu"');
+    expect(markup).toMatch(/<fieldset[^>]*disabled=""[^>]*><legend>GPU workers/);
+    expect(markup).toContain('CPU processes images without GPU helpers.');
+  });
+
+  it('locks worker controls while downloading', async () => {
+    const base = await createMockApi().state();
+    const markup = options({ ...base, running: true });
+    expect(markup).toMatch(/<fieldset[^>]*disabled=""[^>]*><legend>GPU workers/);
+    expect(markup).toMatch(/<input[^>]*disabled=""[^>]*value="4"/);
+  });
+});
+
 function options(state: State): string {
   return renderToStaticMarkup(
     createElement(OptionsPanel, {
@@ -22,6 +53,17 @@ function options(state: State): string {
     }),
   );
 }
+
+describe('Manhwa PDF section', () => {
+  it('shows the phone-width option and the reader limitation', async () => {
+    const base = await createMockApi().state();
+    const markup = options({ ...base, options: { ...base.options, format: 'pdf', manhwa: true } });
+    expect(markup).toContain('Manhwa / vertical scroll');
+    expect(markup).toContain('Continuous-scroll PDF');
+    expect(markup).toContain('enable Vertical Scrolling');
+    expect(markup).toMatch(/role="switch"[^>]*checked=""/);
+  });
+});
 
 describe('Pack as volumes hint', () => {
   it('shows the not-loaded hint when volumes is selected before a series loads', async () => {
