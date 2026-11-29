@@ -354,6 +354,7 @@ func TestSetOptionsAppliesAndSaves(t *testing.T) {
 func TestPrefSettersKeepEveryOption(t *testing.T) {
 	a, _, prefs := newTestApp(t, 1)
 	o := a.Options()
+	o.GPUWorkers = 7
 	o.Format = "raw"
 	o.Language = "es"
 	o.ReadingDirection = "ltr"

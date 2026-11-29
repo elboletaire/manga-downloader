@@ -22,10 +22,13 @@ type OptionsDTO struct {
 	OutputDir        string `json:"outputDir"`
 	Format           string `json:"format"`
 	ReadingDirection string `json:"readingDirection"`
+	Manhwa           bool   `json:"manhwa"`
 	PackAs           string `json:"packAs"`
 	Language         string `json:"language"`
 	Scanlator        string `json:"scanlator"`
 	ConvertImages    string `json:"convertImages"`
+	CPUOnly          bool   `json:"cpuOnly"`
+	GPUWorkers       int    `json:"gpuWorkers"`
 	JPEGQuality      int    `json:"jpegQuality"`
 	Compress         bool   `json:"compress"`
 	SkipPages        string `json:"skipPages"`
@@ -120,6 +123,7 @@ func defaultSettings() *grabber.Settings {
 		Format:           packer.FormatCBZ,
 		ReadingDirection: packer.ReadingDirectionRTL,
 		ConvertImages:    grabber.ConvertImagesDefault,
+		GPUWorkers:       4,
 		JPEGQuality:      grabber.JPEGQualityDefault,
 		FilenameTemplate: packer.FilenameTemplateDefault,
 		OutputDir:        defaultOutputDir(),
@@ -146,10 +150,13 @@ func optionsOf(s grabber.Settings) OptionsDTO {
 		OutputDir:        s.OutputDir,
 		Format:           s.Format,
 		ReadingDirection: s.ReadingDirection,
+		Manhwa:           s.Manhwa,
 		PackAs:           packAsOf(s),
 		Language:         s.Language,
 		Scanlator:        s.Scanlator,
 		ConvertImages:    s.ConvertImages,
+		CPUOnly:          s.CPUOnly,
+		GPUWorkers:       s.GPUWorkers,
 		JPEGQuality:      s.JPEGQuality,
 		Compress:         s.Compress,
 		SkipPages:        s.SkipPages,
@@ -165,10 +172,13 @@ func applyOptions(s *grabber.Settings, o OptionsDTO) {
 	s.OutputDir = o.OutputDir
 	s.Format = o.Format
 	s.ReadingDirection = o.ReadingDirection
+	s.Manhwa = o.Manhwa
 	applyPackAs(s, o.PackAs)
 	s.Language = o.Language
 	s.Scanlator = o.Scanlator
 	s.ConvertImages = o.ConvertImages
+	s.CPUOnly = o.CPUOnly
+	s.GPUWorkers = o.GPUWorkers
 	s.JPEGQuality = o.JPEGQuality
 	s.Compress = o.Compress
 	s.SkipPages = o.SkipPages
@@ -248,6 +258,10 @@ func loadOptions(path string, s *grabber.Settings) error {
 	if o.JPEGQuality < 1 || o.JPEGQuality > 100 {
 		notice.Warn("ignoring the saved jpeg-quality %d, using %d", o.JPEGQuality, grabber.JPEGQualityDefault)
 		o.JPEGQuality = grabber.JPEGQualityDefault
+	}
+	if o.GPUWorkers < 1 || o.GPUWorkers > 64 {
+		notice.Warn("ignoring the saved gpu-workers %d, using 4", o.GPUWorkers)
+		o.GPUWorkers = 4
 	}
 	applyOptions(s, o)
 
