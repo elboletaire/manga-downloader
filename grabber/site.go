@@ -202,6 +202,7 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		NewTaiyo(g),
 		NewOremanga(g),
 		NewStonescape(g),
+		NewSiikomik(g),
 		NewUtoon(g),
 		NewComix(g),
 		NewToonkotsu(g),

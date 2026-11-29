@@ -1,0 +1,138 @@
+// Copyright (C) 2023-2026 Òscar Casajuana Alonso
+
+package grabber
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/PuerkitoBio/goquery"
+)
+
+func TestSiikomikTest(t *testing.T) {
+	cases := []struct {
+		url     string
+		want    bool
+		wantURL string
+	}{
+		{"https://siikomik.com/komik/reverse-try/", true, "https://siikomik.com/komik/reverse-try/"},
+		{"https://siikomik.com/komik/reverse-try/chapter-1", true, "https://siikomik.com/komik/reverse-try/"},
+		{"https://www.siikomik.com/komik/reverse-try", true, "https://siikomik.com/komik/reverse-try/"},
+		{"https://siikomik.id/komik/reverse-try/", true, "https://siikomik.com/komik/reverse-try/"},
+		{"https://siikomik.com/", true, "https://siikomik.com/"},
+		{"https://notsiikomik.com/komik/reverse-try/", false, "https://notsiikomik.com/komik/reverse-try/"},
+		{"https://example.com/komik/reverse-try/", false, "https://example.com/komik/reverse-try/"},
+	}
+
+	for _, c := range cases {
+		s := &Siikomik{Grabber: &Grabber{URL: c.url}}
+		got, err := s.Test()
+		if err != nil {
+			t.Errorf("Test(%q) unexpected error: %v", c.url, err)
+			continue
+		}
+		if got != c.want {
+			t.Errorf("Test(%q) = %v, want %v", c.url, got, c.want)
+		}
+		if s.URL != c.wantURL {
+			t.Errorf("Test(%q) rewrote URL to %q, want %q", c.url, s.URL, c.wantURL)
+		}
+	}
+}
+
+// siikomikSeriesFixture is the series page's RSC payload as the site streams
+// it: the chapter list is JSON escaped inside a JavaScript string.
+const siikomikSeriesFixture = `self.__next_f.push([1,"25:[\"$\",\"div\",null,{\"initialChapters\":[` +
+	`{\"id\":\"96786c20-bf98-4492-b5f9-ba75ec4e5034\",\"slug\":\"chapter-9\",\"name\":\"Chapter 9\",\"title\":null,\"number\":9,\"publishedAt\":\"2026-11-29T14:18:07.134Z\",\"price\":50,\"freeAt\":null,\"locked\":true,\"access\":\"LOCKED\"},` +
+	`{\"id\":\"d8802cc3-1256-48c8-b179-a8e8171f7aa4\",\"slug\":\"chapter-8\",\"name\":\"Chapter 8\",\"title\":null,\"number\":8,\"publishedAt\":\"2026-11-19T15:12:26.35Z\",\"price\":50,\"freeAt\":null,\"locked\":true,\"access\":\"LOCKED\"},` +
+	`{\"id\":\"11111111-0000-0000-0000-000000000003\",\"slug\":\"chapter-3\",\"name\":\"Chapter 3\",\"title\":\"Part \\\"two\\\"\",\"number\":3,\"publishedAt\":\"2026-10-16T11:11:20Z\",\"price\":0,\"freeAt\":\"2026-11-01T00:00:00Z\",\"locked\":true,\"access\":\"LOCKED\"},` +
+	`{\"id\":\"11111111-0000-0000-0000-000000000001\",\"slug\":\"chapter-1\",\"name\":\"Chapter 1\",\"title\":null,\"number\":1,\"publishedAt\":\"2026-10-16T11:11:20Z\",\"price\":0,\"freeAt\":null,\"locked\":false,\"access\":\"FREE\"}]}]\n"])`
+
+func TestSiikomikChapters(t *testing.T) {
+	listed, err := siikomikChapters(siikomikSeriesFixture)
+	if err != nil {
+		t.Fatalf("siikomikChapters() error = %v", err)
+	}
+	if len(listed) != 4 {
+		t.Fatalf("siikomikChapters() = %d chapters, want 4", len(listed))
+	}
+
+	if listed[0].Slug != "chapter-9" || listed[0].Number != 9 || listed[0].ID != "96786c20-bf98-4492-b5f9-ba75ec4e5034" {
+		t.Errorf("first chapter = %+v", listed[0])
+	}
+	if listed[2].Title == nil || *listed[2].Title != `Part "two"` {
+		t.Errorf("escaped title = %v, want %q", listed[2].Title, `Part "two"`)
+	}
+
+	now := time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)
+	want := map[string]bool{
+		"chapter-9": true,  // locked, no early access
+		"chapter-8": true,  // locked, no early access
+		"chapter-3": false, // early access ran out on 2026-11-01
+		"chapter-1": false, // free
+	}
+	for _, c := range listed {
+		if got := c.isLocked(now); got != want[c.Slug] {
+			t.Errorf("isLocked(%s) = %v, want %v", c.Slug, got, want[c.Slug])
+		}
+	}
+}
+
+func TestSiikomikChaptersMissing(t *testing.T) {
+	if _, err := siikomikChapters(`<html><body>Halaman tidak ditemukan</body></html>`); err == nil {
+		t.Error("siikomikChapters() without initialChapters should fail")
+	}
+}
+
+func TestSiikomikReaderPages(t *testing.T) {
+	const reader = `<html><body>
+<img src="https://siikomik.com/api/media/legacy/manga/1-1.webp?exp=1&amp;sig=a" alt="Halaman 1" class="block">
+<img src="https://siikomik.com/api/media/legacy/manga/1-2.webp?exp=1&amp;sig=b" alt="Halaman 2" class="block">
+<img src="https://siikomik.com/logo.png" alt="Logo">
+</body></html>`
+
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(reader))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pages := doc.Find(`img[alt^="Halaman"]`)
+	if pages.Length() != 2 {
+		t.Fatalf("pages = %d, want 2", pages.Length())
+	}
+	src, _ := pages.Eq(0).Attr("src")
+	if src != "https://siikomik.com/api/media/legacy/manga/1-1.webp?exp=1&sig=a" {
+		t.Errorf("first page src = %q", src)
+	}
+}
+
+func TestSiikomikChaptersEdgeCases(t *testing.T) {
+	// an empty list is an empty result, not the data after it
+	empty := `self.__next_f.push([1,"25:[\"$\",\"div\",null,{\"initialChapters\":[],\"initialCount\":3}]"])`
+	listed, err := siikomikChapters(empty)
+	if err != nil {
+		t.Fatalf("siikomikChapters(empty) error = %v", err)
+	}
+	if len(listed) != 0 {
+		t.Errorf("siikomikChapters(empty) = %d chapters, want 0", len(listed))
+	}
+
+	// a title holding "}]" is data inside a string, not the end of the array
+	tricky := `self.__next_f.push([1,"25:[\"$\",\"div\",null,{\"initialChapters\":[` +
+		`{\"id\":\"a\",\"slug\":\"chapter-2\",\"name\":\"Chapter 2\",\"title\":\"Arc }] end\",\"number\":2,\"price\":0,\"freeAt\":null,\"locked\":false,\"access\":\"FREE\"},` +
+		`{\"id\":\"b\",\"slug\":\"chapter-1\",\"name\":\"Chapter 1\",\"title\":null,\"number\":1,\"price\":0,\"freeAt\":null,\"locked\":false,\"access\":\"FREE\"}],\"initialCount\":3}]"])`
+	listed, err = siikomikChapters(tricky)
+	if err != nil {
+		t.Fatalf("siikomikChapters(tricky) error = %v", err)
+	}
+	if len(listed) != 2 {
+		t.Fatalf("siikomikChapters(tricky) = %d chapters, want 2", len(listed))
+	}
+	if listed[0].Title == nil || *listed[0].Title != "Arc }] end" {
+		t.Errorf("title = %v, want %q", listed[0].Title, "Arc }] end")
+	}
+	if listed[1].Slug != "chapter-1" {
+		t.Errorf("second chapter = %q, want chapter-1", listed[1].Slug)
+	}
+}

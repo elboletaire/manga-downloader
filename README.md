@@ -804,7 +804,7 @@ environment variables.
 | [shinobiscans.com](https://shinobiscans.com) | Italian | 2026-11-09 |
 | [shiyurasub.blogspot.com](https://shiyurasub.blogspot.com) | Indonesian | 2026-11-16 |
 | [shonenjumpplus.com](https://shonenjumpplus.com) | Japanese, Jump+ (GigaViewer) | 2026-11-23 |
-| [siikomik.id](https://siikomik.id) | Indonesian | 2026-11-09 |
+| [siikomik.com](https://siikomik.com) | Indonesian | 2026-11-29 |
 | [silentquill.net](https://silentquill.net) | Armageddon Scanlation | 2026-11-11 |
 | [sing-manga.com](https://www.sing-manga.com) | Thai | 2026-11-09 |
 | [slow-manga.net](https://www.slow-manga.net) | Thai | 2026-11-09 |

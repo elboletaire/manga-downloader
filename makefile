@@ -448,6 +448,7 @@ grabber: \
 	grabber/shinobiscans \
 	grabber/shiyurasub \
 	grabber/shonenjumpplus \
+	grabber/siikomik \
 	grabber/snscoeurturkey \
 	grabber/solooscan \
 	grabber/spanishseraphicdeviltry \
@@ -1501,7 +1502,6 @@ grabber/html: \
 	grabber/sektedoujin \
 	grabber/sereinscan \
 	grabber/shijiescans \
-	grabber/siikomik \
 	grabber/silentquill \
 	grabber/singmanga \
 	grabber/slowmanga \
@@ -2023,7 +2023,7 @@ grabber/sasangeyou:
 grabber/shijiescans:
 	go run . https://shijiescans.com/seri/solo-leveling/ 100
 grabber/siikomik:
-	go run . https://siikomik.id/komik/reverse-try/ 1
+	go run . https://siikomik.com/komik/reverse-try/ 1
 grabber/singmanga:
 	go run . https://www.sing-manga.com/manga/your-throne/ 129
 grabber/slowmanga:
