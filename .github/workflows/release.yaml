@@ -10,12 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # build and publish in parallel: linux/386, linux/amd64, linux/arm64, windows/386, windows/amd64, windows/arm64, darwin/amd64, darwin/arm64
-        goos: [linux, windows, darwin]
+        # build and publish in parallel: linux/386, linux/amd64, linux/arm64, windows/386, windows/amd64, windows/arm64. darwin has its own job, it's signed
+        goos: [linux, windows]
         goarch: ["386", amd64, arm64]
-        exclude:
-          - goarch: "386"
-            goos: darwin
         include:
           # windows/386 is renamed so people stop downloading it by mistake. The action
           # only uses asset_name when it's non-empty, so every other target keeps its
@@ -27,8 +24,8 @@ jobs:
     - uses: actions/checkout@v7
     - name: Get short version and tag
       run: |
-        echo "sha_short=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
-        echo "tag=$(git describe --tags)" >> $GITHUB_ENV
+        echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+        echo "tag=$(git describe --tags)" >> "$GITHUB_ENV"
     - uses: wangyoucao577/go-release-action@v1.55
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -45,9 +42,60 @@ jobs:
         # and packs ./manga-downloader(.exe), which build/release writes.
         build_command: make build/release VERSION=${{ env.sha_short }} TAG=${{ env.tag }}
 
+  darwin:
+    name: Release Go Binary (darwin)
+    # macOS, not the matrix's Linux runner: the binaries are signed and notarized
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+      # a fork has no signing secrets: it ships unsigned instead of failing
+      REQUIRE_SIGNING: ${{ github.repository == 'elboletaire/manga-downloader' }}
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up signing
+      env:
+        MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+        MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      run: scripts/macos-sign.sh setup
+    - uses: actions/setup-go@v7
+      with:
+        go-version: "1.26"
+        check-latest: true
+    - name: Get short version and tag
+      run: |
+        echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+        echo "tag=$(git describe --tags)" >> "$GITHUB_ENV"
+    - name: Build, sign, notarize and pack the CLI
+      run: |
+        set -euo pipefail
+        # stage and pack outside the checkout: files left in it would mark the next build as modified (vcs.modified)
+        work="$RUNNER_TEMP/release"
+        for arch in amd64 arm64; do
+          name="manga-downloader-$TAG-darwin-$arch"
+          stage="$work/stage/$arch"
+          # build/release writes ./manga-downloader, so each arch is moved into its stage before the next build
+          GOOS=darwin GOARCH="$arch" make build/release VERSION="$sha_short" TAG="$tag"
+          mkdir -p "$stage"
+          mv manga-downloader "$stage/"
+          cp -R LICENSE README.md docs "$stage/"
+          scripts/macos-sign.sh cli "$stage/manga-downloader"
+          # no AppleDouble or xattr entries, so the archive matches the other platforms' layout
+          COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -czf "$work/$name.tar.gz" -C "$stage" LICENSE README.md docs manga-downloader
+          md5 -q "$work/$name.tar.gz" > "$work/$name.tar.gz.md5"
+          (cd "$work" && gh release upload "$TAG" "$name.tar.gz" "$name.tar.gz.md5" --clobber)
+        done
+    - name: Clean up the signing keychain
+      if: always()
+      run: scripts/macos-sign.sh cleanup
+
   checksums:
     name: Checksums
-    needs: releases-matrix
+    needs: [releases-matrix, darwin]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -82,7 +130,7 @@ jobs:
 
   homebrew:
     name: Update the Homebrew formula
-    needs: releases-matrix
+    needs: [releases-matrix, darwin]
     # prereleases don't go to the tap
     if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
