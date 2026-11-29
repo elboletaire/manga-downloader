@@ -7,7 +7,7 @@
 #
 # Each url is resolved against the release: #{version} is replaced and the
 # asset named by the url's last segment is read from <assets-dir>, so a formula
-# with four platform archives and a cask with one zip are handled alike. Each
+# with four platform archives and a cask with one DMG are handled alike. Each
 # url's sha256 must sit right next to it: the nearest line after the url in a
 # formula (every on_macos/on_linux block has url, then sha256), the nearest line
 # before it in a cask (its one sha256 comes first, the stanza order brew style
