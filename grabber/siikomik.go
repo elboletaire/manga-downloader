@@ -5,7 +5,6 @@ package grabber
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/url"
 	"regexp"
 	"strings"
@@ -196,23 +195,20 @@ func (c siikomikListed) isLocked(now time.Time) bool {
 }
 
 // siikomikChapters decodes the `initialChapters` array of a series page's RSC
-// payload. The array is JSON inside a JavaScript string, so it's unquoted first.
+// payload, read from the unescaped stream like the other Next.js grabbers
 func siikomikChapters(body string) ([]siikomikListed, error) {
-	const key = `\"initialChapters\":`
-	at := strings.Index(body, key)
-	if at < 0 {
-		return nil, errors.New("could not find the chapter list in the series page")
+	stream, err := nextFlightStream(body)
+	if err != nil {
+		return nil, err
 	}
 
-	// the rest of the JavaScript string is unescaped in one go, then the array
-	// is decoded from its start, so it stops where the array really ends
-	var raw string
-	if err := json.NewDecoder(strings.NewReader(`"` + body[at+len(key):])).Decode(&raw); err != nil {
-		return nil, fmt.Errorf("could not unescape the chapter list: %w", err)
+	raw, err := extractBalancedJSON(stream, `"initialChapters":`)
+	if err != nil {
+		return nil, err
 	}
 
 	var listed []siikomikListed
-	if err := json.NewDecoder(strings.NewReader(raw)).Decode(&listed); err != nil {
+	if err := json.Unmarshal([]byte(raw), &listed); err != nil {
 		return nil, err
 	}
 
