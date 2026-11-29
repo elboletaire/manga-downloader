@@ -189,11 +189,14 @@ export namespace main {
 	    outputDir: string;
 	    format: string;
 	    readingDirection: string;
+	    manhwa: boolean;
 	    packAs: string;
 	    language: string;
 	    scanlator: string;
 	    convertImages: string;
-	    jpegQuality: number;
+	    cpuOnly: boolean;
+  gpuWorkers: number;
+  jpegQuality: number;
 	    compress: boolean;
 	    skipPages: string;
 	    skipExisting: boolean;
@@ -209,10 +212,13 @@ export namespace main {
 	        this.outputDir = source["outputDir"];
 	        this.format = source["format"];
 	        this.readingDirection = source["readingDirection"];
+	        this.manhwa = source["manhwa"];
 	        this.packAs = source["packAs"];
 	        this.language = source["language"];
 	        this.scanlator = source["scanlator"];
 	        this.convertImages = source["convertImages"];
+	        this.cpuOnly = source["cpuOnly"];
+	        this.gpuWorkers = source["gpuWorkers"];
 	        this.jpegQuality = source["jpegQuality"];
 	        this.compress = source["compress"];
 	        this.skipPages = source["skipPages"];
@@ -340,6 +346,7 @@ export namespace main {
 		}
 	}
 	export class State {
+	    progress: { [key: string]: number };
 	    url: string;
 	    loading: boolean;
 	    loaded: boolean;
@@ -378,6 +385,7 @@ export namespace main {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.progress = source["progress"];
 	        this.url = source["url"];
 	        this.loading = source["loading"];
 	        this.loaded = source["loaded"];
