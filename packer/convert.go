@@ -32,6 +32,8 @@ var decodeImage = func(data []byte) (image.Image, error) {
 // quality, so pages served in formats dedicated e-readers can't display (AVIF,
 // and optionally WebP) end up in an archive they can actually open.
 func convertToJPEG(data []byte, quality int) ([]byte, error) {
+	release := conversions.acquire(conversionMemory(data))
+	defer release()
 	img, err := decodeImage(data)
 	if err != nil {
 		return nil, fmt.Errorf("decoding image: %w", err)

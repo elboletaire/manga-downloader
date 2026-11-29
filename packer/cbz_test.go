@@ -96,11 +96,14 @@ func TestPaddedChapterNumber(t *testing.T) {
 // fakeSite is a minimal grabber.Site implementation for testing PackBundle's
 // entry-naming behavior without hitting a real site.
 type fakeSite struct {
-	title     string
-	template  string
-	convert   grabber.ConvertFormats
-	format    string
-	direction string
+	title      string
+	template   string
+	convert    grabber.ConvertFormats
+	format     string
+	direction  string
+	manhwa     bool
+	gpuWorkers int
+	cpuOnly    bool
 }
 
 func (f *fakeSite) Test() (bool, error)                           { return true, nil }
@@ -118,6 +121,14 @@ func (f *fakeSite) GetFormat() string {
 	return f.format
 }
 func (f *fakeSite) GetReadingDirection() string { return f.direction }
+func (f *fakeSite) GetCPUOnly() bool            { return f.cpuOnly }
+func (f *fakeSite) GetGPUWorkers() int {
+	if f.gpuWorkers == 0 {
+		return 4
+	}
+	return f.gpuWorkers
+}
+func (f *fakeSite) GetManhwa() bool { return f.manhwa }
 func (f *fakeSite) GetConvertImages() grabber.ConvertFormats {
 	return f.convert
 }
