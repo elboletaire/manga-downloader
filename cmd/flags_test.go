@@ -2,7 +2,27 @@
 
 package cmd
 
-import "testing"
+import (
+	"strconv"
+	"testing"
+)
+
+func TestConcurrencyConvertFlag(t *testing.T) {
+	flags := rootCmd.Flags()
+	previous := settings.ConcurrencyConvert
+	t.Cleanup(func() { settings.ConcurrencyConvert = previous; flags.Lookup("concurrency-convert").Changed = false })
+	if got := flags.Lookup("concurrency-convert").DefValue; got != "0" {
+		t.Fatalf("default %s, want automatic", got)
+	}
+	for _, workers := range []int{0, 1, 8, 24} {
+		if err := flags.Parse([]string{"--concurrency-convert", strconv.Itoa(workers)}); err != nil {
+			t.Fatal(err)
+		}
+		if settings.ConcurrencyConvert != workers {
+			t.Fatalf("workers %d, want %d", settings.ConcurrencyConvert, workers)
+		}
+	}
+}
 
 // --skip-pages takes a negative position as its value, with or without "=",
 // since pflag reads a long flag's argument verbatim (see the flag's comment)

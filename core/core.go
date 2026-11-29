@@ -19,7 +19,7 @@ import (
 
 // SettingError reports a setting that failed validation. Setting is the flag
 // name ("format", "reading-direction", "convert-images", "jpeg-quality",
-// "volumes", "skip-pages", "output-dir" or, for a volume file's name,
+// "concurrency-convert", "volumes", "skip-pages", "output-dir" or, for a volume file's name,
 // "filename-template") and Value the raw input.
 type SettingError struct {
 	Setting string
@@ -64,6 +64,10 @@ func Validate(s *grabber.Settings) ([]ranges.Range, error) {
 	}
 	if s.JPEGQuality < 1 || s.JPEGQuality > 100 {
 		return nil, &SettingError{Setting: "jpeg-quality", Value: strconv.Itoa(s.JPEGQuality), Err: errors.New("must be between 1 and 100")}
+	}
+
+	if s.ConcurrencyConvert < 0 {
+		return nil, &SettingError{Setting: "concurrency-convert", Value: strconv.Itoa(s.ConcurrencyConvert), Err: errors.New("must be 0 (automatic) or a positive worker count")}
 	}
 
 	if _, err := ParseVolumes(s.Volumes); err != nil {

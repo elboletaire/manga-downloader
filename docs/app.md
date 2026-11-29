@@ -56,6 +56,20 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
      <img alt="The Options tab with EPUB chosen, showing the Skip existing files switch above the format, reading direction and Pack as options" src="../assets/screenshots/06-options-light.webp">
    </picture>
 
+   JPEG conversion runs in parallel, using the available CPU parallelism
+   (`GOMAXPROCS`) by default. There is no control for this in the window. To
+   tune it, close the app and add `"concurrencyConvert": 4` to your saved
+   `gui.json` (the location is listed below). Set it to `1` for serial conversion
+   on a small host; omit it or use `0` for the automatic default. It is the same
+   setting as the CLI's `--concurrency-convert`, shared by all packing jobs in
+   a run, independently of chapter/page download concurrency.
+
+   The estimated JPEG-conversion scratch budget is 256 MiB per worker. Large
+   images may reduce concurrency; oversized or unknown-size images run alone,
+   with waiting images admitted in arrival order. This is not a cap on total
+   RAM: downloaded/prepared file buffers and PDF's other image decodes are
+   additional. Lower the worker limit if the machine is short of memory.
+
    *Pack as → Volumes* adds a *Volumes* box above the chapter list. Left empty,
    it packs the site's own volumes; a line under it offers them as chapter
    ranges when they can be written that way, and the list is grouped by volume.
@@ -160,12 +174,3 @@ your system's language when the app follows it). If our server doesn't answer,
 the app asks GitHub directly. The server runs on Cloudflare, which sees your IP
 address like any web host; only a hash of it, salted with a key deleted monthly,
 is kept, to count monthly users.
-
-### Parallel image preparation
-
-Image conversion uses up to four CPU workers in both the CLI and desktop app.
-A shared limiter bounds concurrent conversions across chapters and estimates
-temporary image storage against a 768 MiB budget. Oversized images run alone;
-downloaded and prepared file buffers are additional. Original-image output keeps
-the inexpensive sequential path. Conversion preserves image order, JPEG quality,
-and the existing rule that optional compression keeps an original if it is smaller.

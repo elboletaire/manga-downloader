@@ -17,19 +17,20 @@ import (
 func TestOptionsSaveAndLoadRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "gui.json")
 	want := OptionsDTO{
-		OutputDir:        "/books",
-		Format:           "epub",
-		ReadingDirection: "ltr",
-		PackAs:           PackBundle,
-		Language:         "es",
-		Scanlator:        "group",
-		ConvertImages:    "avif,webp",
-		JPEGQuality:      85,
-		Compress:         true,
-		SkipPages:        "2,-1",
-		SkipExisting:     true,
-		FilenameTemplate: "{{.Series}} {{.Number}}",
-		BrowserVisible:   true,
+		OutputDir:          "/books",
+		Format:             "epub",
+		ReadingDirection:   "ltr",
+		PackAs:             PackBundle,
+		Language:           "es",
+		Scanlator:          "group",
+		ConvertImages:      "avif,webp",
+		ConcurrencyConvert: 8,
+		JPEGQuality:        85,
+		Compress:           true,
+		SkipPages:          "2,-1",
+		SkipExisting:       true,
+		FilenameTemplate:   "{{.Series}} {{.Number}}",
+		BrowserVisible:     true,
 	}
 	if err := saveOptions(path, want, defaultPrefs()); err != nil {
 		t.Fatal(err)
@@ -41,6 +42,42 @@ func TestOptionsSaveAndLoadRoundTrip(t *testing.T) {
 	}
 	if got := optionsOf(*s); got != want {
 		t.Errorf("loaded %+v, want %+v", got, want)
+	}
+}
+
+func TestSavedConversionConcurrencyIsOptionalAndSurvivesOtherEdits(t *testing.T) {
+	for _, value := range []string{`{}`, `{"concurrencyConvert":0}`, `{"concurrencyConvert":1}`, `{"concurrencyConvert":24}`, `{"concurrencyConvert":-1}`} {
+		path := filepath.Join(t.TempDir(), "gui.json")
+		if err := os.WriteFile(path, []byte(value), 0600); err != nil {
+			t.Fatal(err)
+		}
+		s := defaultSettings()
+		if err := loadOptions(path, s); err != nil {
+			t.Fatal(err)
+		}
+		var input struct {
+			ConcurrencyConvert int `json:"concurrencyConvert"`
+		}
+		if err := json.Unmarshal([]byte(value), &input); err != nil {
+			t.Fatal(err)
+		}
+		want := max(0, input.ConcurrencyConvert)
+		if s.ConcurrencyConvert != want {
+			t.Fatalf("%s loaded %d, want %d", value, s.ConcurrencyConvert, want)
+		}
+		o := optionsOf(*s)
+		o.JPEGQuality = 75
+		applyOptions(s, o)
+		if err := saveOptions(path, optionsOf(*s), defaultPrefs()); err != nil {
+			t.Fatal(err)
+		}
+		next := defaultSettings()
+		if err := loadOptions(path, next); err != nil {
+			t.Fatal(err)
+		}
+		if next.ConcurrencyConvert != want || next.JPEGQuality != 75 {
+			t.Fatalf("saved settings: %+v", next)
+		}
 	}
 }
 

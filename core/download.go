@@ -302,6 +302,7 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 		ev = NoEvents{}
 	}
 	// settings are read once, here, rather than from the goroutines below
+	preparation := packer.NewPreparation(s.settings.ConcurrencyConvert)
 	bundle := s.settings.Bundle
 	outDir := s.settings.OutputDir
 	skipExisting := s.settings.SkipExisting
@@ -456,7 +457,7 @@ loop:
 			if run != nil {
 				defer func() {
 					if run.finish(chap, kept, skippedAll) {
-						s.packVolume(run, outDir, ev)
+						s.packVolume(run, outDir, ev, preparation)
 					}
 				}()
 			}
@@ -539,7 +540,7 @@ loop:
 			case !bundle:
 				name, err := packer.PackSingle(outDir, s.Site, d, func(_, _ int) {
 					ev.Archived(chapter)
-				})
+				}, preparation)
 				ev.Packed(chapter, name, err)
 			default:
 				ev.Downloaded(chapter)
@@ -582,7 +583,7 @@ loop:
 	ev.BundlePacking()
 	return packer.PackBundle(outDir, s.Site, dc, rng, func(page, _ int) {
 		ev.BundleArchived(page)
-	})
+	}, preparation)
 }
 
 // fillVolume gives a fetched chapter the volume its listing entry has, as
@@ -623,7 +624,7 @@ func listedChapters(chapters grabber.Filterables) []*grabber.Chapter {
 }
 
 // packVolume packs a volume whose chapters are all done, or reports it empty
-func (s *Series) packVolume(r *volumeRun, outDir string, ev Events) {
+func (s *Series) packVolume(r *volumeRun, outDir string, ev Events, preparation *packer.Preparation) {
 	if len(r.downloaded) == 0 {
 		err := ErrEmptyVolume
 		if r.skipped == len(r.v.Chapters) {
@@ -651,7 +652,7 @@ func (s *Series) packVolume(r *volumeRun, outDir string, ev Events) {
 	var name string
 	var err error
 	if r.v.Parts {
-		name, err = packer.PackParts(outDir, s.Site, dc, progress)
+		name, err = packer.PackParts(outDir, s.Site, dc, progress, preparation)
 	} else {
 		// the name's range is the runs the packed chapters form in the full listing
 		var packed []float64
@@ -660,7 +661,7 @@ func (s *Series) packVolume(r *volumeRun, outDir string, ev Events) {
 				packed = append(packed, chap.GetNumber())
 			}
 		}
-		name, err = packer.PackVolume(outDir, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress)
+		name, err = packer.PackVolume(outDir, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress, preparation)
 	}
 	ev.VolumePacked(r.v, name, err)
 }

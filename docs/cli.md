@@ -227,6 +227,27 @@ warning.
 > `windows-32bit-legacy`), so use `--convert-images none` there if speed
 > matters.
 
+### Parallel image preparation
+
+JPEG conversion uses the available CPU parallelism (`GOMAXPROCS`) by default.
+`--concurrency-convert` changes the maximum conversions across the whole run,
+independently of chapter/page download concurrency:
+
+~~~bash
+manga-downloader --concurrency-convert 1 --format pdf [url] 1-10  # serial conversion, for small hosts
+manga-downloader --concurrency-convert 8 --format pdf [url] 1-10  # up to eight conversions
+~~~
+
+The default value, `0`, selects `GOMAXPROCS` automatically. The estimated scratch
+budget scales with the limit: 256 MiB per worker, reserving 64 MiB plus 16 bytes
+per source pixel for each conversion. Oversized or unknown-size images run alone;
+waiting images are admitted in arrival order, so large pages cannot be starved.
+This estimate covers JPEG conversion only. Downloaded/prepared file buffers and
+PDF's lossless PNG/GIF embedding or JPEG fallback decodes use additional memory;
+it is not a hard process-RAM cap. Lower the worker limit on memory-limited hosts.
+Original-image output keeps its sequential fast path. Image order, JPEG quality,
+and the rule that optional compression keeps a smaller original are unchanged.
+
 ## Skipping pages
 
 Scanlation groups often reserve a page or two of every chapter for their own
@@ -389,6 +410,7 @@ the check.
 | `--skip-pages`        |       | Pages to exclude from every chapter (`-1` is the last)         | none           |
 | `--skip-existing`     |       | Skip chapters, volumes or bundles already in the output folder | off            |
 | `--concurrency`       | `-c`  | Number of chapters downloaded at once (max 5)                  | 5              |
+| `--concurrency-convert` | | Maximum JPEG conversions across the run; `1` is serial | `0` (GOMAXPROCS) |
 | `--concurrency-pages` | `-C`  | Number of pages downloaded at once per chapter (max 10)        | 10             |
 | `--retry`             | `-r`  | Retries per failed page (max 3, `0` disables retrying)         | 1              |
 | `--browser-visible`   |       | Always show the browser window (rarely needed)                 | off            |
@@ -403,12 +425,3 @@ for coming too fast (a 429) are retried after the wait the server asks for, up
 to a minute.
 
 [go template]: https://pkg.go.dev/text/template
-
-### Parallel image preparation
-
-Image conversion uses up to four CPU workers in both the CLI and desktop app.
-A shared limiter bounds concurrent conversions across chapters and estimates
-temporary image storage against a 768 MiB budget. Oversized images run alone;
-downloaded and prepared file buffers are additional. Original-image output keeps
-the inexpensive sequential path. Conversion preserves image order, JPEG quality,
-and the existing rule that optional compression keeps an original if it is smaller.
