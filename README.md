@@ -628,8 +628,8 @@ environment variables.
 | [mangagg.com](https://mangagg.com) | English | 2026-11-11 |
 | [mangahere.cc](https://www.mangahere.cc) | MangaHere | 2026-11-16 |
 | [mangahere.onl](https://mangahere.onl) | MangaHere, English | 2026-11-11 |
-| [mangahub.io](https://mangahub.io) |  | 2026-11-11 |
-| [mangahub.us](https://mangahub.us) | English | 2026-11-11 |
+| [mangahub.io](https://mangahub.io) |  | 2026-11-29 |
+| [mangahub.us](https://mangahub.us) | English | 2026-11-29 |
 | [mangaisekaithai.net](https://www.mangaisekaithai.net) | Thai | 2026-11-11 |
 | [mangak.io](https://mangak.io) | MangaK, former mangabuddy.com | 2026-11-16 |
 | [mangakakalot.fun](https://mangakakalot.fun) | MangaKakalot, English | 2026-11-11 |

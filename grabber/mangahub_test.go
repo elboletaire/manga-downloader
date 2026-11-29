@@ -262,6 +262,55 @@ func TestMangaHubFetchChapter(t *testing.T) {
 	}
 }
 
+// TestMangaHubCryptoDisabled fetches a chapter from a site that turned chapter
+// crypto off, as mangahub.io did: its page lists are plain and /api/chapter-crypto
+// answers 503, so the grabber must not ask for a key at all (asking one failed
+// every chapter with "giving up after 4 attempts: received 503 response code")
+func TestMangaHubCryptoDisabled(t *testing.T) {
+	var srv *httptest.Server
+	keys := 0
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		base, _ := url.Parse(srv.URL)
+		switch r.URL.Path {
+		case "/manga/plain":
+			http.SetCookie(w, &http.Cookie{Name: "mhub_access", Value: mangahubTestKey, Path: "/"})
+			fmt.Fprint(w, `<html><script>window.App={"apiUrl":"","chapterCryptoEnabled":false}</script>`+
+				`<script src="/assets/client.abc123.js"></script></html>`)
+		case "/assets/client.abc123.js":
+			fmt.Fprintf(w, `x={domain:"%s",sitename:"Fake",dataSourceKey:"mn03"}`, base.Hostname())
+		case "/graphql":
+			if strings.Contains(r.URL.Query().Get("query"), "chapter(") {
+				fmt.Fprint(w, `{"data":{"chapter":{"pages":"{\"p\":\"plain/1/\",\"i\":[\"1.jpg\",\"2.jpg\"]}"}}}`)
+				return
+			}
+			fmt.Fprint(w, `{"data":{"manga":{"title":"Plain","chapters":[{"number":1,"title":"Chapter 1"}]}}}`)
+		case "/api/chapter-crypto":
+			keys++
+			w.WriteHeader(http.StatusServiceUnavailable)
+			fmt.Fprint(w, `{"success":false,"error":"chapter_crypto_disabled"}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	m := NewMangaHub(&Grabber{URL: srv.URL + "/manga/plain"})
+	chapters, errs := m.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	chapter, err := m.FetchChapter(chapters[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(chapter.Pages) != 2 {
+		t.Fatalf("got %d pages, want 2", len(chapter.Pages))
+	}
+	if keys != 0 {
+		t.Errorf("asked for a page key %d times on a site with crypto disabled", keys)
+	}
+}
+
 // TestMangaHubAPIErrors fails loudly when the API reports an error or the
 // chapter isn't there, instead of passing an empty page list on
 func TestMangaHubAPIErrors(t *testing.T) {

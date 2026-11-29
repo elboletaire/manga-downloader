@@ -146,11 +146,6 @@ func (m *MangaHub) FetchChapter(f Filterable) (*Chapter, error) {
 	mchap := f.(*MangaHubChapter)
 	warm := fmt.Sprintf("{ manga(x: %s, slug: %s) { title } }", mchap.source, strconv.Quote(mchap.slug))
 
-	// the chapter only answers once the session holds a page key
-	if err := m.ensureKeys(mchap.key, warm); err != nil {
-		return nil, err
-	}
-
 	var data struct {
 		Chapter *struct {
 			Pages string `json:"pages"`
@@ -283,19 +278,9 @@ func (m *MangaHub) endpoint(path, rawQuery string) (string, error) {
 	return (&url.URL{Scheme: base.Scheme, Host: base.Host, Path: path, RawQuery: rawQuery}).String(), nil
 }
 
-// ensureKeys issues the session's page key on the run's first chapter
-func (m *MangaHub) ensureKeys(access, warm string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if len(m.keys) > 0 {
-		return nil
-	}
-
-	return m.issueKey(access, warm)
-}
-
 // pageKey returns the key of an envelope's key id, issuing the session's key
-// again when the run doesn't hold it yet
+// again when the run doesn't hold it yet. A site with chapter crypto turned off
+// lists its pages in the clear, so it is only asked for a key when it encrypted them
 func (m *MangaHub) pageKey(keyID, access, warm string) ([]byte, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
