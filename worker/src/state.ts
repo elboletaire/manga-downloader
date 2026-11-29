@@ -63,20 +63,24 @@ export class UpdateState extends DurableObject {
     const cached = await this.ctx.storage.get<CachedRelease>("release");
     if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached.body;
     try {
-      const res = await upstream(RELEASE_URL, {
-        headers: {
-          "User-Agent": "manga-downloader-updates",
-          Accept: "application/vnd.github+json",
-        },
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      });
+      const headers: Record<string, string> = {
+        "User-Agent": "manga-downloader-updates",
+        Accept: "application/vnd.github+json",
+      };
+      // Anonymous calls share Cloudflare's IPs and GitHub's 60/hour limit; a token gets its own.
+      const token = (this.env as { GITHUB_TOKEN?: string }).GITHUB_TOKEN;
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await upstream(RELEASE_URL, { headers, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
       if (res.ok) {
         const body = await res.text();
         await this.ctx.storage.put("release", { body, fetchedAt: Date.now() });
         return body;
       }
-    } catch {
+      // Only GitHub's answer is logged, never anything about the client; `wrangler tail` shows it.
+      console.warn("github release fetch failed", res.status, "remaining", res.headers.get("x-ratelimit-remaining"), "reset", res.headers.get("x-ratelimit-reset"));
+    } catch (err) {
       // Network error or timeout: fall through to the stale copy.
+      console.warn("github release fetch error", String(err));
     }
     if (!cached) return null;
     // Backdates the copy so it reads as stale only after the retry delay.

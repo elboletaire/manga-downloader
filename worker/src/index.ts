@@ -7,6 +7,8 @@ declare global {
     interface Env {
       UPDATE_CHECKS: AnalyticsEngineDataset;
       UPDATE_STATE: DurableObjectNamespace<UpdateState>;
+      // Optional: a read-only GitHub token, so the release fetch isn't rate-limited with other Workers
+      GITHUB_TOKEN?: string;
     }
   }
 }
