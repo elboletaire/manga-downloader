@@ -74,9 +74,10 @@ your system. Or get it from the [releases page][releases]:
   for everyone (`C:\Program Files\Manga Downloader`) when run as administrator,
   and adds a Start menu shortcut. For a portable copy, use the `.zip` of the
   same name instead: unzip it and run `manga-downloader-gui.exe`.
-- **macOS**: `manga-downloader-gui-<tag>-darwin-universal.zip`. Unzip it and move
-  `Manga Downloader.app` wherever you like. Or install it with
-  [Homebrew][homebrew], which also puts `manga-downloader-gui` on your `PATH`:
+- **macOS**: `manga-downloader-gui-<tag>-darwin-universal.dmg`. Open it and drag
+  `Manga Downloader.app` to Applications (the `.zip` of the same name holds the
+  same app). Or install it with [Homebrew][homebrew], which also puts
+  `manga-downloader-gui` on your `PATH`:
 
   ~~~bash
   brew install --cask elboletaire/tap/manga-downloader-app
@@ -102,14 +103,11 @@ your system. Or get it from the [releases page][releases]:
   missing.
 
 > [!NOTE]
-> **macOS** doesn't sign the app, so Gatekeeper blocks its first launch: allow it
-> once under *System Settings → Privacy & Security* ([FAQ][faq-gatekeeper]).
->
 > **Windows** may show SmartScreen's *"Windows protected your PC"* for the
-> installer or the app, for the same reason: click **More info** → **Run anyway**
-> ([FAQ][faq-smartscreen]). The app also needs the Microsoft Edge WebView2
-> runtime, which Windows 11 and current Windows 10 already have; without it, the
-> app offers to install it on first launch.
+> installer or the app, because the Windows builds aren't signed: click **More
+> info** → **Run anyway** ([FAQ][faq-smartscreen]). The app also needs the
+> Microsoft Edge WebView2 runtime, which Windows 11 and current Windows 10 already
+> have; without it, the app offers to install it on first launch.
 
 If the desktop app sits next to the command line tool or is on your `PATH` (the
 Homebrew cask and the Linux `install.sh` put it there), `manga-downloader ui`
@@ -132,9 +130,8 @@ On macOS and Linux, install the command line tool from [Homebrew][homebrew]:
 brew install elboletaire/tap/manga-downloader
 ~~~
 
-Homebrew doesn't quarantine the command line tool, so there's no Gatekeeper
-step on macOS. `brew upgrade manga-downloader` updates it. Completions for
-bash, zsh and fish are installed as well.
+`brew upgrade manga-downloader` updates it. Completions for bash, zsh and fish
+are installed as well.
 
 That's the command line tool alone; the [desktop app](#installing-the-desktop-app) is the
 `manga-downloader-app` cask. Install both and `manga-downloader ui` opens the
@@ -223,9 +220,6 @@ If SmartScreen shows *"Windows protected your PC"*, click **More info** →
 </details>
 
 </details>
-
-On macOS, Gatekeeper blocks the unsigned binary the first time: allow it once
-under *System Settings → Privacy & Security* ([FAQ][faq-gatekeeper]).
 
 #### Docker
 
@@ -947,7 +941,6 @@ listed. If one doesn't, [open an issue][issues] or send a pull request.
 The [FAQ on the website][faq] has the answers (also in Spanish, Catalan and Japanese):
 
 - [Windows says "Windows protected your PC"][faq-smartscreen]
-- [macOS won't open it][faq-gatekeeper]
 - [Double-clicking `manga-downloader.exe` just flashes a window][faq-exe]
 - [The newest chapter downloads empty or is missing][faq-paywall]
 - [Old chapters are missing, or a warning says the range starts before the first chapter][faq-old]
@@ -1027,7 +1020,6 @@ Everyone taking part in the project is expected to follow its
 [website]: https://mangadownloader.cat
 [faq]: https://mangadownloader.cat/#faq
 [faq-smartscreen]: https://mangadownloader.cat/#faq-smartscreen
-[faq-gatekeeper]: https://mangadownloader.cat/#faq-gatekeeper
 [faq-exe]: https://mangadownloader.cat/#faq-exe
 [faq-paywall]: https://mangadownloader.cat/#faq-paywall
 [faq-old]: https://mangadownloader.cat/#faq-old
