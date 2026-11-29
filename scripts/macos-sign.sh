@@ -8,7 +8,8 @@
 # Commands: setup, sign <path>..., sign-dmg <dmg>, dmg <app> <out.dmg>,
 # notarize <file>, staple <path>, assess <path>, package-app <app> <base>,
 # cli <binary>, cleanup. Env: MACOS_SIGN (1 signs and notarizes),
-# MACOS_SIGN_IDENTITY, MACOS_KEYCHAIN, ASC_KEY_PATH, ASC_KEY_ID, ASC_ISSUER_ID.
+# MACOS_SIGN_IDENTITY, MACOS_KEYCHAIN, ASC_KEY_PATH, ASC_KEY_ID, ASC_ISSUER_ID,
+# DMG_BACKGROUND (the DMG's background image, default packaging/macos/dmg-background.png).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -116,26 +117,53 @@ sign_dmg() {
 	codesign --verify --strict --verbose=2 "$1"
 }
 
-# Builds the DMG with the app and an Applications link. hdiutil sometimes fails
-# with "Resource busy" right after a copy, so it retries.
+# Installs dmgbuild into a venv under $TMP and prints its path. The venv is keyed
+# on the requirements file, so a change to it gets a fresh install. dmgbuild
+# writes the window layout itself, so the DMG needs no Finder.
+dmgbuild_bin() {
+	local reqs="$here/../packaging/macos/dmg-requirements.txt" venv
+	venv="$TMP/dmgbuild-venv-$(shasum -a 256 "$reqs" | cut -c1-12)"
+	if ! "$venv/bin/python" -I -c 'import dmgbuild' 2>/dev/null; then
+		/bin/rm -rf "$venv"
+		if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+			echo "dmg: dmgbuild needs Python 3.11 or later" >&2
+			exit 1
+		fi
+		python3 -m venv "$venv" >&2
+		"$venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps --only-binary :all: \
+			-r "$reqs" >&2
+	fi
+	echo "$venv/bin/dmgbuild"
+}
+
+# Builds the DMG with the app, an Applications link, the background and the app's
+# icon as the volume icon. hdiutil sometimes fails with "Resource busy" right
+# after a copy, so it retries.
 dmg() {
 	[ $# -eq 2 ] || usage
-	local app="$1" out="$2" stage attempt
-	stage="$(mktemp -d "$TMP/dmg-stage.XXXXXX")"
-	ditto "$app" "$stage/$(basename "$app")"
-	ln -s /Applications "$stage/Applications"
+	local app="$1" out="$2" bin bg icon_name icon attempt
+	bin="$(dmgbuild_bin)"
+	bg="${DMG_BACKGROUND:-$here/../packaging/macos/dmg-background.png}"
+	if [ ! -f "$bg" ]; then
+		echo "::warning::no DMG background at $bg"
+		bg=""
+	fi
+	icon_name="$(plutil -extract CFBundleIconFile raw -o - "$app/Contents/Info.plist" 2>/dev/null || echo iconfile)"
+	[[ $icon_name == *.icns ]] || icon_name="$icon_name.icns"
+	icon="$app/Contents/Resources/$icon_name"
+	[ -f "$icon" ] || icon=""
 	for attempt in 1 2 3; do
-		if hdiutil create -volname "$(basename "$app" .app)" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$out"; then
+		rm -f "$out"
+		if "$bin" -s "$here/../packaging/macos/dmg-settings.py" -D app="$app" -D background="$bg" -D icon="$icon" \
+			"$(basename "$app" .app)" "$out"; then
 			break
 		fi
 		if [ "$attempt" -eq 3 ]; then
-			rm -rf "$stage"
-			echo "dmg: hdiutil failed 3 times" >&2
+			echo "dmg: dmgbuild failed 3 times" >&2
 			exit 1
 		fi
 		sleep 5
 	done
-	rm -rf "$stage"
 }
 
 # Submits to the notary service and fails unless it accepts the file. The log
