@@ -420,6 +420,7 @@ func init() {
 	// -1` works just like `--skip-pages=-1`. A shorthand wouldn't: "-S-1"
 	// would have to be spelled that way, with no space
 	rootCmd.Flags().StringVar(&settings.SkipPages, "skip-pages", "", `pages to exclude from every chapter, as a range ("2", "2,5-7"); negative positions count from the end of each chapter, so "-1" is its last page`)
+	rootCmd.Flags().BoolVar(&settings.SeriesFolder, "series-folder", false, "save each series into a folder named after it inside the output directory, created when missing; later runs of the series reuse it")
 	rootCmd.Flags().BoolVar(&settings.SkipExisting, "skip-existing", false, "skip the chapters, volumes and bundles whose file is already in the output directory, without fetching them; nothing is deleted or overwritten, so to download a broken file again, delete it first")
 	rootCmd.Flags().BoolP("version", "v", false, "show version information (alias of the version command)")
 	// set as persistent, so version command does not complain about the -o flag set via docker

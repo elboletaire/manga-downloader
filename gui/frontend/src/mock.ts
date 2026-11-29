@@ -260,6 +260,7 @@ function defaultOptions(shot: boolean, epub: boolean): Options {
     jpegQuality: 90,
     compress: false,
     skipPages: '',
+    seriesFolder: false,
     skipExisting: false,
     filenameTemplate: TEMPLATE_DEFAULT,
     browserVisible: false,

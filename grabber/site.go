@@ -69,6 +69,10 @@ type Settings struct {
 	SkipPages string
 	// OutputDir is the output directory for the downloaded files
 	OutputDir string
+	// SeriesFolder saves into a folder named after the series inside
+	// OutputDir (see core.Series.Dir), created when missing and reused by
+	// later runs
+	SeriesFolder bool
 	// BrowserVisible shows the browser window for sites that need one, so
 	// interactive challenges (e.g. cloudflare) can be solved manually
 	BrowserVisible bool

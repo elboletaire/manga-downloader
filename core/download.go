@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"sync"
 
 	"github.com/elboletaire/manga-downloader/downloader"
@@ -305,7 +306,7 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 	}
 	// settings are read once, here, rather than from the goroutines below
 	bundle := s.settings.Bundle
-	outDir := s.settings.OutputDir
+	outDir := s.Dir()
 	skipExisting := s.settings.SkipExisting
 	format := s.Site.GetFormat()
 
@@ -675,4 +676,15 @@ func (s *Series) packVolume(r *volumeRun, outDir string, ev Events) {
 		name, err = packer.PackVolume(outDir, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress)
 	}
 	ev.VolumePacked(r.v, name, err)
+}
+
+// Dir is the folder the series' files are saved into: the output directory,
+// or with SeriesFolder the series' own folder inside it, named after its title
+// (packer.SanitizeDirname)
+func (s *Series) Dir() string {
+	if !s.settings.SeriesFolder {
+		return s.settings.OutputDir
+	}
+
+	return filepath.Join(s.settings.OutputDir, packer.SanitizeDirname(s.Title, packer.MaxNameBytes))
 }

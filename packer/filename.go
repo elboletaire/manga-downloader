@@ -240,6 +240,9 @@ var windowsReserved = map[string]bool{
 	"LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
 }
 
+// DirnameUntitled is the folder name SanitizeDirname gives a name with nothing usable left
+const DirnameUntitled = "Untitled"
+
 // MaxNameBytes is the longest file or folder name, in UTF-8 bytes, that every
 // target takes: ext4 and f2fs (Linux, Android) cap a name at 255 bytes, and
 // NTFS, APFS and exFAT at 255 UTF-16 units, which 255 bytes never exceed
@@ -289,4 +292,19 @@ func portableName(name string, maxBytes int, trimEnd bool) string {
 	}
 
 	return name
+}
+
+// SanitizeDirname turns name into one folder name that is valid on Windows,
+// macOS, Linux and Android: SanitizeFilename's replacements, then
+// portableName's rules with trailing spaces and dots trimmed (so "." and ".."
+// can't remain), at most maxBytes long, and DirnameUntitled when nothing is
+// left. The result never holds a path separator, so it can't be absolute or
+// climb out of the folder it's joined to. Unicode text is kept.
+func SanitizeDirname(name string, maxBytes int) string {
+	sanitized := strings.TrimRight(SanitizeFilename(name), " .")
+	if sanitized == "" {
+		return DirnameUntitled
+	}
+
+	return portableName(sanitized, maxBytes, true)
 }

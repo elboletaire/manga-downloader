@@ -336,3 +336,62 @@ func TestOutputNameLengthKeepsTheVersion(t *testing.T) {
 		t.Errorf("version suffix lost: %q vs %q", first, second)
 	}
 }
+
+func TestSanitizeDirname(t *testing.T) {
+	tests := []struct {
+		in, want string
+	}{
+		{"One Piece", "One Piece"},
+		{"Ван-Пис", "Ван-Пис"},
+		{`What?: "Yes" <No> | *`, `What¿; 'Yes' _No_ _ _`},
+		// trailing dots and spaces go, leading ones and inner ones stay
+		{"The End. . ", "The End"},
+		{" Dr. Stone", " Dr. Stone"},
+		// nothing usable left
+		{"", DirnameUntitled},
+		{"   ", DirnameUntitled},
+		{".", DirnameUntitled},
+		{"..", DirnameUntitled},
+		// separators can't climb or make it absolute
+		{"../../etc", "_._.._etc"},
+		{`..\..\Windows`, "_._.._Windows"},
+		{"/abs/path", "_abs_path"},
+		{`C:\Users`, "C;_Users"},
+		// reserved device names, any case, with or without an extension
+		{"CON", "CON_"},
+		{"nul", "nul_"},
+		{"Com1", "Com1_"},
+		{"LPT9", "LPT9_"},
+		{"CON.txt", "CON_.txt"},
+		// a leading dot would hide the folder on Linux, macOS and Android
+		{".hack//Sign", "_hack__Sign"},
+		{"...Hidden", "_..Hidden"},
+		// not reserved
+		{"CONAN", "CONAN"},
+		{"COM10", "COM10"},
+		{"Console Wars", "Console Wars"},
+	}
+	for _, tt := range tests {
+		if got := SanitizeDirname(tt.in, MaxNameBytes); got != tt.want {
+			t.Errorf("SanitizeDirname(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestSanitizeDirnameLength(t *testing.T) {
+	// 100 CJK runes are 300 UTF-8 bytes: too long for ext4/f2fs
+	long := strings.Repeat("話", 100)
+	got := SanitizeDirname(long, 240)
+	if len(got) > 240 || !utf8.ValidString(got) {
+		t.Fatalf("len %d, valid %v", len(got), utf8.ValidString(got))
+	}
+	if !strings.Contains(got, "…") || !strings.HasPrefix(got, "話") || !strings.HasSuffix(got, "話") {
+		t.Errorf("shortened to %q, want start…end", got)
+	}
+	if again := SanitizeDirname(long, 240); again != got {
+		t.Errorf("not deterministic: %q then %q", got, again)
+	}
+	if short := SanitizeDirname("One Piece", 240); short != "One Piece" {
+		t.Errorf("short name changed to %q", short)
+	}
+}

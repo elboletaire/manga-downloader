@@ -196,6 +196,7 @@ export namespace main {
 	    jpegQuality: number;
 	    compress: boolean;
 	    skipPages: string;
+	    seriesFolder: boolean;
 	    skipExisting: boolean;
 	    filenameTemplate: string;
 	    browserVisible: boolean;
@@ -216,6 +217,7 @@ export namespace main {
 	        this.jpegQuality = source["jpegQuality"];
 	        this.compress = source["compress"];
 	        this.skipPages = source["skipPages"];
+	        this.seriesFolder = source["seriesFolder"];
 	        this.skipExisting = source["skipExisting"];
 	        this.filenameTemplate = source["filenameTemplate"];
 	        this.browserVisible = source["browserVisible"];
