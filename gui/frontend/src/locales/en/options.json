@@ -79,5 +79,11 @@
   },
   "folder": {
     "dialogTitle": "Choose the output folder"
+  },
+  "manhwa": {
+    "title": "Manhwa / vertical scroll",
+    "label": "Continuous-scroll PDF",
+    "hint": "Saves each chapter as one uninterrupted vertical strip, joining images edge to edge. No page cuts through text or panels.",
+    "readerHint": "In Apple Books, tap Appearance and enable Vertical Scrolling. Requests fit-to-width; Books controls the final zoom. Re-download existing PDFs to apply this layout."
   }
 }

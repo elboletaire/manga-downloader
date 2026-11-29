@@ -143,6 +143,18 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
         </div>
       </section>
 
+      <section className="opt-group" aria-labelledby="opt-manhwa">
+        <h3 id="opt-manhwa">{t('options.manhwa.title')}</h3>
+        <Switch
+          label={t('options.manhwa.label')}
+          description={t('options.manhwa.hint')}
+          checked={o.manhwa && o.format === 'pdf'}
+          disabled={locked}
+          onChange={(manhwa) => set(manhwa ? { manhwa, format: 'pdf', readingDirection: 'ltr' } : { manhwa })}
+        />
+        <p className="hint">{t('options.manhwa.readerHint')}</p>
+      </section>
+
       <section className="opt-group" aria-labelledby="opt-pages">
         <h3 id="opt-pages">{t('options.pages.title')}</h3>
         <fieldset className="field" disabled={locked}>

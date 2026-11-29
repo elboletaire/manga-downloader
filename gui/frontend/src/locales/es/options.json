@@ -79,5 +79,11 @@
   },
   "folder": {
     "dialogTitle": "Elige la carpeta de salida"
+  },
+  "manhwa": {
+    "title": "Manhwa / desplazamiento vertical",
+    "label": "PDF de desplazamiento continuo",
+    "hint": "Guarda cada capítulo como una tira vertical continua, uniendo las imágenes sin márgenes. Ningún salto de página divide el texto ni las viñetas.",
+    "readerHint": "En Apple Books, toca Apariencia y activa el desplazamiento vertical. Solicita ajustar al ancho; Books controla el zoom final. Vuelve a descargar los PDF existentes."
   }
 }

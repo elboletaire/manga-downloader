@@ -22,6 +22,7 @@ type OptionsDTO struct {
 	OutputDir        string `json:"outputDir"`
 	Format           string `json:"format"`
 	ReadingDirection string `json:"readingDirection"`
+	Manhwa           bool   `json:"manhwa"`
 	PackAs           string `json:"packAs"`
 	Language         string `json:"language"`
 	Scanlator        string `json:"scanlator"`
@@ -146,6 +147,7 @@ func optionsOf(s grabber.Settings) OptionsDTO {
 		OutputDir:        s.OutputDir,
 		Format:           s.Format,
 		ReadingDirection: s.ReadingDirection,
+		Manhwa:           s.Manhwa,
 		PackAs:           packAsOf(s),
 		Language:         s.Language,
 		Scanlator:        s.Scanlator,
@@ -165,6 +167,7 @@ func applyOptions(s *grabber.Settings, o OptionsDTO) {
 	s.OutputDir = o.OutputDir
 	s.Format = o.Format
 	s.ReadingDirection = o.ReadingDirection
+	s.Manhwa = o.Manhwa
 	applyPackAs(s, o.PackAs)
 	s.Language = o.Language
 	s.Scanlator = o.Scanlator

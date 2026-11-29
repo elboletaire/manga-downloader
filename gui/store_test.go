@@ -20,6 +20,7 @@ func TestOptionsSaveAndLoadRoundTrip(t *testing.T) {
 		OutputDir:        "/books",
 		Format:           "epub",
 		ReadingDirection: "ltr",
+		Manhwa:           true,
 		PackAs:           PackBundle,
 		Language:         "es",
 		Scanlator:        "group",

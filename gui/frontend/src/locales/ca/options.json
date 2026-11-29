@@ -79,5 +79,11 @@
   },
   "folder": {
     "dialogTitle": "Tria la carpeta de sortida"
+  },
+  "manhwa": {
+    "title": "Manhwa / desplaçament vertical",
+    "label": "PDF de desplaçament continu",
+    "hint": "Desa cada capítol com una tira vertical contínua, unint les imatges sense marges. Cap salt de pàgina divideix el text ni les vinyetes.",
+    "readerHint": "A Apple Books, toca Aparença i activa el desplaçament vertical. Demana ajustar a l’amplada; Books controla el zoom final. Torna a baixar els PDF existents."
   }
 }

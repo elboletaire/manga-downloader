@@ -23,6 +23,17 @@ function options(state: State): string {
   );
 }
 
+describe('Manhwa PDF section', () => {
+  it('shows the phone-width option and the reader limitation', async () => {
+    const base = await createMockApi().state();
+    const markup = options({ ...base, options: { ...base.options, format: 'pdf', manhwa: true } });
+    expect(markup).toContain('Manhwa / vertical scroll');
+    expect(markup).toContain('Continuous-scroll PDF');
+    expect(markup).toContain('enable Vertical Scrolling');
+    expect(markup).toMatch(/role="switch"[^>]*checked=""/);
+  });
+});
+
 describe('Pack as volumes hint', () => {
   it('shows the not-loaded hint when volumes is selected before a series loads', async () => {
     const base = await createMockApi({ scenario: 'empty', freeze: true }).state();
