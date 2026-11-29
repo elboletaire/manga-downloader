@@ -10,14 +10,17 @@ permissions:
 # The GUI is a Wails app: a Go program embedding a React frontend that the
 # platform's webview shows. Linux needs the WebKitGTK headers, so it's built on
 # native runners. Windows needs no cgo, so both its architectures are built
-# from one Linux runner, and macOS is built on a Mac for the universal binary.
-# Each job builds through the makefile's build/gui/<os> targets (wails, with the
-# tags and ldflags from the makefile, which takes the jobs' $TAG as its TAG).
+# from one Linux runner, and macOS is built on a Mac for the universal binary,
+# which is signed, notarized and stapled there. Each job builds through the
+# makefile's build/gui/<os> targets (wails, with the tags and ldflags from the
+# makefile, which takes the jobs' $TAG as its TAG).
 # The wailsjs/ bindings are committed, so the build doesn't need a webview to
 # generate them (-skipbindings). Windows arm64 is built too, so ARM Windows
 # doesn't run the amd64 build emulated. Each Windows arch also gets an NSIS
-# installer (gui/build/windows/installer/project.nsi) next to its zip. The last
-# job publishes the SHA-256 of every GUI asset for the app's one-click update.
+# installer (gui/build/windows/installer/project.nsi) next to its zip. The macOS
+# job ships a DMG (the download for people and for the cask) next to the zip,
+# which the one-click update still reads. The last job publishes the SHA-256 of
+# every GUI asset for the app's one-click update.
 jobs:
   linux:
     name: Linux ${{ matrix.goarch }}
@@ -127,8 +130,17 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ github.event.release.tag_name }}
+      REQUIRE_SIGNING: ${{ github.repository == 'elboletaire/manga-downloader' }}
     steps:
     - uses: actions/checkout@v7
+    - name: Set up signing
+      env:
+        MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+        MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      run: scripts/macos-sign.sh setup
     - uses: actions/setup-go@v7
       with:
         go-version: "1.26"
@@ -153,9 +165,16 @@ jobs:
         # a single universal target keeps the bundle's name as wails.json has
         # it ("Manga Downloader.app"), without an arch suffix
         make -C .. build/gui/darwin PRODUCT_VERSION="${TAG#v}"
+    - name: Sign, notarize and package
+      working-directory: gui
+      run: |
+        set -euo pipefail
         name="manga-downloader-gui-$TAG-darwin-universal"
-        ditto -c -k --keepParent "build/bin/Manga Downloader.app" "$name.zip"
-        gh release upload "$TAG" "$name.zip" --clobber
+        ../scripts/macos-sign.sh package-app "build/bin/Manga Downloader.app" "$name"
+        gh release upload "$TAG" "$name.zip" "$name.dmg" --clobber
+    - name: Remove the signing keychain
+      if: always()
+      run: scripts/macos-sign.sh cleanup
 
   checksums:
     name: Checksums
@@ -180,7 +199,9 @@ jobs:
             [ -f "assets/manga-downloader-gui-$TAG-$want" ] || { echo "::error::missing GUI asset manga-downloader-gui-$TAG-$want"; exit 1; }
           done
         done
-        [ -f "assets/manga-downloader-gui-$TAG-darwin-universal.zip" ] || { echo "::error::missing GUI asset manga-downloader-gui-$TAG-darwin-universal.zip"; exit 1; }
+        for want in darwin-universal.zip darwin-universal.dmg; do
+          [ -f "assets/manga-downloader-gui-$TAG-$want" ] || { echo "::error::missing GUI asset manga-downloader-gui-$TAG-$want"; exit 1; }
+        done
         (cd assets && sha256sum -- * > "../$sums")
         cat "$sums"
         gh release upload "$TAG" "$sums" --clobber
@@ -229,7 +250,7 @@ jobs:
         version="${TAG#v}"
         assets="$RUNNER_TEMP/assets"
         mkdir -p "$assets"
-        gh release download "$TAG" -p "manga-downloader-gui-$TAG-darwin-universal.zip" -D "$assets"
+        gh release download "$TAG" -p "manga-downloader-gui-$TAG-darwin-universal.dmg" -D "$assets"
         mkdir -p tap/Casks
         # the old name stays a deprecated alias, so its installs get updates too
         for cask in manga-downloader-app manga-downloader; do
