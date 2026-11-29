@@ -95,7 +95,7 @@ func (s *Siikomik) FetchChapters() (chapters Filterables, errs []error) {
 		chapters = append(chapters, &SiikomikChapter{
 			Chapter: Chapter{
 				Number:   c.Number,
-				Title:    stringValue(c.Title),
+				Title:    strings.TrimSpace(derefString(c.Title)),
 				Language: "id",
 				ID:       c.ID,
 				Locked:   c.isLocked(time.Now()),
@@ -217,12 +217,4 @@ func siikomikChapters(body string) ([]siikomikListed, error) {
 	}
 
 	return listed, nil
-}
-
-// stringValue returns the string a nullable JSON string points to, or ""
-func stringValue(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return strings.TrimSpace(*s)
 }
