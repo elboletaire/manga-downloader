@@ -16,20 +16,16 @@ README is shared with Fastlight and is edited in the tap by hand.
 | Path | What |
 |---|---|
 | `tap/Formula/manga-downloader.rb` | The CLI formula. `version`, `url` and `sha256` name the last release this copy was checked against; the release workflow sets them in the tap. It also installs bash, zsh and fish completions, generated from the binary at install time. |
-| `tap/Casks/manga-downloader-app.rb` | The desktop app cask, same idea. Its token is `manga-downloader-app`, so it doesn't share the formula's name. Its `binary` stanza puts `manga-downloader-gui` on `PATH`, where `manga-downloader ui` looks for it. It doesn't depend on the formula: Homebrew 7 trusts only the cask being installed, so the formula's build would fail, and the app runs without the CLI anyway. Its `conflicts_with` keeps it from being installed next to the alias below, since both install the same app. |
+| `tap/Casks/manga-downloader-app.rb` | The desktop app cask, same idea, for the DMG. Its token is `manga-downloader-app`, so it doesn't share the formula's name. Its `version` and `sha256` still name the old zip until the first signed release sets them. Its `binary` stanza puts `manga-downloader-gui` on `PATH`, where `manga-downloader ui` looks for it. It doesn't depend on the formula: Homebrew 7 trusts only the cask being installed, so the formula's build would fail, and the app runs without the CLI anyway. Its `conflicts_with` keeps it from being installed next to the alias below, since both install the same app. |
 | `tap/Casks/manga-downloader.rb` | The old token of the desktop app, kept as a deprecated alias. It's a copy of the cask above with the token `manga-downloader`, a `deprecate!` stanza and a caveat that says how to switch. Installs of it keep getting updates while they hear about the rename. Delete it, and its loop entry in `release-gui.yaml`, after a few releases, once installs have moved. |
 | `../../scripts/update-homebrew.sh` | Sets `version` and every `sha256` in a formula or cask, from the release assets in a directory. |
 
 ## Why a tap, not homebrew-core or homebrew/cask
 
-Neither takes the project yet, and a tap has no such requirements. The
-desktop app is also ad-hoc signed and not notarized, which homebrew/cask
-doesn't accept: since September 2026 casks that fail Gatekeeper are disabled
+Neither takes the project yet, and a tap has no such requirements. Gatekeeper
+is no longer one of them: the desktop app is Developer ID signed and notarized,
+and since September 2026 casks that fail Gatekeeper are disabled
 ([Acceptable Casks](https://docs.brew.sh/Acceptable-Casks)).
-
-Homebrew still quarantines the cask's download, so macOS asks for **Open
-Anyway** on the first launch, which the cask's caveats explain. The formula
-installs a plain binary and isn't quarantined.
 
 ## One-time setup
 
@@ -60,7 +56,7 @@ After `release.yaml` and `release-gui.yaml` publish a release, their
 1. check out this repository at the tag (`packaging/homebrew` and `scripts`
    only) and the tap with the token (neither keeps credentials in `.git/config`),
 2. download the release assets they need: the four CLI archives for the
-   formula, the macOS zip for the cask,
+   formula, the macOS DMG for the cask,
 3. copy the file from `tap/` over the tap's copy and run
    `scripts/update-homebrew.sh <version> <file> <assets dir>` on it, then
    check it with `ruby -c`. The cask job does this for both
