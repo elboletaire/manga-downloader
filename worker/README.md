@@ -36,6 +36,9 @@ The deletion is what the code does, not an unrecoverable erase.
 
 **Not recorded:** the IP itself, any other header (only the `X-MD-*` ones and the query params above are read), the User-Agent, the path, request logs.
 Observability is disabled in `wrangler.jsonc`, and the code never logs requests, headers, IPs or the salt.
+The only log line is GitHub's answer when the release fetch fails (status and rate-limit headers), visible live with `wrangler tail`.
+
+An optional `GITHUB_TOKEN` secret (a fine-grained, read-only token for public repositories) gives the fetch its own GitHub rate limit instead of the one Cloudflare's shared IPs use up: `pnpm exec wrangler secret put GITHUB_TOKEN`.
 
 ## Layout
 
