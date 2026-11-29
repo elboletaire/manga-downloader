@@ -476,7 +476,7 @@ environment variables.
 | [gourmetsupremacy.com](https://gourmetsupremacy.com) | Gourmet Scans, free chapters only | 2026-11-16 |
 | [grabber.zone](https://grabber.zone) | Spanish | 2026-11-16 |
 | [grimscans.com](https://grimscans.com) | English, locked chapters skipped | ❌ failing since 2026-11-23 (checked 2026-11-25) |
-| [gutsberserk.com](https://www.gutsberserk.com) | English, single series | 2026-10-22 |
+| [gutsberserk.com](https://www.gutsberserk.com) | English, single series | 2026-11-29 |
 | [guya.moe](https://guya.moe) | Guya, Kaguya-sama | 2026-11-11 |
 | [hachirumi.com](https://hachirumi.com) | Hachirumi, Guya instance, has an NSFW section | 2026-11-23 |
 | [hanamiheaven.org](https://hanamiheaven.org) | Portuguese, mostly NSFW | 2026-10-22 |
@@ -818,7 +818,7 @@ environment variables.
 | [studio.booklista.co.jp](https://studio.booklista.co.jp) | Japanese (Comici), mostly NSFW | 2026-11-23 |
 | [sunday-webry.com](https://www.sunday-webry.com) | Japanese, Sunday Webry (GigaViewer) | 2026-11-23 |
 | [sushiscan.net](https://sushiscan.net) \* |  | 2026-10-15 |
-| [sxfmanga.net](https://www.sxfmanga.net) | English, single series | 2026-11-16 |
+| [sxfmanga.net](https://www.sxfmanga.net) | English, single series | 2026-11-29 |
 | [taiyo.moe](https://taiyo.moe) |  | 2026-11-09 |
 | [takecomic.jp](https://takecomic.jp) | Japanese, Take Comic (Comici) | 2026-11-23 |
 | [tankouhentai.com](https://tankouhentai.com) | Portuguese, mostly NSFW | 2026-11-09 |
@@ -871,7 +871,7 @@ environment variables.
 | [vortexscans.org](https://vortexscans.org) |  | 2026-11-25 |
 | [w14.maid-sama.com](https://w14.maid-sama.com) | English, single series, rotating wNN subdomain | 2026-11-23 |
 | [w14.punchonemanga.com](https://w14.punchonemanga.com) | English, single series | 2026-11-23 |
-| [w2.dandadanmanga.net](https://w2.dandadanmanga.net) | English, single series | 2026-10-18 |
+| [w2.dandadanmanga.net](https://w2.dandadanmanga.net) | English, single series | 2026-11-29 |
 | [w2.omniscient-readers-viewpoint.online](https://w2.omniscient-readers-viewpoint.online) | English, single series | 2026-11-11 |
 | [w2.ruridragon.com](https://w2.ruridragon.com) | English, single series | 2026-11-23 |
 | [w22.thebeginningaftertheendmanga.com](https://w22.thebeginningaftertheendmanga.com) | English, single series | 2026-11-25 |

@@ -214,6 +214,17 @@ var plainHTMLSelectors = []SiteSelector{
 		Image:      "#image_container .page-chapter img",
 		SeriesLink: `a.home.backward[href*="/manga/"]`,
 	},
+	// dandadanmanga, gutsberserk and sxfmanga (English, single series): the full
+	// list is a grid of cards in li.m-chapter, each linking to its reader. The
+	// Madara list further down the page only shows the latest 8. The card's
+	// subtitle is the title, when it has one.
+	{
+		Title:        "h1",
+		Rows:         ".m-chapter .main-chapter-1 > a:not(.button-rs)",
+		Chapter:      ".font50",
+		ChapterTitle: ".chapter-content > div:not(.font50)",
+		Image:        "div.reading-content img",
+	},
 	// mangaread.org & manhuaplus.com: plain-HTTP Madara wordpress themes
 	// (not cloudflare-walled, unlike the toongod/dragontea/manhuaus group
 	// in plainhtmlbrowser.go). The full chapter list ships in the series

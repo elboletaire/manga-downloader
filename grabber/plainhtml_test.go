@@ -654,6 +654,54 @@ func TestFetchChaptersStripsReleaseDate(t *testing.T) {
 	}
 }
 
+// TestFetchChaptersDandadanCards covers the card entry shared by dandadanmanga,
+// gutsberserk and sxfmanga: the full list is in the chapter cards, and the
+// Madara widget lists only the latest. A titled card's label is its subtitle;
+// an untitled one is numbered, as the card's empty subtitle div is skipped.
+func TestFetchChaptersDandadanCards(t *testing.T) {
+	html := `<html><body>
+		<h1>Dandadan Manga</h1>
+		<ul class="listing-chapters_wrap">
+			<li class="col-xl-3 mb-1 col-lg-4 col-12 col-md-6 col-sm-6 h-auto m-chapter m-p"><div class="h-full main-chapter"><div class="d-flex justify-content-between align-items-start main-chapter-1">
+				<a href="https://ww5.dandadanmanga.net/manga/dandadan-chapter-254/"><div class="p-3 chapter-content d-flex justify-content-between flex-column"><div class="font50">Dandadan, Chapter 254</div> <div>Chapter 254: Tell Me Everything, Turbo Granny</div></div></a>
+				<a class="button-rs" href="https://ww5.dandadanmanga.net/manga/dandadan-chapter-254/">Read</a>
+			</div></div></li>
+			<li class="col-xl-3 mb-1 col-lg-4 col-12 col-md-6 col-sm-6 h-auto m-chapter m-p"><div class="h-full main-chapter"><div class="d-flex justify-content-between align-items-start main-chapter-1">
+				<a href="https://ww5.dandadanmanga.net/manga/dandadan-chapter-246/"><div class="p-3 chapter-content d-flex justify-content-between flex-column"><div class="font50">Dandadan, Chapter 246</div> <div></div></div></a>
+				<a class="button-rs" href="https://ww5.dandadanmanga.net/manga/dandadan-chapter-246/">Read</a>
+			</div></div></li>
+			<li class="col-xl-3 mb-1 col-lg-4 col-12 col-md-6 col-sm-6 h-auto m-chapter m-p"><div class="h-full main-chapter"><div class="d-flex justify-content-between align-items-start main-chapter-1">
+				<a href="https://ww5.dandadanmanga.net/manga/dandadan-chapter-10-5/"><div class="p-3 chapter-content d-flex justify-content-between flex-column"><div class="font50">Dandadan, Chapter 10.5</div> <div></div></div></a>
+				<a class="button-rs" href="https://ww5.dandadanmanga.net/manga/dandadan-chapter-10-5/">Read</a>
+			</div></div></li>
+		</ul>
+		<ul class="row"><li class="wp-manga-chapter"><a href="https://ww5.dandadanmanga.net/manga/dandadan-chapter-254/">Chapter 254</a></li></ul>
+		</body></html>`
+
+	var site SiteSelector
+	for _, s := range plainHTMLSelectors {
+		if s.Rows == ".m-chapter .main-chapter-1 > a:not(.button-rs)" {
+			site = s
+		}
+	}
+	m := PlainHTML{doc: docFromHTML(t, html), site: site}
+	m.rows = m.doc.Find(site.Rows)
+
+	chapters, errs := m.FetchChapters()
+	if len(errs) != 0 {
+		t.Fatalf("unexpected errors: %v", errs)
+	}
+	want := []string{"Chapter 254: Tell Me Everything, Turbo Granny", "Chapter 246", "Chapter 10.5"}
+	if len(chapters) != len(want) {
+		t.Fatalf("expected %d chapters, got %d", len(want), len(chapters))
+	}
+	for i, c := range chapters {
+		if got := ChapterLabel(c); got != want[i] {
+			t.Errorf("chapter %d label = %q, want %q", i, got, want[i])
+		}
+	}
+}
+
 // TestSeriesURLCandidates tests the SeriesLink selector precedence and generic
 // candidate extraction (breadcrumbs, back-links, parent paths).
 func TestSeriesURLCandidates(t *testing.T) {
