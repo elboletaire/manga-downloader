@@ -403,3 +403,12 @@ for coming too fast (a 429) are retried after the wait the server asks for, up
 to a minute.
 
 [go template]: https://pkg.go.dev/text/template
+
+### Parallel image preparation
+
+Image conversion uses up to four CPU workers in both the CLI and desktop app.
+A shared limiter bounds concurrent conversions across chapters and estimates
+temporary image storage against a 768 MiB budget. Oversized images run alone;
+downloaded and prepared file buffers are additional. Original-image output keeps
+the inexpensive sequential path. Conversion preserves image order, JPEG quality,
+and the existing rule that optional compression keeps an original if it is smaller.

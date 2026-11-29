@@ -160,3 +160,12 @@ your system's language when the app follows it). If our server doesn't answer,
 the app asks GitHub directly. The server runs on Cloudflare, which sees your IP
 address like any web host; only a hash of it, salted with a key deleted monthly,
 is kept, to count monthly users.
+
+### Parallel image preparation
+
+Image conversion uses up to four CPU workers in both the CLI and desktop app.
+A shared limiter bounds concurrent conversions across chapters and estimates
+temporary image storage against a 768 MiB budget. Oversized images run alone;
+downloaded and prepared file buffers are additional. Original-image output keeps
+the inexpensive sequential path. Conversion preserves image order, JPEG quality,
+and the existing rule that optional compression keeps an original if it is smaller.

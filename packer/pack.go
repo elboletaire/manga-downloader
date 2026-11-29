@@ -396,36 +396,29 @@ func titleBeyondNumber(title string, number float64) string {
 // JPEG at quality first, so e-readers that can't render AVIF (or WebP) still
 // get a readable archive. format is the output format: an EPUB leaves out the
 // pages it can't show, and ArchiveEPUB warns about each of them.
-func namePages(pages []*downloader.File, always, whenSmaller grabber.ConvertFormats, quality int, format string) []File {
-	named := make([]File, len(pages))
-	for i, page := range pages {
-		data, ext := page.Data, extFromContent(page.Data)
+func preparePage(i int, page *downloader.File, always, whenSmaller grabber.ConvertFormats, quality int, format string) File {
+	data, ext := page.Data, extFromContent(page.Data)
 
-		if always.Has(ext) || whenSmaller.Has(ext) {
-			converted, err := convertToJPEG(data, quality)
-			switch {
-			case err != nil:
-				// keep both the original bytes and the original extension:
-				// aborting would lose the whole chapter (the whole bundle, when
-				// bundling) over a single bad page, and naming undecodable
-				// bytes .jpg would only make the failure more confusing
-				_, shown := epubMediaTypes[ext]
-				if format != FormatEPUB || shown {
-					notice.Warn("- warning: page %03d: converting %s to jpeg: %s (keeping the original)", i, ext, err)
-				}
-			case !always.Has(ext) && len(converted) >= len(data):
-				// a JPEG that isn't smaller would only cost quality, so the original stays
-			default:
-				data, ext = converted, "jpg"
+	if always.Has(ext) || whenSmaller.Has(ext) {
+		converted, err := convertToJPEG(data, quality)
+		switch {
+		case err != nil:
+			// keep both the original bytes and the original extension:
+			// aborting would lose the whole chapter (the whole bundle, when
+			// bundling) over a single bad page, and naming undecodable
+			// bytes .jpg would only make the failure more confusing
+			_, shown := epubMediaTypes[ext]
+			if format != FormatEPUB || shown {
+				notice.Warn("- warning: page %03d: converting %s to jpeg: %s (keeping the original)", i, ext, err)
 			}
-		}
-
-		named[i] = File{
-			Name: fmt.Sprintf("%03d.%s", i, ext),
-			Data: data,
+		case !always.Has(ext) && len(converted) >= len(data):
+			// a JPEG that isn't smaller would only cost quality, so the original stays
+		default:
+			data, ext = converted, "jpg"
 		}
 	}
-	return named
+
+	return File{Name: fmt.Sprintf("%03d.%s", i, ext), Data: data}
 }
 
 // maxPackAttempts caps the names pack tries for one file, so a name that
