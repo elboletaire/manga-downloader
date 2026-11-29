@@ -62,6 +62,12 @@ func Validate(s *grabber.Settings) ([]ranges.Range, error) {
 	if _, err := grabber.ParseConvertFormats(s.ConvertImages); err != nil {
 		return nil, &SettingError{Setting: "convert-images", Value: s.ConvertImages, Err: err}
 	}
+	if s.GPUWorkers == 0 {
+		s.GPUWorkers = 4
+	}
+	if s.GPUWorkers < 1 || s.GPUWorkers > 64 {
+		return nil, &SettingError{Setting: "gpu-workers", Value: strconv.Itoa(s.GPUWorkers), Err: errors.New("must be between 1 and 64")}
+	}
 	if s.JPEGQuality < 1 || s.JPEGQuality > 100 {
 		return nil, &SettingError{Setting: "jpeg-quality", Value: strconv.Itoa(s.JPEGQuality), Err: errors.New("must be between 1 and 100")}
 	}

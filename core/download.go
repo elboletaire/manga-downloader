@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"runtime/debug"
 	"sync"
 
 	"github.com/elboletaire/manga-downloader/downloader"
@@ -29,7 +30,17 @@ const (
 // the *grabber.Chapter its fetch returned; a chapter whose fetch failed is
 // identified by its listing entry instead. Page events may arrive after
 // DownloadFailed for the same chapter, since pages still in flight finish.
+// PackTarget identifies one output file across concurrent chapter/volume jobs.
+type PackTarget struct {
+	Chapter *grabber.Chapter
+	Volume  *Volume
+}
+
 type Events interface {
+	// ChapterDownloaded fires exactly once after all images downloaded successfully.
+	ChapterDownloaded(*grabber.Chapter)
+	// PackingProgress includes image preparation before archive writing begins.
+	PackingProgress(PackTarget, packer.Progress)
 	// BundleStart is called in bundle mode, before any chapter is downloaded,
 	// with the page total the bundle will go through; it's called again when
 	// a chapter's download finds other pages, with the corrected total
@@ -104,6 +115,9 @@ type Events interface {
 
 // NoEvents ignores every event. Embed it to implement only the events you need.
 type NoEvents struct{}
+
+func (NoEvents) ChapterDownloaded(*grabber.Chapter)          {}
+func (NoEvents) PackingProgress(PackTarget, packer.Progress) {}
 
 func (NoEvents) BundleStart(int64)                            {}
 func (NoEvents) FetchFailed(grabber.Filterable, error)        {}
@@ -298,6 +312,18 @@ func (r *volumeRun) archive() {
 // new chapters and returns the context's error once the started ones have
 // finished.
 func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, skip []ranges.Range, rng string, ev Events) (string, error) {
+	release := packer.BeginPreparationRun()
+	defer func() {
+		release()
+		// The inner frame has returned, so chapter buffers are no longer live.
+		// A desktop app may stay idle indefinitely after a large bundle; return
+		// its unused heap to the OS now instead of waiting for another download.
+		debug.FreeOSMemory()
+	}()
+	return s.download(ctx, chapters, skip, rng, ev)
+}
+
+func (s *Series) download(ctx context.Context, chapters grabber.Filterables, skip []ranges.Range, rng string, ev Events) (string, error) {
 	if ev == nil {
 		ev = NoEvents{}
 	}
@@ -527,6 +553,7 @@ loop:
 				return
 			}
 
+			ev.ChapterDownloaded(chapter)
 			d := &packer.DownloadedChapter{
 				Chapter: chapter,
 				Files:   files,
@@ -539,7 +566,7 @@ loop:
 			case !bundle:
 				name, err := packer.PackSingle(outDir, s.Site, d, func(_, _ int) {
 					ev.Archived(chapter)
-				})
+				}, func(p packer.Progress) { ev.PackingProgress(PackTarget{Chapter: chapter}, p) })
 				ev.Packed(chapter, name, err)
 			default:
 				ev.Downloaded(chapter)
@@ -582,7 +609,7 @@ loop:
 	ev.BundlePacking()
 	return packer.PackBundle(outDir, s.Site, dc, rng, func(page, _ int) {
 		ev.BundleArchived(page)
-	})
+	}, func(p packer.Progress) { ev.PackingProgress(PackTarget{}, p) })
 }
 
 // fillVolume gives a fetched chapter the volume its listing entry has, as
@@ -651,7 +678,7 @@ func (s *Series) packVolume(r *volumeRun, outDir string, ev Events) {
 	var name string
 	var err error
 	if r.v.Parts {
-		name, err = packer.PackParts(outDir, s.Site, dc, progress)
+		name, err = packer.PackParts(outDir, s.Site, dc, progress, func(p packer.Progress) { ev.PackingProgress(PackTarget{Volume: r.v}, p) })
 	} else {
 		// the name's range is the runs the packed chapters form in the full listing
 		var packed []float64
@@ -660,7 +687,7 @@ func (s *Series) packVolume(r *volumeRun, outDir string, ev Events) {
 				packed = append(packed, chap.GetNumber())
 			}
 		}
-		name, err = packer.PackVolume(outDir, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress)
+		name, err = packer.PackVolume(outDir, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress, func(p packer.Progress) { ev.PackingProgress(PackTarget{Volume: r.v}, p) })
 	}
 	ev.VolumePacked(r.v, name, err)
 }
