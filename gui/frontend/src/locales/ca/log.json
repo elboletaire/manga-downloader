@@ -19,6 +19,7 @@
   "downloading_other": "Descarregant {{count}} capítols de {{title}}",
   "downloadingUpdate": "Descarregant l'actualització {{version}}…",
   "saveFailed": "no s'han pogut desar les opcions: {{reason}}",
+  "historyNotSaved": "no s'ha pogut desar l'historial: {{reason}}",
   "siteCheck": "comprovació del lloc: {{reason}}",
   "languageFallbackAll": "l'idioma \"{{value}}\" no es troba en aquesta sèrie: es carreguen tots",
   "languageFallbackNone": "l'idioma \"{{value}}\" no es troba en aquesta sèrie: es carrega sense filtre",

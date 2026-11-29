@@ -19,6 +19,7 @@
   "downloading_other": "{{title}}の{{count}}話をダウンロード中",
   "downloadingUpdate": "アップデート{{version}}をダウンロード中…",
   "saveFailed": "オプションを保存できませんでした: {{reason}}",
+  "historyNotSaved": "履歴を保存できませんでした: {{reason}}",
   "siteCheck": "サイトの確認: {{reason}}",
   "languageFallbackAll": "言語「{{value}}」は作品にないため、すべての言語を読み込みます",
   "languageFallbackNone": "言語「{{value}}」は作品にないため、フィルターなしで読み込みます",

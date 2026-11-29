@@ -19,6 +19,7 @@
   "downloading_other": "Descargando {{count}} capítulos de {{title}}",
   "downloadingUpdate": "Descargando la actualización {{version}}…",
   "saveFailed": "no se pudieron guardar las opciones: {{reason}}",
+  "historyNotSaved": "no se pudo guardar el historial: {{reason}}",
   "siteCheck": "comprobación del sitio: {{reason}}",
   "languageFallbackAll": "el idioma \"{{value}}\" no está en esta serie: se cargan todos",
   "languageFallbackNone": "el idioma \"{{value}}\" no está en esta serie: se carga sin filtro",

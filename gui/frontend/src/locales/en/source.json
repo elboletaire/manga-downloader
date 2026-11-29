@@ -22,5 +22,10 @@
     "notApplied": "Not applied yet",
     "appliesAtOnce": "Picking one applies it at once",
     "appliesOnLoad": "Applied when the series loads"
+  },
+  "history": {
+    "dropdown": "Past series",
+    "title": "Past series",
+    "noMatch": "No past series match."
   }
 }
