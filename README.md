@@ -47,6 +47,8 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
   show up blank on Kobo, KOReader or Calibre (WebP too, if you ask).
 - **Flexible output**: one file per chapter, per volume or for everything, as
   CBZ, CBR, EPUB, PDF or plain image folders, named from a template.
+- **Vertical manhwa PDFs**: one continuous page per chapter, with chapter
+  bookmarks. Enable Vertical Scrolling in Apple Books when combining chapters.
 - **Skip pages** such as credits or ads (`--skip-pages`).
 - In the app, **live progress**: every chapter shows up as it's fetched and
   packed, with a summary and an *Open folder* button when it's done.

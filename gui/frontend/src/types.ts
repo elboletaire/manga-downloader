@@ -15,6 +15,7 @@ export interface Options {
   format: 'cbz' | 'cbr' | 'raw' | 'epub' | 'pdf';
   /** The way an EPUB's or PDF's pages turn: manga reads right to left. Only EPUB and PDF outputs read it */
   readingDirection: 'rtl' | 'ltr';
+  manhwa: boolean;
   packAs: PackAs;
   language: string;
   scanlator: string;

@@ -189,6 +189,7 @@ export namespace main {
 	    outputDir: string;
 	    format: string;
 	    readingDirection: string;
+        manhwa: boolean;
 	    packAs: string;
 	    language: string;
 	    scanlator: string;
@@ -209,6 +210,7 @@ export namespace main {
 	        this.outputDir = source["outputDir"];
 	        this.format = source["format"];
 	        this.readingDirection = source["readingDirection"];
+            this.manhwa = source["manhwa"];
 	        this.packAs = source["packAs"];
 	        this.language = source["language"];
 	        this.scanlator = source["scanlator"];

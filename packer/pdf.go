@@ -77,6 +77,7 @@ func ArchivePDF(filename string, info BookInfo, files []File, progress func(page
 
 	catalogID := w.reserve()
 	pagesID := w.reserve()
+	vertical := &manhwaPDF{w: w, parent: pagesID}
 
 	quality := info.JPEGQuality
 	if quality <= 0 {
@@ -123,22 +124,35 @@ func ArchivePDF(filename string, info BookInfo, files []File, progress func(page
 			return err
 		}
 
-		content := fmt.Sprintf("q\n%s 0 0 %s 0 0 cm\n/Im0 Do\nQ\n", pw, ph)
-		contentID, err := w.addStreamObj("", []byte(content))
-		if err != nil {
-			return err
-		}
+		var pageID int
+		if info.Manhwa {
+			if folder != lastFolder {
+				if err := vertical.flush(); err != nil {
+					return err
+				}
+			}
+			pageID, err = vertical.add(imgID, img.width, img.height)
+			if err != nil {
+				return err
+			}
+		} else {
+			content := fmt.Sprintf("q\n%s 0 0 %s 0 0 cm\n/Im0 Do\nQ\n", pw, ph)
+			contentID, err := w.addStreamObj("", []byte(content))
+			if err != nil {
+				return err
+			}
 
-		pageBody := fmt.Sprintf(
-			"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %s %s] /Resources << /XObject << /Im0 %d 0 R >> >> /Contents %d 0 R >>",
-			pagesID, pw, ph, imgID, contentID,
-		)
-		pageID, err := w.addObj(pageBody)
-		if err != nil {
-			return err
-		}
+			pageBody := fmt.Sprintf(
+				"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %s %s] /Resources << /XObject << /Im0 %d 0 R >> >> /Contents %d 0 R >>",
+				pagesID, pw, ph, imgID, contentID,
+			)
+			pageID, err = w.addObj(pageBody)
+			if err != nil {
+				return err
+			}
 
-		pageIDs = append(pageIDs, pageID)
+			pageIDs = append(pageIDs, pageID)
+		}
 		hasPages[folder] = true
 
 		if folder != lastFolder {
@@ -149,6 +163,12 @@ func ArchivePDF(filename string, info BookInfo, files []File, progress func(page
 		progress(1, 0)
 	}
 
+	if info.Manhwa {
+		if err := vertical.flush(); err != nil {
+			return err
+		}
+		pageIDs = vertical.pageIDs
+	}
 	warnSkipped(skipped)
 	for _, folder := range folders {
 		if !hasPages[folder] {
@@ -168,7 +188,11 @@ func ArchivePDF(filename string, info BookInfo, files []File, progress func(page
 		}
 		for i, ch := range chapters {
 			var b strings.Builder
-			fmt.Fprintf(&b, "<< /Title %s /Parent %d 0 R /Dest [%d 0 R /Fit]", pdfString(ch.label), outlinesID, ch.pageID)
+			fit := "/Fit"
+			if info.Manhwa {
+				fit = "/FitH null"
+			}
+			fmt.Fprintf(&b, "<< /Title %s /Parent %d 0 R /Dest [%d 0 R %s]", pdfString(ch.label), outlinesID, ch.pageID, fit)
 			if i > 0 {
 				fmt.Fprintf(&b, " /Prev %d 0 R", itemIDs[i-1])
 			}
@@ -207,11 +231,14 @@ func ArchivePDF(filename string, info BookInfo, files []File, progress func(page
 	}
 
 	dir := "/R2L"
-	if info.ReadingDirection == ReadingDirectionLTR {
+	if info.ReadingDirection == ReadingDirectionLTR || info.Manhwa {
 		dir = "/L2R"
 	}
 	var catalog strings.Builder
 	fmt.Fprintf(&catalog, "<< /Type /Catalog /Pages %d 0 R /ViewerPreferences << /Direction %s >>", pagesID, dir)
+	if info.Manhwa {
+		fmt.Fprintf(&catalog, " /PageLayout /OneColumn /OpenAction [%d 0 R /FitH null]", pageIDs[0])
+	}
 	if outlinesID > 0 {
 		fmt.Fprintf(&catalog, " /Outlines %d 0 R /PageMode /UseOutlines", outlinesID)
 	}

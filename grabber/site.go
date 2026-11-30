@@ -45,6 +45,8 @@ type Settings struct {
 	// ReadingDirection is the way pages are ordered in EPUB (page turns) and
 	// PDF (two-page spreads): "rtl" (manga) or "ltr". Only EPUB and PDF outputs read it
 	ReadingDirection string
+	// Manhwa lays PDF images out as a continuous, phone-width vertical strip.
+	Manhwa bool
 	// ConvertImages is the comma separated list of source image formats to
 	// transcode to JPEG when packing ("avif", "avif,webp" or "none"), so pages
 	// served in formats e-readers can't display end up readable
@@ -117,6 +119,7 @@ type Site interface {
 	GetFormat() string
 	// GetReadingDirection returns the reading direction for EPUB and PDF ("rtl" or "ltr")
 	GetReadingDirection() string
+	GetManhwa() bool
 	// GetConvertImages returns the set of source image formats to transcode to
 	// JPEG when packing
 	GetConvertImages() ConvertFormats
@@ -373,6 +376,8 @@ func (g Grabber) GetFormat() string {
 func (g Grabber) GetReadingDirection() string {
 	return g.Settings.ReadingDirection
 }
+
+func (g Grabber) GetManhwa() bool { return g.Settings.Manhwa }
 
 // GetConvertImages returns the set of source image formats to transcode to
 // JPEG when packing. The value is validated at startup, so a parse error here

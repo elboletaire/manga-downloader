@@ -253,6 +253,7 @@ function defaultOptions(shot: boolean, epub: boolean): Options {
     outputDir: shot ? '/Users/reader/Downloads/Manga' : '/home/reader/Downloads',
     format: epub ? 'epub' : 'cbz',
     readingDirection: 'rtl',
+    manhwa: false,
     packAs: 'chapters',
     language: '',
     scanlator: '',

@@ -41,6 +41,7 @@ func PackSingle(outputdir string, s grabber.Site, chapter *DownloadedChapter, pr
 			Position:         formatChapterNumber(chapter.GetNumber()),
 			Identity:         "chapter " + chapterKey(chapter.Chapter),
 			ReadingDirection: s.GetReadingDirection(),
+			Manhwa:           s.GetManhwa(),
 			JPEGQuality:      s.GetJPEGQuality(),
 			Labels:           map[string]string{epubSingleFolder: chapterLabel(chapter.Chapter)},
 		}
@@ -64,6 +65,7 @@ func PackBundle(outputdir string, s grabber.Site, chapters []*DownloadedChapter,
 			Series:           title,
 			Identity:         "bundle " + memberKeys(chapters),
 			ReadingDirection: s.GetReadingDirection(),
+			Manhwa:           s.GetManhwa(),
 			JPEGQuality:      s.GetJPEGQuality(),
 			Labels:           labels,
 		}
@@ -86,6 +88,7 @@ func PackVolume(outputdir string, s grabber.Site, volume int, rng string, chapte
 			Position:         strconv.Itoa(volume),
 			Identity:         "volume " + strconv.Itoa(volume) + " " + memberKeys(chapters),
 			ReadingDirection: s.GetReadingDirection(),
+			Manhwa:           s.GetManhwa(),
 			JPEGQuality:      s.GetJPEGQuality(),
 			Labels:           labels,
 		}
@@ -108,6 +111,7 @@ func PackParts(outputdir string, s grabber.Site, chapters []*DownloadedChapter, 
 			Position:         number,
 			Identity:         "parts " + memberKeys(chapters),
 			ReadingDirection: s.GetReadingDirection(),
+			Manhwa:           s.GetManhwa(),
 			JPEGQuality:      s.GetJPEGQuality(),
 			Labels:           labels,
 		}

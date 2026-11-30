@@ -161,3 +161,9 @@ your system's language when the app follows it). If our server doesn't answer,
 the app asks GitHub directly. The server runs on Cloudflare, which sees your IP
 address like any web host; only a hash of it, salted with a key deleted monthly,
 is kept, to count monthly users.
+
+### Manhwa / continuous scroll
+
+Enable **Options → Manhwa / vertical scroll → Continuous-scroll PDF**, or use `--format pdf --manhwa` from the CLI. Each chapter becomes one uninterrupted vertical PDF page. Images are joined edge to edge at a common width without resampling or cuts through text or panels. Very tall chapters scale their PDF coordinates together to stay within PDF 1.4 page-size limits, while retaining original image pixels. Bundles retain one continuous page per chapter and chapter bookmarks. Source white space is preserved.
+
+In Apple Books, enable **Appearance → Vertical Scrolling** to read downward instead of turning pages. Enable it when multiple chapters are downloaded as a single file so the continuous chapter strips scroll vertically. The file requests fit-to-width and a continuous single-column layout, but the reader controls the final zoom and scrolling. Existing PDFs need to be re-downloaded; disable Skip existing files or use a new output folder.

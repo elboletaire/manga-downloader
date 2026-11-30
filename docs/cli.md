@@ -390,6 +390,7 @@ the check.
 | `--scanlator`         | `-s`  | Only download the specified scanlation group (or `all`)        | `all`          |
 | `--convert-images`    |       | Formats to JPEG: `avif`, `webp` or `none`                      | `avif`         |
 | `--compress`          |       | Re-encode pages to JPEG when that's smaller (not GIF)          | off            |
+| `--manhwa`            |       | Continuous PDF page per chapter for vertical reading           | off            |
 | `--jpeg-quality`      |       | JPEG quality of re-encoded pages (1-100); lower shrinks JPEG pages more | `90`           |
 | `--skip-pages`        |       | Pages to exclude from every chapter (`-1` is the last)         | none           |
 | `--skip-existing`     |       | Skip chapters, volumes or bundles already in the output folder | off            |
@@ -408,3 +409,9 @@ for coming too fast (a 429) are retried after the wait the server asks for, up
 to a minute.
 
 [go template]: https://pkg.go.dev/text/template
+
+### Manhwa / continuous scroll
+
+Enable **Options → Manhwa / vertical scroll → Continuous-scroll PDF**, or use `--format pdf --manhwa` from the CLI. Each chapter becomes one uninterrupted vertical PDF page. Images are joined edge to edge at a common width without resampling or cuts through text or panels. Very tall chapters scale their PDF coordinates together to stay within PDF 1.4 page-size limits, while retaining original image pixels. Bundles retain one continuous page per chapter and chapter bookmarks. Source white space is preserved.
+
+In Apple Books, enable **Appearance → Vertical Scrolling** to read downward instead of turning pages. Enable it when multiple chapters are downloaded as a single file so the continuous chapter strips scroll vertically. The file requests fit-to-width and a continuous single-column layout, but the reader controls the final zoom and scrolling. Existing PDFs need to be re-downloaded; disable Skip existing files or use a new output folder.

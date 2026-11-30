@@ -101,6 +101,7 @@ type fakeSite struct {
 	convert   grabber.ConvertFormats
 	format    string
 	direction string
+	manhwa    bool
 }
 
 func (f *fakeSite) Test() (bool, error)                           { return true, nil }
@@ -118,6 +119,7 @@ func (f *fakeSite) GetFormat() string {
 	return f.format
 }
 func (f *fakeSite) GetReadingDirection() string { return f.direction }
+func (f *fakeSite) GetManhwa() bool             { return f.manhwa }
 func (f *fakeSite) GetConvertImages() grabber.ConvertFormats {
 	return f.convert
 }

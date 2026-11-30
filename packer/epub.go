@@ -50,6 +50,8 @@ type BookInfo struct {
 	// ReadingDirection is ReadingDirectionRTL or ReadingDirectionLTR; empty
 	// means RTL
 	ReadingDirection string
+	// Manhwa joins images at a common width into one uncut PDF page per chapter.
+	Manhwa bool
 	// JPEGQuality is the JPEG quality (1-100) used when PDF re-encodes
 	// non-YCbCr/non-Gray JPEGs (e.g. CMYK); 0 defaults to JPEGQualityDefault
 	JPEGQuality int

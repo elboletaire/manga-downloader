@@ -6,6 +6,7 @@ const base: Options = {
   outputDir: '/out',
   format: 'cbz',
   readingDirection: 'rtl',
+  manhwa: false,
   packAs: 'chapters',
   language: '',
   scanlator: '',
