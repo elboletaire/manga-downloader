@@ -197,7 +197,8 @@
       "slow image host": "servidor de imágenes lento",
       "French scantrad": "scantrad francés",
       "Guya instance": "instancia de Guya",
-      "rotating wNN subdomain": "subdominio wNN rotatorio"
+      "rotating wNN subdomain": "subdominio wNN rotatorio",
+      "works against downloaders and may break without warning": "bloquea a los descargadores y puede dejar de funcionar sin aviso"
     }
   },
   "faq": {

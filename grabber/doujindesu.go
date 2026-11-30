@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -25,12 +24,6 @@ const (
 
 // doujinDesuNow is overridden in tests to supply deterministic time buckets.
 var doujinDesuNow = time.Now
-
-var (
-	doujinDesuURLRe    = regexp.MustCompile(`(?i)^https?://(?:www\.)?doujin\.desu\.xxx/(manga|reader)/([^/?#]+)`)
-	doujinDesuMangaRe  = regexp.MustCompile(`/manga/([^/?#]+)`)
-	doujinDesuReaderRe = regexp.MustCompile(`/reader/([^/?#]+)`)
-)
 
 // DoujinDesu is a grabber for doujin.desu.xxx. Both series pages (/manga/{slug})
 // and reader pages (/reader/{uuid}) are served by a React SPA backed by JSON endpoints
@@ -62,41 +55,69 @@ type doujinDesuManga struct {
 }
 
 type doujinDesuAPIChapter struct {
-	ID            string      `json:"id"`
-	ChapterNumber json.Number `json:"chapter_number"`
-	Title         string      `json:"title"`
-	IsHoneypot    bool        `json:"is_honeypot"`
+	ID            string          `json:"id"`
+	ChapterNumber json.RawMessage `json:"chapter_number"`
+	Title         string          `json:"title"`
+	IsHoneypot    bool            `json:"is_honeypot"`
 }
 
 type doujinDesuChapterDetail struct {
 	ID          string   `json:"id"`
 	MangaSlug   string   `json:"manga_slug"`
+	IsHoneypot  bool     `json:"is_honeypot"`
 	ContentURLs []string `json:"content_urls"`
 }
 
 // Test reports whether d.URL is a doujin.desu.xxx series or reader URL.
 func (d *DoujinDesu) Test() (bool, error) {
-	return doujinDesuURLRe.MatchString(d.URL), nil
+	u, err := url.Parse(d.URL)
+	if err != nil {
+		return false, nil
+	}
+	host := strings.ToLower(u.Hostname())
+	if host != "doujin.desu.xxx" && host != "www.doujin.desu.xxx" {
+		return false, nil
+	}
+	_, _, ok := doujinDesuParsePath(d.URL)
+	return ok, nil
+}
+
+// doujinDesuParsePath extracts an anchored, case-insensitive /manga/{slug} or
+// /reader/{id} pair from rawURL's decoded path (ignoring query/fragment).
+func doujinDesuParsePath(rawURL string) (kind, id string, ok bool) {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return "", "", false
+	}
+	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	if len(parts) != 2 || parts[1] == "" {
+		return "", "", false
+	}
+	kind = strings.ToLower(parts[0])
+	if kind != "manga" && kind != "reader" {
+		return "", "", false
+	}
+	return kind, parts[1], true
 }
 
 // resolveSeriesURL rewrites a reader URL (/reader/{id}) to its series URL (/manga/{slug}).
 // Series URLs are left unchanged.
 func (d *DoujinDesu) resolveSeriesURL() error {
-	if doujinDesuMangaRe.MatchString(d.URL) {
+	kind, id, ok := doujinDesuParsePath(d.URL)
+	if !ok {
+		return errSeriesNotFound(d.URL)
+	}
+	if kind == "manga" {
 		return nil
 	}
 
-	m := doujinDesuReaderRe.FindStringSubmatch(d.URL)
-	if len(m) != 2 {
-		return errSeriesNotFound(d.URL)
-	}
-
 	origURL := d.URL
-	detail, err := d.fetchChapterData(m[1])
+	detail, err := d.fetchChapterData(id)
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(detail.MangaSlug) == "" {
+	slug := strings.TrimSpace(detail.MangaSlug)
+	if slug == "" {
 		return errSeriesNotFound(origURL)
 	}
 
@@ -104,7 +125,8 @@ func (d *DoujinDesu) resolveSeriesURL() error {
 	if err != nil {
 		return err
 	}
-	u.Path = "/manga/" + detail.MangaSlug
+	u.Path = "/manga/" + slug
+	u.RawPath = ""
 	u.RawQuery = ""
 	u.Fragment = ""
 	d.URL = u.String()
@@ -151,19 +173,23 @@ func (d *DoujinDesu) FetchChapters() (chapters Filterables, errs []error) {
 			continue
 		}
 
-		num, err := strconv.ParseFloat(strings.TrimSpace(c.ChapterNumber.String()), 64)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("couldn't parse number %q for %s: %w", c.ChapterNumber.String(), c.ID, err))
-			continue
+		num, numText, numbered := parseDoujinDesuNumber(c.ChapterNumber)
+		title := sanitizeTitle(c.Title)
+		label := Label{Style: LabelNumbered}
+		if !numbered {
+			label = Label{Style: LabelUnnumbered}
+			if title == "" && numText != "" {
+				title = sanitizeTitle(numText)
+			}
 		}
 
 		listed := &DoujinDesuChapter{
 			Chapter: Chapter{
 				Number:   num,
-				Title:    sanitizeTitle(c.Title),
+				Title:    title,
 				ID:       c.ID,
 				Language: "id",
-				Label:    Label{Style: LabelNumbered},
+				Label:    label,
 			},
 			Id: c.ID,
 		}
@@ -171,6 +197,30 @@ func (d *DoujinDesu) FetchChapters() (chapters Filterables, errs []error) {
 	}
 
 	return chapters, errs
+}
+
+func parseDoujinDesuNumber(raw json.RawMessage) (num float64, text string, numbered bool) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return 0, "", false
+	}
+
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			return 0, "", false
+		}
+		if n, err := strconv.ParseFloat(s, 64); err == nil {
+			return n, s, true
+		}
+		return 0, s, false
+	}
+
+	if n, err := strconv.ParseFloat(trimmed, 64); err == nil {
+		return n, trimmed, true
+	}
+	return 0, "", false
 }
 
 // FetchChapter fetches the page image URLs for the specified chapter.
@@ -209,11 +259,11 @@ func (d *DoujinDesu) FetchChapter(f Filterable) (*Chapter, error) {
 }
 
 func (d *DoujinDesu) mangaSlug() (string, error) {
-	m := doujinDesuMangaRe.FindStringSubmatch(d.URL)
-	if len(m) != 2 {
+	kind, id, ok := doujinDesuParsePath(d.URL)
+	if !ok || kind != "manga" {
 		return "", fmt.Errorf("could not find manga slug in url %s", d.URL)
 	}
-	return m[1], nil
+	return id, nil
 }
 
 func (d *DoujinDesu) mangaInfo() (*doujinDesuManga, error) {
@@ -233,6 +283,9 @@ func (d *DoujinDesu) mangaInfo() (*doujinDesuManga, error) {
 	if info.IsHoneypot {
 		return nil, errors.New("doujin.desu.xxx marked this series as a honeypot")
 	}
+	if strings.TrimSpace(info.ID) == "" || strings.TrimSpace(info.Slug) == "" {
+		return nil, errors.New("doujin.desu.xxx returned an incomplete series payload")
+	}
 
 	d.info = &info
 	return d.info, nil
@@ -242,6 +295,9 @@ func (d *DoujinDesu) fetchChapterData(id string) (*doujinDesuChapterDetail, erro
 	var detail doujinDesuChapterDetail
 	if err := d.getAPI("/api/chapters/"+url.PathEscape(id), &detail); err != nil {
 		return nil, err
+	}
+	if detail.IsHoneypot {
+		return nil, errors.New("doujin.desu.xxx marked this release as a honeypot")
 	}
 	return &detail, nil
 }
@@ -265,15 +321,23 @@ func (d *DoujinDesu) getAPI(path string, out any) error {
 func doujinDesuDecodeBody(raw []byte, out any) error {
 	var env struct {
 		EncResp string `json:"_enc_resp_"`
+		Error   string `json:"error"`
 	}
-	if err := json.Unmarshal(raw, &env); err == nil && env.EncResp != "" {
-		decoded, err := doujinDesuDecrypt(env.EncResp, doujinDesuNow())
-		if err != nil {
-			return err
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return err
+	}
+	if env.EncResp == "" {
+		if env.Error != "" {
+			return fmt.Errorf("doujin.desu.xxx API error: %s", env.Error)
 		}
-		return json.Unmarshal(decoded, out)
+		return errors.New("doujin.desu.xxx API response missing _enc_resp_ payload")
 	}
-	return json.Unmarshal(raw, out)
+
+	decoded, err := doujinDesuDecrypt(env.EncResp, doujinDesuNow())
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(decoded, out)
 }
 
 // doujinDesuDecrypt decodes the hex-encoded XOR stream produced by the site API,

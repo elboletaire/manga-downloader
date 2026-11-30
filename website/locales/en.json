@@ -197,7 +197,8 @@
       "slow image host": "slow image host",
       "French scantrad": "French scantrad",
       "Guya instance": "Guya instance",
-      "rotating wNN subdomain": "rotating wNN subdomain"
+      "rotating wNN subdomain": "rotating wNN subdomain",
+      "works against downloaders and may break without warning": "works against downloaders and may break without warning"
     }
   },
   "faq": {

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 )
@@ -29,6 +30,18 @@ func testDoujinDesuEncrypt(payload []byte, bucket int64) string {
 	return hex.EncodeToString(out)
 }
 
+func testDoujinDesuEnvelope(t *testing.T, payload any, bucket int64) map[string]string {
+	t.Helper()
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		t.Error(err)
+		return nil
+	}
+	return map[string]string{
+		"_enc_resp_": testDoujinDesuEncrypt(raw, bucket),
+	}
+}
+
 func TestDoujinDesuTest(t *testing.T) {
 	cases := []struct {
 		url  string
@@ -36,10 +49,14 @@ func TestDoujinDesuTest(t *testing.T) {
 	}{
 		{"https://doujin.desu.xxx/manga/the-wicked-shaman", true},
 		{"https://www.doujin.desu.xxx/manga/the-wicked-shaman", true},
+		{"https://doujin.desu.xxx/Manga/the-wicked-shaman", true},
+		{"https://doujin.desu.xxx/manga/caf%C3%A9", true},
 		{"https://doujin.desu.xxx/reader/8303aac8-4394-4783-9a66-0dde2529c0c8", true},
-		{"https://DOUJIN.DESU.XXX/reader/abc-123?page=2", true},
+		{"https://DOUJIN.DESU.XXX/reader/abc-123?from=/manga/other", true},
+		{"https://doujin.desu.xxx/manga/a/extra", false},
 		{"https://doujin.desu.xxx/browse", false},
 		{"https://doujin.desu.xxx/", false},
+		{"https://sub.doujin.desu.xxx/manga/the-wicked-shaman", false},
 		{"https://other.example.com/manga/the-wicked-shaman", false},
 	}
 
@@ -77,7 +94,7 @@ func TestDoujinDesuDecryptRoundTrip(t *testing.T) {
 		t.Errorf("expected out-of-window bucket (+2h) to fail")
 	}
 
-	// Invalid hex should fail cleanly.
+	// Invalid hex and empty payload should fail cleanly.
 	if _, err := doujinDesuDecrypt("zzzz", fixed); err == nil {
 		t.Errorf("expected invalid hex to fail")
 	}
@@ -125,6 +142,16 @@ func TestDoujinDesuResolveSeriesURLAndFetch(t *testing.T) {
 						"is_honeypot":    true,
 					},
 					{
+						"id":             "chap-oneshot",
+						"chapter_number": "Oneshot",
+						"title":          "",
+					},
+					{
+						"id":             "chap-null",
+						"chapter_number": nil,
+						"title":          "Special Episode",
+					},
+					{
 						"id":             "chap-1-5",
 						"chapter_number": 1.5,
 						"title":          "Extra Story",
@@ -143,7 +170,8 @@ func TestDoujinDesuResolveSeriesURLAndFetch(t *testing.T) {
 
 		raw, err := json.Marshal(payload)
 		if err != nil {
-			t.Fatal(err)
+			t.Error(err)
+			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"_enc_resp_": testDoujinDesuEncrypt(raw, bucket),
@@ -152,7 +180,7 @@ func TestDoujinDesuResolveSeriesURLAndFetch(t *testing.T) {
 	defer srv.Close()
 
 	d := NewDoujinDesu(&Grabber{
-		URL:      srv.URL + "/reader/8303aac8-4394-4783-9a66-0dde2529c0c8",
+		URL:      srv.URL + "/reader/8303aac8-4394-4783-9a66-0dde2529c0c8?from=/manga/other",
 		Settings: &Settings{},
 	})
 
@@ -172,18 +200,28 @@ func TestDoujinDesuResolveSeriesURLAndFetch(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatalf("FetchChapters() errors: %v", errs)
 	}
-	if len(chapters) != 2 {
-		t.Fatalf("FetchChapters() returned %d items, want 2 (honeypot filtered)", len(chapters))
+	if len(chapters) != 4 {
+		t.Fatalf("FetchChapters() returned %d items, want 4 (honeypot filtered)", len(chapters))
 	}
 
-	chExtra := chapters[0].(*DoujinDesuChapter)
-	if chExtra.GetNumber() != 1.5 || chExtra.GetTitle() != "Extra Story" {
-		t.Errorf("chapter[0] = (num=%v, title=%q), want (1.5, %q)", chExtra.GetNumber(), chExtra.GetTitle(), "Extra Story")
+	oneshot := chapters[0].(*DoujinDesuChapter)
+	if !Unnumbered(oneshot) || oneshot.GetTitle() != "Oneshot" || ChapterLabel(oneshot) != "Oneshot" {
+		t.Errorf("oneshot = (unnumbered=%v, title=%q, label=%q)", Unnumbered(oneshot), oneshot.GetTitle(), ChapterLabel(oneshot))
 	}
 
-	ch1 := chapters[1].(*DoujinDesuChapter)
+	nullNum := chapters[1].(*DoujinDesuChapter)
+	if !Unnumbered(nullNum) || nullNum.GetTitle() != "Special Episode" {
+		t.Errorf("null chapter = (unnumbered=%v, title=%q)", Unnumbered(nullNum), nullNum.GetTitle())
+	}
+
+	chExtra := chapters[2].(*DoujinDesuChapter)
+	if Unnumbered(chExtra) || chExtra.GetNumber() != 1.5 || chExtra.GetTitle() != "Extra Story" {
+		t.Errorf("chapter[2] = (unnumbered=%v, num=%v, title=%q)", Unnumbered(chExtra), chExtra.GetNumber(), chExtra.GetTitle())
+	}
+
+	ch1 := chapters[3].(*DoujinDesuChapter)
 	if ch1.GetNumber() != 1 || ch1.ID != "8303aac8-4394-4783-9a66-0dde2529c0c8" {
-		t.Errorf("chapter[1] = (num=%v, ID=%q), want (1, 8303...)", ch1.GetNumber(), ch1.ID)
+		t.Errorf("chapter[3] = (num=%v, ID=%q), want (1, 8303...)", ch1.GetNumber(), ch1.ID)
 	}
 
 	fetched, err := d.FetchChapter(ch1)
@@ -204,16 +242,61 @@ func TestDoujinDesuResolveSeriesURLAndFetch(t *testing.T) {
 	}
 }
 
+func TestDoujinDesuEscapedSlug(t *testing.T) {
+	fixed := time.UnixMilli(1795957200000)
+	prevNow := doujinDesuNow
+	doujinDesuNow = func() time.Time { return fixed }
+	t.Cleanup(func() { doujinDesuNow = prevNow })
+
+	bucket := fixed.UnixMilli() / doujinDesuBucketMs
+	var gotEscapedPath string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotEscapedPath = r.URL.EscapedPath()
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(testDoujinDesuEnvelope(t, map[string]any{
+			"id":       "id-cafe",
+			"title":    "Café",
+			"slug":     "café",
+			"chapters": []any{},
+		}, bucket))
+	}))
+	defer srv.Close()
+
+	d := NewDoujinDesu(&Grabber{
+		URL:      srv.URL + "/manga/caf%C3%A9",
+		Settings: &Settings{},
+	})
+
+	title, err := d.FetchTitle()
+	if err != nil {
+		t.Fatalf("FetchTitle() error: %v", err)
+	}
+	if title != "Café" {
+		t.Errorf("FetchTitle() = %q, want %q", title, "Café")
+	}
+	if gotEscapedPath != "/api/manga/caf%C3%A9" {
+		t.Errorf("request EscapedPath = %q, want /api/manga/caf%%C3%%A9", gotEscapedPath)
+	}
+}
+
 func TestDoujinDesuRejectsHoneypotSeries(t *testing.T) {
+	fixed := time.UnixMilli(1795957200000)
+	prevNow := doujinDesuNow
+	doujinDesuNow = func() time.Time { return fixed }
+	t.Cleanup(func() { doujinDesuNow = prevNow })
+
+	bucket := fixed.UnixMilli() / doujinDesuBucketMs
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		_ = json.NewEncoder(w).Encode(testDoujinDesuEnvelope(t, map[string]any{
 			"id":          "trap-series",
 			"title":       "Trap Series",
 			"slug":        "trap-series",
 			"is_honeypot": true,
 			"chapters":    []any{},
-		})
+		}, bucket))
 	}))
 	defer srv.Close()
 
@@ -231,13 +314,86 @@ func TestDoujinDesuRejectsHoneypotSeries(t *testing.T) {
 	}
 }
 
-func TestDoujinDesuPlainJSONFallback(t *testing.T) {
-	raw := []byte(`{"id":"1","title":"Plain Title","slug":"plain-title","chapters":[]}`)
-	var got doujinDesuManga
-	if err := doujinDesuDecodeBody(raw, &got); err != nil {
-		t.Fatalf("doujinDesuDecodeBody() error: %v", err)
+func TestDoujinDesuRejectsHoneypotChapterDetail(t *testing.T) {
+	fixed := time.UnixMilli(1795957200000)
+	prevNow := doujinDesuNow
+	doujinDesuNow = func() time.Time { return fixed }
+	t.Cleanup(func() { doujinDesuNow = prevNow })
+
+	bucket := fixed.UnixMilli() / doujinDesuBucketMs
+	mangaRequested := false
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/manga/") {
+			mangaRequested = true
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(testDoujinDesuEnvelope(t, map[string]any{
+			"id":           "trap-chap",
+			"manga_slug":   "some-series",
+			"is_honeypot":  true,
+			"content_urls": []string{"https://amz-ch.desu.pics/trap.webp"},
+		}, bucket))
+	}))
+	defer srv.Close()
+
+	d := NewDoujinDesu(&Grabber{
+		URL:      srv.URL + "/reader/trap-chap",
+		Settings: &Settings{},
+	})
+
+	chapters, errs := d.FetchChapters()
+	if len(errs) == 0 {
+		t.Fatalf("expected error for honeypot reader link, got none (chapters=%d)", len(chapters))
 	}
-	if got.Title != "Plain Title" || got.Slug != "plain-title" {
-		t.Errorf("got = %+v, want Plain Title / plain-title", got)
+	if len(chapters) != 0 {
+		t.Errorf("expected 0 chapters for honeypot reader link, got %d", len(chapters))
 	}
+	if mangaRequested {
+		t.Errorf("expected honeypot reader link to be refused before fetching /api/manga/*")
+	}
+}
+
+func TestDoujinDesuFailClosed(t *testing.T) {
+	fixed := time.UnixMilli(1795957200000)
+	prevNow := doujinDesuNow
+	doujinDesuNow = func() time.Time { return fixed }
+	t.Cleanup(func() { doujinDesuNow = prevNow })
+
+	bucket := fixed.UnixMilli() / doujinDesuBucketMs
+
+	t.Run("missing _enc_resp_ with error", func(t *testing.T) {
+		var got doujinDesuManga
+		err := doujinDesuDecodeBody([]byte(`{"error":"blocked"}`), &got)
+		if err == nil || !strings.Contains(err.Error(), "blocked") {
+			t.Fatalf("err = %v, want error containing \"blocked\"", err)
+		}
+	})
+
+	t.Run("missing _enc_resp_ empty object", func(t *testing.T) {
+		var got doujinDesuManga
+		if err := doujinDesuDecodeBody([]byte(`{}`), &got); err == nil {
+			t.Fatalf("expected error for unencrypted empty JSON object")
+		}
+	})
+
+	t.Run("incomplete encrypted manga not cached", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(testDoujinDesuEnvelope(t, map[string]any{}, bucket))
+		}))
+		defer srv.Close()
+
+		d := NewDoujinDesu(&Grabber{
+			URL:      srv.URL + "/manga/broken",
+			Settings: &Settings{},
+		})
+
+		if _, err := d.FetchTitle(); err == nil {
+			t.Fatalf("FetchTitle() expected error for incomplete payload")
+		}
+		if _, errs := d.FetchChapters(); len(errs) == 0 {
+			t.Fatalf("FetchChapters() expected error on repeated call (must not cache empty series)")
+		}
+	})
 }
