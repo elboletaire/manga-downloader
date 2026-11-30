@@ -72,11 +72,9 @@ func init() {
 // called (the app quitting, or the CLI interrupted)
 var ErrClosed = errors.New("the browser was closed before the page finished loading")
 
-// ErrNeedsPerson is returned when an unattended run's load needs a person to
-// pass a check in the browser (a puzzle, or a Cloudflare or Turnstile check
-// that a visible window didn't pass in time), which fails it rather than wait
-// for them. From a timeout it means "probably": a wait selector that never
-// matches, say after a markup change, ends the same way.
+// ErrNeedsPerson fails an unattended load that needs a person to pass a check
+// (a puzzle, or a challenge a window didn't pass in time). From a timeout it
+// means "probably": a wait selector that never matches ends the same way.
 var ErrNeedsPerson = errors.New("needs a person to pass a check in the browser, and this run is unattended")
 
 // goneError is returned when the browser went away mid-load: its window was
@@ -93,12 +91,9 @@ func SetVisible(v bool) {
 	visible.Store(v)
 }
 
-// SetUnattended marks a run nobody watches (a scheduled library update), so
-// the rest of the run goes on. A puzzle fails its load at once with
-// ErrNeedsPerson, and in a visible window the wait for the page to render (to
-// get past a challenge) lasts at most unattendedTimeout, then fails with
-// ErrNeedsPerson wrapping the timeout error. Work after the render keeps its
-// usual bounds, and headless loads and the escalation to a window are unchanged.
+// SetUnattended marks a run nobody watches (a scheduled library update): a
+// puzzle fails at once and a window's wait to render is capped at
+// unattendedTimeout, both with ErrNeedsPerson. Work after the render keeps its bounds.
 func SetUnattended(on bool) {
 	unattended.Store(on)
 }

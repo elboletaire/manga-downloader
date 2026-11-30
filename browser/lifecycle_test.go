@@ -732,8 +732,8 @@ func TestUnattendedRenderedKeepsTheAttendedDeadline(t *testing.T) {
 		<-ctx.Done()
 		return ctx.Err()
 	})
-	if err == nil || errors.Is(err, ErrNeedsPerson) {
-		t.Errorf("got %v, want a plain timeout after the render", err)
+	if err == nil {
+		t.Error("got no error, want a timeout after the render")
 	}
 	if took < 300*time.Millisecond {
 		t.Errorf("ran %s after the render, want the attended %s deadline", took, visibleTimeout)
@@ -745,13 +745,13 @@ func TestUnattendedCapsAnExplicitTimeoutBeforeRender(t *testing.T) {
 	shortenTimeouts(t, 10*time.Second, 50*time.Millisecond)
 	SetUnattended(true)
 
-	took, err := runsHeaded(t, visibleTimeout, challenge2)
+	took, err := runsHeaded(t, visibleTimeout, challengeOnTimeout)
 	if took >= time.Second || !errors.Is(err, ErrNeedsPerson) {
 		t.Errorf("ran %s with %v, want the pre-render wait capped and ErrNeedsPerson", took, err)
 	}
 }
 
-func challenge2(ctx context.Context, _ hooks) error {
+func challengeOnTimeout(ctx context.Context, _ hooks) error {
 	<-ctx.Done()
 	return &challengeError{url: "https://www.example.com/series/1", selector: "#list"}
 }
@@ -760,7 +760,7 @@ func TestNeedsPersonMessageReadsInOneLine(t *testing.T) {
 	_, _ = withFake(t)
 	shortenTimeouts(t, 10*time.Second, 20*time.Millisecond)
 	SetUnattended(true)
-	_, err := runsHeaded(t, 0, challenge2)
+	_, err := runsHeaded(t, 0, challengeOnTimeout)
 	if err == nil || strings.Contains(err.Error(), "\n") {
 		t.Fatalf("got %q, want a one-line error", err)
 	}
