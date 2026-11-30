@@ -2826,7 +2826,7 @@ a.version:hover {
 }
 
 .entry-url.fixed .url-input[readonly] {
-  color: var(--text-3);
+  color: var(--text-2);
   cursor: default;
 }
 
