@@ -20,10 +20,15 @@ import (
 	"github.com/elboletaire/manga-downloader/library"
 )
 
-// writeLibrary writes the series.yaml of a's library
+// writeLibrary writes the series.yaml of a's library the way an editor saves it:
+// a temporary file renamed over the old one, so a read never sees it half written
 func writeLibrary(t *testing.T, a *App, text string) {
 	t.Helper()
-	if err := os.WriteFile(a.ctrl.lib.path, []byte(text), 0600); err != nil {
+	tmp := a.ctrl.lib.path + ".tmp"
+	if err := os.WriteFile(tmp, []byte(text), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(tmp, a.ctrl.lib.path); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -1052,9 +1057,52 @@ func TestAppWriteLeavesALaterOutsideWriteVisible(t *testing.T) {
 	if _, err := a.AddLibraryEntry("https://b.example/2"); err != nil {
 		t.Fatal(err)
 	}
+	waitProbes(t, a.ctrl)
 	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n")
 	dto := a.CheckLibrary()
 	if dto.Notice == nil || dto.Notice.Added != 1 || dto.Entries[2].FileTag != "added" {
+		t.Errorf("notice %+v, want the later outside addition only", dto.Notice)
+	}
+}
+
+func TestAppReaddedSeriesBeforeTheNoticeShowsNoChange(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - https://b.example/2\n")
+	a.CheckLibrary()
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n")
+	if dto := a.CheckLibrary(); dto.Notice == nil || dto.Notice.Removed != 1 {
+		t.Fatalf("notice %+v, want one removed", dto.Notice)
+	}
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n")
+	if dto := a.CheckLibrary(); dto.Notice != nil {
+		t.Errorf("notice %+v, want none: the series came back with its ID", dto.Notice)
+	}
+}
+
+func TestAppReaddedSeriesTakesItsIDBeforeAPosition(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - https://b.example/2\n")
+	a.CheckLibrary()
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://x.example/3\n")
+	a.CheckLibrary()
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://x.example/3\n")
+	a.CheckLibrary()
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n")
+	if dto := a.CheckLibrary(); dto.Notice != nil {
+		t.Errorf("notice %+v, want none: the file is the baseline again", dto.Notice)
+	}
+}
+
+func TestAppOutsideSaveReadMidWriteKeepsTheBaseline(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	if _, err := a.AddLibraryEntry("https://b.example/2"); err != nil {
+		t.Fatal(err)
+	}
+	waitProbes(t, a.ctrl)
+	// an editor that saves by emptying the file, read in between
+	writeLibrary(t, a, "")
+	a.CheckLibrary()
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n")
+	dto := a.CheckLibrary()
+	if dto.Notice == nil || *dto.Notice != (LibraryNoticeDTO{Added: 1}) || dto.Entries[2].FileTag != "added" {
 		t.Errorf("notice %+v, want the later outside addition only", dto.Notice)
 	}
 }

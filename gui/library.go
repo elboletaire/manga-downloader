@@ -483,7 +483,7 @@ func (l *libraryState) listLocked(f *library.File) error {
 
 // adoptLocked makes rows, with the file they came from, the current listing
 func (l *libraryState) adoptLocked(f *library.File, defaults grabber.Settings, rows []libraryRow) {
-	rows = l.matchRows(l.rows, rows)
+	rows = l.matchRows(l.rows, l.base, rows)
 	if !l.hasBase {
 		l.base, l.hasBase = rows, true
 	}
@@ -526,35 +526,40 @@ func lockedRows(f *library.File) []libraryRow {
 	return rows
 }
 
-// matchRows gives each entry of next the ID of the entry of prev it is: one with
-// its URL and language, then one with its URL, then the one at its position. An
-// ID goes to one entry only, and a new one is numbered after the last.
-func (l *libraryState) matchRows(prev, next []libraryRow) []libraryRow {
+// matchRows gives each entry of next its ID in prev (by URL and language, then URL),
+// else its URL's ID in base, else its position's in prev, so a read of a half-saved
+// file doesn't renumber the baseline. A new entry is numbered after the last.
+func (l *libraryState) matchRows(prev, base, next []libraryRow) []libraryRow {
 	rows := slices.Clone(next)
 	taken := make([]bool, len(rows))
-	claimed := make([]bool, len(prev))
-	for pass := range 2 {
-		for i := range rows {
-			if taken[i] {
-				continue
-			}
-			for j, p := range prev {
-				if claimed[j] || p.Res.Entry.URL != rows[i].Res.Entry.URL {
+	used := map[int]bool{}
+	claim := func(i, id int) {
+		rows[i].ID, taken[i], used[id] = id, true, true
+	}
+	byURL := func(from []libraryRow) {
+		for pass := range 2 {
+			for i := range rows {
+				if taken[i] {
 					continue
 				}
-				if pass == 0 && p.lang != rows[i].lang {
-					continue
+				for _, p := range from {
+					if used[p.ID] || p.Res.Entry.URL != rows[i].Res.Entry.URL {
+						continue
+					}
+					if pass == 0 && p.lang != rows[i].lang {
+						continue
+					}
+					claim(i, p.ID)
+					break
 				}
-				rows[i].ID = p.ID
-				taken[i], claimed[j] = true, true
-				break
 			}
 		}
 	}
+	byURL(prev)
+	byURL(base)
 	for i := range rows {
-		if !taken[i] && i < len(prev) && !claimed[i] {
-			rows[i].ID = prev[i].ID
-			taken[i], claimed[i] = true, true
+		if !taken[i] && i < len(prev) && !used[prev[i].ID] {
+			claim(i, prev[i].ID)
 		}
 	}
 	for i := range rows {
