@@ -1,6 +1,7 @@
 // The mock's library scenarios: a series.yaml as the backend reads it, in the
-// states the Library view shows. Its text names options as the window does, not
-// as the file's flags are spelled.
+// states the Library view shows. Its text is the file the backend would write:
+// the CLI's flag names, only the defaults the file sets, and each series with
+// its own options.
 
 import { createT, type Vars } from './i18n';
 import { jpegQualityOf, packAsOfVolumes, valueText } from './libraryOptions';
@@ -120,19 +121,75 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
   };
 }
 
-/** The file's text, and each entry's line in it, as the backend would number them */
-function fileOf(defaults: Options, own: string[], entries: LibraryEntry[]): { text: string; entries: LibraryEntry[] } {
+/** The key each option is written under: the CLI's flag name. An option not listed here is not written */
+const FLAG_OF: Partial<Record<keyof Options, string>> = {
+  outputDir: 'output-dir',
+  seriesFolder: 'series-folder',
+  format: 'format',
+  readingDirection: 'reading-direction',
+  language: 'language',
+  scanlator: 'scanlator',
+  convertImages: 'convert-images',
+  jpegQuality: 'jpeg-quality',
+  compress: 'compress',
+  skipPages: 'skip-pages',
+  filenameTemplate: 'filename-template',
+  browserVisible: 'browser-visible',
+};
+
+/** A value as the YAML writes it: a string that would read as another type, or holds a special character, is quoted */
+function scalar(value: unknown): string {
+  if (typeof value !== 'string') {
+    return String(value);
+  }
+
+  return /^$|^[\s!&*\[\]{}|>%@`'"#,-]|: |\s#|^(no|yes|on|off|true|false|null|~)$|^[+-]?[\d.]+$/i.test(value)
+    ? JSON.stringify(value)
+    : value;
+}
+
+/** The line one option is written as: packAs is the bundle or volumes key it stands for, and volumes is the range text (auto when none) */
+function optionLine(key: string, value: unknown, volumes: string): string | null {
+  if (key === 'packAs') {
+    if (value === 'bundle') return 'bundle: true';
+    if (value === 'parts') return 'volumes: parts';
+    if (value === 'volumes') return `volumes: ${scalar(volumes || 'auto')}`;
+    return null;
+  }
+  const flag = FLAG_OF[key as keyof Options];
+  // a folder nobody has named yet is not written
+  if (flag === undefined || (key === 'outputDir' && value === '')) {
+    return null;
+  }
+
+  return `${flag}: ${scalar(value)}`;
+}
+
+/**
+ * The file's text, and each entry's line in it, as the backend would number them. unknown is a
+ * setting the file holds that the app doesn't know: it is written after the defaults, as typed.
+ */
+function fileOf(
+  defaults: Options,
+  own: string[],
+  entries: LibraryEntry[],
+  unknown?: { key: string; value: string },
+): { text: string; entries: LibraryEntry[] } {
   const lines = ['# Manga Downloader library. Read by the app and by `manga-downloader library`.', 'defaults:'];
   // the file holds only the defaults the user set: no built-in value, and no folder nobody has named
   for (const key of own) {
-    const value = defaults[key as keyof Options];
-    if (key !== 'outputDir' || value !== '') lines.push(`  ${key}: ${String(value)}`);
+    const line = optionLine(key, defaults[key as keyof Options], '');
+    if (line !== null) lines.push(`  ${line}`);
   }
+  if (unknown !== undefined) lines.push(`  ${unknown.key}: ${unknown.value}`);
   lines.push(entries.length === 0 ? 'series: []' : 'series:');
   const numbered = entries.map((e) => {
     const line = lines.length + 1;
     lines.push(`  - url: ${e.url}`);
-    for (const key of e.own) lines.push(`    ${key}: ${String(e.values[key as keyof Options])}`);
+    for (const key of e.own) {
+      const written = optionLine(key, e.values[key as keyof Options], e.volumes);
+      if (written !== null) lines.push(`    ${written}`);
+    }
     for (const extra of e.extra) lines.push(`    ${extra.key}: ${extra.value}`);
     return { ...e, line };
   });
@@ -144,20 +201,25 @@ function libraryOf(opts: {
   seeds: Seed[];
   named: boolean;
   baseline: Options;
-  error?: Library['error'];
+  unknown?: { key: string; value: string };
   notice?: LibraryNotice;
   tags?: Record<number, LibraryEntry['fileTag']>;
 }): Library {
   const defaults = defaultsOf(opts.baseline, opts.named);
   const built = opts.seeds.map((seed, i) => entryOf(i + 1, seed, defaults));
   const entries = built.map((e) => ({ ...e, fileTag: opts.tags?.[e.id] ?? '' }));
-  const { text, entries: numbered } = fileOf(defaults, opts.named ? ['outputDir', 'language'] : [], entries);
+  const { text, entries: numbered } = fileOf(defaults, opts.named ? ['outputDir', 'language'] : [], entries, opts.unknown);
+  // the error names the line the bad setting is on, in the text the file holds
+  const error =
+    opts.unknown === undefined
+      ? null
+      : { line: text.split('\n').indexOf(`  ${opts.unknown.key}: ${opts.unknown.value}`) + 1, reason: `unknown option "${opts.unknown.key}"` };
 
   return {
     path: FILE,
     exists: opts.exists,
     rev: opts.exists ? 'mock' : '',
-    error: opts.error ?? null,
+    error,
     notice: opts.notice ?? null,
     defaults: {
       values: defaults,
@@ -247,7 +309,7 @@ export function mockLibrary(scenario: LibraryScenario, baseline: Options): Libra
         seeds: SIX,
         named: true,
         baseline,
-        error: { line: 9, reason: 'unknown option "formt" (did you mean "format"?)' },
+        unknown: { key: 'formt', value: 'pdf' },
       });
   }
 }

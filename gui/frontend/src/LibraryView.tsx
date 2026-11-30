@@ -46,6 +46,10 @@ interface Props {
   updateStarting: boolean;
   /** Sets the banner's failure, translated; '' clears it */
   onError: (text: string) => void;
+  /** Whether the YAML drawer is open (App shows it), and what Show does */
+  yamlOpen: boolean;
+  onToggleYaml: () => void;
+  yamlRef?: Ref<HTMLButtonElement>;
 }
 
 export function LibraryView({
@@ -67,6 +71,9 @@ export function LibraryView({
   onUpdate,
   updateStarting,
   onError,
+  yamlOpen,
+  onToggleYaml,
+  yamlRef,
 }: Props) {
   const { t } = useI18n();
   const [tab, setTab] = useState<SideTab>('defaults');
@@ -99,6 +106,9 @@ export function LibraryView({
         settingsRef={settingsRef}
         reloadRef={reload}
         onOpenSettings={onOpenSettings}
+        yamlOpen={yamlOpen}
+        onToggleYaml={onToggleYaml}
+        yamlRef={yamlRef}
       />
 
       <main className="workspace">

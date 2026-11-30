@@ -26,6 +26,11 @@ interface Props {
   /** Reload's button, where focus lands when a strip it was in goes away */
   reloadRef?: Ref<HTMLButtonElement>;
   onOpenSettings: () => void;
+  /** Whether the YAML drawer is open, and what Show does */
+  yamlOpen: boolean;
+  onToggleYaml: () => void;
+  /** Show's button, where focus goes back when the drawer closes */
+  yamlRef?: Ref<HTMLButtonElement>;
 }
 
 export function LibraryBar({
@@ -40,6 +45,9 @@ export function LibraryBar({
   settingsRef,
   reloadRef,
   onOpenSettings,
+  yamlOpen,
+  onToggleYaml,
+  yamlRef,
 }: Props) {
   const { t } = useI18n();
   const path = library?.path ?? '';
@@ -64,6 +72,17 @@ export function LibraryBar({
               </span>
             )}
           </div>
+          <button
+            ref={yamlRef}
+            type="button"
+            className="btn small ghost"
+            onClick={onToggleYaml}
+            disabled={library === null}
+            aria-haspopup="dialog"
+            aria-expanded={yamlOpen}
+          >
+            {t('library.yaml.show')}
+          </button>
           <button
             ref={reloadRef}
             type="button"

@@ -113,5 +113,12 @@
     "whyLeftOut_other": "{{count}} entrades tenen un problema i se'n deixaran fora.",
     "whyBusy": "Hi ha una baixada en curs. Pots actualitzar la biblioteca quan acabi.",
     "whyRunning": "La biblioteca s'està actualitzant."
+  },
+  "yaml": {
+    "show": "Mostra",
+    "title": "Fitxer de la biblioteca",
+    "subtitle": "el que hi ha ara al fitxer, només de lectura",
+    "openFile": "Obre el fitxer",
+    "close": "Tanca"
   }
 }

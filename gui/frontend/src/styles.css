@@ -3022,3 +3022,32 @@ a.version:hover {
 .side-soon {
   padding: 16px;
 }
+
+/* the library file's YAML drawer: the lines as written, with the syntax's colours */
+.yaml-lines {
+  margin: 0;
+  padding: 8px 16px;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.yaml-subtitle {
+  font-weight: 400;
+}
+
+.y-c {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.y-k {
+  color: var(--accent-text);
+}
+
+.y-s {
+  color: var(--success);
+}
+
+.y-n {
+  color: var(--warning);
+}

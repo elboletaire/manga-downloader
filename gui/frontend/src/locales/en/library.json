@@ -113,5 +113,12 @@
     "whyLeftOut_other": "{{count}} entries have a problem and will be left out.",
     "whyBusy": "A download is running. You can update the library once it has finished.",
     "whyRunning": "The library is updating."
+  },
+  "yaml": {
+    "show": "Show",
+    "title": "Library file",
+    "subtitle": "what's in the file now, read-only here",
+    "openFile": "Open file",
+    "close": "Close"
   }
 }

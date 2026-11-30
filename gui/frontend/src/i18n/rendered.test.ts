@@ -14,6 +14,7 @@ import { LibraryDock } from '../LibraryDock';
 import { LibraryEntry } from '../LibraryEntry';
 import { LibraryList } from '../LibraryList';
 import { LibraryView } from '../LibraryView';
+import { YamlDrawer } from '../YamlDrawer';
 import { LogDrawer, StatusBar } from '../LogPanel';
 import { createMockApi, type MockSetup } from '../mock';
 import { OptionsPanel } from '../OptionsPanel';
@@ -159,6 +160,8 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
         onReload: noop,
         settingsOpen: false,
         onOpenSettings: noop,
+        yamlOpen: false,
+        onToggleYaml: noop,
       }),
     },
     {
@@ -181,6 +184,8 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
         onUpdate: noop,
         updateStarting: false,
         onError: noop,
+        yamlOpen: false,
+        onToggleYaml: noop,
       }),
     },
     {
@@ -293,6 +298,11 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
       }),
     },
     { file: 'LogPanel.tsx', name: 'LogDrawer', element: createElement(LogDrawer, { log, onClose: noop, onClear: noop }) },
+    {
+      file: 'YamlDrawer.tsx',
+      name: 'YamlDrawer',
+      element: createElement(YamlDrawer, { path: library.path, text: library.text, onClose: noop, onOpenFile: noop }),
+    },
     {
       file: 'SettingsDialog.tsx',
       name: 'SettingsDialog',
@@ -437,6 +447,8 @@ describe('the Library view in each mock scenario', () => {
           onUpdate: noop,
           updateStarting: false,
           onError: noop,
+          yamlOpen: false,
+          onToggleYaml: noop,
         }),
       ),
     );
@@ -481,6 +493,7 @@ describe('the Library view in each mock scenario', () => {
     const html = await libraryHtml({ scenario: 'library-broken' });
     expect(html).toContain('class="strip bad"');
     expect(html).toContain('line 9: unknown option');
+    expect(html).not.toContain('did you mean');
     expect(html).toContain('lib-list locked');
     expect(html).toContain('>Open file</button>');
     expect(html).toContain(' Reload</button>');

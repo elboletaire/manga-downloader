@@ -113,5 +113,12 @@
     "whyLeftOut_other": "{{count}} entradas tienen un problema y se dejarán fuera.",
     "whyBusy": "Hay una descarga en curso. Puedes actualizar la biblioteca cuando termine.",
     "whyRunning": "La biblioteca se está actualizando."
+  },
+  "yaml": {
+    "show": "Ver",
+    "title": "Archivo de la biblioteca",
+    "subtitle": "lo que hay ahora en el archivo, solo de lectura",
+    "openFile": "Abrir archivo",
+    "close": "Cerrar"
   }
 }

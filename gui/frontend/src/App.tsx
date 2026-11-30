@@ -20,6 +20,7 @@ import { Mascot } from './Mascot';
 import { LogDrawer, StatusBar } from './LogPanel';
 import { LibraryView } from './LibraryView';
 import { askStart, pushedStart, refusedStart, sentStart, type UpdateStart } from './LibraryDock';
+import { YamlDrawer } from './YamlDrawer';
 import { createOptionsWriter } from './optionsWriter';
 import { OptionsPanel } from './OptionsPanel';
 import { SettingsDialog } from './SettingsDialog';
@@ -42,6 +43,14 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const { state, chapters, selected, log, failure } = useWindow(api, initial);
   const [tab, setTab] = useState<Tab>('options');
   const [logOpen, setLogOpen] = useState(false);
+  // the library file's YAML drawer; ?yaml opens it at start in the mock, for the screenshots
+  const [yamlOpen, setYamlOpen] = useState(
+    () =>
+      (import.meta.env.DEV || import.meta.env.VITE_MOCK === '1') &&
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('yaml'),
+  );
+  const yamlButton = useRef<HTMLButtonElement>(null);
   const [loadRefusal, setLoadRefusal] = useState('');
   const [actionError, setActionError] = useState('');
   const [optionError, setOptionError] = useState('');
@@ -75,6 +84,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   }
   const switchTo = (next: Section) => {
     if (next === 'library') setLibraryOpened(true);
+    else setYamlOpen(false);
     setSection(next);
     setFocusRequest((n) => n + 1);
   };
@@ -395,6 +405,12 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             onUpdate={startUpdate}
             updateStarting={updateStart !== 'idle'}
             onError={libraryFailed}
+            yamlOpen={yamlOpen}
+            onToggleYaml={() => {
+              setLogOpen(false);
+              setYamlOpen((o) => !o);
+            }}
+            yamlRef={yamlButton}
           />
         </div>
       )}
@@ -422,6 +438,17 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           }}
         />
       )}
+      {yamlOpen && section === 'library' && library.library !== null && (
+        <YamlDrawer
+          path={library.library.path}
+          text={library.library.text}
+          onClose={() => {
+            setYamlOpen(false);
+            yamlButton.current?.focus();
+          }}
+          onOpenFile={() => runLibrary(() => api.openLibraryFile())}
+        />
+      )}
       {state.browserAlert !== '' && (
         <BrowserAlert
           message={say(t, state.browserAlertMsg, state.browserAlert)}
@@ -439,7 +466,10 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         releaseURL={state.releaseURL}
         update={state.update}
         open={logOpen}
-        onToggle={() => setLogOpen((o) => !o)}
+        onToggle={() => {
+          setLogOpen((o) => !o);
+          setYamlOpen(false);
+        }}
         onOpenURL={(url) => api.openURL(url)}
         onUpdate={() => api.update()}
       />

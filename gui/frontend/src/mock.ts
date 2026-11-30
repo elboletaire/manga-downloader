@@ -50,6 +50,8 @@
 //
 // The library-* scenarios (data in mock-library.ts) open on the series screen: the
 // start view's Library button (#start-library), or the Library tab, shows them.
+// library-changed and library-broken show the file's strips; &yaml (with a library
+// scenario) opens the YAML drawer as soon as the Library tab is shown.
 
 import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';
