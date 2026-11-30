@@ -983,7 +983,7 @@ before AI was involved, and the architecture is still my call. I review every
 change before it lands. Each change also has to pass the tests, and a site has
 to pass a real download checked with `verify-cbz`. Contributions go through the
 same review: pull requests are judged on design, correctness and evidence,
-whoever or whatever wrote them.
+whoever or whatever wrote them. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Responsible use of AI is welcome. The repository ships an `AGENTS.md` and
 skills for coding agents, so an agent working on it starts from the project's
