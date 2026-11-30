@@ -732,8 +732,9 @@ func takeFeet(n *yaml.Node, lines []string, heads bool) []string {
 	return joinLines(lines, takeOne(n))
 }
 
-// bareURL matches a commented-out series written without its dash
-var bareURL = regexp.MustCompile(`^https?://\S+$`)
+// bareURL matches a commented-out series written without its dash, with or
+// without a note after the URL
+var bareURL = regexp.MustCompile(`^https?://\S+(\s|$)`)
 
 // commentedPair matches "key:" or "key: value", the text of a commented-out pair
 var commentedPair = regexp.MustCompile(`^([A-Za-z0-9_-]+):(\s.*)?$`)
