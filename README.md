@@ -43,6 +43,8 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
   that host several versions of a chapter.
 - **Keep a folder up to date**: `--skip-existing` leaves out the chapters you
   already have, so a scheduled run only fetches the new ones.
+- **Library mode**: `manga-downloader library` updates every series listed in
+  an optional `series.yaml`, one after another, from cron or Docker.
 - **E-reader friendly output**: AVIF pages are converted to JPEG, so they don't
   show up blank on Kobo, KOReader or Calibre (WebP too, if you ask).
 - **Flexible output**: one file per chapter, per volume or for everything, as
@@ -55,7 +57,8 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
   are human" box for you.
 - **Concurrent downloads** with retries.
 - **Command line**: a single binary with no runtime, no dependencies and no
-  config file, plus Docker images.
+  config file needed (an optional `series.yaml` for library mode), plus Docker
+  images.
 - **Desktop app**: native folder picker, and a window that follows your system's
   light or dark theme.
 

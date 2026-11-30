@@ -83,19 +83,8 @@ func Run(cmd *cobra.Command, args []string) {
 		return
 	}
 
-	// ensure the shared Chrome process (if any) is killed on exit, including
-	// an interrupted one
-	defer browser.Close()
-	// Capture the stop func so we can pass it to onInterrupt on Ctrl+C, which
-	// deregisters the handler before calling closeBrowser — this lets a second
-	// Ctrl+C kill the process immediately instead of re-entering closeBrowser.
-	stopSignals := closeBrowserOnInterrupt()
-	defer stopSignals()
-	notice.SetHandler(printNotice)
-	defer notice.SetHandler(nil)
-	browser.SetAttentionHandler(printAttention)
-	defer browser.SetAttentionHandler(nil)
-	browser.SetVisible(settings.BrowserVisible)
+	stopSignals, done := startRun(settings.BrowserVisible)
+	defer done()
 
 	// validated before anything is fetched, so a typo fails fast
 	skipPages, err := core.Validate(&settings)
@@ -287,6 +276,27 @@ func Run(cmd *cobra.Command, args []string) {
 	if runErr != nil {
 		// unless the bars never showed: then say it like the non-TTY path
 		fmt.Printf("- %s %s\n", color.GreenString("saved file"), color.HiBlackString(res.file))
+	}
+}
+
+// startRun sets up what a run that downloads needs of the browser and its
+// notices, with the browser shown when visible. It returns stopSignals, which
+// deregisters the Ctrl+C handler, and done, which undoes the setup and closes
+// the shared browser (if any) so Chrome doesn't outlive the run.
+func startRun(visible bool) (stopSignals func(), done func()) {
+	// Captured so it can be passed to onInterrupt on Ctrl+C, which deregisters
+	// the handler before calling closeBrowser — this lets a second Ctrl+C kill
+	// the process immediately instead of re-entering closeBrowser.
+	stopSignals = closeBrowserOnInterrupt()
+	notice.SetHandler(printNotice)
+	browser.SetAttentionHandler(printAttention)
+	browser.SetVisible(visible)
+
+	return stopSignals, func() {
+		browser.SetAttentionHandler(nil)
+		notice.SetHandler(nil)
+		stopSignals()
+		browser.Close()
 	}
 }
 

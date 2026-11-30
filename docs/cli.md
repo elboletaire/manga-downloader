@@ -22,6 +22,9 @@ manga-downloader [flags] [url] [chapters]
   language rather than every language.
 
 Arguments aren't positional, so `manga-downloader 1-50 [url]` works too.
+`list` and `library` are subcommands: see [Listing a series](#listing-a-series)
+and [Library](#library).
+
 Chapters the site marks as locked (coins, early access or members-only) are
 skipped, with a line saying which.
 
@@ -69,6 +72,101 @@ can hold a comma, so splitting `group` isn't safe). `languages` and
 `{"values": [...], "all": true}`, plus `current`, the value listed when no
 filter is set, on sites that list one edition at a time. The desktop app has
 no `list`: its chapter panel shows the same listing.
+
+## Library
+
+`library` keeps a list of series up to date. It reads a `series.yaml`, updates
+every series in it one after another, and downloads the chapters each one
+doesn't have yet. Run it again later and it only fetches what's new.
+
+~~~bash
+manga-downloader library [flags] [file]
+~~~
+
+The file is `series.yaml` in the config folder, unless you name another:
+
+- Linux: `$XDG_CONFIG_HOME/manga-downloader/series.yaml`, or
+  `~/.config/manga-downloader/series.yaml` when `XDG_CONFIG_HOME` is unset.
+- macOS: `~/Library/Application Support/manga-downloader/series.yaml`.
+- Windows: `%AppData%\manga-downloader\series.yaml`.
+- Docker: `/home/manga/.config/manga-downloader/series.yaml`.
+
+It holds a `defaults` map and a `series` list. The defaults are the settings
+every series takes, written with the long names of the [options](#options)
+table. Each series is a URL, or a map with a `url` and its own settings:
+
+~~~yaml
+defaults:
+  format: epub
+  language: en
+  output-dir: ~/Manga
+  filename-template: "{{.Series}} - {{pad .Number 4}}"
+
+series:
+  # takes the defaults
+  - https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f/one-piece
+  # the defaults, but Spanish
+  - url: https://mangadex.org/title/a25e46ec-30f7-4db6-89df-cacbc1d9a900
+    language: es
+  # the defaults, but its own folder
+  - url: https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935
+    output-dir: ./One-Piece-inmanga
+~~~
+
+The settings resolve in three layers, the last one winning: the file's
+`defaults`, then the flags typed on the command line, then the series' own
+settings. Flags typed on the command line are the download flags of this
+guide, with the same names and values.
+
+Every run downloads every chapter the listing has, without a range, and skips
+the files already in the output folder (as `--skip-existing` does). Each series
+is saved in its own folder inside the output folder, unless the file or the
+command line sets `series-folder: false`.
+
+Some flags make no sense for a library, so a library refuses them, in the file
+and on the command line: `bundle` (a bundle's file name holds its chapter
+range, so each new chapter would download the whole series again into a new
+file), `skip-existing` (it's always on, so `false` would be ignored), and
+`range`, `ranges` and `chapters` (a library downloads every chapter).
+`browser-visible` applies to the whole run, so it goes in `defaults` or on the
+command line, not in a series.
+
+A bad series is reported and skipped, at its turn, while the others still
+update. A problem with the file as a whole, or with its defaults or the flags
+typed, stops the run before anything is fetched. Keys are the long flag names:
+an unknown one is an error, and so is a `filename-template` that isn't quoted,
+as an unquoted `{{.Series}}` is a YAML flow map.
+
+A relative `output-dir` in the file is relative to the file's folder, not to
+the working directory, and `~` is your home folder.
+
+A site that needs a person (a puzzle or a check the browser didn't pass on its
+own) fails that series with "needs a person to pass a check in the browser". A
+library never waits for you. The browser stays open for the whole run, so a
+check passed for one series serves the others of the same site.
+
+The run prints each series as it goes, then a summary with one line per
+series, in the file's order. It exits with `0` when every series is up to date
+or updated (locked chapters and nothing new are fine), and with `1` when a
+series failed, a chapter failed or a series was invalid. Ctrl+C stops it at once,
+with the usual exit code for an interrupt.
+
+A cron job that updates the library every morning, logging to a file:
+
+~~~bash
+0 6 * * * manga-downloader library >> ~/manga-library.log 2>&1
+~~~
+
+In Docker, mount the config folder as well as the output folder. The image's
+entrypoint passes `-o /downloads`, which
+counts as a typed flag: it overrides the file's `output-dir` defaults, but not a
+series' own `output-dir`.
+
+~~~bash
+docker run --rm -v "$PWD:/downloads" \
+    -v ~/.config/manga-downloader:/home/manga/.config/manga-downloader \
+    elboletaire/manga-downloader library
+~~~
 
 ## Language and scanlation group
 
