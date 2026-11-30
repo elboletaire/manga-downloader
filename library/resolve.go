@@ -40,16 +40,17 @@ var entryOnly = map[string]string{
 	"chapters": "chapter numbers belong to one series, so set it on the series",
 }
 
-// Key is a setting a file can hold. Name, Type and Usage are its flag's, Default
-// is what a series runs with when nothing sets it (see Keys). DefaultsOnly is set
-// for a setting an entry can't hold
+// Key is a flag setting a file can hold. Name, Type and Usage are its flag's,
+// Default is what a series runs with when nothing sets it (see Keys).
+// DefaultsOnly is set for a setting an entry can't hold
 type Key struct {
 	Name, Type, Default, Usage string
 	DefaultsOnly               bool
 }
 
-// Keys returns every setting a file can hold, in flag name order. Default is
-// what a series runs with when nothing sets it, the baseline's value first
+// Keys returns every flag setting a file can hold (chapters is no flag), in flag
+// name order. Default is what a series runs with when nothing sets it, the
+// baseline's value first
 func Keys() []Key {
 	var keys []Key
 	flagSet(&grabber.Settings{}).VisitAll(func(f *pflag.Flag) {
@@ -92,10 +93,9 @@ func FromFlags(fs *pflag.FlagSet) []Setting {
 	return out
 }
 
-// Resolved is an entry with the settings it runs with. Err is set when the
-// entry is skipped. Settings has no Range: the runner computes the listing's
-// chapters, and Chapters (the entry's chapters key, nil for every chapter)
-// limits them
+// Resolved is an entry with the settings it runs with; Err is set when it's
+// skipped. Settings has no Range: Chapters (nil for every chapter) limits the
+// listing's chapters
 type Resolved struct {
 	Entry     Entry
 	Settings  grabber.Settings
