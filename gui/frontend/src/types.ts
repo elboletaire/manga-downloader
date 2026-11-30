@@ -219,3 +219,11 @@ export interface LogLine {
   /** The line as a translatable message, when the Go side sent one (see say() in i18n) */
   msg?: Message;
 }
+
+/** A series of the URL box's history (history.json), newest first */
+export interface HistoryItem {
+  title: string;
+  url: string;
+  /** When it was loaded last, as an RFC 3339 time */
+  date: string;
+}

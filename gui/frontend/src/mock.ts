@@ -1313,6 +1313,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       prefs.simpleStart = on;
       push();
     },
+    // a fixed history, so screenshots don't change from day to day
+    async history() {
+      return [
+        { title: 'One Piece', url: 'https://example.com/manga/one-piece', date: '2026-11-29T18:00:00Z' },
+        { title: 'Vinland Saga', url: 'https://example.com/manga/vinland-saga', date: '2026-11-27T09:30:00Z' },
+      ];
+    },
     async cancel() {
       if (!running || cancelling) {
         return;
