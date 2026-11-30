@@ -15,6 +15,9 @@ the website's WebPs, for #248.
 - **Light and dark**: set on the window, not the system. The patch sets the
   window's `NSAppearance` (Aqua or DarkAqua) from `SHOT_THEME`, and WebKit
   follows it for `prefers-color-scheme`; the startup background is set to match.
+- **No focus rings**: `&shot` marks the page (`data-shot`), and `styles.css`
+  drops every focus style under it, so the clicks the capture makes leave no
+  outline.
 - **The window frame is macOS's own**: the title bar, traffic lights, rounded
   corners and shadow are what `screencapture` captures. Nothing is drawn on.
   The window is brought to the front first, so it has the coloured traffic
@@ -72,7 +75,10 @@ constants near `RELEASE_VERSION` in `mock.ts`.
   and `18-library-finished` open on the Library by themselves (the mock's update
   scenarios), so they take no click; 18 adds `&tab=activity` to show the summary.
   The Library section of `docs/app.md` gets its images when these shots are first
-  taken: add their `<picture>` references there at the same retake.
+  taken: add their `<picture>` references there at the same retake. The website's
+  Library section already references the crops of 15 and 17 (`library-list` and
+  `library-update`, see `website/README.md`) and shows them once their WebPs exist:
+  `SHOTS="15-library 17-library-updating" SHOT_LANG=all tools/screenshots/capture-all.sh --install`.
 
 ## Languages
 

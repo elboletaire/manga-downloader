@@ -23,14 +23,24 @@ packs them into CBZ, CBR, EPUB or PDF files, ready to read on your e-reader or i
 your favorite comic app. It comes as a **desktop app** for Windows, macOS and
 Linux, and as a **command line tool** for scripts, servers and Docker.
 
-<div align="center">
-
+<table>
+<tr>
+<td width="50%" align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/02-loaded-dark.webp">
   <img alt="The Manga Downloader desktop app with a series loaded" src="assets/screenshots/02-loaded-light.webp">
 </picture>
-
-</div>
+<br><sub><b>Series</b>: paste a link, pick the chapters, download.</sub>
+</td>
+<td width="50%" align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/17-library-updating-dark.webp">
+  <img alt="The Library tab updating six followed series, with each one's progress and the run's activity" src="assets/screenshots/17-library-updating-light.webp">
+</picture>
+<br><sub><b>Library</b>: follow your series and download only what's new.</sub>
+</td>
+</tr>
+</table>
 
 ## Features
 

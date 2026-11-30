@@ -171,9 +171,15 @@ code {
   background: var(--sunken);
 }
 
-:focus-visible {
+/* The focus rules are scoped with :where, so they keep their specificity.
+   Shot mode (the mock's &shot) hides every focus style, even the browser's. */
+:where(:root:not([data-shot])) :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+:root[data-shot] *:focus {
+  outline: none;
 }
 
 ::selection {
@@ -309,7 +315,7 @@ code,
     box-shadow 0.15s;
 }
 
-.url-box:focus-within {
+:where(:root:not([data-shot])) .url-box:focus-within {
   border-color: var(--accent);
   box-shadow: var(--ring);
   background: var(--surface);
@@ -518,7 +524,7 @@ code,
   background: var(--surface);
 }
 
-.source.simple .url-box:focus-within {
+:where(:root:not([data-shot])) .source.simple .url-box:focus-within {
   box-shadow: var(--shadow-md), var(--ring);
 }
 
@@ -714,7 +720,7 @@ code,
   overscroll-behavior: contain;
 }
 
-.list:focus-visible {
+:where(:root:not([data-shot])) .list:focus-visible {
   outline: none;
 }
 
@@ -749,7 +755,7 @@ code,
   background: var(--accent-soft);
 }
 
-.list:focus-visible .row.active {
+:where(:root:not([data-shot])) .list:focus-visible .row.active {
   box-shadow: inset 0 0 0 2px var(--accent);
   border-radius: 6px;
 }
@@ -1180,7 +1186,7 @@ code,
   background: var(--accent);
 }
 
-.tab:focus-visible {
+:where(:root:not([data-shot])) .tab:focus-visible {
   outline-offset: -2px;
 }
 
@@ -1366,7 +1372,7 @@ code,
   color: var(--text-3);
 }
 
-.input:focus {
+:where(:root:not([data-shot])) .input:focus {
   border-color: var(--accent);
   box-shadow: var(--ring);
 }
@@ -1508,7 +1514,7 @@ select.input {
   pointer-events: none;
 }
 
-.segmented label:has(input:focus-visible) {
+:where(:root:not([data-shot])) .segmented label:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -2209,7 +2215,7 @@ a.version:hover {
 }
 
 .version-group .kofi:hover,
-.version-group .kofi:focus-visible {
+:where(:root:not([data-shot])) .version-group .kofi:focus-visible {
   transform: scale(1.35) rotate(-12deg);
 }
 
@@ -2290,7 +2296,7 @@ a.version:hover {
   line-height: 1.55;
 }
 
-.log-lines:focus-visible {
+:where(:root:not([data-shot])) .log-lines:focus-visible {
   outline-offset: -2px;
 }
 
@@ -2646,7 +2652,7 @@ a.version:hover {
   color: var(--accent);
 }
 
-.view-switch button:focus-visible {
+:where(:root:not([data-shot])) .view-switch button:focus-visible {
   outline-offset: 1px;
 }
 
@@ -3215,7 +3221,7 @@ a.version:hover {
 }
 
 .grip:hover:not([aria-disabled='true']),
-.grip:focus-visible {
+:where(:root:not([data-shot])) .grip:focus-visible {
   background: var(--hover);
   color: var(--text);
 }
@@ -3239,7 +3245,7 @@ a.version:hover {
   background: transparent;
 }
 
-.entry.new .entry-url:focus-within {
+:where(:root:not([data-shot])) .entry.new .entry-url:focus-within {
   border-style: solid;
 }
 
@@ -3313,7 +3319,7 @@ a.version:hover {
   background: var(--surface);
 }
 
-.empty-lib .entry-url:focus-within {
+:where(:root:not([data-shot])) .empty-lib .entry-url:focus-within {
   box-shadow:
     var(--shadow-md),
     var(--ring);

@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+
+// vitest hands CSS imports back empty, so the stylesheet is read from disk; the
+// tsconfig has no Node types, hence the untyped dynamic import
+const { readFileSync } = (await import(/* @vite-ignore */ 'node:fs' as string)) as {
+  readFileSync(path: URL, encoding: 'utf8'): string;
+};
+const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+
+/** The selectors of every rule in a stylesheet, comments and at-rule blocks included */
+function selectors(text: string): string[] {
+  const bare = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...bare.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
+}
+
+const SCOPE = ':where(:root:not([data-shot]))';
+
+/** Focus selectors that don't start with the shot-mode scope (the shot rule itself is exempt) */
+function unscopedFocus(text: string): string[] {
+  return selectors(text).filter(
+    (sel) => sel.includes(':focus') && !sel.startsWith(SCOPE) && !sel.startsWith(':root[data-shot]'),
+  );
+}
+
+describe('focus styles in shot mode', () => {
+  it('scopes every focus selector so shot mode drops it', () => {
+    expect(selectors(css).length).toBeGreaterThan(100);
+    expect(unscopedFocus(css)).toEqual([]);
+  });
+
+  it('hides the focus outline of every element in shot mode', () => {
+    expect(selectors(css)).toContain(':root[data-shot] *:focus');
+  });
+
+  it('flags a focus selector without the scope', () => {
+    expect(unscopedFocus('.a:focus-visible { outline: 0; }')).toEqual(['.a:focus-visible']);
+  });
+});

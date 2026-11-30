@@ -1,17 +1,18 @@
 {
   "meta": {
     "title": "manga downloader: download manga as CBZ or EPUB",
-    "description_one": "Free desktop app and CLI to download manga from MangaDex and {{count}} other site as CBZ, CBR, EPUB or PDF for e-readers and comic apps. Windows, macOS and Linux.",
-    "description_other": "Free desktop app and CLI to download manga from MangaDex and {{count}} other sites as CBZ, CBR, EPUB or PDF for e-readers and comic apps. Windows, macOS and Linux.",
+    "description_one": "Free desktop app and CLI to download manga from MangaDex and {{count}} other site as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux.",
+    "description_other": "Free desktop app and CLI to download manga from MangaDex and {{count}} other sites as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux.",
     "socialTitle": "manga downloader: manga chapters → reader-ready CBZ & EPUB",
-    "socialDescription_one": "Download manga from MangaDex and {{count}} other site as CBZ, CBR, EPUB or PDF files for your e-reader or comic app. A desktop app and a CLI, free and open source.",
-    "socialDescription_other": "Download manga from MangaDex and {{count}} other sites as CBZ, CBR, EPUB or PDF files for your e-reader or comic app. A desktop app and a CLI, free and open source.",
+    "socialDescription_one": "Download manga from MangaDex and {{count}} other site as CBZ, CBR, EPUB or PDF for your e-reader, and keep a library of series up to date. A desktop app and a CLI, free and open source.",
+    "socialDescription_other": "Download manga from MangaDex and {{count}} other sites as CBZ, CBR, EPUB or PDF for your e-reader, and keep a library of series up to date. A desktop app and a CLI, free and open source.",
     "imageAlt": "The manga downloader mascot, a cat-shaped open book, next to the tagline: Manga chapters → reader-ready CBZ & EPUB.",
-    "jsonLdDescription_one": "A desktop app and command line tool that downloads manga chapters from MangaDex and {{count}} other site and packs them into CBZ, CBR, EPUB or PDF files for e-readers and comic apps.",
-    "jsonLdDescription_other": "A desktop app and command line tool that downloads manga chapters from MangaDex and {{count}} other sites and packs them into CBZ, CBR, EPUB or PDF files for e-readers and comic apps.",
+    "jsonLdDescription_one": "A desktop app and command line tool that downloads manga chapters from MangaDex and {{count}} other site and packs them into CBZ, CBR, EPUB or PDF files for e-readers and comic apps. A library keeps the series you follow up to date, downloading only the new chapters.",
+    "jsonLdDescription_other": "A desktop app and command line tool that downloads manga chapters from MangaDex and {{count}} other sites and packs them into CBZ, CBR, EPUB or PDF files for e-readers and comic apps. A library keeps the series you follow up to date, downloading only the new chapters.",
     "features": {
       "downloads": "Downloads manga chapters from MangaDex and many other supported sites",
       "packs": "Packs chapters into CBZ, CBR, EPUB or PDF files for e-readers and comic apps",
+      "library": "Keeps a library of series up to date, downloading only the new chapters",
       "apps": "A desktop app and a command line tool"
     }
   },
@@ -24,6 +25,7 @@
     "brand": "manga downloader, back to top",
     "main": "Main",
     "desktop": "App",
+    "library": "Library",
     "cli": "CLI",
     "sites": "Sites",
     "faq": "FAQ",
@@ -31,8 +33,8 @@
   },
   "hero": {
     "title": "Download manga <span class=\"arrow\">→</span> <span class=\"accent\">reader&#8209;ready CBZ &amp; EPUB</span>",
-    "lede_one": "manga downloader is a free, open-source app that downloads manga from MangaDex and {{count}} other supported site. Paste a link, pick your chapters, and get clean CBZ, CBR, EPUB or PDF files to read offline on your e-reader or in your favourite comic app.",
-    "lede_other": "manga downloader is a free, open-source app that downloads manga from MangaDex and {{count}} other supported sites. Paste a link, pick your chapters, and get clean CBZ, CBR, EPUB or PDF files to read offline on your e-reader or in your favourite comic app.",
+    "lede_one": "manga downloader is a free, open-source app that downloads manga from MangaDex and {{count}} other supported site. Paste a link, pick your chapters, and get clean CBZ, CBR, EPUB or PDF files to read offline on your e-reader or in your favourite comic app. Follow your series in a library, and one update downloads every new chapter.",
+    "lede_other": "manga downloader is a free, open-source app that downloads manga from MangaDex and {{count}} other supported sites. Paste a link, pick your chapters, and get clean CBZ, CBR, EPUB or PDF files to read offline on your e-reader or in your favourite comic app. Follow your series in a library, and one update downloads every new chapter.",
     "downloadLabel": "Download the desktop app",
     "downloadDetail": "For Windows, macOS and Linux",
     "otherPlatforms": "Other platforms",
@@ -43,6 +45,7 @@
       "sites_other": "{{count}} sites",
       "formats": "CBZ, CBR, EPUB, PDF or raw images",
       "ereader": "E-reader ready",
+      "library": "Library that stays up to date",
       "apps": "Desktop app + CLI",
       "free": "Free and open source"
     }
@@ -84,6 +87,26 @@
     "bit32": "32-bit",
     "appleSilicon": "Apple silicon",
     "foot": "The Windows builds aren't signed, so Windows warns you the first time. <a href=\"#faq-smartscreen\">Here's how to get past it</a>."
+  },
+  "library": {
+    "kicker": "Library",
+    "newTag": "New",
+    "title": "Follow your series, download only what's new",
+    "lede": "Keep a list of the manga you follow. One click, or one command, checks every series and downloads the chapters you don't have yet, each series in its own folder.",
+    "followTitle": "Your series, in one list",
+    "followText": "Add a series by pasting its URL, or with <em>Add to library</em> on one you have loaded. Each row shows how many files you have, the latest chapter the site lists and when it was last updated.",
+    "optionsTitle": "Defaults, with exceptions",
+    "optionsText": "Set the folder, format, language and packing once, for the whole library. Then give any series its own options (this one in Spanish, that one a file per volume) and open it to see its files on disk.",
+    "listAlt": "The Library list in the app: six series, each with its URL, title, site and chapter or file count, and a link to its own options.",
+    "updateTitle": "One update for every series",
+    "updateText": "<em>Update</em> goes through the series one after another and saves only what's missing, with progress for each: <em>Downloading · 12 of 40 chapters</em>, <em>Saved 3 chapters</em>, <em>Up to date</em>. A series that fails doesn't stop the others, and <em>Retry</em> runs it again.",
+    "updateAlt": "The Activity panel during a library update: One Piece saved one chapter, Berserk is up to date, Omniscient Reader failed and Black Clover is downloading 1 of 2 chapters, with 3 of 6 series done.",
+    "cliTitle": "The same library on the command line",
+    "cliText": "The list is a plain <code>series.yaml</code> file that the app and the command line share, so a cron job or a Docker container can keep it up to date while you sleep.",
+    "cliExample1": "Update every series in the list, downloading only the new chapters:",
+    "cliExample2": "See what the library holds, without downloading anything:",
+    "fileCaption": "<code>series.yaml</code>: the defaults every series takes, then the series, each with its own settings if it needs them.",
+    "more": "The <a href=\"%BASE%docs/app/#library\" hreflang=\"en\">app guide</a> and the <a href=\"%BASE%docs/cli/#library\" hreflang=\"en\">command line guide</a> explain every option."
   },
   "cli": {
     "title": "One binary, no dependencies",
@@ -222,6 +245,8 @@
     "ereaderA": "The site probably serves WebP images. Download the chapters again with <code>--convert-images avif,webp</code>. In the app, tick <em>WebP</em> under <em>Convert to JPEG</em>.",
     "unsupportedQ": "My site isn't supported",
     "unsupportedA": "Try it anyway: sites built on the same platforms as listed ones often work. If it doesn't, <a href=\"{{repo}}/issues\">open an issue</a> or send a pull request.",
+    "libraryQ": "Can it download new chapters automatically?",
+    "libraryA": "Yes. Add the series you follow to the <a href=\"#library\">library</a> and each update downloads only the chapters you don't have yet. To make it automatic, run <code>manga-downloader library</code> from cron, a scheduled task or Docker.",
     "dataQ": "Does the app send anything?",
     "dataA": "Only the update check. It asks our server for the latest release and sends the app (desktop or command line), its version, your operating system and architecture. The command line also sends your system's language. The desktop app adds its language and, when it follows the system, your system's language. If our server doesn't answer, the app asks GitHub directly instead. The server runs on Cloudflare, which sees your IP address like any web host. We don't store it: only a hash of it, salted with a key that's deleted every month, to count monthly users. Once the key is deleted, we can't link the hash to your IP, short of restoring a backup Cloudflare keeps for 30 days. The command line checks only when you run <code>version</code> or <code>--version</code>. To stop the check, turn off <em>Check for new versions at startup</em> in the app's Settings, or set <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> for the command line."
   },
