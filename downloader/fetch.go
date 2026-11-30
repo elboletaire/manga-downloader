@@ -19,10 +19,9 @@ import (
 	"github.com/elboletaire/manga-downloader/http"
 )
 
-// retryDelay is the base delay between retry attempts (multiplied by the
-// attempt number). rateLimitDelay is the wait after a 429 whose response
-// didn't say how long to back off: a rate limit needs longer than a blip.
-// Package-level vars so tests can shrink them.
+// retryDelay is the delay between retry attempts. rateLimitDelay is the wait
+// after a 429 whose response didn't say how long to back off: a rate limit
+// needs longer than a blip. Package-level vars so tests can shrink them.
 var (
 	retryDelay     = time.Second
 	rateLimitDelay = 10 * time.Second
@@ -72,7 +71,7 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 				Referer: referer,
 				Headers: page.Headers,
 				Accept:  http.ImageAccept,
-			}, uint(page.Number), site.GetRetries(), page.Transform, pace, page.RetryFlaky)
+			}, uint(page.Number), site.GetRetries(), page.Transform, pace)
 
 			if err != nil {
 				select {
@@ -112,19 +111,19 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 }
 
 // FetchFile gets an online file returning a new *File with its contents.
-// On failure (either the GET itself, a mid-body read, or the optional
-// transform) it retries up to `retries` additional times, with a short
-// growing delay between attempts (or the server's Retry-After after a 429,
-// see retryWait). An HTML body fails at once, without retries. transform, if
-// non-nil, post-processes the downloaded bytes.
+// On failure (the GET itself, a mid-body read, or the optional transform) it
+// retries up to `retries` more times, 1s apart, or after a 429's Retry-After
+// (see retryWait). A URL without a query gets a unique retry= on each retry,
+// so a CDN's cached 404 is skipped. An HTML page is retried too, but a
+// challenge page fails at once. transform, if non-nil, post-processes the
+// downloaded bytes.
 // Cancelling ctx abandons the wait before a retry.
 func FetchFile(ctx context.Context, params http.RequestParams, page uint, retries uint8, transform func([]byte) ([]byte, error)) (*File, error) {
-	return fetchFile(ctx, params, page, retries, transform, nil, false)
+	return fetchFile(ctx, params, page, retries, transform, nil)
 }
 
-// fetchFile is FetchFile with an optional pace, called before every attempt,
-// and retryFlaky (Page.RetryFlaky)
-func fetchFile(ctx context.Context, params http.RequestParams, page uint, retries uint8, transform func([]byte) ([]byte, error), pace func(), retryFlaky bool) (file *File, err error) {
+// fetchFile is FetchFile with an optional pace, called before every attempt.
+func fetchFile(ctx context.Context, params http.RequestParams, page uint, retries uint8, transform func([]byte) ([]byte, error), pace func()) (file *File, err error) {
 	orig := params.URL
 	for attempt := uint8(0); ; attempt++ {
 		if pace != nil {
@@ -148,23 +147,15 @@ func fetchFile(ctx context.Context, params http.RequestParams, page uint, retrie
 			}
 			return
 		}
-		if errors.Is(err, errHTMLPage) && !retryFlaky {
+		if errors.Is(err, errChallengePage) || attempt >= retries {
 			return nil, err
 		}
-
-		wait := retryWait(err, attempt)
-		limit := retries
-		if retryFlaky && retries > 0 && isFlaky(err) {
-			limit, wait = max(retries, flakyRetries), retryDelay
-		}
-		if attempt >= limit {
-			return
-		}
-		if retryFlaky && isFlaky(err) {
+		// A URL with a query may be signed, and an extra parameter would break it.
+		if !strings.Contains(orig, "?") {
 			params.URL = bustCache(orig)
 		}
 
-		t := time.NewTimer(wait)
+		t := time.NewTimer(retryWait(err))
 		select {
 		case <-ctx.Done():
 			t.Stop()
@@ -174,30 +165,15 @@ func fetchFile(ctx context.Context, params http.RequestParams, page uint, retrie
 	}
 }
 
-// flakyRetries is how many times an opted-in page that fails is retried at least.
-const flakyRetries = 6
-
-// isFlaky reports whether err is a 404, a 5xx or an HTML page, the failures
-// an opted-in origin gives at random (a 429 keeps its own Retry-After handling).
-func isFlaky(err error) bool {
-	var se *http.StatusError
-	return errors.Is(err, errHTMLPage) || errors.As(err, &se) && (se.Code == stdhttp.StatusNotFound || se.Code >= 500)
-}
-
-// bustCache appends a unique query to the raw URL, leaving any existing one
-// byte for byte (it may be signed), so a retry skips a CDN's cached 404.
+// bustCache appends a unique retry= query to a URL, so a CDN's cached 404
+// is skipped. It's only called on URLs without a query.
 func bustCache(rawURL string) string {
-	sep := "?"
-	if strings.Contains(rawURL, "?") {
-		sep = "&"
-	}
-	return rawURL + sep + "retry=" + strconv.FormatInt(time.Now().UnixNano(), 36)
+	return rawURL + "?retry=" + strconv.FormatInt(time.Now().UnixNano(), 36)
 }
 
-// retryWait is the delay before retrying after attempt (0-based) failed with
-// err. A 429 waits out its Retry-After (or rateLimitDelay): the linear delay
-// would retry while the rate limit still applies.
-func retryWait(err error, attempt uint8) time.Duration {
+// retryWait is the delay before retrying after err. A 429 waits out its
+// Retry-After (or rateLimitDelay): a retry sooner would hit the rate limit again.
+func retryWait(err error) time.Duration {
 	var se *http.StatusError
 	if errors.As(err, &se) && se.Code == stdhttp.StatusTooManyRequests {
 		if se.RetryAfter > 0 {
@@ -205,7 +181,7 @@ func retryWait(err error, attempt uint8) time.Duration {
 		}
 		return rateLimitDelay
 	}
-	return retryDelay * time.Duration(attempt+1)
+	return retryDelay
 }
 
 // fetchFileOnce performs a single GET + body read attempt. DisableRetry is
@@ -223,18 +199,43 @@ func fetchFileOnce(params http.RequestParams) (data []byte, err error) {
 	return
 }
 
-// errHTMLPage is what a page answered with an HTML document (a challenge or
-// error page, usually with a 200) gets. Refetching it gives the same page,
-// so fetchFile retries it only for a host that opted in to RetryFlaky.
+// errHTMLPage is what a page answered with an HTML document (usually with a
+// 200) gets.
 var errHTMLPage = errors.New("not an image (got an HTML page)")
 
-// checkPage returns errHTMLPage when data is an HTML document. Any other
-// bytes pass, including formats imgfmt doesn't know, and SVG (XML).
+// errChallengePage is an HTML page from a bot check (Cloudflare, DDoS-Guard).
+// Refetching it gives the same page, so it isn't retried.
+var errChallengePage = fmt.Errorf("%w: a challenge page", errHTMLPage)
+
+// checkPage returns errHTMLPage when data is an HTML document, or
+// errChallengePage when that document is a bot check. Any other bytes pass,
+// including formats imgfmt doesn't know, and SVG (XML).
 func checkPage(data []byte) error {
-	if isHTMLPage(data) {
-		return errHTMLPage
+	if !isHTMLPage(data) {
+		return nil
 	}
-	return nil
+	if isChallengePage(data) {
+		return errChallengePage
+	}
+	return errHTMLPage
+}
+
+// isChallengePage matches the markers of the bot checks seen in the wild.
+func isChallengePage(data []byte) bool {
+	lower := bytes.ToLower(data)
+	for _, marker := range []string{
+		"<title>just a moment",
+		"/cdn-cgi/challenge-platform/",
+		"cf_chl_",
+		"attention required! | cloudflare",
+		`id="challenge-form"`,
+		"ddos-guard",
+	} {
+		if bytes.Contains(lower, []byte(marker)) {
+			return true
+		}
+	}
+	return false
 }
 
 // isHTMLPage matches only HTML openers. http.DetectContentType isn't used:

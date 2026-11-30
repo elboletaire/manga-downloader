@@ -1914,9 +1914,8 @@ func (m PlainHTML) chapterFromImages(f Filterable, pimages []string) *Chapter {
 		}
 
 		page := Page{
-			Number:     int64(i),
-			URL:        img,
-			RetryFlaky: m.retryFlaky(),
+			Number: int64(i),
+			URL:    img,
 		}
 		chapter.Pages = append(chapter.Pages, page)
 	}

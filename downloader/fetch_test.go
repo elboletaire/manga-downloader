@@ -462,69 +462,81 @@ func serveStatus(status, n int, uris *[]string) *httptest.Server {
 	}))
 }
 
-func TestFetchFile_RetryFlakyBustsCache(t *testing.T) {
+func TestFetchFile_RetryBustsCache(t *testing.T) {
 	withFastRetryDelay(t)
 
 	var uris []string
 	server := serveStatus(http.StatusNotFound, 3, &uris)
 	defer server.Close()
 
-	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg?sig=B&x=a%2Fb"}, 1, 1, nil, nil, true)
+	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil)
 	if err != nil || string(file.Data) != "ok" {
 		t.Fatalf("expected the retries to succeed, got %v", err)
 	}
-	if len(uris) != 4 || uris[0] != "/a.jpg?sig=B&x=a%2Fb" {
+	if len(uris) != 4 || uris[0] != "/a.jpg" {
 		t.Fatalf("unexpected requests %q", uris)
 	}
 	for _, u := range uris[1:] {
-		if !strings.HasPrefix(u, "/a.jpg?sig=B&x=a%2Fb&retry=") || strings.Count(u, "retry=") != 1 {
-			t.Errorf("retry %q should keep the query and add one retry=", u)
+		if !strings.HasPrefix(u, "/a.jpg?retry=") || strings.Count(u, "retry=") != 1 {
+			t.Errorf("retry %q should add one retry= to the query-less URL", u)
 		}
 	}
 }
 
-func TestFetchFile_NotFoundWithoutOptInIsRetriedPlain(t *testing.T) {
+func TestFetchFile_RetryKeepsQueriedURL(t *testing.T) {
 	withFastRetryDelay(t)
 
 	var uris []string
-	server := serveStatus(http.StatusNotFound, 100, &uris)
+	server := serveStatus(http.StatusNotFound, 1, &uris)
 	defer server.Close()
 
-	if _, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 1, nil, nil, false); err == nil {
-		t.Fatal("expected an error")
+	const original = "/a.jpg?sig=B&x=a%2Fb"
+	if _, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + original}, 1, 1, nil, nil); err != nil {
+		t.Fatalf("expected the retry to succeed, got %v", err)
 	}
-	if len(uris) != 2 || uris[1] != "/a.jpg" {
-		t.Errorf("expected one plain retry only, got %q", uris)
+	if len(uris) != 2 || uris[1] != original {
+		t.Errorf("the retry must keep the queried URL byte for byte, got %q", uris)
 	}
 }
 
-func TestFetchFile_RetryFlakyZeroRetries(t *testing.T) {
+func TestFetchFile_ZeroRetries(t *testing.T) {
 	withFastRetryDelay(t)
 
 	var uris []string
 	server := serveStatus(http.StatusNotFound, 100, &uris)
 	defer server.Close()
 
-	fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 0, nil, nil, true)
+	fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 0, nil, nil)
 	if len(uris) != 1 {
 		t.Errorf("--retry 0 must not retry, got %q", uris)
 	}
 }
 
-func TestFetchFile_RetryFlaky5xx(t *testing.T) {
+func TestFetchFile_Retry5xx(t *testing.T) {
 	withFastRetryDelay(t)
 
 	var uris []string
-	server := serveStatus(http.StatusInternalServerError, 5, &uris)
+	server := serveStatus(http.StatusInternalServerError, 3, &uris)
 	defer server.Close()
 
-	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 1, nil, nil, true)
-	if err != nil || string(file.Data) != "ok" || len(uris) != 6 {
-		t.Fatalf("expected success on the 6th request, got %v after %d", err, len(uris))
+	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil)
+	if err != nil || string(file.Data) != "ok" || len(uris) != 4 {
+		t.Fatalf("expected success on the 4th request, got %v after %d", err, len(uris))
+	}
+
+	var exhausted []string
+	server = serveStatus(http.StatusInternalServerError, 5, &exhausted)
+	defer server.Close()
+
+	if _, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil); err == nil {
+		t.Fatal("expected an error once the retries are spent")
+	}
+	if len(exhausted) != 4 {
+		t.Errorf("expected 4 requests (1 + 3 retries), got %d", len(exhausted))
 	}
 }
 
-func TestFetchFile_RetryFlakyHTMLPage(t *testing.T) {
+func TestFetchFile_RetriesHTMLPage(t *testing.T) {
 	withFastRetryDelay(t)
 
 	requests := 0
@@ -537,24 +549,9 @@ func TestFetchFile_RetryFlakyHTMLPage(t *testing.T) {
 	}))
 	defer server.Close()
 
-	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 1, nil, nil, true)
+	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil)
 	if err != nil || string(file.Data) != "ok" || requests != 3 {
 		t.Fatalf("expected success on the 3rd request, got %v after %d", err, requests)
-	}
-}
-
-func TestFetchFile_5xxWithoutOptInKeepsPlainRetry(t *testing.T) {
-	withFastRetryDelay(t)
-
-	var uris []string
-	server := serveStatus(http.StatusInternalServerError, 100, &uris)
-	defer server.Close()
-
-	if _, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 1, nil, nil, false); err == nil {
-		t.Fatal("expected an error")
-	}
-	if len(uris) != 2 || uris[1] != "/a.jpg" {
-		t.Errorf("expected one plain retry only, got %q", uris)
 	}
 }
 
@@ -570,18 +567,32 @@ func bodyServer(t *testing.T, body []byte) (*httptest.Server, *int32) {
 	return server, &requests
 }
 
-// A challenge page with 200 is rejected once, not retried: refetching it
-// returns the same page
-func TestFetchFile_RejectsHTMLPageWithoutRetry(t *testing.T) {
+// A challenge page is rejected at once: refetching it returns the same page
+func TestFetchFile_ChallengePageNotRetried(t *testing.T) {
 	withFastRetryDelay(t)
 	server, requests := bodyServer(t, []byte(`<!DOCTYPE html><html><head><title>Just a moment...</title></head></html>`))
 
 	_, err := FetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL}, 1, 3, nil)
-	if !errors.Is(err, errHTMLPage) {
-		t.Fatalf("err = %v, want errHTMLPage", err)
+	if !errors.Is(err, errChallengePage) {
+		t.Fatalf("err = %v, want errChallengePage", err)
 	}
 	if got := atomic.LoadInt32(requests); got != 1 {
-		t.Errorf("expected exactly 1 request (HTML is not retried), got %d", got)
+		t.Errorf("expected exactly 1 request (a challenge page is not retried), got %d", got)
+	}
+}
+
+func TestIsChallengePage(t *testing.T) {
+	for body, want := range map[string]bool{
+		`<html><head><title>Just a moment...</title></head></html>`:                                                 true,
+		`<html><head><title>Attention Required! | Cloudflare</title></head></html>`:                                 true,
+		`<html><body><script src="/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1"></script></body></html>`: true,
+		`<html><head><title>DDoS-Guard</title></head><body>checking</body></html>`:                                  true,
+		`<html><body>502 Bad Gateway</body></html>`:                                                                 false,
+		`<!doctype html><html><body>not found</body></html>`:                                                        false,
+	} {
+		if got := isChallengePage([]byte(body)); got != want {
+			t.Errorf("isChallengePage(%q) = %v, want %v", body, got, want)
+		}
 	}
 }
 
