@@ -34,7 +34,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[591 supported sites](#supported-sites)**, from big aggregators to small
+- **[592 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -324,7 +324,7 @@ environment variables.
 ## Supported sites
 
 <details>
-<summary><b>Show all 591 supported sites</b></summary>
+<summary><b>Show all 592 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -520,6 +520,7 @@ environment variables.
 | [japscan.foo](https://www.japscan.foo) \* | French; solve a puzzle in the browser window about every second chapter | 2026-11-28 |
 | [jellycomics.online](https://jellycomics.online) | Vietnamese, mostly NSFW, use a series URL | 2026-11-16 |
 | [jestful.net](https://jestful.net) |  | 2026-11-16 |
+| [joilmang.com](https://joilmang.com) \* | Russian | 2026-11-29 |
 | [jojolandsmanga.com](https://jojolandsmanga.com) | The JoJoLands | 2026-11-16 |
 | [jujutsukaisenmanga.pro](https://jujutsukaisenmanga.pro) | Jujutsu Kaisen | 2026-11-16 |
 | [kaijuno8chapters.com](https://kaijuno8chapters.com) | English, single series | ❌ failing since 2026-11-02 (checked 2026-11-29) |

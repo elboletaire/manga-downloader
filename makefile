@@ -1098,6 +1098,7 @@ grabber/browser: \
 	grabber/dragontea \
 	grabber/gaiatoon \
 	grabber/japscan \
+	grabber/joilmang \
 	grabber/kappabeast \
 	grabber/linkmanga \
 	grabber/mangakakalot \
@@ -1870,6 +1871,10 @@ grabber/octopusmanga:
 # the reader's images download over plain HTTP afterwards
 grabber/paradisebl:
 	go run . --browser-visible https://paradise-bl.com/manga/under-the-green-light/ 39
+# rendered in Chrome: Vercel's Security Checkpoint answers plain HTTP with a
+# 429 challenge; the reader's images download over plain HTTP afterwards
+grabber/joilmang:
+	go run . https://joilmang.com/manga/pererozhdenie-dyadi 80
 grabber/piacomic:
 	go run . https://piacomic.jp/series/029fcd22bc9fd 1
 grabber/rawdex:
