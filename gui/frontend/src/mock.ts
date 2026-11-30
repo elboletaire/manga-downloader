@@ -592,7 +592,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateDefault: TEMPLATE_DEFAULT,
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
-    // the library isn't in the mock yet: no entries, no update
+    // the mock keeps no library: none is read, and no update is running
     library: { count: 0, running: false, failed: 0, finished: false },
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
@@ -1333,9 +1333,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       prefs.simpleStart = on;
       push();
     },
-    // the library tab's read side: an empty library, as a first run has
+    // the read side answers with an empty library, as a first run does
     async library(): Promise<Library> {
-      return emptyLibrary(options);
+      return emptyLibrary();
     },
     async libraryRun(): Promise<LibraryRun> {
       return { running: false, cancelling: false, attended: false, done: 0, total: 0, fraction: 0, rows: [], summary: null };
@@ -1344,10 +1344,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return [];
     },
     async reloadLibrary() {
-      return emptyLibrary(options);
+      return emptyLibrary();
     },
     async checkLibrary() {
-      return emptyLibrary(options);
+      return emptyLibrary();
     },
     async dismissLibraryNotice() {},
     async openLibraryFile() {},
@@ -1372,16 +1372,41 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   return api;
 }
 
-/** The library a first run has: no file, no entries, the defaults the options show */
-function emptyLibrary(options: Options): Library {
+/**
+ * The settings a library file with no defaults runs with. It mirrors baselineDefaults in
+ * gui/library.go (the library's baseline, series folders on, and the flags' defaults), with
+ * the output folder empty until the file names one, and it's not the app's options.
+ */
+const LIBRARY_BASELINE: Options = {
+  outputDir: '',
+  format: 'cbz',
+  readingDirection: 'rtl',
+  packAs: 'chapters',
+  language: '',
+  scanlator: '',
+  convertImages: 'avif',
+  jpegQuality: 90,
+  concurrency: 5,
+  concurrencyPages: 10,
+  retry: 1,
+  compress: false,
+  skipPages: '',
+  seriesFolder: true,
+  skipExisting: true,
+  filenameTemplate: TEMPLATE_DEFAULT,
+  browserVisible: false,
+};
+
+/** The library a first run has: no file, no entries, the baseline's defaults */
+function emptyLibrary(): Library {
   return {
     path: '',
     exists: false,
     rev: '',
     error: null,
     notice: null,
-    defaults: { values: { ...options }, own: [], extra: [] },
-    outputDir: options.outputDir,
+    defaults: { values: { ...LIBRARY_BASELINE }, volumes: '', own: [], extra: [] },
+    outputDir: '',
     entries: [],
     text: '',
   };

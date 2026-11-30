@@ -326,6 +326,7 @@ export namespace main {
 	}
 	export class LibraryValuesDTO {
 	    values: OptionsDTO;
+	    volumes: string;
 	    own: string[];
 	    extra: SettingDTO[];
 	
@@ -336,6 +337,7 @@ export namespace main {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.values = this.convertValues(source["values"], OptionsDTO);
+	        this.volumes = source["volumes"];
 	        this.own = source["own"];
 	        this.extra = this.convertValues(source["extra"], SettingDTO);
 	    }

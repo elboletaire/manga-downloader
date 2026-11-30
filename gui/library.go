@@ -49,12 +49,19 @@ type LibraryDTO struct {
 	Exists bool   `json:"exists"`
 	// Rev is the file's sha256 as it was read, which a write checks against
 	Rev string `json:"rev"`
-	// Error is set when the file can't be read or resolved; the entries are then
-	// the last ones that could be, and the window locks them
+	// Error is set when the file can't be read or resolved. Then the whole
+	// library is locked: there is no separate locked flag. The entries are the
+	// last ones that could be read, or the file's series, locked, when only its
+	// defaults don't resolve.
 	Error *LibraryFileErrorDTO `json:"error"`
-	// Notice is what changed on disk since the window last dismissed it, null when nothing did
-	Notice    *LibraryNoticeDTO `json:"notice"`
-	Defaults  LibraryValuesDTO  `json:"defaults"`
+	// Notice counts what changed in the file since the window last dismissed
+	// the notice (DismissLibraryNotice). Dismissing also clears every entry's
+	// FileTag and makes the current file the baseline the next changes are
+	// counted against. Null when nothing changed.
+	Notice   *LibraryNoticeDTO `json:"notice"`
+	Defaults LibraryValuesDTO  `json:"defaults"`
+	// OutputDir is the folder the file's defaults write to. It's "" when the
+	// file names no output-dir yet, which the write task fills in.
 	OutputDir string            `json:"outputDir"`
 	Entries   []LibraryEntryDTO `json:"entries"`
 	// Text is the file as it is on disk, for the drawer
@@ -68,20 +75,22 @@ type LibraryFileErrorDTO struct {
 	Reason string `json:"reason"`
 }
 
-// LibraryNoticeDTO counts what changed in the file since the window last looked
+// LibraryNoticeDTO counts what changed in the file since the notice's baseline
 type LibraryNoticeDTO struct {
 	Added   int `json:"added"`
 	Changed int `json:"changed"`
 	Removed int `json:"removed"`
 }
 
-// LibraryValuesDTO is a set of settings: the defaults of the file, which every
-// entry takes. Values are the options the settings give, Own the options the
-// file sets, and Extra the settings with no control.
+// LibraryValuesDTO is a set of settings: the file's defaults, which every entry
+// takes. Values are the options the settings give, Volumes the range text of a
+// volume spec ("" for none, auto or parts), Own the options the file sets, and
+// Extra the settings with no control.
 type LibraryValuesDTO struct {
-	Values OptionsDTO   `json:"values"`
-	Own    []string     `json:"own"`
-	Extra  []SettingDTO `json:"extra"`
+	Values  OptionsDTO   `json:"values"`
+	Volumes string       `json:"volumes"`
+	Own     []string     `json:"own"`
+	Extra   []SettingDTO `json:"extra"`
 }
 
 // SettingDTO is a setting the window has no control for, as the file writes it
@@ -92,19 +101,25 @@ type SettingDTO struct {
 }
 
 // LibraryEntryDTO is one series of the file. ID is the window's, kept across
-// reloads; Volumes is the range text of the entry's volumes, "" for "auto" or
-// "parts" or none. FileTag is "added" or "changed" after a change on disk.
+// reloads. Values are the settings the entry runs with, with OutputDir "" when
+// no layer of the file names one. An entry whose own settings don't resolve
+// shows the ones that do (library.File.ResolveSkipping) and its first error in
+// Invalid. An entry the file can't parse shows the defaults, and when only the
+// defaults don't resolve, the baseline. Title, Chapters, Updated and Last are
+// the cache's entry for the URL and Values.Language. FileTag is "added" or
+// "changed" since the notice's baseline, "" otherwise.
 type LibraryEntryDTO struct {
 	ID   int    `json:"id"`
 	URL  string `json:"url"`
 	Host string `json:"host"`
 	Line int    `json:"line"`
-	// Title, Chapters and Updated are what the cache knows of the series in its language
-	Title      string             `json:"title"`
-	Chapters   int                `json:"chapters"`
-	Updated    string             `json:"updated"`
-	Last       *LibraryResultDTO  `json:"last"`
-	Values     OptionsDTO         `json:"values"`
+	// Title, Chapters and Updated are what the cache knows of the series
+	Title    string            `json:"title"`
+	Chapters int               `json:"chapters"`
+	Updated  string            `json:"updated"`
+	Last     *LibraryResultDTO `json:"last"`
+	Values   OptionsDTO        `json:"values"`
+	// Volumes is the range text of the entry's volumes, "" for auto, parts or none
 	Volumes    string             `json:"volumes"`
 	Own        []string           `json:"own"`
 	Extra      []SettingDTO       `json:"extra"`
@@ -141,8 +156,7 @@ type LibraryKeyDTO struct {
 	DefaultsOnly bool   `json:"defaultsOnly"`
 }
 
-// LibraryRunDTO is the library update in progress, or the last one. Its
-// libraryRun event is not sent yet: the update is still to come.
+// LibraryRunDTO is the library update in progress, or the last one
 type LibraryRunDTO struct {
 	Running    bool               `json:"running"`
 	Cancelling bool               `json:"cancelling"`
@@ -169,7 +183,8 @@ type LibraryRowDTO struct {
 	NeedsPerson bool     `json:"needsPerson"`
 }
 
-// LibrarySummaryDTO is the outcome of a finished library update
+// LibrarySummaryDTO is the outcome of a finished library update. Failures and
+// FailedIDs are empty, not null, when there are none.
 type LibrarySummaryDTO struct {
 	Cancelled bool         `json:"cancelled"`
 	Updated   int          `json:"updated"`
@@ -203,14 +218,21 @@ type libraryState struct {
 	notify func()
 	// doc is the file as it was last read, nil before the first read
 	doc *library.Doc
-	// file and rows are the last listing that parsed and resolved. The view
-	// keeps them while the file is broken.
-	file *library.File
-	rows []libraryRow
-	// defaults are the settings the file's defaults give, before any entry
-	defaults grabber.Settings
-	nextID   int
-	// tags are each entry's FileTag, notice what the last change on disk did
+	// ioErr is set when the last read failed, so the next check reads again
+	ioErr bool
+	// file and rows are the file's last listing (its series, as the window
+	// shows them). defaults are the settings its defaults give, and namesFolder
+	// whether they, or the file's series, name an output folder.
+	file        *library.File
+	rows        []libraryRow
+	defaults    grabber.Settings
+	namesFolder bool
+	nextID      int
+	// base is the listing the notice counts from: the first one, then the one
+	// at the last dismissal. hasBase is set once there is one.
+	base    []libraryRow
+	hasBase bool
+	// tags are each entry's FileTag, notice what changed since base
 	tags   map[int]string
 	notice *LibraryNoticeDTO
 	// fileErr is why the file can't be read or resolved now, nil when it can
@@ -221,19 +243,28 @@ type libraryState struct {
 	gen  uint64
 }
 
-// libraryRow is an entry of the listing: its ID, what the file resolves it to,
-// and sig, what a change to the entry is judged by
+// libraryRow is an entry of a listing: its ID, what the file resolves it to, the
+// settings the window shows for it, its cache language (values.language, or
+// the file's own word for it when the defaults don't resolve), and sig, what a
+// change to the entry is judged by
 type libraryRow struct {
-	ID  int
-	Res library.Resolved
-	sig string
+	ID     int
+	Res    library.Resolved
+	values grabber.Settings
+	lang   string
+	sig    string
 }
 
-// newLibraryState returns an empty library that tells the window through notify.
-// Its defaults are the flags' own, which a file with no defaults runs with.
+// baselineDefaults are the settings a file with no defaults runs with: the
+// library's baseline (series folders on) and the flags' own defaults
+func baselineDefaults() grabber.Settings {
+	s, _ := (&library.File{}).DefaultSettings()
+	return s
+}
+
+// newLibraryState returns an empty library that tells the window through notify
 func newLibraryState(notify func()) *libraryState {
-	defaults, _ := (&library.File{}).DefaultSettings()
-	return &libraryState{notify: notify, defaults: defaults, tags: map[int]string{}}
+	return &libraryState{notify: notify, defaults: baselineDefaults(), tags: map[int]string{}}
 }
 
 // refresh reads the file again when reread is set or it changed on disk, then
@@ -290,40 +321,54 @@ func (l *libraryState) stateDTO() LibraryStateDTO {
 	return LibraryStateDTO{Count: len(l.rows)}
 }
 
-// dismissNotice hides the notice of what changed on disk
+// dismissNotice hides the notice, clears the entries' file tags and makes the
+// current listing the baseline the next changes are counted against
 func (l *libraryState) dismissNotice() {
 	l.mu.Lock()
-	if l.notice == nil {
-		l.mu.Unlock()
-		return
+	if l.hasBase {
+		l.base = l.rows
 	}
-	l.notice = nil
-	l.view.Notice = nil
-	l.gen++
+	l.tags, l.notice = map[int]string{}, nil
+	before := l.view
+	l.view = l.buildLocked()
+	changed := !reflect.DeepEqual(before, l.view)
+	if changed {
+		l.gen++
+	}
 	l.mu.Unlock()
-	l.notify()
+
+	if changed {
+		l.notify()
+	}
 }
 
-// outputDir is the folder the file's defaults write to
+// outputDir is the folder the file's defaults write to, "" when it names none
 func (l *libraryState) outputDir() string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if !l.namesFolder {
+		return ""
+	}
+
 	return l.defaults.OutputDir
 }
 
-// readLocked reads the file when it's new (reread forces it), keeping the last
-// listing when the file is broken. A read error that isn't a broken file is returned.
+// readLocked reads the file when it's new (reread forces it), or when the last
+// read failed. A broken file keeps the last listing. A read error that isn't a
+// broken file is returned.
 func (l *libraryState) readLocked(reread bool) error {
-	if !reread && l.doc != nil {
+	if !reread && l.doc != nil && !l.ioErr {
 		if changed, err := l.doc.Changed(); err == nil && !changed {
 			return nil
 		}
 	}
 	doc, err := library.LoadDoc(l.path)
 	if doc == nil {
+		l.ioErr = true
 		l.fileErr = &LibraryFileErrorDTO{Reason: err.Error()}
 		return err
 	}
+	l.ioErr = false
 	l.doc = doc
 	if err == nil {
 		err = l.listLocked(doc.File())
@@ -336,73 +381,128 @@ func (l *libraryState) readLocked(reread bool) error {
 	return nil
 }
 
-// listLocked takes f as the listing when its defaults and entries resolve. The
-// entries keep their IDs, and once there was a listing, the changes are tagged
-// and counted as a notice.
+// listLocked takes the file as the listing when its defaults and entries
+// resolve. When they don't, the series are listed as the file gives them, with
+// the baseline settings, and the error is returned.
 func (l *libraryState) listLocked(f *library.File) error {
 	defaults, err := f.DefaultSettings()
+	var resolved []library.Resolved
+	if err == nil {
+		resolved, err = f.Resolve(nil)
+	}
 	if err != nil {
+		l.adoptLocked(f, baselineDefaults(), lockedRows(f))
 		return err
 	}
-	resolved, err := f.Resolve(nil)
-	if err != nil {
-		return err
+
+	rows := make([]libraryRow, len(resolved))
+	for i, r := range resolved {
+		rows[i] = rowOf(f, r, defaults)
 	}
-	rows := l.matchRows(l.rows, resolved)
-	if l.file != nil {
-		l.tags, l.notice = tagRows(l.rows, rows)
-	}
-	l.file, l.rows, l.defaults = f, rows, defaults
+	l.adoptLocked(f, defaults, rows)
 
 	return nil
 }
 
-// matchRows gives each resolved entry the ID it had: that of the entry of prev
-// with its URL, else of the one at its position, else a new one. An ID is given
-// to one entry only.
-func (l *libraryState) matchRows(prev []libraryRow, resolved []library.Resolved) []libraryRow {
-	rows := make([]libraryRow, len(resolved))
-	taken := make([]bool, len(resolved))
-	claimed := make([]bool, len(prev))
-	for i, r := range resolved {
-		for j, p := range prev {
-			if !claimed[j] && p.Res.Entry.URL == r.Entry.URL {
-				rows[i].ID = p.ID
-				claimed[j], taken[i] = true, true
-				break
-			}
-		}
+// adoptLocked makes rows, with the file they came from, the current listing
+func (l *libraryState) adoptLocked(f *library.File, defaults grabber.Settings, rows []libraryRow) {
+	rows = l.matchRows(l.rows, rows)
+	if !l.hasBase {
+		l.base, l.hasBase = rows, true
 	}
-	for i := range resolved {
-		if !taken[i] && i < len(prev) && !claimed[i] {
-			rows[i].ID = prev[i].ID
-			claimed[i], taken[i] = true, true
-		}
+	l.tags, l.notice = tagRows(l.base, rows)
+	l.file, l.rows, l.defaults = f, rows, defaults
+	l.namesFolder = ownsKey(f.Defaults, "output-dir")
+}
+
+// rowOf is the row of a resolved entry: it runs with its own settings, or, when
+// it has a problem of its own, with the ones that work (library.File.ResolveSkipping),
+// and with the defaults when the file can't parse it at all
+func rowOf(f *library.File, r library.Resolved, defaults grabber.Settings) libraryRow {
+	row := libraryRow{Res: r, values: defaults}
+	switch {
+	case r.Entry.Err != nil:
+		// the file can't parse this series, so it shows the defaults
+	case r.Err == nil:
+		row.values = r.Settings
+	default:
+		row.values, _ = f.ResolveSkipping(r.Entry)
 	}
-	for i, r := range resolved {
-		if !taken[i] {
-			rows[i].ID = l.nextID
-			l.nextID++
+	row.lang = row.values.Language
+
+	return row
+}
+
+// lockedRows lists the series of a file whose defaults don't resolve, with the
+// baseline settings. Their cache language is the one the file names, when it does.
+func lockedRows(f *library.File) []libraryRow {
+	base := baselineDefaults()
+	rows := make([]libraryRow, len(f.Series))
+	for i, e := range f.Series {
+		rows[i] = libraryRow{
+			Res:    library.Resolved{Entry: e, Err: e.Err},
+			values: base,
+			lang:   rawLanguage(e.Settings, f.Defaults),
 		}
-		rows[i].Res = r
-		rows[i].sig = entrySig(r)
 	}
 
 	return rows
 }
 
-// tagRows says what changed from prev to next: an entry new to the listing is
+// matchRows gives each entry of next the ID of the entry of prev it is: one with
+// its URL and language, then one with its URL, then the one at its position. An
+// ID goes to one entry only, and a new one is numbered after the last.
+func (l *libraryState) matchRows(prev, next []libraryRow) []libraryRow {
+	rows := slices.Clone(next)
+	taken := make([]bool, len(rows))
+	claimed := make([]bool, len(prev))
+	for pass := range 2 {
+		for i := range rows {
+			if taken[i] {
+				continue
+			}
+			for j, p := range prev {
+				if claimed[j] || p.Res.Entry.URL != rows[i].Res.Entry.URL {
+					continue
+				}
+				if pass == 0 && p.lang != rows[i].lang {
+					continue
+				}
+				rows[i].ID = p.ID
+				taken[i], claimed[j] = true, true
+				break
+			}
+		}
+	}
+	for i := range rows {
+		if !taken[i] && i < len(prev) && !claimed[i] {
+			rows[i].ID = prev[i].ID
+			taken[i], claimed[i] = true, true
+		}
+	}
+	for i := range rows {
+		if !taken[i] {
+			rows[i].ID = l.nextID
+			l.nextID++
+		}
+		rows[i].sig = entrySig(rows[i].Res)
+	}
+
+	return rows
+}
+
+// tagRows says what changed from base to rows: an entry new to the listing is
 // "added", one whose URL or settings differ "changed", and the notice counts
 // them with the entries that went away. The notice is nil when nothing changed.
-func tagRows(prev, next []libraryRow) (map[int]string, *LibraryNoticeDTO) {
+func tagRows(base, rows []libraryRow) (map[int]string, *LibraryNoticeDTO) {
 	before := map[int]libraryRow{}
-	for _, r := range prev {
+	for _, r := range base {
 		before[r.ID] = r
 	}
 	tags := map[int]string{}
 	var n LibraryNoticeDTO
 	kept := map[int]bool{}
-	for _, r := range next {
+	for _, r := range rows {
 		kept[r.ID] = true
 		old, ok := before[r.ID]
 		switch {
@@ -414,7 +514,7 @@ func tagRows(prev, next []libraryRow) (map[int]string, *LibraryNoticeDTO) {
 			n.Changed++
 		}
 	}
-	for _, r := range prev {
+	for _, r := range base {
 		if !kept[r.ID] {
 			n.Removed++
 		}
@@ -441,14 +541,50 @@ func entrySig(r library.Resolved) string {
 	return b.String()
 }
 
+// rawLanguage is the language the file names for a series as written, the
+// series' own word before the defaults', "" when neither names one
+func rawLanguage(own, defaults []library.Setting) string {
+	for _, settings := range [][]library.Setting{own, defaults} {
+		for _, s := range settings {
+			if s.Key == "language" {
+				return s.Value
+			}
+		}
+	}
+
+	return ""
+}
+
+// ownsKey is whether settings set key
+func ownsKey(settings []library.Setting, key string) bool {
+	for _, s := range settings {
+		if s.Key == key {
+			return true
+		}
+	}
+
+	return false
+}
+
+// valuesOf is the options s gives, with the output folder blanked unless the
+// file names one for the defaults or for own
+func (l *libraryState) valuesOf(s grabber.Settings, own []library.Setting) OptionsDTO {
+	o := optionsOf(s)
+	if !l.namesFolder && !ownsKey(own, "output-dir") {
+		o.OutputDir = ""
+	}
+
+	return o
+}
+
 // buildLocked builds the view from the listing, the cache and the read state
 func (l *libraryState) buildLocked() LibraryDTO {
 	dto := LibraryDTO{
 		Path:      l.path,
 		Error:     l.fileErr,
 		Notice:    l.notice,
-		OutputDir: l.defaults.OutputDir,
-		Defaults:  LibraryValuesDTO{Values: optionsOf(l.defaults), Own: []string{}, Extra: []SettingDTO{}},
+		Defaults:  LibraryValuesDTO{Values: l.valuesOf(l.defaults, nil), Volumes: volumesText(l.defaults.Volumes), Own: []string{}, Extra: []SettingDTO{}},
+		OutputDir: l.valuesOf(l.defaults, nil).OutputDir,
 		Entries:   []LibraryEntryDTO{},
 	}
 	if l.doc != nil {
@@ -470,8 +606,7 @@ func (l *libraryState) buildLocked() LibraryDTO {
 	return dto
 }
 
-// entryDTO is the window's view of one row: the settings it runs with, or the
-// defaults for one that can't run, and what the cache knows of it
+// entryDTO is the window's view of one row
 func (l *libraryState) entryDTO(row libraryRow, cache *library.Cache) LibraryEntryDTO {
 	e := row.Res.Entry
 	dto := LibraryEntryDTO{
@@ -479,23 +614,19 @@ func (l *libraryState) entryDTO(row libraryRow, cache *library.Cache) LibraryEnt
 		URL:     e.URL,
 		Host:    hostOf(e.URL),
 		Line:    e.Line,
-		Values:  optionsOf(l.defaults),
+		Values:  l.valuesOf(row.values, e.Settings),
+		Volumes: volumesText(row.values.Volumes),
 		Own:     ownOf(e.Settings),
 		Extra:   extraOf(e.Settings),
 		FileTag: l.tags[row.ID],
 		Invalid: invalidOf(row.Res),
 	}
-	if row.Res.Err == nil {
-		s := row.Res.Settings
-		dto.Values = optionsOf(s)
-		dto.Volumes = volumesText(s.Volumes)
-		if c, ok := cache.Get(e.URL, s.Language); ok {
-			dto.Title, dto.Chapters, dto.Updated = c.Title, c.Chapters, libraryTime(c.Updated)
-			if dto.Title == "" {
-				dto.Title = c.SiteTitle
-			}
-			dto.Last = &LibraryResultDTO{Result: c.Result, Saved: c.Saved, Failed: c.Failed, Error: c.Error}
+	if c, ok := cache.Get(e.URL, row.lang); ok {
+		dto.Title, dto.Chapters, dto.Updated = c.Title, c.Chapters, libraryTime(c.Updated)
+		if dto.Title == "" {
+			dto.Title = c.SiteTitle
 		}
+		dto.Last = &LibraryResultDTO{Result: c.Result, Saved: c.Saved, Failed: c.Failed, Error: c.Error}
 	}
 
 	return dto
@@ -584,7 +715,7 @@ func volumesRanges(v string) bool {
 	return v != "" && !strings.EqualFold(v, core.VolumesAuto) && !strings.EqualFold(v, core.VolumesParts) && !core.IsNoVolumes(v)
 }
 
-// volumesText is the Volumes box's text for a resolved volumes setting
+// volumesText is the range text of a resolved volumes setting, "" when it names none
 func volumesText(v string) string {
 	if volumesRanges(v) {
 		return v
@@ -612,8 +743,8 @@ func libraryKeys() []LibraryKeyDTO {
 	return keys
 }
 
-// Library returns the library the window shows. It reads the file and the cache
-// the first time; after that CheckLibrary and ReloadLibrary look again.
+// Library returns the library the window shows. Its file is read when the app
+// starts; after that CheckLibrary and ReloadLibrary look again.
 func (a *App) Library() LibraryDTO {
 	// The output-dir rule (writing output-dir into the file the first time the
 	// view opens) is the write side's, and nothing is written here.
@@ -625,10 +756,10 @@ func (a *App) Library() LibraryDTO {
 	return a.ctrl.lib.snapshot()
 }
 
-// LibraryRun returns the library update in progress, or the last one. Updates
-// don't exist yet, so it's empty.
+// LibraryRun returns the library update in progress, or the last one. None is
+// kept yet, so it's the empty value.
 func (a *App) LibraryRun() LibraryRunDTO {
-	return LibraryRunDTO{}
+	return LibraryRunDTO{Rows: []LibraryRowDTO{}}
 }
 
 // LibraryKeys returns the settings a library file can hold
@@ -649,7 +780,8 @@ func (a *App) CheckLibrary() LibraryDTO {
 	return dto
 }
 
-// DismissLibraryNotice hides the notice of what changed on disk
+// DismissLibraryNotice hides the notice of what changed on disk and clears the
+// entries' file tags (see LibraryDTO.Notice)
 func (a *App) DismissLibraryNotice() {
 	a.ctrl.lib.dismissNotice()
 }
@@ -664,9 +796,14 @@ func (a *App) OpenLibraryFile() error {
 	return openPath(path)
 }
 
-// OpenLibraryFolder opens the folder the file's defaults write to in the system's file manager
+// OpenLibraryFolder opens the folder the file's defaults write to in the system's
+// file manager. It's refused while the file names no folder.
 func (a *App) OpenLibraryFolder() error {
-	abs, err := folderPath(a.ctrl.lib.outputDir())
+	dir := a.ctrl.lib.outputDir()
+	if dir == "" {
+		return uiErr("errors.folderMissing", map[string]any{"path": dir}, nil)
+	}
+	abs, err := folderPath(dir)
 	if err != nil {
 		return err
 	}

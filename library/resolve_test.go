@@ -491,3 +491,21 @@ func TestKeysDefaultIsTheBaseline(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveSkippingKeepsTheRestOfAnEntry(t *testing.T) {
+	f := mustParse(t, "series:\n  - url: https://a.example\n    format: zip\n    language: en\n")
+	s, first := f.ResolveSkipping(f.Series[0])
+	if first == nil || first.Key != "format" {
+		t.Fatalf("first failure %v, want the format key", first)
+	}
+	if s.Language != "en" || s.Format != "cbz" {
+		t.Errorf("language %q, format %q; want en and the default cbz", s.Language, s.Format)
+	}
+}
+
+func TestResolveSkippingWithNoFailureHasNoError(t *testing.T) {
+	f := mustParse(t, "series:\n  - url: https://a.example\n    language: en\n")
+	if s, first := f.ResolveSkipping(f.Series[0]); first != nil || s.Language != "en" {
+		t.Errorf("language %q, failure %v; want en and none", s.Language, first)
+	}
+}

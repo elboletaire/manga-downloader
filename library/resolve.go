@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -34,8 +35,9 @@ var defaultsOnly = map[string]string{
 	"browser-visible": "it applies to every series of the run, so set it in defaults or on the command line",
 }
 
-// Key is a setting a file can hold, as its flag declares it. DefaultsOnly is
-// set for a setting an entry can't hold
+// Key is a setting a file can hold. Name, Type and Usage are its flag's, Default
+// is what a series runs with when nothing sets it (see Keys). DefaultsOnly is set
+// for a setting an entry can't hold
 type Key struct {
 	Name, Type, Default, Usage string
 	DefaultsOnly               bool
@@ -153,6 +155,37 @@ func (f *File) settingError(err error) error {
 	}
 
 	return &FileError{File: file, Line: sf.setting.Line, Err: cause}
+}
+
+// ResolveSkipping resolves e against the defaults, leaving out each of its own
+// settings that fails, so the ones that are fine still apply. It returns the
+// settings and the first failure, nil when none failed.
+func (f *File) ResolveSkipping(e Entry) (grabber.Settings, *EntryError) {
+	var first *EntryError
+	own := e.Settings
+	for range len(own) + 1 {
+		trial := e
+		trial.Settings = own
+		s, _, err := resolveEntry(trial, f.Defaults)
+		if err == nil {
+			return s, first
+		}
+		var ee *EntryError
+		if !errors.As(err, &ee) {
+			// resolveEntry only fails with an EntryError; anything else ends the search
+			break
+		}
+		if first == nil {
+			first = ee
+		}
+		next := slices.DeleteFunc(slices.Clone(own), func(s Setting) bool { return s.Key == ee.Key })
+		if len(next) == len(own) {
+			break
+		}
+		own = next
+	}
+
+	return grabber.Settings{}, first
 }
 
 // resolveEntry returns the settings e runs with: the baseline (series folders

@@ -89,6 +89,8 @@ type App struct {
 // the pushes once the window exists.
 func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 	updateCtx, cancelUpdate := context.WithCancel(context.Background())
+	// the library is read at session start, so the first State already counts its series
+	_, _ = ctrl.lib.refresh(false)
 	return &App{
 		ctrl:         ctrl,
 		sink:         s,
@@ -700,7 +702,8 @@ func (a *App) OpenFolder() error {
 }
 
 // openPath opens a folder in the system's file manager, or a file in its
-// handler, without waiting for it, since some of them (explorer) never exit with a clean status
+// handler, without waiting for it, since some of them (explorer) never exit
+// with a clean status
 func openPath(path string) error {
 	name := "xdg-open"
 	switch runtime.GOOS {

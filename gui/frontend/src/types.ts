@@ -246,8 +246,10 @@ export interface LibrarySetting {
 
 /** A set of settings: the file's defaults, which every entry takes, or an entry's own */
 export interface LibraryValues {
-  /** The options the settings give */
+  /** The options the settings give; values.outputDir is "" when the file names no folder */
   values: Options;
+  /** The range text of a volume spec ("" for none, auto or parts) */
+  volumes: string;
   /** The options the file sets (their names in Options; "volumes" for a range spec) */
   own: string[];
   extra: LibrarySetting[];
@@ -259,7 +261,7 @@ export interface LibraryFileError {
   reason: string;
 }
 
-/** What changed in the file since the window last looked */
+/** What changed in the file since the notice's baseline (the last dismissal, or the first read) */
 export interface LibraryNotice {
   added: number;
   changed: number;
@@ -292,6 +294,7 @@ export interface LibraryEntry {
   chapters: number;
   /** RFC 3339, "" when the cache has none */
   updated: string;
+  /** The cache is read under values.language */
   last: LibraryResult | null;
   values: Options;
   /** The range text of the entry's volumes, "" for auto, parts or none */
@@ -301,8 +304,8 @@ export interface LibraryEntry {
   invalid: LibraryInvalid | null;
   probing: boolean;
   probeError: string;
-  /** "added" or "changed" after a change on disk, "" otherwise */
-  fileTag: string;
+  /** "added" or "changed" since the notice's baseline, "" otherwise */
+  fileTag: '' | 'added' | 'changed';
 }
 
 /** The library as the window shows it: the file, its entries and what the cache knows of them */
@@ -311,10 +314,11 @@ export interface Library {
   exists: boolean;
   /** The file's sha256 as it was read */
   rev: string;
-  /** Set when the file can't be read; the entries are then the last good ones, locked */
+  /** Set when the file can't be read or resolved. Then the whole library is locked: there is no separate locked flag. */
   error: LibraryFileError | null;
   notice: LibraryNotice | null;
   defaults: LibraryValues;
+  /** The folder the file's defaults write to; "" when the file names no output-dir yet */
   outputDir: string;
   entries: LibraryEntry[];
   /** The file as it is on disk */
@@ -331,10 +335,13 @@ export interface LibraryKey {
   defaultsOnly: boolean;
 }
 
+/** A library update row's state, as the backend names it */
+export type LibraryRowState = 'queued' | 'checking' | 'downloading' | 'done' | 'uptodate' | 'failed' | 'cancelled';
+
 export interface LibraryRow {
   id: number;
   title: string;
-  state: string;
+  state: LibraryRowState;
   saved: number;
   failed: number;
   existing: number;
