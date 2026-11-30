@@ -215,7 +215,7 @@ func splitByRanges(chapters grabber.Filterables, rngs []ranges.Range) (in, unnum
 	return in, unnumbered
 }
 
-// inChapterRanges reports whether n is in one of rngs, bounds included.
+// inChapterRanges reports whether n is in one of rngs, bounds included
 func inChapterRanges(rngs []ranges.Range, n float64) bool {
 	for _, r := range rngs {
 		if n >= r.Begin && n <= r.End {

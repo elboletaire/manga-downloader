@@ -816,7 +816,7 @@ func TestUpdateSeriesRangeLeavesOutReleasesWithoutANumber(t *testing.T) {
 		fakeChapter{number: 2.5, pages: 1, unnumbered: true},
 		fakeChapter{number: 3, pages: 1},
 	)
-	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site, locked: map[float64]bool{2.5: true}}})
 
 	entry := libraryEntry("https://example.com/s", t.TempDir())
 	entry.Chapters = []ranges.Range{{Begin: 1, End: 3}}
@@ -831,6 +831,10 @@ func TestUpdateSeriesRangeLeavesOutReleasesWithoutANumber(t *testing.T) {
 	if got := numbersOf(rec.plan.Unnumbered); !reflect.DeepEqual(got, []float64{1.5, 2.5}) {
 		t.Errorf("ranged unnumbered = %v, want 1.5 and 2.5", got)
 	}
+	// the locked unnumbered release is left out as unnumbered, not as locked
+	if r.Locked != 0 || len(rec.plan.Locked) != 0 {
+		t.Errorf("ranged locked = %d (plan %v), want none: 2.5 is unnumbered", r.Locked, numbersOf(rec.plan.Locked))
+	}
 
 	entry.Chapters = nil
 	rec = &libRecorder{}
@@ -838,8 +842,12 @@ func TestUpdateSeriesRangeLeavesOutReleasesWithoutANumber(t *testing.T) {
 	if rec.plan.Unnumbered != nil {
 		t.Errorf("no range: unnumbered = %v, want none", numbersOf(rec.plan.Unnumbered))
 	}
-	if len(rec.plan.Open) != 5 {
-		t.Errorf("no range: open = %v, want all 5 releases", numbersOf(rec.plan.Open))
+	// with no range the locked release is left out as locked, the others download
+	if want := []float64{1, 1.5, 2, 3}; !reflect.DeepEqual(numbersOf(rec.plan.Open), want) {
+		t.Errorf("no range: open = %v, want %v", numbersOf(rec.plan.Open), want)
+	}
+	if got := numbersOf(rec.plan.Locked); !reflect.DeepEqual(got, []float64{2.5}) {
+		t.Errorf("no range: locked = %v, want 2.5", got)
 	}
 }
 
@@ -873,12 +881,27 @@ func TestUpdateSeriesRangeVolumePacksItsChaptersInRange(t *testing.T) {
 	entry.Settings.Volumes = "auto"
 	entry.Chapters = []ranges.Range{{Begin: 1000, End: math.Inf(1)}}
 
-	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	first := &libRecorder{}
+	r := UpdateSeries(context.Background(), entry, 0, 1, first)
 	if !r.OK() || r.Saved != 2 {
 		t.Fatalf("got %+v, want 2 volumes saved", r)
 	}
 	files := cbzFiles(t, r.Dir)
 	if len(files) != 2 || !strings.Contains(files[0], "(1000-1005)") || !strings.Contains(files[1], "(1006-1010)") {
 		t.Errorf("files = %q, want the volumes named (1000-1005) and (1006-1010)", files)
+	}
+	// the 11 chapters from 1000 to 1010, not the 13 the listing has
+	if first.total != 11 {
+		t.Errorf("first run progress total = %d, want 11 in-range chapters", first.total)
+	}
+
+	// the second run finds both volumes on disk, packs nothing and drops them from the total
+	second := &libRecorder{}
+	r = UpdateSeries(context.Background(), entry, 0, 1, second)
+	if !r.OK() || r.Saved != 0 || r.Existing != 2 || !r.Checked {
+		t.Errorf("second run: %+v, want 0 saved, 2 existing, checked", r)
+	}
+	if second.total != 0 {
+		t.Errorf("second run progress total = %d, want 0", second.total)
 	}
 }
