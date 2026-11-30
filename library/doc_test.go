@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -209,7 +210,7 @@ func TestDocQuotesValuesThatWouldChangeType(t *testing.T) {
 
 	// each value must come back as the same text when the file is parsed again
 	for _, value := range []string{
-		"no", "yes", "On", "off", "null", "~", "90", "1.5", "true", "",
+		"no", "yes", "On", "off", "null", "~", "90", "1.5", "true",
 		"a: b", "c #d", "*x", "&x", "!x", "-x", "[x]", "{x}", "{{.Series}}", "'q'", `"dq"`, "x\ny",
 	} {
 		d, _ := docAt(t, "series:\n  - https://a.example/x\n")
@@ -218,6 +219,11 @@ func TestDocQuotesValuesThatWouldChangeType(t *testing.T) {
 		if e.Err != nil || len(e.Settings) != 1 || e.Settings[0].Value != value {
 			t.Errorf("value %q came back as %+v (err %v)", value, e.Settings, e.Err)
 		}
+	}
+
+	d, _ = docAt(t, "series:\n  - https://a.example/x\n")
+	if err := d.SetEntryOption(0, "language", ""); !errors.Is(err, ErrNoValue) {
+		t.Errorf("empty value error = %v, want ErrNoValue", err)
 	}
 
 	// an int-typed setting keeps its value too
@@ -524,4 +530,250 @@ func TestDocSymlinkStaysASymlink(t *testing.T) {
 	if !strings.Contains(string(got), "format: cbz") {
 		t.Errorf("the target was not written:\n%s", got)
 	}
+}
+
+// countComments counts the lines of text that hold a comment
+func countComments(text string) int {
+	n := 0
+	for _, line := range strings.Split(text, "\n") {
+		if strings.Contains(line, "#") {
+			n++
+		}
+	}
+
+	return n
+}
+
+func TestDocKeepsCommentsThatFollowAnEntry(t *testing.T) {
+	for _, c := range []struct {
+		name, text, want string
+		edit             func(d *Doc) error
+	}{
+		{
+			name: "remove the entry above a paused line",
+			text: "series:\n  - https://a/1\n  - https://a/2\n  # - https://a/3 paused\n",
+			want: "series:\n  - https://a/1\n  # - https://a/3 paused\n",
+			edit: func(d *Doc) error { return d.RemoveEntry(1) },
+		},
+		{
+			name: "remove the first entry above a commented-out line",
+			text: "series:\n  - https://a/1\n  # - https://a/old\n\n  - https://a/2\n",
+			want: "series:\n  # - https://a/old\n  - https://a/2\n",
+			edit: func(d *Doc) error { return d.RemoveEntry(0) },
+		},
+		{
+			name: "remove the only entry",
+			text: "series:\n  - https://a/1\n  # - https://a/3 paused\n",
+			want: "series: []\n# - https://a/3 paused\n",
+			edit: func(d *Doc) error { return d.RemoveEntry(0) },
+		},
+		{
+			name: "move the entry above a paused line",
+			text: "series:\n  - https://a/1\n  - https://a/2\n  # - https://a/3 paused\n",
+			want: "series:\n  - https://a/2\n  - https://a/1\n  # - https://a/3 paused\n",
+			edit: func(d *Doc) error { return d.MoveEntry(1, 0) },
+		},
+		{
+			name: "clear the last default above a commented-out default",
+			text: "defaults:\n  format: epub\n  # language: es\n",
+			want: "defaults: {}\n# language: es\n",
+			edit: func(d *Doc) error { return d.ClearDefault("format") },
+		},
+		{
+			name: "clear an entry option above a commented-out option",
+			text: "series:\n  - url: https://a/1\n    format: epub\n    # language: es\n",
+			want: "series:\n  - url: https://a/1\n    # language: es\n",
+			edit: func(d *Doc) error { return d.ClearEntryOption(0, "format") },
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, _ := docAt(t, c.text)
+			mustDo(t, c.edit(d))
+			wantText(t, d, c.want)
+		})
+	}
+}
+
+func TestDocRepeatedEditsKeepEveryCommentLine(t *testing.T) {
+	// comments in every position: above a key, on a line, after an entry, on an
+	// empty-looking entry gap, and in the defaults
+	d, _ := docAt(t, "# top\ndefaults:\n  format: epub\n  # language: es\nseries:\n  # first\n  - https://a/1 # line\n  # - https://a/2 paused\n  - https://a/3\n  # - https://a/4 paused\n")
+	paused := []string{"# top", "# language: es", "# - https://a/2 paused", "# - https://a/4 paused"}
+
+	steps := []struct {
+		name string
+		loss int // comment lines the step may remove: a removed entry's head and line comments
+		edit func() error
+	}{
+		{"move 1 to 0", 0, func() error { return d.MoveEntry(1, 0) }},
+		{"add", 0, func() error { _, err := d.AddEntry("https://a/5"); return err }},
+		{"move 2 to 0", 0, func() error { return d.MoveEntry(2, 0) }},
+		{"remove 2", 2, func() error { return d.RemoveEntry(2) }},
+		{"clear format", 0, func() error { return d.ClearDefault("format") }},
+		{"set format", 0, func() error { return d.SetDefault("format", "cbz") }},
+		{"set option", 0, func() error { return d.SetEntryOption(0, "language", "en") }},
+		{"clear option", 0, func() error { return d.ClearEntryOption(0, "language") }},
+		{"remove 0", 0, func() error { return d.RemoveEntry(0) }},
+	}
+	for _, s := range steps {
+		before := countComments(d.Text())
+		mustDo(t, s.edit())
+		if after := countComments(d.Text()); after != before-s.loss {
+			t.Errorf("%s: %d comment lines, want %d\n%s", s.name, after, before-s.loss, d.Text())
+		}
+		for _, p := range paused {
+			if !strings.Contains(d.Text(), p) {
+				t.Fatalf("%s lost %q:\n%s", s.name, p, d.Text())
+			}
+		}
+	}
+}
+
+func TestDocTypedValuesWriteNoTag(t *testing.T) {
+	values := []string{
+		"true", "false", "yes", "no", "y", "1", "0", "90", "08", "-3", "1.5",
+		"abc", "x: y", " #c", "null", "~", "{{.Series}}", "*x", "&x", "!x", "-x", "[x]",
+	}
+	for _, key := range Keys() {
+		for _, value := range values {
+			d, _ := docAt(t, "")
+			mustDo(t, d.SetDefault(key.Name, value))
+			if strings.Contains(d.Text(), "!!") {
+				t.Fatalf("%s = %q writes a tag:\n%s", key.Name, value, d.Text())
+			}
+			f, err := Parse([]byte(d.Text()), d.Path())
+			if err != nil || len(f.Defaults) != 1 || f.Defaults[0].Value != value {
+				t.Fatalf("%s = %q reads back as %+v (err %v)", key.Name, value, f.Defaults, err)
+			}
+		}
+	}
+}
+
+func TestDocEditErrorsMatchSentinels(t *testing.T) {
+	d, _ := docAt(t, "series:\n  - &a https://a/1\n  - ~\n")
+
+	for name, c := range map[string]struct {
+		err  error
+		want error
+	}{
+		"refused key":     {d.SetDefault("bundle", "true"), ErrKey},
+		"unknown key":     {d.SetEntryOption(0, "formt", "epub"), ErrKey},
+		"empty value":     {d.SetDefault("format", ""), ErrNoValue},
+		"empty url":       {d.SetEntryURL(0, "  "), ErrNoURL},
+		"add without url": {func() error { _, err := d.AddEntry(""); return err }(), ErrNoURL},
+		"index past end":  {d.SetEntryOption(9, "language", "en"), ErrNoEntry},
+		"anchored entry":  {d.SetEntryURL(0, "https://b.example"), ErrNotEditable},
+		"option, no url":  {d.SetEntryOption(1, "language", "en"), ErrNoURL},
+	} {
+		if !errors.Is(c.err, c.want) {
+			t.Errorf("%s: error = %v, want %v", name, c.err, c.want)
+		}
+	}
+}
+
+func TestDocRefusesAnEditThatWouldNotParse(t *testing.T) {
+	// the anchor and its alias trade places, or the anchor goes: either way the
+	// alias is left without an anchor the file can read
+	for name, edit := range map[string]func(d *Doc) error{
+		"move the anchor after its alias": func(d *Doc) error { return d.MoveEntry(0, 1) },
+		"remove the anchor":               func(d *Doc) error { return d.RemoveEntry(0) },
+	} {
+		d, _ := docAt(t, "series:\n  - &a https://a/1\n  - *a\n")
+		before := d.Text()
+		if err := edit(d); !errors.Is(err, ErrWouldNotParse) {
+			t.Errorf("%s: error = %v, want ErrWouldNotParse", name, err)
+		}
+		if d.Text() != before {
+			t.Errorf("%s changed the document:\n%s", name, d.Text())
+		}
+	}
+}
+
+func TestDocSaveWithoutEditsWritesNothing(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "series.yaml")
+	d, err := LoadDoc(missing)
+	mustDo(t, err)
+	mustDo(t, d.Save())
+	if _, err := os.Stat(missing); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a bare Save created the missing file: %v", err)
+	}
+
+	d, path := docAt(t, docFixture)
+	before, err := os.Stat(path)
+	mustDo(t, err)
+	mustDo(t, d.ClearDefault("not-set"))
+	mustDo(t, d.Save())
+	after, err := os.Stat(path)
+	mustDo(t, err)
+	if !os.SameFile(before, after) {
+		t.Error("a Save with no change replaced the file")
+	}
+
+	if err := os.WriteFile(path, []byte("series: []\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Save(); !errors.Is(err, ErrChangedOnDisk) {
+		t.Errorf("Save with no edit after an outside change = %v, want ErrChangedOnDisk", err)
+	}
+}
+
+func TestDocDanglingSymlinkStaysALink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks need privileges on Windows")
+	}
+	dir := t.TempDir()
+	link := filepath.Join(dir, "series.yaml")
+	if err := os.Symlink("library/missing.yaml", link); err != nil {
+		t.Fatal(err)
+	}
+
+	d, err := LoadDoc(link)
+	mustDo(t, err)
+	if d.Exists() {
+		t.Fatal("a dangling link reports its file as existing")
+	}
+	mustDo(t, d.SetDefault("format", "epub"))
+	mustDo(t, d.Save())
+
+	info, err := os.Lstat(link)
+	mustDo(t, err)
+	if info.Mode()&os.ModeSymlink == 0 {
+		t.Fatal("the link was replaced by a regular file")
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "library", "missing.yaml"))
+	mustDo(t, err)
+	if string(got) != "defaults:\n  format: epub\n" {
+		t.Errorf("the target = %q", got)
+	}
+}
+
+func TestDocCloneIsIndependent(t *testing.T) {
+	d, path := docAt(t, docFixture)
+	c := d.Clone()
+
+	mustDo(t, c.SetDefault("format", "cbz"))
+	mustDo(t, c.RemoveEntry(0))
+	if d.Text() != docFixture {
+		t.Error("editing the clone changed the original")
+	}
+
+	cloned := c.Text()
+	mustDo(t, d.SetEntryOption(0, "language", "no"))
+	if c.Text() != cloned {
+		t.Error("editing the original changed the clone")
+	}
+
+	// a clone saves to the same path, with its own changes
+	mustDo(t, c.Save())
+	got, err := os.ReadFile(path)
+	mustDo(t, err)
+	if !strings.Contains(string(got), "format: cbz") {
+		t.Errorf("the clone's save did not write its change:\n%s", got)
+	}
+}
+
+func TestDocKeepsCommentsBeforeAnEmptyDocumentMarker(t *testing.T) {
+	d, _ := docAt(t, "# a\n---\n# b\n")
+	mustDo(t, d.SetDefault("format", "epub"))
+	wantText(t, d, "# a\n# b\ndefaults:\n  format: epub\n")
 }

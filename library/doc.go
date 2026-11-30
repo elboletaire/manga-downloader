@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -27,9 +28,29 @@ var ErrChangedOnDisk = errors.New("series.yaml changed on disk since it was read
 // so a file a person is fixing by hand is never rewritten
 var ErrUnreadable = errors.New("series.yaml can't be parsed, so it can't be changed")
 
+// ErrNoURL is what an edit returns for a series without a URL
+var ErrNoURL = errors.New("a series needs a URL")
+
+// ErrNoEntry is what an edit returns for an index past the series list
+var ErrNoEntry = errors.New("no series at that index")
+
+// ErrNotEditable is what an entry that is neither a URL nor a map gets for an
+// edit other than a removal or a move
+var ErrNotEditable = errors.New("this entry is neither a URL nor a map, so it can only be removed or moved")
+
+// ErrKey is what an edit returns for a key a library can't hold, refused or unknown
+var ErrKey = errors.New("a library can't hold that setting")
+
+// ErrNoValue is what a set returns for an empty value; clearing the key removes it
+var ErrNoValue = errors.New("a setting needs a value; ClearDefault or ClearEntryOption removes it")
+
+// ErrWouldNotParse is what an edit returns when its result would not parse, so
+// the document is left as it was
+var ErrWouldNotParse = errors.New("the edit was refused, as the file would not parse")
+
 // Doc is a series.yaml held as its YAML document, so an edit keeps the file's
-// comments, key order and values. Edits change the text in memory; Save writes
-// it only when the file on disk is still the one read. A Doc is not safe for
+// comments, key order and values. Edits change the text in memory until Save
+// writes it, if the file on disk is still the one read. A Doc is not safe for
 // concurrent use.
 type Doc struct {
 	path   string
@@ -58,6 +79,21 @@ func LoadDoc(path string) (*Doc, error) {
 	d.file = f
 
 	return d, nil
+}
+
+// Clone returns an independent copy of d, so an edit on the copy, validated and
+// then dropped, leaves d as it was
+func (d *Doc) Clone() *Doc {
+	c := &Doc{path: d.path, raw: bytes.Clone(d.raw), sum: d.sum, exists: d.exists, err: d.err}
+	if d.err == nil {
+		f, err := Parse(c.raw, d.path)
+		if err != nil {
+			c.err = err
+		}
+		c.file = f
+	}
+
+	return c
 }
 
 // Path is the file's path, as it was given to LoadDoc
@@ -91,7 +127,7 @@ func (d *Doc) Changed() (bool, error) {
 // file has none. The value is written as the key's type, and quoted when YAML
 // would read it as another type
 func (d *Doc) SetDefault(key, value string) error {
-	if err := checkKey(key, false); err != nil {
+	if err := checkSet(key, value, false); err != nil {
 		return err
 	}
 
@@ -117,7 +153,7 @@ func (d *Doc) ClearDefault(key string) error {
 func (d *Doc) AddEntry(url string) (int, error) {
 	url = strings.TrimSpace(url)
 	if url == "" {
-		return 0, errors.New("a series needs a URL")
+		return 0, ErrNoURL
 	}
 
 	err := d.edit(func(top *yaml.Node) (bool, error) {
@@ -137,7 +173,7 @@ func (d *Doc) AddEntry(url string) (int, error) {
 func (d *Doc) SetEntryURL(i int, url string) error {
 	url = strings.TrimSpace(url)
 	if url == "" {
-		return errors.New("a series needs a URL")
+		return ErrNoURL
 	}
 
 	return d.editEntry(i, func(item *yaml.Node) (bool, error) {
@@ -145,11 +181,11 @@ func (d *Doc) SetEntryURL(i int, url string) error {
 			return false, err
 		}
 		if item.Kind == yaml.ScalarNode {
-			setScalar(item, "!!str", url)
+			setScalar(item, scalar("!!str", url))
 			return true, nil
 		}
 		if j := keyIndex(item, "url"); j >= 0 {
-			setScalar(item.Content[j+1], "!!str", url)
+			setScalar(item.Content[j+1], scalar("!!str", url))
 		} else {
 			item.Content = append([]*yaml.Node{keyNode("url"), scalar("!!str", url)}, item.Content...)
 		}
@@ -167,6 +203,7 @@ func (d *Doc) RemoveEntry(i int) error {
 
 	return d.edit(func(top *yaml.Node) (bool, error) {
 		seq := block(top, "series", yaml.SequenceNode, "!!seq")
+		keepFoot(seq.Content, i, i+1, seq)
 		seq.Content = slices.Delete(seq.Content, i, i+1)
 		return true, nil
 	})
@@ -186,6 +223,7 @@ func (d *Doc) MoveEntry(from, to int) error {
 			return false, nil
 		}
 		seq := block(top, "series", yaml.SequenceNode, "!!seq")
+		keepFoot(seq.Content, from, from+1, seq)
 		item := seq.Content[from]
 		seq.Content = slices.Delete(seq.Content, from, from+1)
 		seq.Content = slices.Insert(seq.Content, to, item)
@@ -196,7 +234,7 @@ func (d *Doc) MoveEntry(from, to int) error {
 // SetEntryOption sets key to value on the entry at index i. A bare-URL entry
 // becomes a map with its URL under "url" first, keeping its comments
 func (d *Doc) SetEntryOption(i int, key, value string) error {
-	if err := checkKey(key, true); err != nil {
+	if err := checkSet(key, value, true); err != nil {
 		return err
 	}
 
@@ -214,12 +252,12 @@ func (d *Doc) SetEntryOption(i int, key, value string) error {
 	})
 }
 
-// ClearEntryOption removes the keys from the entry at index i. It removes any
-// key the entry has, so one a refused or unknown key an entry error names can
-// be removed too; "url" is set with SetEntryURL instead
+// ClearEntryOption removes the keys from the entry at index i. Any key goes, so
+// a refused or unknown key that an entry error names can be removed; "url" is
+// set with SetEntryURL instead
 func (d *Doc) ClearEntryOption(i int, keys ...string) error {
 	if slices.Contains(keys, "url") {
-		return errors.New("the URL is set with SetEntryURL, not cleared")
+		return fmt.Errorf("%w: the URL is set with SetEntryURL, not cleared", ErrKey)
 	}
 
 	return d.editEntry(i, func(item *yaml.Node) (bool, error) {
@@ -238,18 +276,17 @@ func (d *Doc) ClearEntryOption(i int, keys ...string) error {
 	})
 }
 
-// Save writes the document over the file, when the file still matches the one
-// read. A symlinked file is written through, so it stays a symlink; a new file
-// gets mode 0600 and an existing one keeps its mode
+// Save writes the document over the file when the file still matches the one
+// read, and writes nothing when no edit changed the text. A symlink stays a
+// link: Save writes the file it names, and creates a dangling link's target
+// there. A new file gets mode 0600, an existing one keeps its mode
 func (d *Doc) Save() error {
 	if d.err != nil {
 		return ErrUnreadable
 	}
 
-	path := d.path
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		path = real
-	} else if !errors.Is(err, fs.ErrNotExist) {
+	path, err := savePath(d.path)
+	if err != nil {
 		return err
 	}
 
@@ -259,6 +296,9 @@ func (d *Doc) Save() error {
 	}
 	if exists != d.exists || sha256.Sum256(raw) != d.sum {
 		return ErrChangedOnDisk
+	}
+	if sha256.Sum256(d.raw) == d.sum {
+		return nil
 	}
 
 	mode := os.FileMode(0o600)
@@ -287,7 +327,7 @@ func (d *Doc) index(i int) error {
 		return ErrUnreadable
 	}
 	if i < 0 || i >= len(d.file.Series) {
-		return fmt.Errorf("no series at index %d, the file has %d", i, len(d.file.Series))
+		return fmt.Errorf("%w: index %d, the file has %d", ErrNoEntry, i, len(d.file.Series))
 	}
 
 	return nil
@@ -315,14 +355,12 @@ func (d *Doc) edit(change func(top *yaml.Node) (bool, error)) error {
 	if err != nil {
 		return err
 	}
-	// a file of comments alone decodes to nothing, so its text is kept ahead
-	// of the document, or its comments would be lost
+	// a file with no content, only comments and markers, decodes to nothing that
+	// holds them, so its comment lines are kept ahead of the document
 	var head []byte
-	if doc.Kind == 0 && len(d.raw) > 0 {
-		head = bytes.Clone(d.raw)
-		if !bytes.HasSuffix(head, []byte("\n")) {
-			head = append(head, '\n')
-		}
+	if len(doc.Content) == 0 || isNull(doc.Content[0]) {
+		head = commentLines(d.raw)
+		doc.HeadComment, doc.FootComment = "", ""
 	}
 	changed, err := change(topMapping(doc))
 	if err != nil || !changed {
@@ -341,17 +379,21 @@ func (d *Doc) edit(change func(top *yaml.Node) (bool, error)) error {
 	text := append(head, buf.Bytes()...)
 	f, err := Parse(text, d.path)
 	if err != nil {
-		return fmt.Errorf("the edit refused, as the file would not parse: %w", err)
+		return fmt.Errorf("%w: %w", ErrWouldNotParse, err)
 	}
 	d.raw, d.file = text, f
 
 	return nil
 }
 
-// checkKey refuses a key that can't be a setting, with the reason Parse gives
-func checkKey(key string, entry bool) error {
+// checkSet refuses a key that can't be a setting, and an empty value, which
+// would parse as a setting with no value
+func checkSet(key, value string, entry bool) error {
 	if msg := keyProblem(key, entry); msg != "" {
-		return errors.New(msg)
+		return fmt.Errorf("%w: %s", ErrKey, msg)
+	}
+	if value == "" {
+		return fmt.Errorf("%q: %w", key, ErrNoValue)
 	}
 
 	return nil
@@ -361,7 +403,7 @@ func checkKey(key string, entry bool) error {
 // such an entry can only be removed or moved
 func editableEntry(item *yaml.Node) error {
 	if aliased(item) || (item.Kind != yaml.ScalarNode && item.Kind != yaml.MappingNode) {
-		return errors.New("this entry is neither a URL nor a map, so it can only be removed or moved")
+		return ErrNotEditable
 	}
 
 	return nil
@@ -375,7 +417,7 @@ func asMap(item *yaml.Node) (*yaml.Node, error) {
 	}
 	url := strings.TrimSpace(item.Value)
 	if isNull(item) || url == "" {
-		return nil, errors.New("this entry has no URL, so set one first")
+		return nil, fmt.Errorf("%w; set one first", ErrNoURL)
 	}
 
 	urlNode := scalar("!!str", url)
@@ -405,6 +447,49 @@ func readFile(path string) ([]byte, bool, error) {
 	return data, true, nil
 }
 
+// maxLinks bounds the symlink chain Save follows, as the OS does
+const maxLinks = 40
+
+// savePath is the file Save writes: the one path names once its symbolic links
+// are followed, a dangling link's target included
+func savePath(path string) (string, error) {
+	resolved, err := filepath.EvalSymlinks(path)
+	if err == nil {
+		return resolved, nil
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+
+	return linkTarget(path)
+}
+
+// linkTarget follows the symlinks at path, a chain that may end at a missing file
+func linkTarget(path string) (string, error) {
+	for range maxLinks {
+		info, err := os.Lstat(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			return path, nil
+		}
+		if err != nil {
+			return "", err
+		}
+		if info.Mode()&os.ModeSymlink == 0 {
+			return path, nil
+		}
+		target, err := os.Readlink(path)
+		if err != nil {
+			return "", err
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(path), target)
+		}
+		path = target
+	}
+
+	return "", fmt.Errorf("%s: too many symbolic links", path)
+}
+
 // decode returns the document node of raw, which is empty for an empty file
 func decode(raw []byte) (*yaml.Node, error) {
 	var doc yaml.Node
@@ -414,6 +499,22 @@ func decode(raw []byte) (*yaml.Node, error) {
 	}
 
 	return &doc, err
+}
+
+// commentLines returns the comment and blank lines of text, the only lines a
+// file with no content keeps besides its markers
+func commentLines(text []byte) []byte {
+	var out []byte
+	for _, line := range bytes.SplitAfter(text, []byte("\n")) {
+		if t := bytes.TrimSpace(line); len(t) == 0 || t[0] == '#' {
+			out = append(out, line...)
+		}
+	}
+	if len(out) > 0 && !bytes.HasSuffix(out, []byte("\n")) {
+		out = append(out, '\n')
+	}
+
+	return out
 }
 
 // topMapping returns the mapping a document holds, making one when the file is
@@ -427,7 +528,9 @@ func topMapping(doc *yaml.Node) *yaml.Node {
 	}
 	root := doc.Content[0]
 	if isNull(root) {
+		// its comment lines are already kept ahead of the document
 		root.Kind, root.Tag, root.Value, root.Style = yaml.MappingNode, "!!map", "", 0
+		root.HeadComment, root.FootComment = "", ""
 	}
 
 	return root
@@ -464,12 +567,12 @@ func keyIndex(m *yaml.Node, key string) int {
 }
 
 // setPair sets key to value in the mapping m, adding the key when it's missing
-func setPair(m *yaml.Node, key, typ, value string) {
+func setPair(m *yaml.Node, key, flagType, value string) {
 	if i := keyIndex(m, key); i >= 0 {
-		setScalar(m.Content[i+1], tagOf(typ), value)
+		setScalar(m.Content[i+1], valueNode(flagType, value))
 		return
 	}
-	m.Content = append(m.Content, keyNode(key), scalar(tagOf(typ), value))
+	m.Content = append(m.Content, keyNode(key), valueNode(flagType, value))
 }
 
 // removePair removes key and its value from the mapping m, and reports whether
@@ -479,16 +582,57 @@ func removePair(m *yaml.Node, key string) bool {
 	if i < 0 {
 		return false
 	}
+	keepFoot(m.Content, i, i+2, m)
 	m.Content = slices.Delete(m.Content, i, i+2)
 
 	return true
 }
 
-// setScalar makes n a scalar holding value, keeping its comments
-func setScalar(n *yaml.Node, tag, value string) {
-	s := scalar(tag, value)
-	s.HeadComment, s.LineComment, s.FootComment = n.HeadComment, n.LineComment, n.FootComment
-	*n = *s
+// keepFoot moves the foot comments of content[from:to], the nodes about to
+// leave their place, so the file keeps them: onto the node before them, else
+// the node after them as head comments, else owner. yaml.v3 hangs a comment that
+// follows an item on that item, so removing the item would take it along
+func keepFoot(content []*yaml.Node, from, to int, owner *yaml.Node) {
+	var lines []string
+	for _, n := range content[from:to] {
+		if n.FootComment != "" {
+			lines = append(lines, n.FootComment)
+			n.FootComment = ""
+		}
+	}
+	if len(lines) == 0 {
+		return
+	}
+	text := strings.Join(lines, "\n")
+
+	switch {
+	case from > 0:
+		prev := content[from-1]
+		prev.FootComment = joinComments(prev.FootComment, text)
+	case to < len(content):
+		next := content[to]
+		next.HeadComment = joinComments(text, next.HeadComment)
+	default:
+		owner.FootComment = joinComments(owner.FootComment, text)
+	}
+}
+
+// joinComments is a then b, one comment block per line
+func joinComments(a, b string) string {
+	switch {
+	case a == "":
+		return b
+	case b == "":
+		return a
+	}
+
+	return a + "\n" + b
+}
+
+// setScalar makes n the scalar v, keeping n's comments
+func setScalar(n, v *yaml.Node) {
+	v.HeadComment, v.LineComment, v.FootComment = n.HeadComment, n.LineComment, n.FootComment
+	*n = *v
 }
 
 // scalar is a new scalar node. Its tag is what the value should read as, so
@@ -508,22 +652,29 @@ func scalar(tag, value string) *yaml.Node {
 // code "no"
 var yaml11Bools = []string{"y", "Y", "yes", "Yes", "YES", "on", "On", "ON", "n", "N", "no", "No", "NO", "off", "Off", "OFF"}
 
+// wholeNumber matches the whole numbers YAML reads as !!int, which the int
+// settings take
+var wholeNumber = regexp.MustCompile(`^(0|-?[1-9][0-9]*)$`)
+
+// valueNode is the scalar a setting's value is written as. A bool or int value
+// carries its type only when it reads as that type, so it is written plain;
+// any other value is text, which the encoder quotes where YAML would read it as
+// something else
+func valueNode(flagType, value string) *yaml.Node {
+	switch {
+	case flagType == "bool" && (value == "true" || value == "false"):
+		return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: value}
+	case (flagType == "int" || flagType == "uint8") && wholeNumber.MatchString(value):
+		return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!int", Value: value}
+	}
+
+	return scalar("!!str", value)
+}
+
 // keyNode is a new mapping key
 func keyNode(key string) *yaml.Node { return scalar("!!str", key) }
 
-// tagOf is the YAML tag of a setting's value, from the setting's flag type
-func tagOf(flagType string) string {
-	switch flagType {
-	case "bool":
-		return "!!bool"
-	case "int", "uint8":
-		return "!!int"
-	}
-
-	return "!!str"
-}
-
-// settingType is the flag type of key, which decides the tag of its value
+// settingType is the flag type of key, which decides the type of its value
 func settingType(key string) string {
 	if f := flagSet(&grabber.Settings{}).Lookup(key); f != nil {
 		return f.Value.Type()
