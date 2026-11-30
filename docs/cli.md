@@ -408,3 +408,9 @@ for coming too fast (a 429) are retried after the wait the server asks for, up
 to a minute.
 
 [go template]: https://pkg.go.dev/text/template
+
+### Memory after a download
+
+The shared download flow collects unused image buffers and returns unused heap
+memory to the operating system after success, cancellation, or failure. This is
+also used by the desktop app, which can remain open after a large bundle.

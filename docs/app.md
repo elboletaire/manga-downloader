@@ -161,3 +161,10 @@ your system's language when the app follows it). If our server doesn't answer,
 the app asks GitHub directly. The server runs on Cloudflare, which sees your IP
 address like any web host; only a hash of it, salted with a key deleted monthly,
 is kept, to count monthly users.
+
+### Memory after a download
+
+After a download finishes, fails, or is cancelled, unused image-buffer memory
+is returned to the operating system before the app becomes idle. Large bundles
+can still require substantial memory while processing; this cleanup addresses
+memory retained after the run rather than its peak use.
