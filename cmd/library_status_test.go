@@ -10,14 +10,23 @@ import (
 	"testing"
 	"time"
 
+	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/library"
+	"github.com/elboletaire/manga-downloader/options"
 )
 
 const statusURL = "https://mangadex.org/title/abc/one-piece"
 
-// statusOutput writes a series.yaml and, when cacheJSON isn't "", a series.cache.json
-// into a new folder, then prints the library's status the way the command does
+// statusOutput is statusOutputTyped with no flags typed
 func statusOutput(t *testing.T, seriesYAML, cacheJSON string, at time.Time) string {
+	t.Helper()
+	return statusOutputTyped(t, seriesYAML, cacheJSON, nil, at)
+}
+
+// statusOutputTyped writes a series.yaml and, when cacheJSON isn't "", a series.cache.json
+// into a new folder, then prints the library's status the way the command does, with typed
+// as the flags typed on the command line
+func statusOutputTyped(t *testing.T, seriesYAML, cacheJSON string, typed []library.Setting, at time.Time) string {
 	t.Helper()
 	plainLibraryOutput(t)
 	path := filepath.Join(t.TempDir(), "series.yaml")
@@ -34,7 +43,7 @@ func statusOutput(t *testing.T, seriesYAML, cacheJSON string, at time.Time) stri
 	if err != nil {
 		t.Fatal(err)
 	}
-	resolved, err := resolveLibrary(f, nil)
+	resolved, err := resolveLibrary(f, typed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,6 +141,45 @@ func TestLibraryStatusInvalidEntry(t *testing.T) {
 	}
 	if !strings.Contains(got, "[2/2] One Piece (mangadex.org)") || !strings.Contains(got, "3 files") {
 		t.Errorf("the valid entry after the invalid one isn't printed with its cache:\n%s", got)
+	}
+}
+
+func TestLibraryStatusFailedBeforeOpeningReadsAsLastUpdateOnly(t *testing.T) {
+	cache := statusCache(`{"updated": "2026-11-29T06:00:00Z", "result": "failed", "error": "site not recognised"}`)
+	got := statusOutput(t, "series:\n  - "+statusURL+"\n", cache, statusAt)
+
+	if strings.Contains(got, "never updated") {
+		t.Errorf("a series whose first run failed reads never updated:\n%s", got)
+	}
+	if !strings.Contains(got, "last update 1 day ago: failed: site not recognised") {
+		t.Errorf("output lacks the last update:\n%s", got)
+	}
+}
+
+func TestLibraryStatusTypedLanguageNamesTheCacheEntry(t *testing.T) {
+	// the Spanish run kept the series under "es", as library -l es does for a series without its own language
+	cache := `{"version": 1, "series": {"` + statusURL + `": {"es": {"title": "One Piece", "siteTitle": "One Piece",
+		"chapters": 5, "files": 5, "updated": "2026-11-29T06:00:00Z", "result": "ok"}}}}`
+	series := "series:\n  - " + statusURL + "\n"
+
+	if got := statusOutput(t, series, cache, statusAt); !strings.Contains(got, "never updated") {
+		t.Errorf("without the language the Spanish entry is found:\n%s", got)
+	}
+
+	fs := options.Flags(&grabber.Settings{})
+	if err := fs.Parse([]string{"-l", "es"}); err != nil {
+		t.Fatal(err)
+	}
+	got := statusOutputTyped(t, series, cache, library.FromFlags(fs), statusAt)
+	if !strings.Contains(got, "5 files") {
+		t.Errorf("typed -l es doesn't name the Spanish entry:\n%s", got)
+	}
+}
+
+func TestLibraryStatusTakesTheLanguageFlag(t *testing.T) {
+	f := libraryStatusCmd.Flags().Lookup("language")
+	if f == nil || f.Shorthand != "l" {
+		t.Fatalf("library status doesn't take -l/--language: %v", f)
 	}
 }
 

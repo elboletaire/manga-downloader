@@ -10,7 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/library"
+	"github.com/elboletaire/manga-downloader/options"
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
@@ -28,13 +30,17 @@ Would print the series of the series.yaml in the config folder.
 
   manga-downloader library status ./library.yaml
 
-Would print the series of ./library.yaml.`),
+Would print the series of ./library.yaml.
+
+  manga-downloader library status --language es
+
+Would print the series of the config folder's series.yaml with the Spanish names the Spanish update kept.`),
 	Args: cobra.MaximumNArgs(1),
 	Run:  runLibraryStatus,
 }
 
 // runLibraryStatus loads the library file and prints its series with what the cache holds
-func runLibraryStatus(_ *cobra.Command, args []string) {
+func runLibraryStatus(cmd *cobra.Command, args []string) {
 	path := libraryFile(args)
 
 	f, err := library.Load(path)
@@ -44,7 +50,8 @@ func runLibraryStatus(_ *cobra.Command, args []string) {
 	}
 	cerr(err, "")
 
-	resolved, err := resolveLibrary(f, nil)
+	// the typed language names the cache entry of each series without its own, as the run's did
+	resolved, err := resolveLibrary(f, library.FromFlags(cmd.Flags()))
 	cerr(err, "")
 	if len(resolved) == 0 {
 		yellow("%s lists no series", path)
@@ -77,7 +84,8 @@ func printLibraryStatus(w io.Writer, resolved []library.Resolved, cache *library
 }
 
 // libraryStatusLines describes a series' cache entry: its files or chapters, then its last
-// update and its folder. A series that never opened keeps no chapter count, so it reads as never updated.
+// update and its folder. A series no run has recorded reads as never updated; one whose
+// first run failed before it opened keeps no chapter count, so only its last update shows.
 func libraryStatusLines(e library.CacheEntry, at time.Time) []string {
 	var counts []string
 	switch {
@@ -85,7 +93,7 @@ func libraryStatusLines(e library.CacheEntry, at time.Time) []string {
 		counts = append(counts, fmt.Sprintf("%d files", *e.Files))
 	case e.SiteTitle != "":
 		counts = append(counts, fmt.Sprintf("%d chapters listed", e.Chapters))
-	default:
+	case e.Updated.IsZero():
 		counts = append(counts, "never updated")
 	}
 	if e.Latest > 0 {
@@ -94,7 +102,10 @@ func libraryStatusLines(e library.CacheEntry, at time.Time) []string {
 	if e.Locked > 0 {
 		counts = append(counts, fmt.Sprintf("%d locked", e.Locked))
 	}
-	lines := []string{strings.Join(counts, ", ")}
+	var lines []string
+	if len(counts) > 0 {
+		lines = append(lines, strings.Join(counts, ", "))
+	}
 
 	if !e.Updated.IsZero() {
 		line := "last update " + libraryAgo(e.Updated, at) + ": "
@@ -136,5 +147,7 @@ func libraryAgo(t, at time.Time) string {
 }
 
 func init() {
+	// the run's --language names the cache entry of a series without its own, so status takes it too
+	libraryStatusCmd.Flags().AddFlag(options.Flags(&grabber.Settings{}).Lookup("language"))
 	libraryCmd.AddCommand(libraryStatusCmd)
 }
