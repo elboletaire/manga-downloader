@@ -17,14 +17,22 @@ const LEAD = /^\s*(?:-\s+)?/;
 const KEY = /^([A-Za-z0-9_.-]+)(:)(?=\s|$)/;
 const SCALAR = /^(true|false|-?\d+(\.\d+)?)$/;
 
-/** The highlighted lines of a text; an empty line has no spans. Joined, the spans' text is the line itself. */
+/**
+ * The highlighted lines of a text; an empty line has no spans. Joined, the spans' text is the
+ * line itself. A CRLF file's \r is kept as plain text, so it never changes a value's class.
+ */
 export function highlight(text: string): YamlLine[] {
-  return text.split('\n').map((line) => highlightLine(line).filter((s) => s.text !== ''));
+  return text.split('\n').map((line) => {
+    const cr = line.endsWith('\r');
+    const spans = highlightLine(cr ? line.slice(0, -1) : line);
+
+    return (cr ? [...spans, plain('\r')] : spans).filter((s) => s.text !== '');
+  });
 }
 
 function highlightLine(line: string): YamlLine {
   if (/^\s*#/.test(line)) {
-    return line === '' ? [] : [{ cls: 'y-c', text: line }];
+    return [{ cls: 'y-c', text: line }];
   }
 
   const lead = LEAD.exec(line)![0];

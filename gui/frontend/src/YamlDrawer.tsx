@@ -1,12 +1,10 @@
 // The library file as it is on disk, read-only, with its YAML coloured: the
-// drawer over the window that the Library's Show button opens. It takes the
-// file's text from the library, so an edit or a reread shows at once. The lines
-// are React text and spans, never markup, so a file's content can't run.
+// drawer the Show button opens. Its text comes from the library, so an edit
+// shows at once. The lines are React text and spans, never markup.
 
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useI18n } from './i18n/react';
 import { CopyIcon, FileIcon, XIcon } from './icons';
-import { shortPath } from './library';
 import { highlight } from './yamlHighlight';
 
 interface Props {
@@ -23,6 +21,8 @@ export function YamlDrawer({ path, text, onClose, onOpenFile }: Props) {
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLPreElement>(null);
   const lines = highlight(text);
+  const name = path.split(/[\\/]/).pop() ?? path;
+  const title = t('library.yaml.title', { name });
 
   // opening the drawer puts the focus in it, so Escape reaches it
   useEffect(() => {
@@ -43,7 +43,7 @@ export function YamlDrawer({ path, text, onClose, onOpenFile }: Props) {
     <section
       className="log-drawer yaml-drawer"
       id="yaml-drawer"
-      aria-label={t('library.yaml.title')}
+      aria-label={title}
       onKeyDown={(e: KeyboardEvent) => {
         if (e.key === 'Escape') {
           onClose();
@@ -51,10 +51,7 @@ export function YamlDrawer({ path, text, onClose, onOpenFile }: Props) {
       }}
     >
       <div className="log-head">
-        <h2>
-          {t('library.yaml.title')}: <span className="mono yaml-path">{shortPath(path)}</span>{' '}
-          <span className="muted yaml-subtitle">{t('library.yaml.subtitle')}</span>
-        </h2>
+        <h2>{title}</h2>
         <button type="button" className="btn ghost small" onClick={copy}>
           <CopyIcon size={14} /> {copied ? t('common.copied') : t('common.copy')}
         </button>
@@ -65,7 +62,7 @@ export function YamlDrawer({ path, text, onClose, onOpenFile }: Props) {
           <XIcon size={14} />
         </button>
       </div>
-      <pre className="log-lines yaml-lines" ref={box} tabIndex={0} aria-label={t('library.yaml.title')}>
+      <pre className="log-lines yaml-lines" ref={box} tabIndex={0}>
         {lines.map((line, i) => (
           <Fragment key={i}>
             {i > 0 && '\n'}

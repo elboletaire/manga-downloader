@@ -5,7 +5,7 @@
 import type { ReactNode, Ref } from 'react';
 import { useI18n, T } from './i18n/react';
 import { AlertIcon, CheckIcon, ErrorIcon, FileIcon, RefreshIcon } from './icons';
-import { fileStateLabel, fileStateOf, shortPath } from './library';
+import { fileStateLabel, fileStateOf, lockedAttrs, shortPath, unlessLocked } from './library';
 import { Brand, SettingsButton } from './SourceBar';
 import type { Library } from './types';
 
@@ -52,6 +52,7 @@ export function LibraryBar({
   const { t } = useI18n();
   const path = library?.path ?? '';
   const state = library === null ? null : fileStateOf(library);
+  const noFile = library === null || !library.exists;
 
   return (
     <header className="source">
@@ -71,18 +72,20 @@ export function LibraryBar({
                 <span>{fileStateLabel(state, t)}</span>
               </span>
             )}
+            {/* there is no file to show until the first series creates it */}
+            <button
+              ref={yamlRef}
+              type="button"
+              className="btn small ghost lib-show"
+              onClick={unlessLocked(noFile, onToggleYaml)}
+              {...lockedAttrs(noFile)}
+              title={noFile ? t('library.yaml.notCreated') : undefined}
+              aria-expanded={yamlOpen}
+              aria-controls="yaml-drawer"
+            >
+              {t('library.yaml.show')}
+            </button>
           </div>
-          <button
-            ref={yamlRef}
-            type="button"
-            className="btn small ghost"
-            onClick={onToggleYaml}
-            disabled={library === null}
-            aria-haspopup="dialog"
-            aria-expanded={yamlOpen}
-          >
-            {t('library.yaml.show')}
-          </button>
           <button
             ref={reloadRef}
             type="button"

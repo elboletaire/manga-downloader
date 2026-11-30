@@ -116,9 +116,9 @@
   },
   "yaml": {
     "show": "Ver",
-    "title": "Archivo de la biblioteca",
-    "subtitle": "lo que hay ahora en el archivo, solo de lectura",
+    "title": "{{name}} · lo que hay ahora en el archivo, de solo lectura",
     "openFile": "Abrir archivo",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "notCreated": "El archivo aún no existe: lo crea la primera serie"
   }
 }

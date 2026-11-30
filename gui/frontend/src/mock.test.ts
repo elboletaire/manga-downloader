@@ -904,7 +904,10 @@ describe('the mock library', () => {
     expect(changed.notice).toEqual({ added: 1, changed: 1, removed: 0 });
     expect(changed.entries.map((e) => e.fileTag)).toContain('added');
     const broken = await createMockApi('library-broken').library();
-    expect(broken.error).toEqual({ line: 9, reason: expect.any(String) });
+    // the line is the bad setting's own, in the text the file holds
+    const formt = broken.text.split('\n').indexOf('  formt: pdf') + 1;
+    expect(formt).toBeGreaterThan(0);
+    expect(broken.error).toEqual({ line: formt, reason: 'unknown option "formt"' });
   });
 
   it('clears the notice and the file tags when dismissed, and emits the library', async () => {

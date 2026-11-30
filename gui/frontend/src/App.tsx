@@ -43,7 +43,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const { state, chapters, selected, log, failure } = useWindow(api, initial);
   const [tab, setTab] = useState<Tab>('options');
   const [logOpen, setLogOpen] = useState(false);
-  // the library file's YAML drawer; ?yaml opens it at start in the mock, for the screenshots
+  // the library file's YAML drawer. ?yaml opens it at start in dev and VITE_MOCK builds (the screenshots need no click);
+  // it's read here, not in the mock's setup, because the mock's setup never reaches the window
   const [yamlOpen, setYamlOpen] = useState(
     () =>
       (import.meta.env.DEV || import.meta.env.VITE_MOCK === '1') &&

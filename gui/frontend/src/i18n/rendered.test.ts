@@ -492,7 +492,7 @@ describe('the Library view in each mock scenario', () => {
   it('locks the rows and names the line of an unreadable file, with Open file beside Reload', async () => {
     const html = await libraryHtml({ scenario: 'library-broken' });
     expect(html).toContain('class="strip bad"');
-    expect(html).toContain('line 9: unknown option');
+    expect(html).toMatch(/line \d+: unknown option/);
     expect(html).not.toContain('did you mean');
     expect(html).toContain('lib-list locked');
     expect(html).toContain('>Open file</button>');

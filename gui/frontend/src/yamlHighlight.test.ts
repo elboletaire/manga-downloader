@@ -59,6 +59,20 @@ describe('highlight', () => {
     expect(spans.some(([cls]) => cls === 'y-c')).toBe(false);
   });
 
+  it('keeps a CRLF line\'s \\r as plain text, so a bool is still a bool and a comment still a comment', () => {
+    expect(spansOf('  bundle: true\r')).toContainEqual(['y-n', 'true']);
+    expect(spansOf('  bundle: true\r').at(-1)).toEqual(['', '\r']);
+    expect(spansOf('# note\r')).toEqual([
+      ['y-c', '# note'],
+      ['', '\r'],
+    ]);
+  });
+
+  it('joins a CRLF text back to its input exactly', () => {
+    const text = 'defaults:\r\n  format: cbz\r\n  bundle: true\r\n\r\nseries: []\r\n';
+    expect(joined(highlight(text))).toBe(text);
+  });
+
   it('gives an empty line no spans', () => {
     expect(highlight('')).toEqual([[]]);
   });

@@ -3031,10 +3031,6 @@ a.version:hover {
   overflow-x: auto;
 }
 
-.yaml-subtitle {
-  font-weight: 400;
-}
-
 .y-c {
   color: var(--text-3);
   font-style: italic;
