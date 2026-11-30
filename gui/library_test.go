@@ -382,8 +382,8 @@ func TestLibraryFolderIsBlankUntilTheFileNamesOne(t *testing.T) {
 		t.Errorf("output folders %q, %q, %q; want none named", dto.OutputDir, dto.Defaults.Values.OutputDir, dto.Entries[0].Values.OutputDir)
 	}
 	var ue *uiError
-	if err := a.OpenLibraryFolder(); !errors.As(err, &ue) || ue.Key != "errors.folderMissing" {
-		t.Errorf("OpenLibraryFolder() = %v, want errors.folderMissing", err)
+	if err := a.OpenLibraryFolder(); !errors.As(err, &ue) || ue.Key != "errors.libraryNoFolder" {
+		t.Errorf("OpenLibraryFolder() = %v, want errors.libraryNoFolder", err)
 	}
 
 	dir := t.TempDir()
@@ -445,4 +445,61 @@ func TestLibraryDTOsHaveNoNullSlices(t *testing.T) {
 	assertNoNullSlices(t, "Library(locked)", a.CheckLibrary())
 	writeLibrary(t, a, "series: [\n")
 	assertNoNullSlices(t, "Library(broken)", a.CheckLibrary())
+}
+
+func TestLibraryPicksUpAFileCreatedAfterLaunch(t *testing.T) {
+	c, _, _ := newTestController(t, false, nil)
+	a := newApp(c, &fakeSink{}, "", "", "v1.2.3")
+	if n := len(a.Library().Entries); n != 0 {
+		t.Fatalf("entries before the file exists: %d", n)
+	}
+
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n")
+	if n := len(a.Library().Entries); n != 1 {
+		t.Errorf("entries after the file was created: %d, want 1 from Library()", n)
+	}
+}
+
+func TestLibraryFixingADefaultDoesNotChangeOwnErrors(t *testing.T) {
+	a := newLibraryApp(t, "defaults:\n  format: zip\nseries:\n  - url: https://a.example/1\n    format: zip\n  - https://b.example/2\n")
+	writeLibrary(t, a, "defaults:\n  format: cbz\nseries:\n  - url: https://a.example/1\n    format: zip\n  - https://b.example/2\n")
+
+	dto := a.CheckLibrary()
+	if dto.Error != nil {
+		t.Fatalf("error %+v after fixing the defaults", dto.Error)
+	}
+	if dto.Notice != nil || dto.Entries[0].FileTag != "" {
+		t.Errorf("notice %+v, tag %q; want no change for the entry with its own error", dto.Notice, dto.Entries[0].FileTag)
+	}
+}
+
+func TestLibraryRebaseKeepsTheAppsOwnWrites(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n")
+	if dto, _ := a.ReloadLibrary(); dto.Notice == nil || dto.Notice.Added != 1 {
+		t.Fatalf("notice %+v before the rebase, want the one added", dto.Notice)
+	}
+
+	// what a write made by the app does once it has saved and reread the file
+	a.ctrl.lib.mu.Lock()
+	a.ctrl.lib.rebaseLocked()
+	a.ctrl.lib.mu.Unlock()
+	dto := a.CheckLibrary()
+	if dto.Notice != nil || dto.Entries[1].FileTag != "" {
+		t.Errorf("after the rebase: notice %+v, tag %q; want none", dto.Notice, dto.Entries[1].FileTag)
+	}
+
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n")
+	dto = a.CheckLibrary()
+	if dto.Notice == nil || dto.Notice.Added != 1 || dto.Entries[2].FileTag != "added" {
+		t.Errorf("an outside change after the rebase: notice %+v; want one added", dto.Notice)
+	}
+}
+
+func TestLibraryOutputFolderNamedNoneIsRefusedAsNoFolder(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	var ue *uiError
+	if err := a.OpenLibraryFolder(); !errors.As(err, &ue) || ue.Key != "errors.libraryNoFolder" {
+		t.Errorf("OpenLibraryFolder() = %v, want errors.libraryNoFolder", err)
+	}
 }

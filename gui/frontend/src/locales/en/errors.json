@@ -22,5 +22,6 @@
   "loadTitle": "Couldn't fetch the series title: {{reason}}",
   "loadChapters": "Couldn't fetch the chapter list: {{reason}}",
   "noChapterDownloaded": "no chapter could be downloaded",
-  "libraryMissing": "the series.yaml at {{path}} doesn't exist"
+  "libraryMissing": "the series.yaml at {{path}} doesn't exist",
+  "libraryNoFolder": "the library names no folder yet"
 }

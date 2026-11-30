@@ -22,5 +22,6 @@
   "loadTitle": "作品のタイトルを取得できませんでした: {{reason}}",
   "loadChapters": "話の一覧を取得できませんでした: {{reason}}",
   "noChapterDownloaded": "どの話もダウンロードできませんでした",
-  "libraryMissing": "{{path}} のseries.yamlがありません"
+  "libraryMissing": "{{path}} のseries.yamlがありません",
+  "libraryNoFolder": "ライブラリにはまだフォルダーが指定されていません"
 }

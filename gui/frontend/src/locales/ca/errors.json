@@ -22,5 +22,6 @@
   "loadTitle": "No s'ha pogut obtenir el títol de la sèrie: {{reason}}",
   "loadChapters": "No s'ha pogut obtenir la llista de capítols: {{reason}}",
   "noChapterDownloaded": "no s'ha pogut descarregar cap capítol",
-  "libraryMissing": "el series.yaml de {{path}} no existeix"
+  "libraryMissing": "el series.yaml de {{path}} no existeix",
+  "libraryNoFolder": "la biblioteca encara no indica cap carpeta"
 }

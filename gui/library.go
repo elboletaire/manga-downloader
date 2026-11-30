@@ -49,19 +49,14 @@ type LibraryDTO struct {
 	Exists bool   `json:"exists"`
 	// Rev is the file's sha256 as it was read, which a write checks against
 	Rev string `json:"rev"`
-	// Error is set when the file can't be read or resolved. Then the whole
-	// library is locked: there is no separate locked flag. The entries are the
-	// last ones that could be read, or the file's series, locked, when only its
-	// defaults don't resolve.
+	// Error is set when the file can't be read or resolved, and then the whole
+	// library is locked (there is no separate flag). The entries stay listed.
 	Error *LibraryFileErrorDTO `json:"error"`
-	// Notice counts what changed in the file since the window last dismissed
-	// the notice (DismissLibraryNotice). Dismissing also clears every entry's
-	// FileTag and makes the current file the baseline the next changes are
-	// counted against. Null when nothing changed.
+	// Notice counts the changes since the notice's baseline, the last dismissal
+	// or the first read. Null when there are none.
 	Notice   *LibraryNoticeDTO `json:"notice"`
 	Defaults LibraryValuesDTO  `json:"defaults"`
-	// OutputDir is the folder the file's defaults write to. It's "" when the
-	// file names no output-dir yet, which the write task fills in.
+	// OutputDir is the defaults' folder, "" when the file names none yet
 	OutputDir string            `json:"outputDir"`
 	Entries   []LibraryEntryDTO `json:"entries"`
 	// Text is the file as it is on disk, for the drawer
@@ -82,10 +77,8 @@ type LibraryNoticeDTO struct {
 	Removed int `json:"removed"`
 }
 
-// LibraryValuesDTO is a set of settings: the file's defaults, which every entry
-// takes. Values are the options the settings give, Volumes the range text of a
-// volume spec ("" for none, auto or parts), Own the options the file sets, and
-// Extra the settings with no control.
+// LibraryValuesDTO is a set of settings, the file's defaults or an entry's own.
+// Volumes is the range text of a volume spec, "" for none, auto or parts.
 type LibraryValuesDTO struct {
 	Values  OptionsDTO   `json:"values"`
 	Volumes string       `json:"volumes"`
@@ -100,14 +93,10 @@ type SettingDTO struct {
 	Line  int    `json:"line"`
 }
 
-// LibraryEntryDTO is one series of the file. ID is the window's, kept across
-// reloads. Values are the settings the entry runs with, with OutputDir "" when
-// no layer of the file names one. An entry whose own settings don't resolve
-// shows the ones that do (library.File.ResolveSkipping) and its first error in
-// Invalid. An entry the file can't parse shows the defaults, and when only the
-// defaults don't resolve, the baseline. Title, Chapters, Updated and Last are
-// the cache's entry for the URL and Values.Language. FileTag is "added" or
-// "changed" since the notice's baseline, "" otherwise.
+// LibraryEntryDTO is one series. Values are what it runs with: for a bad setting
+// of its own, the ones that work (Invalid holds the first error). The cache's
+// title and counts are read under Values.language, or, while the defaults don't
+// resolve, under the language the file names for it.
 type LibraryEntryDTO struct {
 	ID   int    `json:"id"`
 	URL  string `json:"url"`
@@ -206,10 +195,9 @@ type LibraryStateDTO struct {
 	Finished bool `json:"finished"`
 }
 
-// libraryState is the library the window shows: the series.yaml as it was last
-// read, its entries with the IDs the window knows them by, and the view built
-// from them and the cache. Its file and cache IO happen under mu, which is taken
-// before the controller's mu, never after.
+// libraryState is the library the window shows: the series.yaml as last read,
+// its entries with their window IDs, and the view built from them and the cache.
+// File and cache IO happen under mu, taken before the controller's mu.
 type libraryState struct {
 	mu sync.Mutex
 	// path is the series.yaml, "" when there's no config folder, so no library
@@ -220,9 +208,9 @@ type libraryState struct {
 	doc *library.Doc
 	// ioErr is set when the last read failed, so the next check reads again
 	ioErr bool
-	// file and rows are the file's last listing (its series, as the window
-	// shows them). defaults are the settings its defaults give, and namesFolder
-	// whether they, or the file's series, name an output folder.
+	// file and rows are the last listing. defaults are the settings its defaults
+	// give; namesFolder says whether they name an output folder (valuesOf checks
+	// the entries).
 	file        *library.File
 	rows        []libraryRow
 	defaults    grabber.Settings
@@ -237,16 +225,14 @@ type libraryState struct {
 	notice *LibraryNoticeDTO
 	// fileErr is why the file can't be read or resolved now, nil when it can
 	fileErr *LibraryFileErrorDTO
-	loaded  bool
 	// view is the DTO as last built, gen counts its changes
 	view LibraryDTO
 	gen  uint64
 }
 
-// libraryRow is an entry of a listing: its ID, what the file resolves it to, the
-// settings the window shows for it, its cache language (values.language, or
-// the file's own word for it when the defaults don't resolve), and sig, what a
-// change to the entry is judged by
+// libraryRow is an entry of a listing: its ID, what the file resolves it to and
+// the settings the window shows. lang is its cache language, sig what a change
+// to it is judged by.
 type libraryRow struct {
 	ID     int
 	Res    library.Resolved
@@ -277,7 +263,6 @@ func (l *libraryState) refresh(reread bool) (LibraryDTO, error) {
 	if l.path != "" {
 		err = l.readLocked(reread)
 	}
-	l.loaded = true
 	l.view = l.buildLocked()
 	changed := !reflect.DeepEqual(before, l.view)
 	if changed {
@@ -300,13 +285,6 @@ func (l *libraryState) snapshot() LibraryDTO {
 	return l.view
 }
 
-// isLoaded reports whether the library has been read at least once
-func (l *libraryState) isLoaded() bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.loaded
-}
-
 // generation counts the changes to the view, so a push can skip an unchanged one
 func (l *libraryState) generation() uint64 {
 	l.mu.Lock()
@@ -321,14 +299,19 @@ func (l *libraryState) stateDTO() LibraryStateDTO {
 	return LibraryStateDTO{Count: len(l.rows)}
 }
 
-// dismissNotice hides the notice, clears the entries' file tags and makes the
-// current listing the baseline the next changes are counted against
-func (l *libraryState) dismissNotice() {
-	l.mu.Lock()
+// rebaseLocked makes the current listing the baseline, and clears the tags and
+// the notice. Every write the app makes calls it after saving and rereading.
+func (l *libraryState) rebaseLocked() {
 	if l.hasBase {
 		l.base = l.rows
 	}
 	l.tags, l.notice = map[int]string{}, nil
+}
+
+// dismissNotice hides the notice and clears the entries' tags (see rebaseLocked)
+func (l *libraryState) dismissNotice() {
+	l.mu.Lock()
+	l.rebaseLocked()
 	before := l.view
 	l.view = l.buildLocked()
 	changed := !reflect.DeepEqual(before, l.view)
@@ -527,15 +510,16 @@ func tagRows(base, rows []libraryRow) (map[int]string, *LibraryNoticeDTO) {
 }
 
 // entrySig is what a change to an entry is judged by: its URL, its settings as
-// the file writes them, and why it can't run
+// the file writes them and its parse error. A resolver error is left out, since
+// it follows the defaults, not the entry.
 func entrySig(r library.Resolved) string {
 	var b strings.Builder
 	b.WriteString(r.Entry.URL)
 	for _, s := range r.Entry.Settings {
 		fmt.Fprintf(&b, "\n%s=%s", s.Key, s.Value)
 	}
-	if r.Err != nil {
-		fmt.Fprintf(&b, "\n!%s", r.Err.Reason())
+	if r.Entry.Err != nil {
+		fmt.Fprintf(&b, "\n!%s", r.Entry.Err.Reason())
 	}
 
 	return b.String()
@@ -743,17 +727,12 @@ func libraryKeys() []LibraryKeyDTO {
 	return keys
 }
 
-// Library returns the library the window shows. Its file is read when the app
-// starts; after that CheckLibrary and ReloadLibrary look again.
+// Library returns the library the window shows, as CheckLibrary does: the file
+// is read again when it changed on disk. The output-dir rule (writing output-dir
+// the first time the view opens) is the write side's, and nothing is written here.
 func (a *App) Library() LibraryDTO {
-	// The output-dir rule (writing output-dir into the file the first time the
-	// view opens) is the write side's, and nothing is written here.
-	if !a.ctrl.lib.isLoaded() {
-		dto, _ := a.ctrl.lib.refresh(false)
-		return dto
-	}
-
-	return a.ctrl.lib.snapshot()
+	dto, _ := a.ctrl.lib.refresh(false)
+	return dto
 }
 
 // LibraryRun returns the library update in progress, or the last one. None is
@@ -797,11 +776,12 @@ func (a *App) OpenLibraryFile() error {
 }
 
 // OpenLibraryFolder opens the folder the file's defaults write to in the system's
-// file manager. It's refused while the file names no folder.
+// file manager. It's refused while the file names no folder, so the window should
+// also disable the button when outputDir is "".
 func (a *App) OpenLibraryFolder() error {
 	dir := a.ctrl.lib.outputDir()
 	if dir == "" {
-		return uiErr("errors.folderMissing", map[string]any{"path": dir}, nil)
+		return uiErr("errors.libraryNoFolder", nil, nil)
 	}
 	abs, err := folderPath(dir)
 	if err != nil {
