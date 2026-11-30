@@ -203,7 +203,7 @@ func (d *Doc) RemoveEntry(i int) error {
 
 	return d.edit(func(top *yaml.Node) (bool, error) {
 		seq := block(top, "series", yaml.SequenceNode, "!!seq")
-		keepFoot(seq.Content, i, i+1, 1, seq)
+		keepFoot(seq.Content, i, i+1, 1, seq, false)
 		seq.Content = slices.Delete(seq.Content, i, i+1)
 		return true, nil
 	})
@@ -223,7 +223,7 @@ func (d *Doc) MoveEntry(from, to int) error {
 			return false, nil
 		}
 		seq := block(top, "series", yaml.SequenceNode, "!!seq")
-		keepFoot(seq.Content, from, from+1, 1, seq)
+		keepFoot(seq.Content, from, from+1, 1, seq, true)
 		item := seq.Content[from]
 		seq.Content = slices.Delete(seq.Content, from, from+1)
 		seq.Content = slices.Insert(seq.Content, to, item)
@@ -592,8 +592,9 @@ func setPair(m *yaml.Node, key, flagType, value string) {
 	k := keyNode(key)
 	if len(m.Content) > 0 {
 		// trailing commented options stay trailing: the last key's foot moves down
-		last := tail(m)
+		last := tail(m, false)
 		k.FootComment, last.FootComment = last.FootComment, ""
+		m.Style &^= yaml.FlowStyle
 	}
 	m.Content = append(m.Content, k, valueNode(flagType, value))
 }
@@ -605,18 +606,23 @@ func removePair(m *yaml.Node, key string) bool {
 	if i < 0 {
 		return false
 	}
-	keepFoot(m.Content, i, i+2, 2, m)
+	keepFoot(m.Content, i, i+2, 2, m, false)
 	m.Content = slices.Delete(m.Content, i, i+2)
 
 	return true
 }
 
-// keepFoot keeps the foot comments of content[from:to], about to leave (width 1
-// for list items, 2 for key and value): after the previous item, else ahead of
-// the next, else on owner. A map's own foot is misplaced, so tail's node holds it
-func keepFoot(content []*yaml.Node, from, to, width int, owner *yaml.Node) {
+// keepFoot hands the foot comments of content[from:to] (width 1 for items, 2 for
+// pairs) to the previous or next item as feet, as ahead of an item they'd read as
+// its head; a moved map (own) keeps its inner ones. In a map they sit at option indent
+func keepFoot(content []*yaml.Node, from, to, width int, owner *yaml.Node, own bool) {
 	var lines []string
 	for _, n := range content[from:to] {
+		if own && n.Kind != yaml.ScalarNode {
+			// a map's own foot is set by no parse; what follows it is on its last key
+			lines = joinLines(lines, takeOne(n))
+			continue
+		}
 		lines = takeFeet(n, lines)
 	}
 	if len(lines) == 0 {
@@ -626,27 +632,41 @@ func keepFoot(content []*yaml.Node, from, to, width int, owner *yaml.Node) {
 
 	switch {
 	case from > 0:
-		t := tail(content[from-width]) // for a pair, its key
-		t.FootComment = joinComments(t.FootComment, text)
+		putFoot(content[from-width], text, false)
 	case to < len(content):
-		next := content[to]
-		next.HeadComment = joinComments(text, next.HeadComment)
+		putFoot(content[to], text, true)
 	default:
 		owner.FootComment = joinComments(owner.FootComment, text)
 	}
 }
 
+// putFoot writes text as the foot of what trails n, opening any flow-style
+// collection on the way, as a comment inside braces is written inside them. A
+// comment ahead of the existing foot stays ahead of it
+func putFoot(n *yaml.Node, text string, first bool) {
+	t := tail(n, true)
+	if first {
+		t.FootComment = joinComments(text, t.FootComment)
+	} else {
+		t.FootComment = joinComments(t.FootComment, text)
+	}
+}
+
 // tail is the node that carries the comment trailing n: n itself for a scalar,
-// the last key of a map, the tail of a list's last item
-func tail(n *yaml.Node) *yaml.Node {
+// the last key of a map, the tail of a list's last item. unflow also switches
+// the collections on the way to block style
+func tail(n *yaml.Node, unflow bool) *yaml.Node {
 	if len(n.Content) == 0 {
 		return n
+	}
+	if unflow {
+		n.Style &^= yaml.FlowStyle
 	}
 	switch n.Kind {
 	case yaml.MappingNode:
 		return n.Content[len(n.Content)-2]
 	case yaml.SequenceNode:
-		return tail(n.Content[len(n.Content)-1])
+		return tail(n.Content[len(n.Content)-1], unflow)
 	}
 
 	return n
@@ -658,12 +678,25 @@ func takeFeet(n *yaml.Node, lines []string) []string {
 	for _, c := range n.Content {
 		lines = takeFeet(c, lines)
 	}
-	if n.FootComment != "" {
-		lines = append(lines, n.FootComment)
-		n.FootComment = ""
+
+	return joinLines(lines, takeOne(n))
+}
+
+// takeOne returns and clears n's foot comment
+func takeOne(n *yaml.Node) string {
+	f := n.FootComment
+	n.FootComment = ""
+
+	return f
+}
+
+// joinLines appends a comment block to lines when it isn't empty
+func joinLines(lines []string, c string) []string {
+	if c == "" {
+		return lines
 	}
 
-	return lines
+	return append(lines, c)
 }
 
 // joinComments is a then b, one comment block per line

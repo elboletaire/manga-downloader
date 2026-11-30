@@ -565,7 +565,9 @@ func TestDocKeepsCommentsThatFollowAnEntry(t *testing.T) {
 		{
 			name: "remove the first entry above a commented-out line",
 			text: "series:\n  - https://a/1\n  # - https://a/old\n\n  - https://a/2\n",
-			want: "series:\n  # - https://a/old\n  - https://a/2\n",
+			// the comment stays a foot, written after the next entry, so removing
+			// that entry later hands it on instead of deleting it
+			want: "series:\n  - https://a/2\n  # - https://a/old\n",
 			edit: func(d *Doc) error { return d.RemoveEntry(0) },
 		},
 		{
@@ -943,12 +945,9 @@ func TestDocTrailingCommentsStayWhereTheyWere(t *testing.T) {
 	}
 }
 
-// propertyFixture is a series.yaml with every kind of comment: header, above,
-// beside and after entries and options, commented-out entries after bare and
-// map entries, a block in the defaults and a file-end block. Tags: Fh header,
-// Fd defaults, Fo and Fs near the entries, Fe the end; E and D are on an entry
-// or a default. Whether a tag is a head or foot comment is yaml.v3's call, so
-// the test reads it from the parse before each edit
+// propertyFixture is a series.yaml with every kind of comment: header, around
+// entries and options, commented-out entries after bare and map entries, a
+// defaults block and a file-end block. Tags: F free-standing, E on an entry, D a default
 const propertyFixture = `# Fh1 header one
 # Fh2 header two
 
@@ -1012,22 +1011,140 @@ func TestDocEditsKeepEveryCommentThroughManyOperations(t *testing.T) {
 		k := strings.Index(fixture, "\n# Fe1")
 		return fixture[:i] + fixture[j:k+1] + fixture[i:j] + fixture[k+1:]
 	}
-	for name, fixture := range map[string]string{"defaults first": propertyFixture, "defaults last": after(propertyFixture)} {
-		t.Run(name, func(t *testing.T) {
-			runPropertySequence(t, fixture)
-		})
+	for i, fixture := range []string{propertyFixture, after(propertyFixture)} {
+		for _, seed := range []uint32{7, 11, 23} {
+			t.Run(fmt.Sprintf("layout %d seed %d", i, seed), func(t *testing.T) {
+				runPropertySequence(t, fixture, seed)
+			})
+		}
 	}
 }
 
-func runPropertySequence(t *testing.T, fixture string) {
+// commentOrigins maps each fixture tag to what it was a head or line comment of
+// in the fixture's own parse: "e<n>", "e<n>|key", "d|key"; "" for a foot or a
+// free-standing comment, which no edit may ever lose
+func commentOrigins(t *testing.T, text string) map[string]string {
+	t.Helper()
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
+		t.Fatal(err)
+	}
+	origin := map[string]string{}
+	for _, tag := range tagsIn(text) {
+		origin[tag] = ""
+	}
+	var walk func(n *yaml.Node, owner string)
+	walk = func(n *yaml.Node, owner string) {
+		for _, tag := range tagsIn(n.HeadComment + "\n" + n.LineComment) {
+			origin[tag] = owner
+		}
+		for _, c := range n.Content {
+			walk(c, owner)
+		}
+	}
+	top := doc.Content[0]
+	for i := 0; i+1 < len(top.Content); i += 2 {
+		switch top.Content[i].Value {
+		case "defaults":
+			m := top.Content[i+1]
+			for j := 0; j+1 < len(m.Content); j += 2 {
+				walk(m.Content[j], "d|"+m.Content[j].Value)
+				walk(m.Content[j+1], "d|"+m.Content[j].Value)
+			}
+		case "series":
+			for n, item := range top.Content[i+1].Content {
+				id := fmt.Sprintf("e%d", n)
+				for _, tag := range tagsIn(item.HeadComment + "\n" + item.LineComment) {
+					origin[tag] = id
+				}
+				for j := 0; item.Kind == yaml.MappingNode && j+1 < len(item.Content); j += 2 {
+					owner := id
+					if key := item.Content[j].Value; key != "url" {
+						owner = id + "|" + key
+					}
+					walk(item.Content[j], owner)
+					walk(item.Content[j+1], owner)
+				}
+			}
+		}
+	}
+
+	return origin
+}
+
+// attachedTags returns the tags in the head and line comments of the nodes of
+// entry i of text, which is where an entry's own comments have to stay
+func attachedTags(t *testing.T, text string, i int) []string {
+	t.Helper()
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
+		t.Fatal(err)
+	}
+	top := doc.Content[0]
+	for k := 0; k+1 < len(top.Content); k += 2 {
+		if top.Content[k].Value == "series" {
+			var out []string
+			var walk func(n *yaml.Node)
+			walk = func(n *yaml.Node) {
+				out = append(out, tagsIn(n.HeadComment+"\n"+n.LineComment)...)
+				for _, c := range n.Content {
+					walk(c)
+				}
+			}
+			walk(top.Content[k+1].Content[i])
+
+			return out
+		}
+	}
+
+	return nil
+}
+
+// innerFeet returns the tags in the foot comments inside entry i of text, when
+// it is a map: what a move has to take along with it
+func innerFeet(t *testing.T, text string, i int) []string {
+	t.Helper()
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	top := doc.Content[0]
+	for k := 0; k+1 < len(top.Content); k += 2 {
+		if top.Content[k].Value != "series" || top.Content[k+1].Content[i].Kind != yaml.MappingNode {
+			continue
+		}
+		var walk func(n *yaml.Node)
+		walk = func(n *yaml.Node) {
+			for _, c := range n.Content {
+				walk(c)
+			}
+			out = append(out, tagsIn(n.FootComment)...)
+		}
+		walk(top.Content[k+1].Content[i])
+	}
+
+	return out
+}
+
+func runPropertySequence(t *testing.T, fixture string, seed uint32) {
 	d, _ := docAt(t, fixture)
+	origin := commentOrigins(t, fixture)
 	alive := map[string]bool{}
-	for _, tag := range tagsIn(fixture) {
+	for tag := range origin {
 		alive[tag] = true
 	}
 	order := tagsIn(fixture)
+	ids := []int{0, 1, 2, 3} // the fixture's entries, as they stand in the list
+	nextID := 4
+	kill := func(owner string, prefix bool) {
+		for tag, o := range origin {
+			if o == owner || (prefix && strings.HasPrefix(o, owner+"|")) {
+				alive[tag] = false
+			}
+		}
+	}
 
-	seed := uint32(7)
 	next := func(n int) int {
 		seed = seed*1664525 + 1013904223
 		return int(seed>>8) % n
@@ -1036,66 +1153,74 @@ func runPropertySequence(t *testing.T, fixture string) {
 	values := map[string]string{"language": "ca", "format": "pdf", "volumes": "auto", "scanlator": "x", "jpeg-quality": "80"}
 	newURL := 10
 	done := map[string]int{}
+	emptied := false
 	defer func() {
 		total := 0
 		for _, n := range done {
 			total += n
 		}
-		t.Logf("%d operations: %v", total, done)
-		if total < 100 {
-			t.Errorf("only %d operations ran: %v", total, done)
+		t.Logf("%d operations (list emptied: %v): %v", total, emptied, done)
+		if total < 100 || !emptied {
+			t.Errorf("the sequence did not cover enough: %d operations, emptied %v", total, emptied)
 		}
 	}()
 
-	for step := 0; step < 150; step++ {
-		series := d.File().Series
-		n := len(series)
-		lost := func(path ...any) {
-			for _, tag := range ownComments(t, d.Text(), path...) {
-				alive[tag] = false
-			}
-		}
-		moved := false
+	for step := 0; step < 400; step++ {
+		n := len(ids)
 		var desc string
 		var err error
-		switch op := next(9); {
-		case op == 0 && n > 0:
+		carried, movedTo := []string(nil), -1
+		strict := false // the edit moves no comment, so the order of the rest is kept
+		switch op := next(10); {
+		case n == 0 || (op == 0 && n < 3):
+			newURL++
+			desc = "AddEntry"
+			ids = append(ids, nextID)
+			nextID++
+			_, err = d.AddEntry(fmt.Sprintf("https://s/%d", newURL))
+			strict = true
+		case op == 1:
 			i, key := next(n), options[next(len(options))]
 			desc = fmt.Sprintf("SetEntryOption(%d, %s)", i, key)
 			err = d.SetEntryOption(i, key, values[key])
-		case op == 1 && n > 0:
+			strict = true
+		case op == 2:
 			i, key := next(n), options[next(len(options))]
 			desc = fmt.Sprintf("ClearEntryOption(%d, %s)", i, key)
-			lost("series", i, key)
 			err = d.ClearEntryOption(i, key)
-		case op == 2 && n > 3:
+			kill(fmt.Sprintf("e%d|%s", ids[i], key), false)
+		case op == 3 || op == 4:
+			// removals are as likely as additions, down to an empty list and back
 			i := next(n)
 			desc = fmt.Sprintf("RemoveEntry(%d)", i)
-			lost("series", i)
 			err = d.RemoveEntry(i)
-		case op == 3 || n <= 3:
-			newURL++
-			desc = "AddEntry"
-			_, err = d.AddEntry(fmt.Sprintf("https://s/%d", newURL))
-		case op == 4 && n > 1:
+			kill(fmt.Sprintf("e%d", ids[i]), true)
+			ids = slices.Delete(ids, i, i+1)
+			emptied = emptied || len(ids) == 0
+		case op == 5 && n > 1:
 			from, to := next(n), next(n)
 			desc = fmt.Sprintf("MoveEntry(%d, %d)", from, to)
+			carried = innerFeet(t, d.Text(), from)
 			err = d.MoveEntry(from, to)
-			moved = from != to
-		case op == 5:
+			movedTo = to
+			id := ids[from]
+			ids = slices.Insert(slices.Delete(ids, from, from+1), to, id)
+		case op == 6:
 			key := options[next(len(options))]
 			desc = "SetDefault " + key
 			err = d.SetDefault(key, values[key])
-		case op == 6:
+			strict = true
+		case op == 7:
 			key := options[next(len(options))]
 			desc = "ClearDefault " + key
-			lost("defaults", key)
 			err = d.ClearDefault(key)
-		case op == 7 && n > 0:
+			kill("d|"+key, false)
+		case op == 8:
 			i := next(n)
 			desc = fmt.Sprintf("SetEntryURL(%d)", i)
 			newURL++
 			err = d.SetEntryURL(i, fmt.Sprintf("https://s/%d", newURL))
+			strict = true
 		default:
 			continue
 		}
@@ -1105,25 +1230,57 @@ func runPropertySequence(t *testing.T, fixture string) {
 		done[strings.FieldsFunc(desc, func(r rune) bool { return r == 0x28 || r == 0x20 })[0]]++
 		text := d.Text()
 
+		// every comment that was not a removed item's own head or line comment is
+		// still there, once, whatever happened to it before
 		got := tagsIn(text)
+		count := map[string]int{}
+		for _, tag := range got {
+			count[tag]++
+		}
+		for tag, a := range alive {
+			if a && count[tag] != 1 {
+				t.Fatalf("step %d %s: %s is there %d times\n%s", step, desc, tag, count[tag], text)
+			}
+			if !a && count[tag] > 1 {
+				t.Fatalf("step %d %s: %s is duplicated\n%s", step, desc, tag, text)
+			}
+		}
 		var want []string
 		for _, tag := range order {
 			if alive[tag] {
 				want = append(want, tag)
 			}
 		}
-		if moved {
-			// an entry's own comments move with it; the others keep their order
-			a, b := slices.Clone(got), slices.Clone(want)
-			slices.Sort(a)
-			slices.Sort(b)
-			if !slices.Equal(a, b) {
-				t.Fatalf("step %d %s: comments %q, want the same as %q\n%s", step, desc, got, want, text)
+		var present []string
+		for _, tag := range got {
+			if alive[tag] {
+				present = append(present, tag)
 			}
-		} else if !slices.Equal(got, want) {
-			t.Fatalf("step %d %s: comments %q, want %q\n%s", step, desc, got, want, text)
+		}
+		if strict && !slices.Equal(present, want) {
+			t.Fatalf("step %d %s: comments %q, want %q\n%s", step, desc, present, want, text)
 		}
 		order = got
+
+		// a moved map takes the comments inside it along
+		if movedTo >= 0 {
+			have := innerFeet(t, text, movedTo)
+			for _, tag := range carried {
+				if !slices.Contains(have, tag) {
+					t.Fatalf("step %d %s: %s did not move with its entry\n%s", step, desc, tag, text)
+				}
+			}
+		}
+
+		// an entry keeps its own comments, moved or not
+		for i, id := range ids {
+			have := attachedTags(t, text, i)
+			for tag, o := range origin {
+				if alive[tag] && (o == fmt.Sprintf("e%d", id) || strings.HasPrefix(o, fmt.Sprintf("e%d|", id))) && !slices.Contains(have, tag) {
+					t.Fatalf("step %d %s: %s left entry %d (%s)\n%s", step, desc, tag, i, o, text)
+				}
+			}
+		}
 
 		f, err := Parse([]byte(text), d.Path())
 		if err != nil {
@@ -1132,64 +1289,11 @@ func runPropertySequence(t *testing.T, fixture string) {
 		if !reflect.DeepEqual(f, d.File()) {
 			t.Fatalf("step %d %s: File() differs from the parse of Text()", step, desc)
 		}
+		if len(f.Series) != len(ids) {
+			t.Fatalf("step %d %s: %d entries, want %d", step, desc, len(f.Series), len(ids))
+		}
 		checkSections(t, step, desc, text)
 	}
-}
-
-// ownComments returns the tags in the head and line comments of the nodes an
-// edit removes: the entry series[i], its option key, or the default key. A foot
-// comment is never one of them, as it has to survive
-func ownComments(t *testing.T, text string, path ...any) []string {
-	t.Helper()
-	var doc yaml.Node
-	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
-		t.Fatal(err)
-	}
-	if len(doc.Content) == 0 {
-		return nil
-	}
-	pairAt := func(m *yaml.Node, key string) []*yaml.Node {
-		if m.Kind != yaml.MappingNode {
-			return nil
-		}
-		for i := 0; i+1 < len(m.Content); i += 2 {
-			if m.Content[i].Value == key {
-				return m.Content[i : i+2]
-			}
-		}
-
-		return nil
-	}
-	section := pairAt(doc.Content[0], path[0].(string))
-	if section == nil {
-		return nil
-	}
-	var nodes []*yaml.Node
-	switch p := path[1].(type) {
-	case string:
-		nodes = pairAt(section[1], p)
-	case int:
-		item := section[1].Content[p]
-		if len(path) == 2 {
-			nodes = []*yaml.Node{item}
-		} else {
-			nodes = pairAt(item, path[2].(string))
-		}
-	}
-
-	var out []string
-	var walk func(n *yaml.Node)
-	walk = func(n *yaml.Node) {
-		out = append(out, tagsIn(n.HeadComment+"\n"+n.LineComment)...)
-		for _, c := range n.Content {
-			walk(c)
-		}
-	}
-	for _, n := range nodes {
-		walk(n)
-	}
-
-	return out
 }
 
 // checkSections asserts each comment is still in the part of the file it was in
@@ -1213,5 +1317,131 @@ func checkSections(t *testing.T, step int, desc, text string) {
 				t.Fatalf("step %d %s: %s left the series\n%s", step, desc, tag, text)
 			}
 		}
+	}
+}
+
+func TestDocKeptCommentsSurviveTheNextRemoval(t *testing.T) {
+	for _, c := range []struct {
+		name, text string
+		edits      []func(d *Doc) error
+		want       string
+	}{
+		{
+			name: "remove the first entry twice",
+			text: "series:\n  - https://a/1\n  # - https://p/1 paused\n\n  - https://b/2\n  - https://c/3\n",
+			edits: []func(d *Doc) error{
+				func(d *Doc) error { return d.RemoveEntry(0) }, func(d *Doc) error { return d.RemoveEntry(0) }},
+			want: "series:\n  - https://c/3\n  # - https://p/1 paused\n",
+		},
+		{
+			name: "move the first entry, then remove the one that took its place",
+			text: "series:\n  - https://a/1\n  # - https://p/1 paused\n\n  - https://b/2\n  - https://c/3\n",
+			edits: []func(d *Doc) error{
+				func(d *Doc) error { return d.MoveEntry(0, 1) }, func(d *Doc) error { return d.RemoveEntry(0) }},
+			want: "series:\n  - https://a/1\n  # - https://p/1 paused\n\n  - https://c/3\n",
+		},
+		{
+			name: "clear the first default, then the next",
+			text: "defaults:\n  format: epub\n  # language: es\n\n  retry: 2\n",
+			edits: []func(d *Doc) error{
+				func(d *Doc) error { return d.ClearDefault("format") }, func(d *Doc) error { return d.ClearDefault("retry") }},
+			want: "defaults: {}\n# language: es\n",
+		},
+		{
+			name: "remove from the end, add, remove from the start",
+			text: "series:\n  - https://a/1\n  # fa\n\n  - https://b/2\n  # fb\n\n  - https://c/3\n  # fc\n\n  - https://d/4\n  # fd\n",
+			edits: []func(d *Doc) error{
+				func(d *Doc) error { return d.RemoveEntry(3) }, func(d *Doc) error { return d.RemoveEntry(2) },
+				func(d *Doc) error { return d.RemoveEntry(1) }, func(d *Doc) error { _, err := d.AddEntry("https://e/5"); return err },
+				func(d *Doc) error { return d.RemoveEntry(0) }, func(d *Doc) error { return d.RemoveEntry(0) }},
+			want: "",
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, _ := docAt(t, c.text)
+			before := commentsIn(c.text)
+			for _, e := range c.edits {
+				mustDo(t, e(d))
+			}
+			if c.want != "" {
+				wantText(t, d, c.want)
+			}
+			if got := commentsIn(d.Text()); !slices.Equal(got, before) {
+				t.Errorf("comments = %q, want %q\n%s", got, before, d.Text())
+			}
+		})
+	}
+}
+
+func TestDocMovedMapKeepsItsInnerComments(t *testing.T) {
+	text := "series:\n  - https://a/1\n  - url: https://b/2\n    language: en\n    # format: epub (try later)\n  - https://c/3\n"
+	d, _ := docAt(t, text)
+	mustDo(t, d.MoveEntry(1, 2))
+	wantText(t, d, "series:\n  - https://a/1\n  - https://c/3\n  - url: https://b/2\n    language: en\n    # format: epub (try later)\n")
+
+	// a comment after a bare entry follows what the entry leaves behind
+	d, _ = docAt(t, "series:\n  - https://a/1\n  # paused a\n\n  - https://b/2\n")
+	mustDo(t, d.MoveEntry(0, 1))
+	wantText(t, d, "series:\n  - https://b/2\n  # paused a\n\n  - https://a/1\n")
+}
+
+func TestDocRemovedMapHandsItsInnerCommentsOn(t *testing.T) {
+	// nothing is dropped on a removal, so a comment inside the entry is kept by a neighbour
+	d, _ := docAt(t, "series:\n  - https://a/1\n  - url: https://b/2\n    language: en\n    # format: epub (try later)\n  - https://c/3\n")
+	mustDo(t, d.RemoveEntry(1))
+	wantText(t, d, "series:\n  - https://a/1\n  # format: epub (try later)\n\n  - https://c/3\n")
+}
+
+func TestDocFlowEntriesTakeCommentsOutsideTheirBraces(t *testing.T) {
+	d, _ := docAt(t, "series:\n  - {url: https://a/1, language: en}\n  # paused\n  - https://b/2\n  # paused b\n")
+	mustDo(t, d.RemoveEntry(1))
+	// "# paused" was b's head comment, which goes with b
+	wantText(t, d, "series:\n  - url: https://a/1\n    language: en\n    # paused b\n")
+
+	d, _ = docAt(t, "series:\n  - {url: https://a/1, language: en}\n  - https://b/2\n")
+	mustDo(t, d.SetEntryOption(0, "format", "pdf"))
+	if got := d.Text(); strings.Contains(got, "{") {
+		t.Errorf("a flow entry that gained a key is still in braces:\n%s", got)
+	}
+
+	d, _ = docAt(t, "series: [{url: https://a/1}, https://b/2]\n")
+	mustDo(t, d.SetEntryOption(1, "language", "en"))
+	mustDo(t, d.RemoveEntry(0))
+	if got := d.Text(); strings.Contains(got, "[") || strings.Contains(got, "{") {
+		t.Errorf("a flow list was left in flow style:\n%s", got)
+	}
+}
+
+func TestDocSetEntryOptionOnABareEntryBeforeAMap(t *testing.T) {
+	const text = `series:
+  # A head
+  - https://a/1 # A line
+  # A foot
+
+  # B head
+  - url: https://b/2 # B line
+    # B lang head
+    language: es # B lang line
+    # B foot inside
+  # C head
+  - https://c/3
+  # paused: https://d/4
+`
+	d, _ := docAt(t, text)
+	mustDo(t, d.SetEntryOption(0, "language", "ca"))
+	if got := d.Text(); !strings.Contains(got, "  # A head\n  - url: https://a/1 # A line\n    language: ca\n    # A foot\n") {
+		t.Errorf("after the set:\n%s", got)
+	}
+	setB := d.Text()[strings.Index(d.Text(), "# B head"):]
+
+	mustDo(t, d.ClearEntryOption(0, "language"))
+	if got := d.Text(); !strings.Contains(got, "  # A head\n  - url: https://a/1 # A line\n    # A foot\n") {
+		t.Errorf("after the clear:\n%s", got)
+	}
+	if got := d.Text(); got[strings.Index(got, "# B head"):] != setB {
+		t.Errorf("entry B changed:\n%s", got)
+	}
+	if got, want := commentsIn(d.Text()), commentsIn(text); !slices.Equal(got, want) {
+		t.Errorf("comments = %q, want %q", got, want)
 	}
 }
