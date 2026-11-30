@@ -711,7 +711,7 @@ grabber/seinagiadulto:
 # its GraphQL api, the one its pages call: every chapter, 100 at a time (the
 # page shows the first 100 only), and the pages per chapter
 grabber/senkuro:
-	go run . https://senkuro.com/manga/spy-x-family 64.5
+	go run . https://senkuro.com/manga/spy-x-family 1
 
 grabber/tcb:
 	go run . https://lhtranslation.net/manga/gaikotsu-kishi-sama-tadaima-isekai-e-o-dekake-chuu/ 71
