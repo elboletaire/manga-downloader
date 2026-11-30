@@ -42,5 +42,12 @@
     "cancelHint": "ダウンロード中の話は完了させ、新しい話は開始しません。"
   },
   "cancelling": "キャンセル中…",
-  "failed": "ダウンロードできません: {{error}}"
+  "failed": "ダウンロードできません: {{error}}",
+  "counts": {
+    "label": "進捗カウンター",
+    "download": "ダウンロード済み: {{done}}/{{total}} チャプター",
+    "prepare": "準備済み: {{done}}/{{total}} 画像",
+    "write": "出力作成: {{done}}/{{total}} 画像",
+    "files": "保存済み: {{done}}/{{total}} ファイル"
+  }
 }

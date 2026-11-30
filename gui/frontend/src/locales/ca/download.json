@@ -42,5 +42,12 @@
     "cancelHint": "Els capítols que ja es descarreguen acabaran; no en començarà cap de nou."
   },
   "cancelling": "Cancel·lant…",
-  "failed": "No es pot descarregar: {{error}}"
+  "failed": "No es pot descarregar: {{error}}",
+  "counts": {
+    "label": "Comptadors de progrés",
+    "download": "Capítols baixats: {{done}}/{{total}}",
+    "prepare": "Imatges preparades: {{done}}/{{total}}",
+    "write": "Creant fitxer: {{done}}/{{total}} imatges",
+    "files": "Fitxers desats: {{done}}/{{total}}"
+  }
 }

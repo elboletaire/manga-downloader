@@ -208,6 +208,7 @@ func Run(cmd *cobra.Command, args []string) {
 	// Background detection happens inside the model via tea.RequestBackgroundColor.
 	// Default to dark until the BackgroundColorMsg arrives.
 	model := newProgressModel(series.Title, settings.Range, settings.Bundle, showLanguage, showGroup, true)
+	model.detailTotal = len(chapters)
 	prog := tea.NewProgram(model)
 
 	// evDone is closed when prog.Run() returns so that bubbleEvents methods

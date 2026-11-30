@@ -339,6 +339,27 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class ProgressDTO {
+        downloaded: number;
+        chapters: number;
+        prepared: number;
+        written: number;
+        images: number;
+        files: number;
+        fileTotal: number;
+        static createFrom(source: any = {}) { return new ProgressDTO(source); }
+        constructor(source: any = {}) {
+            if ('string' === typeof source) source = JSON.parse(source);
+            this.downloaded = source["downloaded"];
+            this.chapters = source["chapters"];
+            this.prepared = source["prepared"];
+            this.written = source["written"];
+            this.images = source["images"];
+            this.files = source["files"];
+            this.fileTotal = source["fileTotal"];
+        }
+    }
+
 	export class State {
 	    url: string;
 	    loading: boolean;
@@ -356,6 +377,7 @@ export namespace main {
 	    running: boolean;
 	    cancelling: boolean;
 	    run: RunDTO;
+	    progress: ProgressDTO;
 	    jobs: JobDTO[];
 	    summary?: SummaryDTO;
 	    options: OptionsDTO;
@@ -394,6 +416,7 @@ export namespace main {
 	        this.running = source["running"];
 	        this.cancelling = source["cancelling"];
 	        this.run = this.convertValues(source["run"], RunDTO);
+            this.progress = this.convertValues(source["progress"], ProgressDTO);
 	        this.jobs = this.convertValues(source["jobs"], JobDTO);
 	        this.summary = this.convertValues(source["summary"], SummaryDTO);
 	        this.options = this.convertValues(source["options"], OptionsDTO);

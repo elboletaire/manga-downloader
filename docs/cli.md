@@ -408,3 +408,10 @@ for coming too fast (a 429) are retried after the wait the server asks for, up
 to a minute.
 
 [go template]: https://pkg.go.dev/text/template
+
+### Live packing counters
+
+Interactive terminal output updates downloaded chapter, prepared image, output
+image, and saved file counters in place. Preparation includes image conversion
+before writing begins. A file is counted as saved only after finalization.
+Image totals cover discovered output jobs. Non-terminal logging is unchanged.

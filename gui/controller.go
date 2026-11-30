@@ -183,6 +183,7 @@ type runStats struct {
 // Every mutation happens under mu; getters return copies, so the view never
 // shares memory with the event goroutines.
 type Controller struct {
+	detail progressState
 	notify func()
 	// identify finds the site for a URL; core.Identify, replaced in tests
 	identify func(url string, s *grabber.Settings) (grabber.Site, []error)
@@ -702,6 +703,7 @@ func (c *Controller) resetResultsLocked() {
 	c.byVolume, c.listedVol, c.chapVol, c.fetching = nil, nil, nil, nil
 	c.summary = nil
 	c.runinfo = RunInfo{}
+	c.detail = progressState{}
 	c.stats = runStats{}
 }
 
@@ -1394,6 +1396,7 @@ func (c *Controller) Start() error {
 	c.rng = bundleRange(numbers, selected)
 	c.runinfo = RunInfo{Chapters: len(chapters), Bundle: c.settings.Bundle, Volumes: volumes, Parts: parts, Rows: rows}
 	c.cancelling = false
+	c.detail = progressState{}
 	c.jobs = nil
 	c.byChap = map[*grabber.Chapter]*Job{}
 	c.failedC = map[*grabber.Chapter]bool{}

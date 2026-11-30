@@ -19,10 +19,17 @@ import (
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/notice"
+	"github.com/elboletaire/manga-downloader/packer"
 	"github.com/fatih/color"
 )
 
 // ── Bubble Tea messages (sent from event callbacks into the model) ──────────
+
+type detailedDownloadedMsg struct{ chapter *grabber.Chapter }
+type detailedPackingMsg struct {
+	target   core.PackTarget
+	progress packer.Progress
+}
 
 type bundleStartMsg struct{ total int64 }
 type chapterStartedMsg struct {
@@ -182,14 +189,17 @@ func clipRow(s string, width int) string {
 // ── Bubble Tea model ────────────────────────────────────────────────────────
 
 type progressModel struct {
-	seriesTitle string
-	bundle      bool
-	bundleRange string
-	showLang    bool
-	showGroup   bool
-	hasDarkBg   bool
-	width       int
-	done        bool // set true on downloadDoneMsg; View renders full bars immediately
+	detailTotal      int
+	detailDownloaded map[*grabber.Chapter]bool
+	detailPacking    map[core.PackTarget]packer.Progress
+	seriesTitle      string
+	bundle           bool
+	bundleRange      string
+	showLang         bool
+	showGroup        bool
+	hasDarkBg        bool
+	width            int
+	done             bool // set true on downloadDoneMsg; View renders full bars immediately
 
 	// non-bundle, loose chapters
 	// chapters and states are keyed by the listing entry while the page list
@@ -288,6 +298,16 @@ func (m progressModel) Init() tea.Cmd { return tea.RequestBackgroundColor }
 
 func (m progressModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case detailedDownloadedMsg:
+		if m.detailDownloaded == nil {
+			m.detailDownloaded = map[*grabber.Chapter]bool{}
+		}
+		m.detailDownloaded[msg.chapter] = true
+	case detailedPackingMsg:
+		if m.detailPacking == nil {
+			m.detailPacking = map[core.PackTarget]packer.Progress{}
+		}
+		m.detailPacking[msg.target] = msg.progress
 
 	case tea.BackgroundColorMsg:
 		m.hasDarkBg = msg.IsDark()
@@ -616,6 +636,23 @@ func safePercent(current, total int64) float64 {
 
 func (m progressModel) View() tea.View {
 	var sb strings.Builder
+	if m.detailTotal > 0 {
+		prepared, written, total, files := 0, 0, 0, 0
+		for _, p := range m.detailPacking {
+			prepared += p.Prepared
+			written += p.Written
+			total += p.Total
+			if p.Phase == "finished" {
+				files++
+			}
+		}
+		text := fmt.Sprintf("Downloaded chapters: %d/%d", len(m.detailDownloaded), m.detailTotal)
+		if total > 0 {
+			text += fmt.Sprintf(" | Prepared: %d/%d | Output: %d/%d | Saved files: %d", prepared, total, written, total, files)
+		}
+		sb.WriteString(clipRow(text, m.width))
+		sb.WriteByte('\n')
+	}
 
 	if m.bundle {
 		sb.WriteString(m.renderBundleRow())
@@ -1100,3 +1137,10 @@ func teaAttentionHandler(e *bubbleEvents) func(browser.Attention) {
 		e.println(attentionColor.Sprint(a.Message()))
 	}
 }
+
+func (e *bubbleEvents) ChapterDownloaded(ch *grabber.Chapter) { e.prog.Send(detailedDownloadedMsg{ch}) }
+func (e *bubbleEvents) PackingProgress(target core.PackTarget, p packer.Progress) {
+	e.prog.Send(detailedPackingMsg{target, p})
+}
+func (plainEvents) ChapterDownloaded(*grabber.Chapter)               {}
+func (plainEvents) PackingProgress(core.PackTarget, packer.Progress) {}

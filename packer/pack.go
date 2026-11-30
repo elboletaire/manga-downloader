@@ -31,9 +31,10 @@ type DownloadedChapter struct {
 }
 
 // PackSingle packs a single downloaded chapter
-func PackSingle(outputdir string, s grabber.Site, chapter *DownloadedChapter, progress func(page, progress int)) (string, error) {
+func PackSingle(outputdir string, s grabber.Site, chapter *DownloadedChapter, progress func(page, progress int), tracking ...func(Progress)) (string, error) {
 	title, _ := s.FetchTitle()
 	format := s.GetFormat()
+	tracker := newPackTracker([]*DownloadedChapter{chapter}, tracking)
 	var info BookInfo
 	if format == FormatEPUB || format == FormatPDF {
 		info = BookInfo{
@@ -46,18 +47,19 @@ func PackSingle(outputdir string, s grabber.Site, chapter *DownloadedChapter, pr
 		}
 	}
 	always, whenSmaller := pageFormats(format, s.GetConvertImages(), s.GetCompress())
-	files := namePages(chapter.Files, always, whenSmaller, s.GetJPEGQuality(), format)
+	files := namePages(chapter.Files, always, whenSmaller, s.GetJPEGQuality(), format, tracker.prepared)
 	f := chapterFile(title, s.GetFilenameTemplate(), chapter.Chapter)
-	return pack(outputdir, format, f.template, releaseName(chapter.Chapter), f.parts, files, info, progress)
+	return tracker.finish(pack(outputdir, format, f.template, releaseName(chapter.Chapter), f.parts, files, info, tracker.writing(progress)))
 }
 
 // PackBundle packs a bundle of downloaded chapters, grouping each chapter's
 // pages into its own folder inside the archive (Chapter 0001/000.jpg, ...)
 // so chapter boundaries survive bundling instead of a single flat renumbering.
-func PackBundle(outputdir string, s grabber.Site, chapters []*DownloadedChapter, rng string, progress func(page, progress int)) (string, error) {
+func PackBundle(outputdir string, s grabber.Site, chapters []*DownloadedChapter, rng string, progress func(page, progress int), tracking ...func(Progress)) (string, error) {
 	title, _ := s.FetchTitle()
 	format := s.GetFormat()
-	files, labels := chapterFolders(chapters, format, s)
+	tracker := newPackTracker(chapters, tracking)
+	files, labels := chapterFolders(chapters, format, s, tracker.prepared)
 	var info BookInfo
 	if format == FormatEPUB || format == FormatPDF {
 		info = BookInfo{
@@ -69,16 +71,17 @@ func PackBundle(outputdir string, s grabber.Site, chapters []*DownloadedChapter,
 		}
 	}
 	f := bundleFile(title, s.GetFilenameTemplate(), rng, chaptersOf(chapters))
-	return pack(outputdir, format, f.template, "the bundle", f.parts, files, info, progress)
+	return tracker.finish(pack(outputdir, format, f.template, "the bundle", f.parts, files, info, tracker.writing(progress)))
 }
 
 // PackVolume packs the downloaded chapters of a volume into one file, laid out as a
 // bundle is, and named with VolumeTemplate. rng is the name's range, see
 // NewVolumeFileTemplateParts; chapters must be sorted by number.
-func PackVolume(outputdir string, s grabber.Site, volume int, rng string, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
+func PackVolume(outputdir string, s grabber.Site, volume int, rng string, chapters []*DownloadedChapter, progress func(page, progress int), tracking ...func(Progress)) (string, error) {
 	title, _ := s.FetchTitle()
 	format := s.GetFormat()
-	files, labels := chapterFolders(chapters, format, s)
+	tracker := newPackTracker(chapters, tracking)
+	files, labels := chapterFolders(chapters, format, s, tracker.prepared)
 	var info BookInfo
 	if format == FormatEPUB || format == FormatPDF {
 		info = BookInfo{
@@ -91,15 +94,16 @@ func PackVolume(outputdir string, s grabber.Site, volume int, rng string, chapte
 		}
 	}
 	f := volumeFile(title, s.GetFilenameTemplate(), volume, rng, chaptersOf(chapters))
-	return pack(outputdir, format, f.template, "volume "+strconv.Itoa(volume), f.parts, files, info, progress)
+	return tracker.finish(pack(outputdir, format, f.template, "volume "+strconv.Itoa(volume), f.parts, files, info, tracker.writing(progress)))
 }
 
 // PackParts packs a chapter's parts, in the order given (their part order), into
 // one file named as the chapter without its part.
-func PackParts(outputdir string, s grabber.Site, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
+func PackParts(outputdir string, s grabber.Site, chapters []*DownloadedChapter, progress func(page, progress int), tracking ...func(Progress)) (string, error) {
 	title, _ := s.FetchTitle()
 	format := s.GetFormat()
-	files, labels := chapterFolders(chapters, format, s)
+	tracker := newPackTracker(chapters, tracking)
+	files, labels := chapterFolders(chapters, format, s, tracker.prepared)
 	number := formatChapterNumber(chapters[0].GetNumber())
 	var info BookInfo
 	if format == FormatEPUB || format == FormatPDF {
@@ -113,7 +117,7 @@ func PackParts(outputdir string, s grabber.Site, chapters []*DownloadedChapter, 
 		}
 	}
 	f := partsFile(title, s.GetFilenameTemplate(), chaptersOf(chapters))
-	return pack(outputdir, format, f.template, "chapter "+number, f.parts, files, info, progress)
+	return tracker.finish(pack(outputdir, format, f.template, "chapter "+number, f.parts, files, info, tracker.writing(progress)))
 }
 
 // chaptersOf returns the chapters of downloaded ones, in the same order
@@ -321,7 +325,7 @@ func memberKeys(chapters []*DownloadedChapter) string {
 // chapterFolders names the pages of several chapters for one archive, each
 // chapter in its own folder (Chapter 0001/000.jpg, ...). It also returns the
 // chapters' labels by folder, for the EPUB table of contents.
-func chapterFolders(chapters []*DownloadedChapter, format string, s grabber.Site) ([]File, map[string]string) {
+func chapterFolders(chapters []*DownloadedChapter, format string, s grabber.Site, prepared ...func()) ([]File, map[string]string) {
 	files := []File{}
 	labels := map[string]string{}
 	always, whenSmaller := pageFormats(format, s.GetConvertImages(), s.GetCompress())
@@ -348,7 +352,7 @@ func chapterFolders(chapters []*DownloadedChapter, format string, s grabber.Site
 		usedLabels[label]++
 		labels[folder] = label
 
-		for _, page := range namePages(chapter.Files, always, whenSmaller, s.GetJPEGQuality(), format) {
+		for _, page := range namePages(chapter.Files, always, whenSmaller, s.GetJPEGQuality(), format, prepared...) {
 			files = append(files, File{
 				Name: fmt.Sprintf("%s/%s", folder, page.Name),
 				Data: page.Data,
@@ -396,36 +400,29 @@ func titleBeyondNumber(title string, number float64) string {
 // JPEG at quality first, so e-readers that can't render AVIF (or WebP) still
 // get a readable archive. format is the output format: an EPUB leaves out the
 // pages it can't show, and ArchiveEPUB warns about each of them.
-func namePages(pages []*downloader.File, always, whenSmaller grabber.ConvertFormats, quality int, format string) []File {
-	named := make([]File, len(pages))
-	for i, page := range pages {
-		data, ext := page.Data, extFromContent(page.Data)
+func preparePage(i int, page *downloader.File, always, whenSmaller grabber.ConvertFormats, quality int, format string) File {
+	data, ext := page.Data, extFromContent(page.Data)
 
-		if always.Has(ext) || whenSmaller.Has(ext) {
-			converted, err := convertToJPEG(data, quality)
-			switch {
-			case err != nil:
-				// keep both the original bytes and the original extension:
-				// aborting would lose the whole chapter (the whole bundle, when
-				// bundling) over a single bad page, and naming undecodable
-				// bytes .jpg would only make the failure more confusing
-				_, shown := epubMediaTypes[ext]
-				if format != FormatEPUB || shown {
-					notice.Warn("- warning: page %03d: converting %s to jpeg: %s (keeping the original)", i, ext, err)
-				}
-			case !always.Has(ext) && len(converted) >= len(data):
-				// a JPEG that isn't smaller would only cost quality, so the original stays
-			default:
-				data, ext = converted, "jpg"
+	if always.Has(ext) || whenSmaller.Has(ext) {
+		converted, err := convertToJPEG(data, quality)
+		switch {
+		case err != nil:
+			// keep both the original bytes and the original extension:
+			// aborting would lose the whole chapter (the whole bundle, when
+			// bundling) over a single bad page, and naming undecodable
+			// bytes .jpg would only make the failure more confusing
+			_, shown := epubMediaTypes[ext]
+			if format != FormatEPUB || shown {
+				notice.Warn("- warning: page %03d: converting %s to jpeg: %s (keeping the original)", i, ext, err)
 			}
-		}
-
-		named[i] = File{
-			Name: fmt.Sprintf("%03d.%s", i, ext),
-			Data: data,
+		case !always.Has(ext) && len(converted) >= len(data):
+			// a JPEG that isn't smaller would only cost quality, so the original stays
+		default:
+			data, ext = converted, "jpg"
 		}
 	}
-	return named
+
+	return File{Name: fmt.Sprintf("%03d.%s", i, ext), Data: data}
 }
 
 // maxPackAttempts caps the names pack tries for one file, so a name that

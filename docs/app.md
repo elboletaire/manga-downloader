@@ -161,3 +161,12 @@ your system's language when the app follows it). If our server doesn't answer,
 the app asks GitHub directly. The server runs on Cloudflare, which sees your IP
 address like any web host; only a hash of it, salted with a key deleted monthly,
 is kept, to count monthly users.
+
+### Live packing counters
+
+The Options and Activity dock shows downloaded chapters, prepared images, output
+images processed, and saved files as counters that update in place. Preparation
+includes image conversion before output creation. Counters remain visible after
+completion, count only successful downloads and finalized files, and reset for
+the next run. Image totals cover discovered output jobs and become exact once
+all chapters are ready. Unreadable pages retain the existing warning behavior.

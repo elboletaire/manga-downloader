@@ -2549,3 +2549,6 @@ a.version:hover {
   font-size: 11px;
   color: var(--text-3);
 }
+
+.progress-counts { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text); line-height: 1.5; }
+.progress-counts p { margin: 2px 0; }

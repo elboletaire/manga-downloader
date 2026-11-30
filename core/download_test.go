@@ -27,6 +27,7 @@ import (
 
 // recorder keeps the events in the order they were received
 type recorder struct {
+	NoEvents
 	mu     sync.Mutex
 	events []string
 	// withFetch also records Fetching and Fetched, which the other tests'

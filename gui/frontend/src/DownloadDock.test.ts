@@ -19,6 +19,22 @@ async function render(lang: 'en' | 'es' | 'ca', over: Partial<State> = {}, error
 }
 
 describe('DownloadDock', () => {
+  it('updates the same counters through downloading, preparation, and writing', async () => {
+    const first = { downloaded: 1, chapters: 24, prepared: 0, written: 0, images: 0, files: 0, fileTotal: 1 };
+    const one = await render('en', { running: true, progress: first });
+    const two = await render('en', { running: true, progress: { ...first, downloaded: 2 } });
+    expect(one).toContain('Downloaded chapters: 1/24');
+    expect(two).toContain('Downloaded chapters: 2/24');
+    expect(two).not.toContain('Downloaded chapters: 1/24');
+    const preparing = await render('en', { running: true, progress: { ...first, downloaded: 24, prepared: 17, images: 200 } });
+    expect(preparing).toContain('Prepared images: 17/200');
+    expect(preparing).toContain('Creating output: 0/200 images');
+    const writing = await render('en', { running: true, progress: { ...first, downloaded: 24, prepared: 200, written: 81, images: 200 } });
+    expect(writing).toContain('Creating output: 81/200 images');
+    expect(writing).toContain('Saved files: 0/1');
+    expect((writing.match(/class="progress-counts"/g) ?? []).length).toBe(1);
+  });
+
   it('shows the idle dock in the chosen language', async () => {
     const es = await render('es');
     expect(es).toContain('Descargar ');
