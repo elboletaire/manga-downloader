@@ -308,6 +308,7 @@ func registeredSites(g *Grabber, plainHTML *PlainHTML) []Site {
 		NewMeowingByMarkup(g),
 		NewMangaHub(g),
 		NewKomaVerse(g),
+		NewGroupLe(g),
 		NewFansubsCat(g),
 		NewM440(g),
 		NewMangagoByMarkup(g),
