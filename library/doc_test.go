@@ -974,6 +974,9 @@ series:
     # Fo1 - jpeg-quality: 70
   # Fs1 - https://s/p1
   # - https://s/k1 # Kc1
+  # - url: https://s/k2 # Kc2
+  #   filename-template: |
+  #     {{.Series}} # Kc3
   - https://s/2 # E2l
   # Fs2 - https://s/p2
   - url: https://s/3
@@ -1612,6 +1615,18 @@ func TestDocRemovalKeepsCommentedOutContentAboveTheItem(t *testing.T) {
 			"series:\n  - https://b/2\n  # - https://x/1\n", rm(0)},
 		{"the only entry", "series:\n  # - https://x/1\n  - https://a/1\n",
 			"series: []\n# - https://x/1\n", rm(0)},
+		{"two spaces after the hash", "series:\n  - https://a/1\n  #  - https://x/1\n  - https://b/2\n",
+			"series:\n  - https://a/1\n  #  - https://x/1\n", rm(1)},
+		{"a tab after the hash", "series:\n  - https://a/1\n  #\t- https://x/1\n  - https://b/2\n",
+			"series:\n  - https://a/1\n  #\t- https://x/1\n", rm(1)},
+		{"a block scalar under a paused entry", "series:\n  - https://a/1\n  # - url: https://x/1\n  #   filename-template: |\n  #     {{.Series}} {{.Number}}\n  - https://b/2\n",
+			"series:\n  - https://a/1\n  # - url: https://x/1\n  #   filename-template: |\n  #     {{.Series}} {{.Number}}\n", rm(1)},
+		{"a list under a paused entry", "series:\n  - https://a/1\n  # - url: https://x/1\n  #   skip:\n  #     - 1\n  - https://b/2\n",
+			"series:\n  - https://a/1\n  # - url: https://x/1\n  #   skip:\n  #     - 1\n", rm(1)},
+		{"a paused URL without a dash", "series:\n  - https://a/1\n  # https://x/1\n  - https://b/2\n",
+			"series:\n  - https://a/1\n  # https://x/1\n", rm(1)},
+		{"prose that holds a URL is prose", "series:\n  - https://a/1\n  # see https://x/1\n  - https://b/2\n",
+			"series:\n  - https://a/1\n", rm(1)},
 		{"a move takes head comments along", "series:\n  - https://a/1\n  # - https://x/1\n  - https://b/2\n",
 			"series:\n  # - https://x/1\n  - https://b/2\n  - https://a/1\n", func(d *Doc) error { return d.MoveEntry(1, 0) }},
 	} {

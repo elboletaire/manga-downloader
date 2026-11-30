@@ -614,10 +614,9 @@ func removePair(m *yaml.Node, key string) bool {
 	return true
 }
 
-// keepFoot hands the foot comments of content[from:to] (width 1 for items, 2 for
-// pairs) to the previous or next item as feet, as ahead of an item they'd read as
-// its head; a moved map (own) keeps its inner ones, at option indent in a map.
-// A removal splits head comments: prose goes with the item, commented-out content is kept
+// keepFoot hands the feet of content[from:to] (width 1 for items, 2 for pairs) to
+// the previous item, else the next, as feet: ahead of an item they'd read as its
+// head. A moved map keeps its inner ones; a removal also keeps commented-out heads
 func keepFoot(content []*yaml.Node, from, to, width int, owner *yaml.Node, own bool) {
 	var lines []string
 	for _, n := range content[from:to] {
@@ -733,29 +732,33 @@ func takeFeet(n *yaml.Node, lines []string, heads bool) []string {
 	return joinLines(lines, takeOne(n))
 }
 
+// bareURL matches a commented-out series written without its dash
+var bareURL = regexp.MustCompile(`^https?://\S+$`)
+
 // commentedPair matches "key:" or "key: value", the text of a commented-out pair
 var commentedPair = regexp.MustCompile(`^([A-Za-z0-9_-]+):(\s.*)?$`)
 
-// keptHead returns the lines of a head comment that are commented-out content,
-// plus the prose that is not plainly about the item: prose is dropped only in the
-// block directly above the item with no content line after it. Content is a "- "
-// item, a pair whose key the library holds, or an indented line after content
+// keptHead returns a removed item's head comment without the prose directly above it:
+// commented-out content ("- " items, library keys, URLs, lines indented under them)
+// and prose further up are kept, as they aren't plainly about the item
 func keptHead(head string) string {
 	lines := strings.Split(head, "\n")
 	content := make([]bool, len(lines))
 	prev := false
 	for i, l := range lines {
-		t := strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(l), "#"), " ")
 		raw := strings.TrimPrefix(strings.TrimSpace(l), "#")
+		t := strings.TrimSpace(raw)
+		// more than the conventional single space after the "#", or a tab
+		indented := strings.HasPrefix(raw, "  ") || strings.HasPrefix(raw, "\t")
 		switch {
-		case strings.TrimSpace(t) == "":
+		case strings.TrimSpace(l) == "":
 			prev = false
-		case t == "-" || strings.HasPrefix(t, "- "):
+		case t == "":
+		case t == "-" || strings.HasPrefix(t, "- ") || strings.HasPrefix(t, "-\t") || bareURL.MatchString(t) || (indented && prev):
 			content[i], prev = true, true
 		default:
-			m := commentedPair.FindStringSubmatch(strings.TrimSpace(t))
-			indented := strings.HasPrefix(raw, "  ") || strings.HasPrefix(raw, "\t")
-			if m != nil && ((indented && prev) || m[1] == "url" || m[1] == "series" || m[1] == "defaults" || knownKey(m[1])) {
+			m := commentedPair.FindStringSubmatch(t)
+			if m != nil && (m[1] == "url" || m[1] == "series" || m[1] == "defaults" || knownKey(m[1])) {
 				content[i], prev = true, true
 			} else {
 				prev = false
