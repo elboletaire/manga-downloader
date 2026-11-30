@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -168,6 +169,39 @@ func TestUpdateSeriesCountsChapterFailures(t *testing.T) {
 	}
 	if r.Saved != 1 || r.Failed != 2 || r.OK() {
 		t.Errorf("got saved %d, failed %d, OK %t; want 1, 2, false", r.Saved, r.Failed, r.OK())
+	}
+}
+
+// doneRecorder keeps the result of each series
+type doneRecorder struct {
+	NoLibraryEvents
+	got []SeriesResult
+}
+
+func (d *doneRecorder) SeriesDone(_ int, r SeriesResult) { d.got = append(d.got, r) }
+
+// a series that panics is reported as ErrPanicked through SeriesDone, and the
+// panic goes on to the caller
+func TestUpdateSeriesPanicIsReportedAndRethrown(t *testing.T) {
+	saved := identify
+	t.Cleanup(func() { identify = saved })
+	identify = func(string, *grabber.Settings) (grabber.Site, []error) { panic("boom") }
+
+	var rec doneRecorder
+	propagated := false
+	func() {
+		defer func() { propagated = recover() == "boom" }()
+		UpdateLibrary(context.Background(), []LibraryEntry{libraryEntry("https://example.com/p", t.TempDir())}, &rec)
+	}()
+
+	if !propagated {
+		t.Fatal("the panic did not reach the caller")
+	}
+	if len(rec.got) != 1 || !errors.Is(rec.got[0].Err, ErrPanicked) || rec.got[0].OK() {
+		t.Fatalf("results = %+v, want one failed series with ErrPanicked", rec.got)
+	}
+	if !strings.Contains(rec.got[0].Err.Error(), "boom") {
+		t.Errorf("error = %q, want the panic's value in it", rec.got[0].Err)
 	}
 }
 

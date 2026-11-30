@@ -73,6 +73,8 @@ export interface Api {
   updateLibrary(ids: number[], attended: boolean): Promise<void>;
   /** Stops the update from starting its next series; the chapters already downloading finish */
   cancelLibrary(): Promise<void>;
+  /** The log of the last update, apart from the window's */
+  libraryLog(): Promise<LogLine[]>;
 
   // The library, write side: each change is saved at once and returns the library as it now stands
   /** Adds url as the last series. A URL the library already has for the same language is refused. */
@@ -99,6 +101,7 @@ export interface Api {
   onLog(cb: (lines: LogLine[]) => void): Unsubscribe;
   onLibrary(cb: (l: Library) => void): Unsubscribe;
   onLibraryRun(cb: (r: LibraryRun) => void): Unsubscribe;
+  onLibraryLog(cb: (lines: LogLine[]) => void): Unsubscribe;
 }
 
 /** Events are registered once each; callbacks are fanned out from a set */
@@ -132,6 +135,7 @@ export function createWailsApi(): Api {
   const log = fanOut<LogLine[]>('log');
   const library = fanOut<Library>('library');
   const libraryRun = fanOut<LibraryRun>('libraryRun');
+  const libraryLogs = fanOut<LogLine[]>('libraryLog');
 
   return {
     // The bindings' types are structurally the same as ours; the cast only
@@ -177,6 +181,7 @@ export function createWailsApi(): Api {
     openLibraryFolder: () => app.OpenLibraryFolder(),
     updateLibrary: (ids, attended) => app.UpdateLibrary(ids, attended),
     cancelLibrary: () => app.CancelLibrary(),
+    libraryLog: () => app.LibraryLog() as unknown as Promise<LogLine[]>,
 
     addLibraryEntry: (url) => app.AddLibraryEntry(url) as unknown as Promise<Library>,
     setLibraryEntryURL: (id, url) => app.SetLibraryEntryURL(id, url) as unknown as Promise<Library>,
@@ -195,5 +200,6 @@ export function createWailsApi(): Api {
     onLog: (cb) => log.subscribe(cb),
     onLibrary: (cb) => library.subscribe(cb),
     onLibraryRun: (cb) => libraryRun.subscribe(cb),
+    onLibraryLog: (cb) => libraryLogs.subscribe(cb),
   };
 }

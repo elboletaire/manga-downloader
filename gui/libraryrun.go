@@ -27,8 +27,8 @@ const (
 )
 
 // libraryRun is a library update: its rows in file order, its log and its
-// summary. Controller.libRun holds the last one, and every field is guarded by
-// the controller's mu.
+// summary. Controller.libRun holds the last one; the controller's mu guards
+// every field.
 type libraryRun struct {
 	running    bool
 	cancelling bool
@@ -39,8 +39,9 @@ type libraryRun struct {
 	// dir is the folder the summary opens, leftOut the invalid entries of the file
 	dir     string
 	leftOut int
-	log     []LogLine
-	// panicked is set when the update stopped on a panic
+	// log is the update's own log, apart from the window's
+	log []LogLine
+	// panicked is a panic no series owns, set only when no row failed, so the summary counts it
 	panicked *Message
 	// cacheWarned is set by the run's first cache warning, so a cache that can't be saved warns once
 	cacheWarned bool
@@ -56,8 +57,7 @@ type libraryRowState struct {
 	// title is the title in use: the cache's pin, then the site's once opened
 	title string
 	state string
-	// rs is the series' own progress, nil until its listing opened. Its events
-	// write to it, never to the Series screen's run.
+	// rs is the series' own progress, nil until its listing opened
 	rs       *runState
 	fraction float64
 	saved    int
@@ -68,6 +68,14 @@ type libraryRowState struct {
 	// reasonMsg is reason as a message the window translates, nil when none
 	reasonMsg   *Message
 	needsPerson bool
+}
+
+// label is the name a row's failure is listed under: its title, else its URL
+func (row *libraryRowState) label() string {
+	if row.title != "" {
+		return row.title
+	}
+	return row.url
 }
 
 // libraryPlan is what a run takes from the file: its entries for the core, and
@@ -111,27 +119,35 @@ func newRunState() *runState {
 	}
 }
 
-// progressLocked is the row's fraction: the chapters its series has finished
-// over the ones it has seen so far, 1 once it's done. A chapter that starts
-// later lowers that ratio, so the largest fraction shown so far is kept.
+// jobProgress is how far a job got: 1 once it ended, else its share of its
+// total (a volume's total is volumeScale, its Done the fraction of it)
+func jobProgress(j *Job) float64 {
+	switch j.State {
+	case JobDone, JobFailed, JobSkipped:
+		return 1
+	}
+	if j.Total <= 0 {
+		return 0
+	}
+	return min(1, float64(j.Done)/float64(j.Total))
+}
+
+// progressLocked is the row's fraction: 1 once its series is over, else the mean
+// of its jobs' fractions. It never goes back, so a job that starts later
+// doesn't lower the bar.
 func (row *libraryRowState) progressLocked() float64 {
 	f := 0.0
 	switch {
-	case row.state == libDone || row.state == libUpToDate:
+	case finishedState(row.state):
 		f = 1
 	case row.rs != nil && len(row.rs.jobs) > 0:
-		finished := 0
+		sum := 0.0
 		for _, j := range row.rs.jobs {
-			switch j.State {
-			case JobDone, JobFailed, JobSkipped:
-				finished++
-			}
+			sum += jobProgress(j)
 		}
-		f = float64(finished) / float64(len(row.rs.jobs))
+		f = sum / float64(len(row.rs.jobs))
 	}
-	if f < row.fraction {
-		f = row.fraction
-	}
+	f = max(f, row.fraction)
 	row.fraction = f
 
 	return f
@@ -172,8 +188,7 @@ func (row *libraryRowState) setOutcomeLocked(r core.SeriesResult, cancelled bool
 	}
 }
 
-// summaryLocked is the run's summary as it stands. A run that stopped on a
-// panic counts as one failed series when no row failed.
+// summaryLocked is the run's summary as it stands
 func (r *libraryRun) summaryLocked() *LibrarySummaryDTO {
 	s := &LibrarySummaryDTO{
 		Cancelled: r.cancelling,
@@ -192,29 +207,15 @@ func (r *libraryRun) summaryLocked() *LibrarySummaryDTO {
 		case libFailed:
 			s.Failed++
 			s.FailedIDs = append(s.FailedIDs, row.id)
-			label := row.title
-			if label == "" {
-				label = row.url
-			}
-			s.Failures = append(s.Failures, FailureDTO{Label: label, Reason: row.reason, ReasonMsg: row.reasonMsg})
+			s.Failures = append(s.Failures, FailureDTO{Label: row.label(), Reason: row.reason, ReasonMsg: row.reasonMsg})
 		}
 	}
 	if r.panicked != nil {
-		if s.Failed == 0 {
-			s.Failed = 1
-		}
+		s.Failed++
 		s.Failures = append(s.Failures, FailureDTO{Reason: r.panicked.Text, ReasonMsg: r.panicked})
 	}
 
 	return s
-}
-
-// appendLocked adds a line to the run's log
-func (r *libraryRun) appendLocked(line LogLine) {
-	r.log = append(r.log, line)
-	if len(r.log) > maxLogLines {
-		r.log = r.log[len(r.log)-maxLogLines:]
-	}
 }
 
 // outputDirOf is the folder a run's summary opens: the one its entries share,
@@ -230,17 +231,16 @@ func outputDirOf(entries []core.LibraryEntry, defaults string) string {
 	return dir
 }
 
-// planRun reads the file again if it changed and plans a run over its runnable
-// entries: those whose id is in ids, or all of them when ids is empty. It's
-// refused when the file can't be read, when nothing is left to update, or when
-// an entry names no output folder.
+// planRun reads the file again if it changed, and plans a run over its runnable
+// entries (those whose id is in ids, all when empty). Refused when the file
+// can't be read, nothing is left to update, or an entry names no folder.
 func (l *libraryState) planRun(ids []int) (libraryPlan, error) {
 	if l.path == "" {
 		return libraryPlan{}, uiErr("errors.libraryNothing", nil, nil)
 	}
 	view, _ := l.refresh(false)
 	if view.Error != nil {
-		return libraryPlan{}, uiErr("errors.libraryUnreadable", map[string]any{"reason": view.Error.Reason}, nil)
+		return libraryPlan{}, uiErr("errors.libraryUnreadable", nil, nil)
 	}
 
 	l.mu.Lock()
@@ -262,7 +262,7 @@ func (l *libraryState) planRun(ids []int) (libraryPlan, error) {
 		}
 		entry := core.LibraryEntry{URL: row.Res.Entry.URL, Settings: row.values}
 		rs := &libraryRowState{id: row.ID, url: entry.URL, lang: row.lang, state: libQueued}
-		// the pins of the cache name the files, as the CLI's run does
+		// the cache's pins name the files, as the CLI's run does
 		if c, ok := cache.Get(entry.URL, row.lang); ok {
 			entry.Title, entry.Folder = c.Title, c.Folder
 			rs.title = c.Title
@@ -279,9 +279,8 @@ func (l *libraryState) planRun(ids []int) (libraryPlan, error) {
 	return p, nil
 }
 
-// remember records the result of a series in the cache and saves it. The cache
-// is read again first, as the CLI shares the file, and the caller warns on a
-// failed save.
+// remember records the result of a series in the cache and saves it, reading
+// the cache first as the CLI shares the file
 func (l *libraryState) remember(url, language string, r core.SeriesResult, at time.Time) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -303,16 +302,15 @@ func (l *libraryState) prune(urls []string) error {
 	return cache.Save(path)
 }
 
-// UpdateLibrary updates the library's series one after another, in the
-// background: those whose id is in ids, or every runnable one when ids is
-// empty. attended is set for a retry, when a person can pass a check in the
-// browser window; an update is unattended, so a check fails at once. It's
-// refused while a load, a download or an update goes.
+// UpdateLibrary updates the library's series one after another in the
+// background: those whose id is in ids, or all of them when ids is empty.
+// attended is for a retry, where a person can pass a check in the browser.
 func (c *Controller) UpdateLibrary(ids []int, attended bool) error {
 	c.mu.Lock()
 	if c.busyLocked() {
+		err := c.busyError()
 		c.mu.Unlock()
-		return errBusy
+		return err
 	}
 	// taken before the file is read, so a load or a download can't start meanwhile
 	c.lib.running.Store(true)
@@ -338,7 +336,6 @@ func (c *Controller) UpdateLibrary(ids []int, attended bool) error {
 	}
 	c.mu.Lock()
 	c.libRun = run
-	c.libGen++
 	c.mu.Unlock()
 	c.emit()
 
@@ -370,21 +367,28 @@ func (c *Controller) runLibrary(run *libraryRun, plan libraryPlan, release func(
 	}
 }
 
-// libraryPanicked records a panic of the run: the series still running fail
-// with it, and the summary carries it
+// libraryPanicked ends a panicked update: the series that panicked has already
+// failed, through SeriesDone, and the rows that never ran are cancelled
 func (c *Controller) libraryPanicked(run *libraryRun, reason string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	m := msg("log.libraryPanicked", map[string]any{"reason": reason})
-	run.panicked = &m
-	c.appendMsgLocked(LogError, m)
+	c.libSeries = nil
+	c.runMsgLocked(run, LogError, m)
+	failed := false
 	for _, row := range run.rows {
-		if !finishedState(row.state) {
+		switch row.state {
+		case libChecking, libDownloading:
 			row.state = libFailed
 			row.reason, row.reasonMsg = m.Text, &m
+		case libQueued:
+			row.state = libCancelled
 		}
+		failed = failed || row.state == libFailed
 	}
-	c.libGen++
+	if !failed {
+		run.panicked = &m
+	}
 }
 
 // finishLibrary ends the run: it releases the browser, resets the unattended
@@ -394,21 +398,19 @@ func (c *Controller) finishLibrary(run *libraryRun, release func()) {
 	browser.SetUnattended(false)
 
 	c.mu.Lock()
-	if run.cancelling {
-		for _, row := range run.rows {
-			if row.state == libQueued {
-				row.state = libCancelled
-			}
+	c.libSeries = nil
+	for _, row := range run.rows {
+		if row.state == libQueued {
+			row.state = libCancelled
 		}
 	}
 	s := run.summaryLocked()
-	c.appendMsgLocked(LogInfo, msg("log.libraryDone", map[string]any{
+	c.runMsgLocked(run, LogInfo, msg("log.libraryDone", map[string]any{
 		"updated": s.Updated, "upToDate": s.UpToDate, "failed": s.Failed, "saved": s.Saved, "leftOut": s.LeftOut,
 	}))
 	run.summary = s
 	run.running = false
 	c.lib.running.Store(false)
-	c.libGen++
 	c.mu.Unlock()
 
 	run.cancel()
@@ -422,7 +424,7 @@ func (c *Controller) warnCacheLocked(run *libraryRun, err error) {
 		return
 	}
 	run.cacheWarned = true
-	c.appendMsgLocked(LogWarn, msg("log.libraryCacheFailed", map[string]any{"reason": err.Error()}))
+	c.runMsgLocked(run, LogWarn, msg("log.libraryCacheFailed", map[string]any{"reason": err.Error()}))
 }
 
 // CancelLibrary stops an update from starting its next series: the chapters
@@ -434,7 +436,7 @@ func (c *Controller) CancelLibrary() {
 	first := run != nil && run.running && !run.cancelling
 	if first {
 		run.cancelling = true
-		c.appendMsgLocked(LogInfo, msg("log.cancelling", nil))
+		c.runMsgLocked(run, LogInfo, msg("log.cancelling", nil))
 	}
 	c.mu.Unlock()
 	if first {
@@ -443,18 +445,47 @@ func (c *Controller) CancelLibrary() {
 	}
 }
 
-// libraryRunGen is the update's change counter, and whether an update runs, for the pump
-func (c *Controller) libraryRunGen() (uint64, bool) {
+// runMsgLocked adds one of the update's own lines to its log. Callers hold mu.
+func (c *Controller) runMsgLocked(run *libraryRun, level LogLevel, m Message) {
+	c.appendRunLocked(run, LogLine{Level: level, Text: m.Text, Msg: &m})
+}
+
+// appendRunLocked adds a line to a run's log and moves the log's generation.
+// Callers hold mu.
+func (c *Controller) appendRunLocked(run *libraryRun, line LogLine) {
+	run.log = append(run.log, line)
+	if len(run.log) > maxLogLines {
+		run.log = run.log[len(run.log)-maxLogLines:]
+	}
+	c.libLogGen++
+}
+
+// libraryLogGen counts the changes to the update's log, so a push can skip an unchanged one
+func (c *Controller) libraryLogGen() uint64 {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.libGen, c.libRun != nil && c.libRun.running
+	return c.libLogGen
+}
+
+// libraryLogDTO is the log of the last update, empty before the first
+func (c *Controller) libraryLogDTO() []LogDTO {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := []LogDTO{}
+	if run := c.libRun; run != nil {
+		for _, l := range run.log {
+			out = append(out, LogDTO{Level: logLevelName(l.Level), Text: l.Text, Msg: l.Msg})
+		}
+	}
+
+	return out
 }
 
 // libraryRunDTO is the last update as the window shows it, the empty value before the first
 func (c *Controller) libraryRunDTO() LibraryRunDTO {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	dto := LibraryRunDTO{Rows: []LibraryRowDTO{}, Log: []LogDTO{}}
+	dto := LibraryRunDTO{Rows: []LibraryRowDTO{}}
 	run := c.libRun
 	if run == nil {
 		return dto
@@ -491,9 +522,6 @@ func (c *Controller) libraryRunDTO() LibraryRunDTO {
 		s := *run.summary
 		dto.Summary = &s
 	}
-	for _, l := range run.log {
-		dto.Log = append(dto.Log, LogDTO{Level: logLevelName(l.Level), Text: l.Text, Msg: l.Msg})
-	}
 
 	return dto
 }
@@ -504,8 +532,8 @@ func (c *Controller) libraryStateDTO() LibraryStateDTO {
 	s := c.lib.stateDTO()
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	s.Running = c.lib.updating()
 	if run := c.libRun; run != nil {
-		s.Running = run.running
 		s.Finished = !run.running
 		for _, row := range run.rows {
 			if row.state == libFailed {
@@ -517,13 +545,13 @@ func (c *Controller) libraryStateDTO() LibraryStateDTO {
 	return s
 }
 
-// SeriesStart marks the row checking and logs the series
+// SeriesStart marks the row checking, and routes the series' lines to the update's log
 func (e libEvents) SeriesStart(i, n int, entry core.LibraryEntry) {
 	c := e.c
 	c.mu.Lock()
 	e.run.rows[i].state = libChecking
-	c.appendMsgLocked(LogInfo, msg("log.librarySeries", map[string]any{"index": i + 1, "count": n, "url": entry.URL}))
-	c.libGen++
+	c.libSeries = e.run
+	c.runMsgLocked(e.run, LogInfo, msg("log.librarySeries", map[string]any{"index": i + 1, "count": n, "url": entry.URL}))
 	c.mu.Unlock()
 	c.emit()
 }
@@ -543,9 +571,8 @@ func (e libEvents) SeriesOpened(i int, s *core.Series, open, locked grabber.Filt
 	}
 	row.rs = rs
 	if len(locked) > 0 {
-		c.appendLogLocked(LogWarn, core.LockedMessage(locked))
+		c.appendRunLocked(e.run, LogLine{Level: LogWarn, Text: core.LockedMessage(locked)})
 	}
-	c.libGen++
 	c.mu.Unlock()
 	c.emit()
 
@@ -557,6 +584,7 @@ func (e libEvents) SeriesOpened(i int, s *core.Series, open, locked grabber.Filt
 func (e libEvents) SeriesDone(i int, r core.SeriesResult) {
 	c, run := e.c, e.run
 	c.mu.Lock()
+	c.libSeries = nil
 	row := run.rows[i]
 	row.saved, row.failed, row.existing, row.locked = r.Saved, r.Failed, r.Existing, r.Locked
 	if r.Title != "" {
@@ -564,7 +592,6 @@ func (e libEvents) SeriesDone(i int, r core.SeriesResult) {
 	}
 	cancelled := r.Err != nil && run.ctx.Err() != nil && errors.Is(r.Err, run.ctx.Err())
 	row.setOutcomeLocked(r, cancelled)
-	c.libGen++
 	c.mu.Unlock()
 	c.emit()
 	if cancelled {
@@ -572,7 +599,7 @@ func (e libEvents) SeriesDone(i int, r core.SeriesResult) {
 	}
 
 	// url and lang never change after the plan, so they're read without mu
-	err := e.c.lib.remember(row.url, row.lang, r, time.Now())
+	err := c.lib.remember(row.url, row.lang, r, time.Now())
 	c.mu.Lock()
 	c.warnCacheLocked(run, err)
 	c.mu.Unlock()
@@ -587,4 +614,9 @@ func (a *App) UpdateLibrary(ids []int, attended bool) error {
 // CancelLibrary stops the library update from starting its next series
 func (a *App) CancelLibrary() {
 	a.ctrl.CancelLibrary()
+}
+
+// LibraryLog returns the log of the last library update, apart from the window's
+func (a *App) LibraryLog() []LogDTO {
+	return a.ctrl.libraryLogDTO()
 }

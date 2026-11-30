@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -164,7 +165,7 @@ func TestUpdateLibraryRunsValidEntriesInOrder(t *testing.T) {
 		t.Errorf("summary = %+v, want 2 updated in %s", dto.Summary, dir)
 	}
 	// the run's lines are its own: the Series screen's log has none
-	if len(dto.Log) == 0 {
+	if len(c.libraryLogDTO()) == 0 {
 		t.Error("the update logged nothing")
 	}
 	for _, line := range c.Log() {
@@ -221,14 +222,20 @@ func TestUpdateLibraryRefusesASeriesWhileItUpdates(t *testing.T) {
 	}
 	reached(t, site)
 
-	if err := c.Start(); err != errBusy {
-		t.Errorf("Start while the library updates = %v, want errBusy", err)
+	if err := c.Start(); err != errLibraryUpdating {
+		t.Errorf("Start while the library updates = %v, want errLibraryUpdating", err)
 	}
-	if err := c.BeginLoad("https://example.com/manga/test"); err != errBusy {
-		t.Errorf("BeginLoad while the library updates = %v, want errBusy", err)
+	if err := c.BeginLoad("https://example.com/manga/test"); err != errLibraryUpdating {
+		t.Errorf("BeginLoad while the library updates = %v, want errLibraryUpdating", err)
 	}
-	if err := c.Configure(func(*grabber.Settings) {}); err != errBusy {
-		t.Errorf("Configure while the library updates = %v, want errBusy", err)
+	if err := c.Configure(func(*grabber.Settings) {}); err != errLibraryUpdating {
+		t.Errorf("Configure while the library updates = %v, want errLibraryUpdating", err)
+	}
+	if err := c.UpdateLibrary(nil, false); err != errLibraryUpdating {
+		t.Errorf("UpdateLibrary while it updates = %v, want errLibraryUpdating", err)
+	}
+	if !c.Busy() {
+		t.Error("Busy is false while the library updates")
 	}
 	close(gate)
 	waitLibrary(t, c)
@@ -408,20 +415,48 @@ func TestLibraryRowProgressNeverGoesBack(t *testing.T) {
 func TestLibraryRunRecoversFromAPanic(t *testing.T) {
 	c, _, dir := newTestController(t, false, nil)
 	server := libraryServer(t)
-	libraryFakes.Store("https://library-a.test/one", func(g *grabber.Grabber) grabber.Site {
+	const panicking, good = "https://library-p.test/one", "https://library-g.test/two"
+	libraryFakes.Store(panicking, func(g *grabber.Grabber) grabber.Site {
 		return panicSite{&fakeSite{Grabber: g, server: server}}
 	})
-	t.Cleanup(func() { libraryFakes.Delete("https://library-a.test/one") })
-	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+	t.Cleanup(func() { libraryFakes.Delete(panicking) })
+	serveLibrary(t, server, good, &fakeSite{chapters: chapters(1, 1)})
+	writeLibraryFile(t, c, dir, panicking, good)
 
 	if err := c.UpdateLibrary(nil, false); err != nil {
 		t.Fatal(err)
 	}
 	dto := waitLibrary(t, c)
 
-	if dto.Running || dto.Summary.Failed != 1 || len(dto.Summary.Failures) != 1 {
-		t.Errorf("after a panic: running %v, summary %+v, want one failed series", dto.Running, dto.Summary)
+	// the series that panicked failed with the panic, the one after it never ran
+	if dto.Running || len(dto.Rows) != 2 {
+		t.Fatalf("running %v, rows %+v", dto.Running, dto.Rows)
 	}
+	if dto.Rows[0].State != libFailed || !strings.Contains(dto.Rows[0].Reason, "panicked") {
+		t.Errorf("panicking row = %+v, want failed with the panic", dto.Rows[0])
+	}
+	if dto.Rows[1].State != libCancelled {
+		t.Errorf("row after the panic = %+v, want cancelled", dto.Rows[1])
+	}
+	s := dto.Summary
+	if s.Failed != 1 || len(s.Failures) != 1 || s.Failures[0].Label != panicking || len(s.FailedIDs) != 1 || s.FailedIDs[0] != dto.Rows[0].ID {
+		t.Errorf("summary = %+v, want exactly one failure, for the panicking series", s)
+	}
+
+	// its cache entry records the failure, and the one that never ran has none
+	cache := readCacheFile(t, c)
+	if len(cache[panicking]) == 0 {
+		t.Fatal("the cache lacks the panicking series")
+	}
+	for _, e := range cache[panicking] {
+		if e.Result != library.CacheFailed {
+			t.Errorf("cache entry of the panicking series = %+v, want a failure", e)
+		}
+	}
+	if _, ok := cache[good]; ok {
+		t.Error("the cache holds a series that never ran")
+	}
+
 	if browser.Unattended() {
 		t.Error("the unattended flag is not reset after a panic")
 	}
@@ -429,7 +464,6 @@ func TestLibraryRunRecoversFromAPanic(t *testing.T) {
 		t.Error("the library is still marked as updating after a panic")
 	}
 }
-
 func TestUpdateLibrarySummaryCountsFailures(t *testing.T) {
 	c, _, dir := newTestController(t, false, nil)
 	server := libraryServer(t)
@@ -496,4 +530,129 @@ func TestUpdateLibraryRunsAgainAfterTheFirst(t *testing.T) {
 	if dto.Summary.UpToDate != 1 || dto.Summary.Saved != 0 {
 		t.Errorf("second run summary = %+v, want the series up to date", dto.Summary)
 	}
+}
+
+// logKeys lists the message keys of the lines the window's log holds
+func logKeys(lines []LogLine) []string {
+	var keys []string
+	for _, l := range lines {
+		if l.Msg != nil {
+			keys = append(keys, l.Msg.Key)
+		}
+	}
+	return keys
+}
+
+// logDTOKeys is logKeys for the update's log
+func logDTOKeys(lines []LogDTO) []string {
+	var keys []string
+	for _, l := range lines {
+		if l.Msg != nil {
+			keys = append(keys, l.Msg.Key)
+		}
+	}
+	return keys
+}
+
+// an app line appended during an update lands in the window's log, a series'
+// own line in the update's, and neither is lost at the start or the end
+func TestLibraryRunLogIsRouted(t *testing.T) {
+	gate := make(chan struct{})
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	c.addMsg(LogInfo, msg("log.loaded", map[string]any{"title": "before", "count": 1}))
+	site := serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1), gate: gate, entered: make(chan struct{}, 16)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	reached(t, site)
+
+	c.addMsg(LogWarn, msg("log.saveFailed", map[string]any{"reason": "app line"}))
+	close(gate)
+	waitLibrary(t, c)
+
+	window, run := logKeys(c.Log()), logDTOKeys(c.libraryLogDTO())
+	if !slices.Contains(window, "log.loaded") || !slices.Contains(window, "log.saveFailed") {
+		t.Errorf("window log = %v, want the app's lines", window)
+	}
+	if slices.Contains(window, "log.saved") || slices.Contains(window, "log.librarySeries") {
+		t.Errorf("window log = %v, holds the update's lines", window)
+	}
+	if !slices.Contains(run, "log.librarySeries") || !slices.Contains(run, "log.saved") {
+		t.Errorf("update log = %v, want its series and its saved chapter", run)
+	}
+	if slices.Contains(run, "log.saveFailed") || slices.Contains(run, "log.loaded") {
+		t.Errorf("update log = %v, holds app lines", run)
+	}
+}
+
+// a mixed run ends with a total of 1, whatever its rows ended as
+func TestLibraryRunTotalReachesOne(t *testing.T) {
+	c := NewController(&grabber.Settings{}, nil)
+	c.libRun = &libraryRun{rows: []*libraryRowState{
+		{id: 1, state: libDone},
+		{id: 2, state: libFailed},
+		{id: 3, state: libUpToDate},
+		{id: 4, state: libCancelled},
+	}}
+	if dto := c.libraryRunDTO(); dto.Fraction != 1 {
+		t.Errorf("total = %v, want 1 for finished rows with no jobs", dto.Fraction)
+	}
+}
+
+// a volumes series moves with its volume's fraction, which never goes back
+func TestLibraryRowProgressFollowsAVolume(t *testing.T) {
+	c := NewController(&grabber.Settings{}, nil)
+	rs := newRunState()
+	c.libRun = &libraryRun{rows: []*libraryRowState{{id: 1, state: libDownloading, rs: rs}}}
+	job := &Job{Volume: true, State: JobDownloading, Total: volumeScale, Done: volumeScale / 4}
+	rs.jobs = []*Job{job}
+	if got := c.libraryRunDTO().Rows[0].Fraction; got != 0.25 {
+		t.Fatalf("fraction = %v, want the volume's quarter", got)
+	}
+
+	job.Done = volumeScale / 2
+	half := c.libraryRunDTO().Rows[0].Fraction
+	job.Done = volumeScale / 8
+	if got := c.libraryRunDTO().Rows[0].Fraction; half != 0.5 || got < half {
+		t.Errorf("fractions = %v then %v, want 0.5 and no going back", half, got)
+	}
+}
+
+// a series split into volumes finishes as one row, with its file
+func TestUpdateLibraryFinishesAVolumesSeries(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-v.test/v", &fakeSite{chapters: []fakeChapter{{number: 1, pages: 1, volume: 1}, {number: 2, pages: 1, volume: 1}}})
+	writeLibraryFile(t, c, dir, "url: https://library-v.test/v\n    volumes: auto")
+
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	dto := waitLibrary(t, c)
+
+	if len(dto.Rows) != 1 || dto.Rows[0].State != libDone || dto.Rows[0].Fraction != 1 || dto.Summary.Saved != 1 {
+		t.Errorf("rows = %+v, summary = %+v, want one volume file and the row done", dto.Rows, dto.Summary)
+	}
+}
+
+// the library file can't be reloaded while an update runs
+func TestReloadLibraryRefusedWhileItUpdates(t *testing.T) {
+	gate := make(chan struct{})
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	site := serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1), gate: gate, entered: make(chan struct{}, 16)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+	a := newApp(c, &fakeSink{}, "", "", "v1")
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	reached(t, site)
+
+	if _, err := a.ReloadLibrary(); err == nil {
+		t.Error("ReloadLibrary while the library updates = nil, want a refusal")
+	}
+	close(gate)
+	waitLibrary(t, c)
 }

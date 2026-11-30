@@ -660,18 +660,18 @@ func TestLibraryWritesRefusedWhileUpdating(t *testing.T) {
 	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
 	id := a.CheckLibrary().Entries[0].ID
 	a.ctrl.lib.mu.Lock()
-	a.ctrl.lib.updating = true
+	a.ctrl.lib.running.Store(true)
 	a.ctrl.lib.mu.Unlock()
 
 	before := libraryText(t, a)
-	if _, err := a.AddLibraryEntry("https://b.example/2"); err != errBusy {
-		t.Errorf("AddLibraryEntry() = %v, want errBusy", err)
+	if _, err := a.AddLibraryEntry("https://b.example/2"); err != errLibraryUpdating {
+		t.Errorf("AddLibraryEntry() = %v, want errLibraryUpdating", err)
 	}
-	if _, err := a.SetLibraryOption(id, "format", "pdf"); err != errBusy {
-		t.Errorf("SetLibraryOption() = %v, want errBusy", err)
+	if _, err := a.SetLibraryOption(id, "format", "pdf"); err != errLibraryUpdating {
+		t.Errorf("SetLibraryOption() = %v, want errLibraryUpdating", err)
 	}
-	if _, err := a.ChooseLibraryFolder("Pick"); err != errBusy {
-		t.Errorf("ChooseLibraryFolder() = %v, want errBusy", err)
+	if _, err := a.ChooseLibraryFolder("Pick"); err != errLibraryUpdating {
+		t.Errorf("ChooseLibraryFolder() = %v, want errLibraryUpdating", err)
 	}
 	a.Library()
 	if libraryText(t, a) != before {

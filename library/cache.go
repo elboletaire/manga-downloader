@@ -161,10 +161,8 @@ func (c *Cache) Set(url, language string, e CacheEntry) {
 	c.touched[k] = true
 }
 
-// Record stores what a run of the series at url in language did, at time at. The
-// title and folder in use are pinned only when the series opened (SiteTitle is
-// set), so a series that never opened keeps what the cache knew of it. The
-// caller saves the cache.
+// Record stores what a run did with the series at url in language, at time at.
+// Pins follow the series only when it opened (SiteTitle is set).
 func (c *Cache) Record(url, language string, res core.SeriesResult, at time.Time) {
 	e, _ := c.Get(url, language)
 	if res.SiteTitle != "" {

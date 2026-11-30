@@ -24,6 +24,9 @@ const maxLogLines = 2000
 // or a download is running
 var errBusy = uiErr("errors.busy", nil, nil)
 
+// errLibraryUpdating is what busyError returns while a library update runs
+var errLibraryUpdating = uiErr("errors.libraryUpdating", nil, nil)
+
 // LogLevel is the severity of a log line
 type LogLevel int
 
@@ -296,15 +299,33 @@ type Controller struct {
 	// lib is the library the window shows, read from its own file (see libraryState)
 	lib *libraryState
 	// libRun is the last library update (see libraryRun), nil before the first;
-	// libGen counts the changes to the updates, over all of them
-	libRun *libraryRun
-	libGen uint64
+	// libSeries is the update whose series is being worked on, its lines' log
+	libRun    *libraryRun
+	libSeries *libraryRun
+	// libLogGen counts the changes to the update's log
+	libLogGen uint64
 }
 
 // busyLocked reports whether a load, a download or a library update is going:
 // they exclude each other. Callers hold mu.
 func (c *Controller) busyLocked() bool {
 	return c.loading || c.running || c.lib.updating()
+}
+
+// Busy reports whether a load, a Series download or a library update is going
+func (c *Controller) Busy() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.busyLocked()
+}
+
+// busyError is the refusal of an action while something runs: the update's own
+// while one runs, else errBusy. It reads only atomic state, so callers may hold mu.
+func (c *Controller) busyError() error {
+	if c.lib.updating() {
+		return errLibraryUpdating
+	}
+	return errBusy
 }
 
 // NewController returns a controller that works on its own copy of settings
@@ -330,7 +351,7 @@ func NewController(settings *grabber.Settings, notifyFn func()) *Controller {
 		if level == notice.LevelWarn {
 			lvl = LogWarn
 		}
-		c.addLog(lvl, msg)
+		c.addNotice(lvl, msg)
 	})
 	browser.SetAttentionHandler(c.onAttention)
 	return c
@@ -403,7 +424,16 @@ func (c *Controller) emit() { c.notify() }
 // addLog appends a line and notifies. Callers must not hold mu.
 func (c *Controller) addLog(level LogLevel, text string) {
 	c.mu.Lock()
-	c.appendLogLocked(level, text)
+	c.appendWindowLocked(LogLine{Level: level, Text: text})
+	c.mu.Unlock()
+	c.emit()
+}
+
+// addNotice logs a notice of core or the browser, which goes to the log of the
+// library series being worked on, if any
+func (c *Controller) addNotice(level LogLevel, text string) {
+	c.mu.Lock()
+	c.appendLineLocked(LogLine{Level: level, Text: text})
 	c.mu.Unlock()
 	c.emit()
 }
@@ -411,13 +441,9 @@ func (c *Controller) addLog(level LogLevel, text string) {
 // addMsg is addLog for a translatable line
 func (c *Controller) addMsg(level LogLevel, m Message) {
 	c.mu.Lock()
-	c.appendMsgLocked(level, m)
+	c.appendWindowLocked(LogLine{Level: level, Text: m.Text, Msg: &m})
 	c.mu.Unlock()
 	c.emit()
-}
-
-func (c *Controller) appendLogLocked(level LogLevel, text string) {
-	c.appendLineLocked(LogLine{Level: level, Text: text})
 }
 
 // appendMsgLocked is appendLogLocked for a translatable line
@@ -425,13 +451,18 @@ func (c *Controller) appendMsgLocked(level LogLevel, m Message) {
 	c.appendLineLocked(LogLine{Level: level, Text: m.Text, Msg: &m})
 }
 
+// appendLineLocked adds a line to the log of the library series being worked
+// on, else to the window's log
 func (c *Controller) appendLineLocked(line LogLine) {
-	// a library update keeps its own log, so its lines stay out of this one (see libraryRun)
-	if c.libRun != nil && c.libRun.running {
-		c.libRun.appendLocked(line)
-		c.libGen++
+	if c.libSeries != nil {
+		c.appendRunLocked(c.libSeries, line)
 		return
 	}
+	c.appendWindowLocked(line)
+}
+
+// appendWindowLocked adds a line to the window's log
+func (c *Controller) appendWindowLocked(line LogLine) {
 	c.logGen++
 	c.log = append(c.log, line)
 	if len(c.log) > maxLogLines {
@@ -445,7 +476,7 @@ func (c *Controller) Configure(fn func(*grabber.Settings)) error {
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	fn(c.settings)
 	c.mu.Unlock()
@@ -495,7 +526,7 @@ func (c *Controller) BeginLoad(url string) error {
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	c.beginLoadLocked(url)
 	c.mu.Unlock()
@@ -509,7 +540,7 @@ func (c *Controller) ConfigureLoad(fn func(*grabber.Settings), url string) error
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	fn(c.settings)
 	c.beginLoadLocked(url)
@@ -964,7 +995,7 @@ func (c *Controller) Clear() error {
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	c.url = ""
 	c.series = nil
@@ -1176,7 +1207,7 @@ func (c *Controller) SetSelected(i int, on bool) error {
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	if i < 0 || i >= len(c.selected) {
 		c.mu.Unlock()
@@ -1200,7 +1231,7 @@ func (c *Controller) SetSelectedMany(indices []int, on bool) error {
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	for _, i := range indices {
 		if i < 0 || i >= len(c.selected) {
@@ -1223,7 +1254,7 @@ func (c *Controller) SetAll(on bool) error {
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	for i := range c.selected {
 		c.selected[i] = on && c.selectable(i)
@@ -1241,7 +1272,7 @@ func (c *Controller) SelectRange(text string) (int, error) {
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return 0, errBusy
+		return 0, c.busyError()
 	}
 	// parsed under the lock: it's cheap, and the busy check must come first
 	rngs, err := ranges.Parse(text)
@@ -1289,7 +1320,7 @@ func (c *Controller) SetVolumes(text string) error {
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	// "no" is kept as typed: Start normalises it through core.Validate
 	if !core.IsNoVolumes(text) {
@@ -1383,7 +1414,7 @@ func (c *Controller) Start() error {
 	c.mu.Lock()
 	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	if c.series == nil {
 		c.mu.Unlock()

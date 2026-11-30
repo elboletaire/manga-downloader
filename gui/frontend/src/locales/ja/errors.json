@@ -6,9 +6,9 @@
   "folderMissing": "フォルダー{{path}}がありません",
   "updateUnavailable": "この配布形式ではワンクリックのアップデートを利用できません",
   "updateBusy": "アップデートはすでに進行中です",
-  "updateWaitDownload": "アップデートする前に、ダウンロードの完了を待つかキャンセルしてください",
+  "updateWaitDownload": "ダウンロードまたはライブラリの更新が終わるか、キャンセルしてから更新してください",
   "updateDownload": "アップデートをダウンロードできませんでした: {{reason}}",
-  "updateMeanwhile": "その間にダウンロードが始まりました。完了するかキャンセルしてから、もう一度アップデートしてください",
+  "updateMeanwhile": "その間にダウンロードまたはライブラリの更新が始まりました: 終わらせるかキャンセルしてから、もう一度更新してください",
   "updateRestart": "{{version}}にアップデートしましたが、再起動できませんでした。Manga Downloaderをもう一度開いてください",
   "updateInstaller": "インストーラーを起動できませんでした: {{reason}}",
   "notReady": "ウィンドウの準備がまだ整っていません",
@@ -31,5 +31,6 @@
   "libraryNoEntry": "その作品はもうライブラリにありません",
   "libraryChangedAgain": "保存中に series.yaml がまた変更されたため、何も書き込みませんでした。もう一度お試しください",
   "librarySaveFailed": "series.yaml を保存できませんでした: {{reason}}",
-  "libraryNothing": "ライブラリで更新できる作品がありません"
+  "libraryNothing": "ライブラリで更新できる作品がありません",
+  "libraryUpdating": "ライブラリを更新中です"
 }

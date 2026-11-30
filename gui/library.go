@@ -157,8 +157,6 @@ type LibraryRunDTO struct {
 	Fraction   float64            `json:"fraction"`
 	Rows       []LibraryRowDTO    `json:"rows"`
 	Summary    *LibrarySummaryDTO `json:"summary"`
-	// Log is the update's own log, apart from the Series screen's
-	Log []LogDTO `json:"log"`
 }
 
 // LibraryRowDTO is the progress of one entry of a library update
@@ -215,8 +213,6 @@ type libraryState struct {
 	doc *library.Doc
 	// ioErr is set when the last read failed, so the next check reads again
 	ioErr bool
-	// updating is set while a library update runs, and refuses every write
-	updating bool
 	// file and rows are the last listing. defaults are the settings its defaults
 	// give; namesFolder says whether they name an output folder (valuesOf checks
 	// the entries).
@@ -296,6 +292,11 @@ func (l *libraryState) snapshot() LibraryDTO {
 
 // updating reports whether a library update runs
 func (l *libraryState) updating() bool {
+	return l.running.Load()
+}
+
+// busy is updating, under the name the write side checks
+func (l *libraryState) busy() bool {
 	return l.running.Load()
 }
 
@@ -813,8 +814,12 @@ func (a *App) LibraryKeys() []LibraryKeyDTO {
 }
 
 // ReloadLibrary reads the file and the cache again, whether or not the file
-// changed. An error is a file that couldn't be read at all; a broken file is in the view.
+// changed. An error is a file that couldn't be read at all; a broken file is in
+// the view. It's refused while a library update runs.
 func (a *App) ReloadLibrary() (LibraryDTO, error) {
+	if a.ctrl.lib.busy() {
+		return a.ctrl.lib.snapshot(), uiErr("errors.libraryUpdating", nil, nil)
+	}
 	return a.ctrl.lib.refresh(true)
 }
 
@@ -1031,11 +1036,6 @@ func (l *libraryState) isBusy() bool {
 	return l.busy()
 }
 
-// busy is whether a library update runs. Callers hold mu.
-func (l *libraryState) busy() bool {
-	return l.updating
-}
-
 // ioReason is the last part of an IO error's message, without the path
 func ioReason(err error) string {
 	reason := err.Error()
@@ -1087,7 +1087,7 @@ func (l *libraryState) editLocked(op libraryOp, check libraryCheck) error {
 		return uiErr("errors.libraryNoConfig", nil, nil)
 	}
 	if l.busy() {
-		return errBusy
+		return errLibraryUpdating
 	}
 
 	err := l.saveLocked(op, check)
@@ -1310,7 +1310,7 @@ func (a *App) ClearLibraryOptions(id int) (LibraryDTO, error) {
 func (a *App) ChooseLibraryFolder(title string) (LibraryDTO, error) {
 	dto := a.ctrl.lib.snapshot()
 	if a.ctrl.lib.isBusy() {
-		return dto, errBusy
+		return dto, errLibraryUpdating
 	}
 	current := dto.OutputDir
 	if current == "" {

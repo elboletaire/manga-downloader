@@ -6,9 +6,9 @@
   "folderMissing": "la carpeta {{path}} no existe",
   "updateUnavailable": "la actualización con un clic no está disponible para esta copia",
   "updateBusy": "la actualización ya está en curso",
-  "updateWaitDownload": "espera a que termine la descarga, o cancélala, antes de actualizar",
+  "updateWaitDownload": "espera a que termine la descarga o la actualización de la biblioteca, o cancélala, antes de actualizar",
   "updateDownload": "no se pudo descargar la actualización: {{reason}}",
-  "updateMeanwhile": "se ha iniciado una descarga mientras tanto: termínala o cancélala y actualiza de nuevo",
+  "updateMeanwhile": "se ha iniciado una descarga o una actualización de la biblioteca: termínala o cancélala y actualiza de nuevo",
   "updateRestart": "Actualizado a {{version}}, pero no se pudo reiniciar; abre Manga Downloader otra vez",
   "updateInstaller": "no se pudo iniciar el instalador: {{reason}}",
   "notReady": "la ventana todavía no está lista",
@@ -31,5 +31,6 @@
   "libraryNoEntry": "esa serie ya no está en la biblioteca",
   "libraryChangedAgain": "el series.yaml cambió de nuevo mientras se guardaba, así que no se escribió nada. Inténtalo de nuevo",
   "librarySaveFailed": "no se pudo guardar el series.yaml: {{reason}}",
-  "libraryNothing": "ninguna serie de la biblioteca se puede actualizar"
+  "libraryNothing": "ninguna serie de la biblioteca se puede actualizar",
+  "libraryUpdating": "la biblioteca se está actualizando"
 }

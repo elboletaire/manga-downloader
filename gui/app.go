@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -132,7 +133,8 @@ func (a *App) launch() {
 // push, because they can be thousands of entries long while the rest of the
 // state is small.
 func (a *App) pump() {
-	var sentSel, sentLog, sentLib, sentLibRun uint64
+	var sentSel, sentLog, sentLib, sentLibLog uint64
+	var sentLibRun *LibraryRunDTO
 	for {
 		select {
 		case <-a.dirty:
@@ -155,10 +157,14 @@ func (a *App) pump() {
 			sentLib = g
 			a.sink.Emit("library", a.ctrl.lib.snapshot())
 		}
-		// a running update is sent at each push, as its progress isn't counted
-		if g, running := a.ctrl.libraryRunGen(); g != sentLibRun || running {
-			sentLibRun = g
-			a.sink.Emit("libraryRun", a.LibraryRun())
+		// an update is sent when it changed, as a progress tick changes it; its log has an event of its own
+		if run := a.LibraryRun(); sentLibRun == nil || !reflect.DeepEqual(*sentLibRun, run) {
+			sentLibRun = &run
+			a.sink.Emit("libraryRun", run)
+		}
+		if g := a.ctrl.libraryLogGen(); g != sentLibLog {
+			sentLibLog = g
+			a.sink.Emit("libraryLog", a.LibraryLog())
 		}
 
 		select {
@@ -659,8 +665,8 @@ func (a *App) save() {
 // and starting at the current one. A picked folder becomes the output folder; "" means the
 // picker was cancelled.
 func (a *App) ChooseFolder(title string) (string, error) {
-	if a.ctrl.Loading() || a.ctrl.Running() {
-		return "", errBusy
+	if a.ctrl.Busy() {
+		return "", a.ctrl.busyError()
 	}
 	current := optionsOf(a.ctrl.Settings()).OutputDir
 	dir, err := a.sink.ChooseDirectory(title, existingDir(current))
@@ -761,7 +767,7 @@ func (a *App) Update() error {
 		return uiErr("errors.updateBusy", nil, nil)
 	}
 	defer a.updating.Store(false)
-	if a.ctrl.Running() {
+	if a.ctrl.Busy() {
 		return a.failUpdate(uiErr("errors.updateWaitDownload", nil, nil))
 	}
 
@@ -770,7 +776,7 @@ func (a *App) Update() error {
 	if err != nil {
 		return a.failUpdate(uiErr("errors.updateDownload", map[string]any{"reason": err.Error()}, err))
 	}
-	if a.ctrl.Running() {
+	if a.ctrl.Busy() {
 		_ = removeUpdateDir(filepath.Dir(path))
 		return a.failUpdate(uiErr("errors.updateMeanwhile", nil, nil))
 	}

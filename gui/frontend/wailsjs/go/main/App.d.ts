@@ -34,6 +34,8 @@ export function Library():Promise<main.LibraryDTO>;
 
 export function LibraryKeys():Promise<Array<main.LibraryKeyDTO>>;
 
+export function LibraryLog():Promise<Array<main.LogDTO>>;
+
 export function LibraryRun():Promise<main.LibraryRunDTO>;
 
 export function Load(arg1:string):Promise<void>;

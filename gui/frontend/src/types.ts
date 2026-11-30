@@ -374,6 +374,4 @@ export interface LibraryRun {
   fraction: number;
   rows: LibraryRow[];
   summary: LibrarySummary | null;
-  /** The update's own log, apart from the Series screen's */
-  log: LogLine[];
 }

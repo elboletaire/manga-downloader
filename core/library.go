@@ -5,6 +5,7 @@ package core
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 
 	"github.com/elboletaire/manga-downloader/grabber"
@@ -16,6 +17,10 @@ var identify = Identify
 
 // ErrSiteNotRecognised is the error of an entry whose URL no grabber matches
 var ErrSiteNotRecognised = errors.New("site not recognised")
+
+// ErrPanicked is the error of a series that panicked, wrapped with the panic's
+// value. UpdateSeries reports it through SeriesDone, then panics again.
+var ErrPanicked = errors.New("the series panicked")
 
 // LibraryEntry is a series a library keeps up to date: its URL and the
 // settings it downloads with, already resolved from the library file
@@ -93,7 +98,15 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 	}
 	r.URL = e.URL
 	ev.SeriesStart(i, n, e)
-	defer func() { ev.SeriesDone(i, r) }()
+	defer func() {
+		if p := recover(); p != nil {
+			// reported as failed, then the panic goes on to the caller
+			r.Err = fmt.Errorf("%w: %v", ErrPanicked, p)
+			ev.SeriesDone(i, r)
+			panic(p)
+		}
+		ev.SeriesDone(i, r)
+	}()
 
 	// the entry's own copy: Validate and Identify normalise the settings. A
 	// library run always skips the files it already has, as without that every

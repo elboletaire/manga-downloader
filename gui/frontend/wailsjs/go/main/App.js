@@ -66,6 +66,10 @@ export function LibraryKeys() {
   return window['go']['main']['App']['LibraryKeys']();
 }
 
+export function LibraryLog() {
+  return window['go']['main']['App']['LibraryLog']();
+}
+
 export function LibraryRun() {
   return window['go']['main']['App']['LibraryRun']();
 }
