@@ -241,3 +241,27 @@ describe('translation', () => {
     expect(markup).toContain('Converteix a JPEG');
   });
 });
+
+describe('Series folders', () => {
+  // the switch's input, as rendered after its label
+  function seriesFolderInput(markup: string): string {
+    const at = markup.indexOf('>Series folders<');
+    return at < 0 ? '' : (markup.slice(at).match(/<input[^>]*>/) ?? [''])[0];
+  }
+
+  it('sits in the save group above skip existing, off by default, with its hint', async () => {
+    const base = await createMockApi({ scenario: 'empty', freeze: true }).state();
+    const markup = options(base);
+    expect(markup).toContain(en('options.seriesFolder.hint').replace("'", '&#x27;'));
+    expect(markup.indexOf('>Series folders<')).toBeGreaterThan(markup.indexOf('id="opt-save"'));
+    expect(markup.indexOf('>Series folders<')).toBeLessThan(markup.indexOf('>Skip existing files<'));
+    expect(seriesFolderInput(markup)).not.toMatch(/checked=""/);
+  });
+
+  it('is checked when the option is on, and locked while a run goes', async () => {
+    const base = await createMockApi({ scenario: 'empty', freeze: true }).state();
+    const on: State = { ...base, options: { ...base.options, seriesFolder: true } };
+    expect(seriesFolderInput(options(on))).toMatch(/checked=""/);
+    expect(seriesFolderInput(options({ ...on, running: true }))).toMatch(/disabled=""/);
+  });
+});

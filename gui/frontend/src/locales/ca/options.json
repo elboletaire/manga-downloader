@@ -9,6 +9,10 @@
     "notSet": "Sense definir",
     "browse": "Examina…"
   },
+  "seriesFolder": {
+    "label": "Carpetes per sèrie",
+    "hint": "Cada sèrie es desa en una carpeta amb el seu nom dins de la carpeta de sortida, sempre la mateixa."
+  },
   "skipExisting": {
     "label": "Omet els fitxers existents",
     "hint": "Els fitxers que ja són a la carpeta no es tornen a descarregar. Si vols tornar a descarregar un fitxer malmès, esborra'l primer."

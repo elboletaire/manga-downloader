@@ -120,6 +120,14 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
         </div>
 
         <Switch
+          label={t('options.seriesFolder.label')}
+          description={t('options.seriesFolder.hint')}
+          checked={o.seriesFolder}
+          disabled={locked}
+          onChange={(seriesFolder) => set({ seriesFolder })}
+        />
+
+        <Switch
           label={t('options.skipExisting.label')}
           description={t('options.skipExisting.hint')}
           checked={o.skipExisting}

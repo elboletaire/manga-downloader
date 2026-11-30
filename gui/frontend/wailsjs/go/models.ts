@@ -199,6 +199,7 @@ export namespace main {
 	    retry: number;
 	    compress: boolean;
 	    skipPages: string;
+	    seriesFolder: boolean;
 	    skipExisting: boolean;
 	    filenameTemplate: string;
 	    browserVisible: boolean;
@@ -222,6 +223,7 @@ export namespace main {
 	        this.retry = source["retry"];
 	        this.compress = source["compress"];
 	        this.skipPages = source["skipPages"];
+	        this.seriesFolder = source["seriesFolder"];
 	        this.skipExisting = source["skipExisting"];
 	        this.filenameTemplate = source["filenameTemplate"];
 	        this.browserVisible = source["browserVisible"];

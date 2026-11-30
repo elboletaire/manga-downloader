@@ -42,3 +42,22 @@ func TestSkipExistingFlag(t *testing.T) {
 		t.Error("--skip-existing didn't set SkipExisting")
 	}
 }
+
+// --series-folder is off unless the flag is given
+func TestSeriesFolderFlag(t *testing.T) {
+	flags := rootCmd.Flags()
+	t.Cleanup(func() {
+		settings.SeriesFolder = false
+		flags.Lookup("series-folder").Changed = false
+	})
+
+	if settings.SeriesFolder {
+		t.Fatal("SeriesFolder is on before the flag")
+	}
+	if err := flags.Parse([]string{"--series-folder"}); err != nil {
+		t.Fatal(err)
+	}
+	if !settings.SeriesFolder {
+		t.Error("--series-folder didn't set SeriesFolder")
+	}
+}

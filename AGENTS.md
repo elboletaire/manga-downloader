@@ -109,7 +109,7 @@ Scanlation groups reserve pages for credits/ads (tcbscans: always page 2, often 
 
 ### Skipping existing files (`--skip-existing`)
 
-`Settings.SkipExisting` skips a chapter, volume or bundle whose file is already in the output directory, before its pages are fetched. The check is against the name the first try gets (no ` v2`), through the packer's name helpers.
+`Settings.SkipExisting` skips a chapter, volume or bundle whose file is already in the output directory, before its pages are fetched. The check is against the name the first try gets (no ` v2`), through the packer's name helpers. With `Settings.SeriesFolder` the check is made in the series folder (`core.Series.Dir`), where the files go, not in the output directory.
 
 - **One source of names**: `packer.ChapterName`, `VolumeName`, `PartsName` and `BundleName` build the version-1 name from the same `namedFile` the `Pack*` functions render with, so a change to how a file is named has to go through those, or the check and the packed file drift apart.
 - **Events**: a chapter gets `Events.Exists(listed, name)` before its fetch, with its listing entry, and again after the fetch when the name only came out then, with the fetched chapter. A volume is `VolumeStart` then `VolumePacked(v, name, ErrExists)`, and a bundle makes `Download` return `(name, ErrExists)` before the totals pass, so neither fetches anything.
