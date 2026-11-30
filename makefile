@@ -367,6 +367,7 @@ grabber: \
 	grabber/mangahere \
 	grabber/mangak \
 	grabber/mangalib \
+	grabber/remanga \
 	grabber/mangalivre \
 	grabber/mangalt \
 	grabber/mangapark \
@@ -602,6 +603,11 @@ grabber/mangalib:
 	go run . https://mangalib.me/ru/manga/206--one-piece 1188
 grabber/mangadenizi:
 	go run . https://www.mangadenizi.net/manga/one-piece 1188
+
+# its open v2 api, no browser: the series page is served without a challenge,
+# the chapter list per branch, and the pages per chapter
+grabber/remanga:
+	go run . https://remanga.org/manga/murim-login_ 1
 
 # Manga Plus talks to the app API, which rate limits hard (see AGENTS.md).
 # Any chapter of this series is free; an old one keeps the target stable.
@@ -2443,6 +2449,8 @@ SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons elder
 SMOKE_EXCLUDE += mangitto mangaplus
 # 429, reset, 530, a non-blog page or a stalled origin from GitHub's runners, while they pass locally
 SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legionscans asialotuss mangastep
+# 403 outside the CIS countries
+SMOKE_EXCLUDE += remanga
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
