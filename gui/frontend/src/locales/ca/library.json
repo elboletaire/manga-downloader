@@ -116,7 +116,7 @@
   },
   "yaml": {
     "show": "Mostra",
-    "title": "{{name}} · el que hi ha ara al fitxer, només de lectura",
+    "title": "<strong>{{name}}</strong> · el que hi ha ara al fitxer, només de lectura",
     "openFile": "Obre el fitxer",
     "close": "Tanca",
     "notCreated": "El fitxer encara no existeix: el crea la primera sèrie"

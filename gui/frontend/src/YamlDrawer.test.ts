@@ -21,7 +21,7 @@ describe('YamlDrawer', () => {
   it('shows the title, copy, open file and close', () => {
     const html = render('defaults:\n  format: cbz');
     expect(html).toContain('class="log-drawer yaml-drawer"');
-    expect(html).toContain('series.yaml · what&#x27;s in the file now, read-only here');
+    expect(html).toContain('<strong>series.yaml</strong> · what&#x27;s in the file now, read-only here');
     expect(html).not.toContain('~/Library');
     expect(html).toContain('Copy');
     expect(html).toContain('Open file');

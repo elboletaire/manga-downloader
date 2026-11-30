@@ -116,7 +116,7 @@
   },
   "yaml": {
     "show": "Show",
-    "title": "{{name}} · what's in the file now, read-only here",
+    "title": "<strong>{{name}}</strong> · what's in the file now, read-only here",
     "openFile": "Open file",
     "close": "Close",
     "notCreated": "The file isn't created yet: the first series creates it"

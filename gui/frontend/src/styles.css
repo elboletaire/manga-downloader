@@ -2260,6 +2260,17 @@ a.version:hover {
   font-weight: 650;
 }
 
+/* the file's name is the bold part of the drawer's title; the rest is muted, at normal weight */
+.yaml-drawer .log-head h2 {
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.yaml-drawer .log-head h2 strong {
+  font-weight: 650;
+  color: var(--text);
+}
+
 .log-lines {
   flex: 1;
   min-height: 0;

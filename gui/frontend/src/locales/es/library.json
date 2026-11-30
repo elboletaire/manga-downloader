@@ -116,7 +116,7 @@
   },
   "yaml": {
     "show": "Ver",
-    "title": "{{name}} · lo que hay ahora en el archivo, de solo lectura",
+    "title": "<strong>{{name}}</strong> · lo que hay ahora en el archivo, de solo lectura",
     "openFile": "Abrir archivo",
     "close": "Cerrar",
     "notCreated": "El archivo aún no existe: lo crea la primera serie"

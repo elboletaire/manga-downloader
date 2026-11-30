@@ -3,7 +3,7 @@
 // shows at once. The lines are React text and spans, never markup.
 
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { useI18n } from './i18n/react';
+import { T, useI18n } from './i18n/react';
 import { CopyIcon, FileIcon, XIcon } from './icons';
 import { highlight } from './yamlHighlight';
 
@@ -22,7 +22,6 @@ export function YamlDrawer({ path, text, onClose, onOpenFile }: Props) {
   const box = useRef<HTMLPreElement>(null);
   const lines = highlight(text);
   const name = path.split(/[\\/]/).pop() ?? path;
-  const title = t('library.yaml.title', { name });
 
   // opening the drawer puts the focus in it, so Escape reaches it
   useEffect(() => {
@@ -43,7 +42,7 @@ export function YamlDrawer({ path, text, onClose, onOpenFile }: Props) {
     <section
       className="log-drawer yaml-drawer"
       id="yaml-drawer"
-      aria-label={title}
+      aria-labelledby="yaml-drawer-title"
       onKeyDown={(e: KeyboardEvent) => {
         if (e.key === 'Escape') {
           onClose();
@@ -51,7 +50,9 @@ export function YamlDrawer({ path, text, onClose, onOpenFile }: Props) {
       }}
     >
       <div className="log-head">
-        <h2>{title}</h2>
+        <h2 id="yaml-drawer-title">
+          <T k="library.yaml.title" values={{ name }} />
+        </h2>
         <button type="button" className="btn ghost small" onClick={copy}>
           <CopyIcon size={14} /> {copied ? t('common.copied') : t('common.copy')}
         </button>
