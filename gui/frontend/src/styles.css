@@ -2962,6 +2962,15 @@ a.version:hover {
   min-width: 0;
 }
 
+/* a group's legend shrinks to its label, so in an own option it takes the field's width: the tag and reset sit at the right edge */
+.ofield > fieldset > legend {
+  width: 100%;
+}
+
+.ofield > fieldset > legend > .slot-row {
+  width: 100%;
+}
+
 .own-tag {
   flex: none;
   display: inline-flex;

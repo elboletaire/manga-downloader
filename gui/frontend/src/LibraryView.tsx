@@ -9,6 +9,7 @@ import { LibraryDock } from './LibraryDock';
 import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
 import { ActivityIcon, SlidersIcon, Spinner } from './icons';
+import { keepOpen } from './library';
 import type { DefaultWrites, EntryWrites, LibraryWrites } from './useLibrary';
 import type { Library, LibraryKey, LibraryState } from './types';
 import { LibraryBadge } from './ViewSwitch';
@@ -45,6 +46,8 @@ interface Props {
   onReload: () => void;
   onDismiss: () => void;
   onOpenFile: () => void;
+  /** A library write is pending, from any form: every form locks until it settles */
+  writing: boolean;
   /** The series writes, as the list calls them, the defaults' writes and the writes to a series' own options */
   writes: LibraryWrites & DefaultWrites & EntryWrites;
   /** The keys a library file can hold, for the defaults' flags */
@@ -77,6 +80,7 @@ export function LibraryView({
   onDismiss,
   onOpenFile,
   writes,
+  writing,
   keys,
   seriesBusy,
   onUpdate,
@@ -90,6 +94,16 @@ export function LibraryView({
   const [tab, setTab] = useState<SideTab>('defaults');
   const [open, setOpen] = useState<number[]>(initialOpen);
   const toggleOwn = (id: number) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+  // an id the library no longer holds is dropped, so a series added later under the same id stays closed
+  useEffect(() => {
+    if (library === null) return;
+    setOpen((o) => {
+      const kept = keepOpen(o, library.entries);
+
+      return kept.length === o.length ? o : kept;
+    });
+  }, [library]);
+  const shownOpen = library === null ? open : keepOpen(open, library.entries);
   // one polite region for the list's moves, adds and removals; a repeated text is
   // a change to the region only when it differs, so every announcement alternates a no-break space
   const [announcement, setAnnouncement] = useState({ text: '', n: 0 });
@@ -134,8 +148,9 @@ export function LibraryView({
             keys={keys}
             running={state.running}
             writes={writes}
-            open={open}
+            open={shownOpen}
             onToggle={toggleOwn}
+            writing={writing}
             onReload={onReload}
             onDismiss={onDismiss}
             onOpenFile={onOpenFile}
@@ -189,6 +204,7 @@ export function LibraryView({
                   library={library}
                   keys={keys}
                   updating={state.running}
+                  writing={writing}
                   writes={writes}
                   onError={onError}
                 />

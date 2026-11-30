@@ -51,7 +51,8 @@
     "fixInFile": "Corrígelo en el archivo",
     "addPlaceholder": "Pega la URL de una serie para añadirla",
     "addLabel": "Añadir una serie: su URL",
-    "optionsTitle": "{{name}}: opciones propias"
+    "optionsTitle": "{{name}}: opciones propias",
+    "optionsLabel": "Opciones propias de {{name}} ({{count}})"
   },
   "changed": {
     "text": "<strong>series.yaml cambió en el disco</strong> y se volvió a leer: {{changes}}.",
@@ -132,7 +133,6 @@
     "resetAll": "Restablecer todo",
     "resetAllTitle": "Quita las opciones propias de esta serie. Las claves que la app no controla siguen en el archivo.",
     "alsoSet": "También en el archivo: {{keys}}. La app no tiene control para ellas, así que las mantiene tal cual.",
-    "advancedSet": "· {{count}} fijadas aquí",
     "on": "Sí",
     "off": "No",
     "siteDefault": "Predeterminado del sitio",
@@ -140,6 +140,8 @@
     "none": "Ninguno",
     "volumesLabel": "Volúmenes",
     "volumesPlaceholder": "auto: los volúmenes del sitio",
-    "volumesHint": "Solo esta serie: sus volúmenes como rangos de capítulos, p. ej. <code>1-7/8-16</code>."
+    "volumesHint": "Solo esta serie: sus volúmenes como rangos de capítulos, p. ej. <code>1-7/8-16</code>.",
+    "advancedSet_one": "{{count}} fijada aquí",
+    "advancedSet_other": "{{count}} fijadas aquí"
   }
 }

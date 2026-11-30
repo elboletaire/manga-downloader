@@ -51,7 +51,8 @@
     "fixInFile": "ファイルで直してください",
     "addPlaceholder": "作品の URL を貼り付けて追加",
     "addLabel": "作品を追加: その URL",
-    "optionsTitle": "{{name}}: 個別オプション"
+    "optionsTitle": "{{name}}: 個別オプション",
+    "optionsLabel": "{{name}}の個別オプション（{{count}}）"
   },
   "changed": {
     "text": "<strong>series.yaml がディスク上で変更</strong>されたため、読み直しました: {{changes}}。",
@@ -132,7 +133,6 @@
     "resetAll": "すべて既定に戻す",
     "resetAllTitle": "この作品の個別オプションを外します。アプリで操作できない項目はファイルに残ります。",
     "alsoSet": "ファイルにも設定あり: {{keys}}。アプリからは操作できないため、そのまま残します。",
-    "advancedSet": "・{{count}}件をこの作品で設定",
     "on": "オン",
     "off": "オフ",
     "siteDefault": "サイトの既定",
@@ -140,6 +140,8 @@
     "none": "なし",
     "volumesLabel": "巻",
     "volumesPlaceholder": "auto: サイトの巻",
-    "volumesHint": "この作品だけ: 巻を話の範囲で指定します（例: <code>1-7/8-16</code>）。"
+    "volumesHint": "この作品だけ: 巻を話の範囲で指定します（例: <code>1-7/8-16</code>）。",
+    "advancedSet_one": "{{count}}件をこの作品で設定",
+    "advancedSet_other": "{{count}}件をこの作品で設定"
   }
 }

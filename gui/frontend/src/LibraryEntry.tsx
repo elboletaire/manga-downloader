@@ -268,6 +268,7 @@ export function LibraryEntry({
               aria-expanded={open}
               aria-controls={`library-own-${entry.id}`}
               title={t('library.entry.optionsTitle', { name })}
+              aria-label={t('library.entry.optionsLabel', { name, count: own })}
               onClick={onToggle}
             >
               <SlidersIcon size={13} />

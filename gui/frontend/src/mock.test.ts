@@ -1252,4 +1252,44 @@ describe("the mock library's own options", () => {
     const [first] = (await broken.library()).entries;
     expect(await refused(broken.setLibraryOption(first.id, 'format', 'pdf'))).toBe('errors.libraryUnreadable');
   });
+
+  it('sets an option already in the file in its place, as the writer does', async () => {
+    const api = createMockApi('library-options');
+    const bk = (await api.library()).entries.find((e) => e.title === 'Berserk')!;
+    const library = await api.setLibraryOption(bk.id, 'format', 'pdf');
+    expect(library.text.indexOf('    format: pdf')).toBeLessThan(library.text.indexOf('    volumes: 1-7/8-16'));
+  });
+
+  it('keeps a series a map once its last option is cleared, as the writer does', async () => {
+    const api = createMockApi('library-options');
+    const op = (await api.library()).entries.find((e) => e.title === 'One Piece')!;
+    const cleared = await api.clearLibraryOption(op.id, 'language');
+    expect(cleared.text).toContain('  - url: https://mangaplus.shueisha.co.jp/titles/100020');
+    expect(cleared.text).not.toContain('  - https://mangaplus.shueisha.co.jp/titles/100020');
+  });
+
+  it('keeps a bare URL bare when clearing an option it does not set', async () => {
+    const api = createMockApi('library-options');
+    const fr = (await api.library()).entries.find((e) => e.title.startsWith('Frieren'))!;
+    const library = await api.clearLibraryOption(fr.id, 'format');
+    expect(library.text).toContain('  - https://weebcentral.com/series/');
+  });
+
+  it('double-quotes the numbers YAML reads, in hex, exponent and underscore spellings too', async () => {
+    const api = createMockApi('library');
+    expect((await api.setLibraryDefault('language', '0x1F')).text).toContain('  language: "0x1F"');
+    expect((await api.setLibraryDefault('language', '1e3')).text).toContain('  language: "1e3"');
+    expect((await api.setLibraryDefault('language', '1_000')).text).toContain('  language: "1_000"');
+    expect((await api.setLibraryDefault('language', 'es-419')).text).toContain('  language: es-419');
+  });
+
+  it('keeps output-dir when Reset all clears a series, as the backend does', async () => {
+    const api = createMockApi('library-options');
+    const or = (await api.library()).entries.find((e) => e.title === 'Omniscient Reader')!;
+    await api.setLibraryOption(or.id, 'output-dir', '/Users/reader/Comics');
+    const cleared = await api.clearLibraryOptions(or.id);
+    const series = cleared.entries.find((e) => e.id === or.id)!;
+    expect(series.own).toEqual(['outputDir']);
+    expect(cleared.text).toContain('    output-dir: /Users/reader/Comics');
+  });
 });

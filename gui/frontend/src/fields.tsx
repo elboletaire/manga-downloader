@@ -226,6 +226,8 @@ interface SegmentedProps<T extends string> {
   /** Shown after the label, on the legend's line: the tag and reset of an own option */
   slot?: ReactNode;
   onChange: (value: T) => void;
+  /** Fires when the shown choice is picked again while inherited: a checked radio fires no change */
+  onPick?: (value: T) => void;
 }
 
 /** A choice of a few, as radio buttons drawn side by side */
@@ -239,6 +241,7 @@ export function Segmented<T extends string>({
   inherited,
   slot,
   onChange,
+  onPick,
 }: SegmentedProps<T>) {
   const name = useId();
   return (
@@ -255,6 +258,16 @@ export function Segmented<T extends string>({
               aria-disabled={locked || undefined}
               onChange={() => {
                 if (!locked) onChange(o.value);
+              }}
+              onClick={() => {
+                if (inherited && o.value === value && !locked) onPick?.(o.value);
+              }}
+              onKeyDown={(e) => {
+                // a checked radio takes no Space or Enter as a click, so the key picks it here
+                if ((e.key === 'Enter' || e.key === ' ') && inherited && o.value === value && !locked) {
+                  e.preventDefault();
+                  onPick?.(o.value);
+                }
               }}
             />
             <span>{o.label}</span>

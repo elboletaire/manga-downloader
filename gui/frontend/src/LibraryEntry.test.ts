@@ -44,6 +44,13 @@ function row(overrides: Partial<EntryProps> & { entry: Entry }): string {
   return wrap(createElement(LibraryEntry, props));
 }
 
+it('names the series and its own count in the toggle', async () => {
+  const library = await createMockApi('library-options').library();
+  const berserk = library.entries.find((e) => e.title === 'Berserk')!;
+  expect(row({ entry: berserk })).toContain('aria-label="Own options of Berserk (3)"');
+  expect(row({ entry: berserk })).toContain('aria-expanded="false"');
+});
+
 function add(overrides: Partial<AddProps> = {}): string {
   const props: AddProps = {
     value: '',

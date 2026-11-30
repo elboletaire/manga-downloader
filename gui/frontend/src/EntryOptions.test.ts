@@ -25,8 +25,8 @@ function titled(library: Library, title: string): LibraryEntry {
   return entry;
 }
 
-function panel(library: Library, keys: LibraryKey[], entry: LibraryEntry, updating = false): string {
-  const element: ReactElement = createElement(EntryOptions, { library, entry, keys, updating, writes, onError: noop });
+function panel(library: Library, keys: LibraryKey[], entry: LibraryEntry, updating = false, writing = false): string {
+  const element: ReactElement = createElement(EntryOptions, { library, entry, keys, updating, writing, writes, onError: noop });
   return renderToStaticMarkup(
     createElement(I18nProvider, { pref: 'en', persist: async () => {}, systemLanguages: ['en-US'] }, element),
   );
@@ -106,13 +106,15 @@ describe('the own options panel', () => {
     expect(markup).toContain('<code>1-7/8-16</code>');
   });
 
-  it("shows the library's ranges in the Volumes box when the series inherits them", async () => {
+  it("shows the library's ranges as the Volumes box placeholder when the series inherits them", async () => {
     const api = createMockApi('library-options');
     const { keys } = await fixture();
     const library = await api.setLibraryDefault('volumes', '1-7/8-16');
     const omniscient = titled(library, 'Omniscient Reader');
     const markup = panel(library, keys, omniscient);
-    expect(markup).toContain('value="1-7/8-16"');
+    // inherited ranges are the placeholder, as every inherited text field shows its default
+    expect(markup).toContain('placeholder="1-7/8-16"');
+    expect(markup).not.toContain('value="1-7/8-16"');
     expect(markup).toContain(en('library.own.libraryDefault'));
   });
 
@@ -128,5 +130,30 @@ describe('the own options panel', () => {
     const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
     expect(markup).toContain(`<details class="advanced own-adv" open=""`);
     expect(markup).toContain(en('library.own.advancedSet', { count: 1 }));
+  });
+
+  it('reads the Advanced heading as one line: its name, then the count', async () => {
+    const api = createMockApi('library-options');
+    const { keys } = await fixture();
+    const library = await api.setLibraryOption(titled(await api.library(), 'Omniscient Reader').id, 'compress', 'true');
+    const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
+    expect(markup).toContain(`<h3>${en('options.advanced.title')} · ${en('library.own.advancedSet', { count: 1 })}</h3>`);
+  });
+
+  it('names the library default pack as in the Volumes reset when it packs chapters', async () => {
+    const api = createMockApi('library-options');
+    const { keys } = await fixture();
+    const library = await api.setLibraryDefault('volumes', '');
+    const markup = panel(library, keys, titled(library, 'Berserk'));
+    expect(markup).toContain(en('library.own.reset', { name: en('library.own.volumesLabel'), value: en('options.packAs.chapters') }));
+  });
+
+  it('lists output-dir with the keys that have no control, and clears nothing for Reset all', async () => {
+    const api = createMockApi('library-options');
+    const { keys } = await fixture();
+    const library = await api.setLibraryOption(titled(await api.library(), 'Omniscient Reader').id, 'output-dir', '/Users/reader/Comics');
+    const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
+    expect(markup).toContain(en('library.own.alsoSet', { keys: 'retry: 3, output-dir: /Users/reader/Comics' }));
+    expect(markup).toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
   });
 });

@@ -401,6 +401,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             onDismiss={() => runLibrary(library.dismissNotice)}
             onOpenFile={() => runLibrary(() => api.openLibraryFile())}
             writes={library}
+            writing={library.writing}
             keys={library.keys}
             seriesBusy={state.running || state.loading}
             onUpdate={startUpdate}

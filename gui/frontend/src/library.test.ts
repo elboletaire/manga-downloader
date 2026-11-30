@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createT } from './i18n';
 import {
+  keepOpen,
   joinSentences,
   lockedAttrs,
   unlessLocked,
@@ -306,5 +307,16 @@ describe('the lock on a control', () => {
     expect(handler).not.toHaveBeenCalled();
     unlessLocked(false, handler)('x');
     expect(handler).toHaveBeenCalledExactlyOnceWith('x');
+  });
+});
+
+describe('the open own-options panels', () => {
+  it('keeps the open ids the library still holds, in their order', () => {
+    expect(keepOpen([3, 1], [{ id: 1 }, { id: 2 }, { id: 3 }])).toEqual([3, 1]);
+  });
+
+  it('drops an id the library no longer holds, so a reused id stays closed', () => {
+    expect(keepOpen([2, 5], [{ id: 1 }, { id: 2 }])).toEqual([2]);
+    expect(keepOpen([5], [{ id: 1 }])).toEqual([]);
   });
 });

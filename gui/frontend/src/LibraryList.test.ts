@@ -27,6 +27,7 @@ function render(library: Awaited<ReturnType<ReturnType<typeof createMockApi>['li
         library,
         keys: [],
         running: false,
+        writing: false,
         writes,
         open: [],
         onToggle: noop,

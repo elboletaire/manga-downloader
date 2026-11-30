@@ -17,6 +17,8 @@ export interface LibraryData {
   /** The update's log: its snapshot, then each push */
   log: LogLine[];
   keys: LibraryKey[];
+  /** A library write is pending: every Library form locks until it settles, so two can't write at once */
+  writing: boolean;
   /** Reads the file and the cache again, whether or not the file changed */
   reload: () => Promise<void>;
   /** Hides the notice of what changed on disk and clears the entries' file tags */
@@ -57,6 +59,7 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
   const [run, setRun] = useState<LibraryRun | null>(null);
   const [log, setLog] = useState<LogLine[]>([]);
   const [keys, setKeys] = useState<LibraryKey[]>([]);
+  const [writesInFlight, setWritesInFlight] = useState(0);
   // set by the first successful read, so a failed one is read again on the next opening
   const read = useRef(false);
   // writes in flight: no check runs during one
@@ -172,6 +175,7 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
   // each write applies the library it returns, so the list doesn't wait for the push
   const write = (call: Promise<Library>) => {
     pending.current++;
+    setWritesInFlight((n) => n + 1);
     writes.wrote();
     return call
       .then((l) => {
@@ -180,6 +184,7 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
       })
       .finally(() => {
         pending.current--;
+        setWritesInFlight((n) => n - 1);
         if (pending.current === 0 && held.current) {
           held.current = false;
           afterWrites.current?.();
@@ -193,6 +198,7 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
     run,
     log,
     keys,
+    writing: writesInFlight > 0,
     reload,
     dismissNotice,
     addEntry: (url) => write(api.addLibraryEntry(url)),

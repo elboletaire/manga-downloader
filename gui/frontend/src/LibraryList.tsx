@@ -56,6 +56,8 @@ interface Props {
   onError: (text: string) => void;
   /** What the live region says, after a move, an add or a removal */
   onAnnounce: (text: string) => void;
+  /** A library write is pending in another form: the rows and the add box lock until it settles */
+  writing: boolean;
 }
 
 /** What is being written: a row's id, the add box, or a move */
@@ -94,6 +96,7 @@ export function LibraryList({
   onOpenFile,
   onError,
   onAnnounce,
+  writing: sharedWriting,
 }: Props) {
   const { t, lang } = useI18n();
   const counts = countsOf(library);
@@ -301,7 +304,7 @@ export function LibraryList({
       value={draft}
       onChange={setDraft}
       big={big}
-      locked={locked || writing !== null}
+      locked={locked || writing !== null || sharedWriting}
       error={addError}
       onCommit={commitDraft}
       onPaste={(text) => void addLines(splitPaste(text), false)}
@@ -389,7 +392,7 @@ export function LibraryList({
                   position={index + 1}
                   count={entries.length}
                   locked={locked}
-                  busy={writing !== null}
+                  busy={writing !== null || sharedWriting}
                   saving={writing === entry.id}
                   dropEdge={target !== null ? dropEdge(target.from, target.to, index) : null}
                   onSetURL={(url) => setURL(entry, url)}
@@ -409,6 +412,7 @@ export function LibraryList({
                         entry={entry}
                         keys={keys}
                         updating={running}
+                        writing={writing !== null || sharedWriting}
                         writes={writes}
                         onError={onError}
                       />

@@ -51,7 +51,8 @@
     "fixInFile": "Fix it in the file",
     "addPlaceholder": "Paste a series' URL to add it",
     "addLabel": "Add a series: its URL",
-    "optionsTitle": "{{name}}: own options"
+    "optionsTitle": "{{name}}: own options",
+    "optionsLabel": "Own options of {{name}} ({{count}})"
   },
   "changed": {
     "text": "<strong>series.yaml changed on disk</strong> and was read again: {{changes}}.",
@@ -132,7 +133,6 @@
     "resetAll": "Reset all",
     "resetAllTitle": "Clears this series' own options. Keys the app has no control for stay in the file.",
     "alsoSet": "Also set in the file: {{keys}}. The app has no control for them, so it keeps them as they are.",
-    "advancedSet": "· {{count}} set here",
     "on": "On",
     "off": "Off",
     "siteDefault": "Site default",
@@ -140,6 +140,8 @@
     "none": "None",
     "volumesLabel": "Volumes",
     "volumesPlaceholder": "auto: the site's own volumes",
-    "volumesHint": "This series only: its volumes as chapter ranges, e.g. <code>1-7/8-16</code>."
+    "volumesHint": "This series only: its volumes as chapter ranges, e.g. <code>1-7/8-16</code>.",
+    "advancedSet_one": "{{count}} set here",
+    "advancedSet_other": "{{count}} set here"
   }
 }

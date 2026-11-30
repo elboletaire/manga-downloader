@@ -67,6 +67,11 @@ export function shortPath(path: string): string {
   return path.replace(/^(?:\/home\/[^/]+|\/Users\/[^/]+|[A-Za-z]:\\Users\\[^\\]+)(?=[\\/]|$)/, '~');
 }
 
+/** The open panels that still name a series: an id the library no longer holds is dropped, so a reused id can't open a panel */
+export function keepOpen(open: number[], entries: Pick<LibraryEntry, 'id'>[]): number[] {
+  return open.filter((id) => entries.some((e) => e.id === id));
+}
+
 /** Whether a row can be edited: an entry the file can't parse is read-only, the rest can take a URL and options */
 export function isEditable(entry: Pick<LibraryEntry, 'invalid'>): boolean {
   return entry.invalid === null || entry.invalid.editable;

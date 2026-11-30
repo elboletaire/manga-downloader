@@ -125,6 +125,9 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
   };
 }
 
+/** The text YAML 1.1 and yaml.v3 read as a number (decimal, hex, octal, exponent, or with underscores): the writer double-quotes it */
+const NUMBER = /^[+-]?((0x[\da-f_]+)|(0o?[0-7_]+)|(\d[\d_]*(\.[\d_]*)?([eE][+-]?\d+)?)|(\.\d[\d_]*([eE][+-]?\d+)?))$/i;
+
 /**
  * A value as the file spells it, as the writer does: a word YAML 1.1 reads as a boolean (no, on) or a
  * number is double-quoted, other text that needs quotes is single-quoted with its quotes doubled, and
@@ -134,7 +137,7 @@ function scalar(value: string | number | boolean): string {
   if (typeof value !== 'string') {
     return String(value);
   }
-  if (value === '' || /^(y|yes|on|n|no|off|true|false|null|~)$/i.test(value) || /^[+-]?[\d.]+$/.test(value)) {
+  if (value === '' || /^(y|yes|on|n|no|off|true|false|null|~)$/i.test(value) || NUMBER.test(value)) {
     return JSON.stringify(value);
   }
 
@@ -159,6 +162,9 @@ function lineOf(field: keyof Options, value: Options[keyof Options], volumes: st
 
   return `${key.name}: ${scalar(value as string | number | boolean)}`;
 }
+
+/** A series as the mock keeps it: mapped once an option was written to it, which the writer never undoes */
+type MockEntry = LibraryEntry & { mapped?: boolean };
 
 /** The defaults the file holds: the options set, with the range text their volumes take */
 interface DefaultsOf {
@@ -191,7 +197,8 @@ function fileOf(
       ...e.own.map((field) => lineOf(field as keyof Options, e.values[field as keyof Options], e.volumes, true)),
       ...e.extra.map((extra) => `${extra.key}: ${extra.value}`),
     ].filter((written): written is string => written !== null);
-    if (options.length === 0) {
+    // a series holds a map once it has been written to, even when its options are cleared: the writer keeps the map
+    if (options.length === 0 && !(e as MockEntry).mapped) {
       lines.push(`  - ${scalar(e.url)}`);
     } else {
       lines.push(`  - url: ${scalar(e.url)}`, ...options.map((written) => `    ${written}`));
@@ -599,18 +606,27 @@ export function setOptionOf(library: Library, id: number, key: string, value: st
   const entry = library.entries[at];
   const field = known.field;
   const values: Options = { ...entry.values };
-  let own = entry.own.filter((name) => name !== field);
+  // an option already set keeps its place in the file, as the writer sets it in place
+  const own = [...entry.own];
+  const place = (name: string) => {
+    if (!own.includes(name)) own.push(name);
+  };
   let volumes = entry.volumes;
   if (field === 'packAs') {
     values.packAs = packAsOfVolumes(value);
-    own = [...own.filter((name) => name !== 'volumes'), 'packAs'];
+    place('packAs');
+    if (isRanges(value)) {
+      place('volumes');
+    } else {
+      const at = own.indexOf('volumes');
+      if (at >= 0) own.splice(at, 1);
+    }
     volumes = isRanges(value) ? value.trim() : '';
-    if (isRanges(value)) own.push('volumes');
   } else {
     Object.assign(values, { [field]: fieldValue(field, value) });
-    own.push(field);
+    place(field);
   }
-  const next = { ...entry, values, own, volumes: rangesOf(own, volumes, library.defaults.volumes) };
+  const next: MockEntry = { ...entry, values, own, volumes: rangesOf(own, volumes, library.defaults.volumes), mapped: true };
 
   return withEntries(
     library,
@@ -627,20 +643,26 @@ export function clearOptionOf(library: Library, id: number, key: string): Librar
   }
   const entry = library.entries[at];
   const own = entry.own.filter((name) => name !== known.field && !(known.field === 'packAs' && name === 'volumes'));
+  // clearing what the series doesn't set changes nothing, so a bare URL stays bare
+  const cleared = own.length !== entry.own.length;
 
   return withEntries(
     library,
-    library.entries.map((e, i) => (i === at ? resolveEntry({ ...entry, own }, library.defaults.values, library.defaults.volumes) : e)),
+    library.entries.map((e, i) => (i === at ? { ...resolveEntry({ ...entry, own }, library.defaults.values, library.defaults.volumes), mapped: cleared || (entry as MockEntry).mapped } : e)),
   );
 }
 
 /** Every control's option of a series removed; the keys with no control stay in its entry */
 export function clearOptionsOf(library: Library, id: number): Library {
   const at = positionOf(library, id);
+  const entry = library.entries[at];
+  // output-dir stays, as the backend keeps it: the panel has no folder control on a series
+  const own = entry.own.filter((name) => name === 'outputDir');
+  const cleared = own.length !== entry.own.length;
 
   return withEntries(
     library,
-    library.entries.map((e, i) => (i === at ? resolveEntry({ ...e, own: [] }, library.defaults.values, library.defaults.volumes) : e)),
+    library.entries.map((e, i) => (i === at ? { ...resolveEntry({ ...e, own }, library.defaults.values, library.defaults.volumes), mapped: cleared || (e as MockEntry).mapped } : e)),
   );
 }
 

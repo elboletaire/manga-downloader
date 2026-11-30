@@ -184,6 +184,7 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
         onDismiss: noop,
         onOpenFile: noop,
         writes,
+        writing: false,
         keys,
         seriesBusy: false,
         onUpdate: noop,
@@ -232,7 +233,7 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
     ...library.entries.slice(1, 2).map((entry) => ({
       file: 'EntryOptions.tsx',
       name: 'EntryOptions',
-      element: createElement(EntryOptions, { library, entry, keys, updating: false, writes, onError: noop }),
+      element: createElement(EntryOptions, { library, entry, keys, updating: false, writing: false, writes, onError: noop }),
     })),
     {
       file: 'LibraryList.tsx',
@@ -241,6 +242,7 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
         library,
         keys,
         running: state.library.running,
+        writing: false,
         writes,
         open: [],
         onToggle: noop,
@@ -459,6 +461,7 @@ describe('the Library view in each mock scenario', () => {
           onDismiss: noop,
           onOpenFile: noop,
           writes,
+          writing: false,
           keys,
           seriesBusy: false,
           onUpdate: noop,

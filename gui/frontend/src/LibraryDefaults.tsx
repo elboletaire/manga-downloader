@@ -37,6 +37,8 @@ interface Props {
   keys: LibraryKey[];
   /** An update runs, so the options are locked */
   updating: boolean;
+  /** A library write is pending, from any form: the form locks until it settles */
+  writing?: boolean;
   writes: DefaultWrites;
   /** The last write's refusal, translated; '' when the last one went through */
   onError: (text: string) => void;
@@ -51,13 +53,13 @@ function packHintsOf(t: Translator): Record<LibraryPackAs, string> {
   };
 }
 
-export function LibraryDefaults({ library, keys, updating, writes, onError }: Props) {
+export function LibraryDefaults({ library, keys, updating, writing = false, writes, onError }: Props) {
   const { t } = useI18n();
   const o = library.defaults.values;
   // the file or an update locks the form, and says so; a write in flight, or keys not read yet, locks it too but silently
   const [pending, setPending] = useState(false);
   const frozen = updating || library.error !== null;
-  const locked = frozen || pending || keys.length === 0;
+  const locked = frozen || writing || pending || keys.length === 0;
   const busy = useRef(false);
   const hints = packHintsOf(t);
   const flags = convertFlagsOf(o.convertImages);

@@ -51,7 +51,8 @@
     "fixInFile": "Corregeix-ho al fitxer",
     "addPlaceholder": "Enganxa l'URL d'una sèrie per afegir-la",
     "addLabel": "Afegeix una sèrie: el seu URL",
-    "optionsTitle": "{{name}}: opcions pròpies"
+    "optionsTitle": "{{name}}: opcions pròpies",
+    "optionsLabel": "Opcions pròpies de {{name}} ({{count}})"
   },
   "changed": {
     "text": "<strong>series.yaml ha canviat al disc</strong> i s'ha tornat a llegir: {{changes}}.",
@@ -127,12 +128,11 @@
     "setHere": "Fixat aquí",
     "libraryDefault": "Per defecte de la biblioteca",
     "thisSeriesOnly": "Només aquesta sèrie",
-    "reset": "{{name}}: fer servir el per defecte de la biblioteca ({{value}})",
-    "resetTitle": "Fer servir el per defecte de la biblioteca ({{value}})",
+    "reset": "{{name}}: fes servir el valor per defecte de la biblioteca ({{value}})",
+    "resetTitle": "Fes servir el valor per defecte de la biblioteca ({{value}})",
     "resetAll": "Restableix-ho tot",
     "resetAllTitle": "Treu les opcions pròpies d'aquesta sèrie. Les claus que l'app no controla es queden al fitxer.",
     "alsoSet": "També al fitxer: {{keys}}. L'app no hi té control, així que les manté tal com són.",
-    "advancedSet": "· {{count}} fixades aquí",
     "on": "Sí",
     "off": "No",
     "siteDefault": "Predeterminat del lloc",
@@ -140,6 +140,8 @@
     "none": "Cap",
     "volumesLabel": "Volums",
     "volumesPlaceholder": "auto: els volums del lloc",
-    "volumesHint": "Només aquesta sèrie: els seus volums com a rangs de capítols, p. ex. <code>1-7/8-16</code>."
+    "volumesHint": "Només aquesta sèrie: els seus volums com a rangs de capítols, p. ex. <code>1-7/8-16</code>.",
+    "advancedSet_one": "{{count}} fixada aquí",
+    "advancedSet_other": "{{count}} fixades aquí"
   }
 }
