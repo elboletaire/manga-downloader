@@ -109,8 +109,9 @@ func (f *File) Resolve(typed []Setting) ([]Resolved, error) {
 			var ee *EntryError
 			if errors.As(err, &ee) {
 				if ee.File == "" {
-					// typed on the command line: the entry is the nearest place
+					// typed on the command line: name the flag, at the entry's line
 					ee.File, ee.Line = f.Path, e.Line
+					ee.Err = fmt.Errorf("--%s: %w", ee.Key, ee.Err)
 				}
 				r.Err = ee
 			} else {

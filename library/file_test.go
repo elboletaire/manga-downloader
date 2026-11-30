@@ -343,3 +343,16 @@ func TestParseAliasesAndAnchorsAreRefusedEverywhere(t *testing.T) {
 	_, err := Parse([]byte("defaults: &d\n  format: cbz\n"), "series.yaml")
 	fileError(t, err, "series.yaml:1: "+reason)
 }
+
+// an unnamed buffer still reads as a file, so its settings aren't taken as typed
+func TestParseUnnamedBufferIsAFile(t *testing.T) {
+	f, err := Parse([]byte("defaults:\n  format: zip\nseries:\n  - https://a.example\n"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.Resolve(nil)
+	var fe *FileError
+	if !errors.As(err, &fe) || fe.Line != 2 || strings.HasPrefix(fe.Err.Error(), "--") {
+		t.Errorf("got %v, want a file error at line 2 that names no flag", err)
+	}
+}

@@ -120,6 +120,10 @@ func Load(path string) (*File, error) {
 // A problem with the file or its defaults is the error; one inside an entry
 // sets that entry's Err and the others still parse
 func Parse(data []byte, name string) (*File, error) {
+	if name == "" {
+		// a setting with no file reads as typed on the command line
+		name = "series.yaml"
+	}
 	f := &File{Path: name}
 
 	dec := yaml.NewDecoder(bytes.NewReader(data))
