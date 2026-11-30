@@ -1,6 +1,6 @@
 // The log lives in the status bar: its newest line is always in view, and the
-// whole of it opens as a drawer over the window. Warnings and errors are
-// counted on the toggle, so a problem isn't missed with the drawer closed.
+// whole of it opens as a drawer. Warnings and errors are counted on the toggle.
+// The Library view's update log goes through the same components.
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useI18n } from "./i18n/react";
@@ -16,7 +16,14 @@ import {
 import { KOFI_URL, linkClick } from "./links";
 import { UpdateDialog } from "./UpdateDialog";
 import { say } from "./i18n";
+import { useCopy } from "./useCopy";
+import type { Section } from "./ViewSwitch";
 import type { LogLine, Update } from "./types";
+
+/** The log the status bar and the drawer show: the Library's while the Library view is shown, the Series' otherwise */
+export function logShown(view: Section, series: LogLine[], library: LogLine[]): LogLine[] {
+  return view === "library" ? library : series;
+}
 
 interface BarProps {
   log: LogLine[];
@@ -206,14 +213,14 @@ export function StatusBar({
 interface DrawerProps {
   log: LogLine[];
   onClose: () => void;
-  /** Empties the log (api.clearLog) */
-  onClear: () => void;
+  /** Empties the log (api.clearLog); left out where the log can't be cleared, as the library's */
+  onClear?: () => void;
 }
 
 export function LogDrawer({ log, onClose, onClear }: DrawerProps) {
   const { t } = useI18n();
   const box = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy: copyText } = useCopy();
 
   // follow the newest line, unless the reader has scrolled up to read older ones
   useEffect(() => {
@@ -233,20 +240,13 @@ export function LogDrawer({ log, onClose, onClear }: DrawerProps) {
   }, []);
 
   const copy = () => {
-    const text = log
-      .map((l) => {
-        const shown = say(t, l.msg, l.text);
-        return l.level === "info"
-          ? shown
-          : `${l.level.toUpperCase()}: ${shown}`;
-      })
-      .join("\n");
-    navigator.clipboard?.writeText(text).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      },
-      () => undefined,
+    copyText(
+      log
+        .map((l) => {
+          const shown = say(t, l.msg, l.text);
+          return l.level === "info" ? shown : `${l.level.toUpperCase()}: ${shown}`;
+        })
+        .join("\n"),
     );
   };
 
@@ -272,15 +272,17 @@ export function LogDrawer({ log, onClose, onClear }: DrawerProps) {
           <CopyIcon size={14} />{" "}
           {copied ? t("common.copied") : t("common.copy")}
         </button>
-        <button
-          type="button"
-          className="btn ghost small"
-          onClick={onClear}
-          disabled={log.length === 0}
-          title={t("log.clearTitle")}
-        >
-          <TrashIcon size={14} /> {t("log.clear")}
-        </button>
+        {onClear !== undefined && (
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={onClear}
+            disabled={log.length === 0}
+            title={t("log.clearTitle")}
+          >
+            <TrashIcon size={14} /> {t("log.clear")}
+          </button>
+        )}
         <button
           type="button"
           className="btn ghost small icon-only"

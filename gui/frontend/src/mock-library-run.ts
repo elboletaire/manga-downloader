@@ -2,8 +2,9 @@
 // checked, downloaded and ended before the next starts. A tick is one step of that,
 // so the window sees the rows and summary the backend sends; mock.ts drives the ticks.
 
-import { createT } from './i18n';
-import type { LibraryEntry, LibraryRow, LibraryRowState, LibraryRun, LibrarySummary, Message } from './types';
+import { createT, type Vars } from './i18n';
+import { Refusal } from './mock-library';
+import type { LibraryEntry, LibraryRow, LibraryRowState, LibraryRun, LibrarySummary, LogLine, Message } from './types';
 
 /** One tick of the simulated run, in ms */
 export const RUN_TICK_MS = 200;
@@ -11,10 +12,11 @@ export const RUN_TICK_MS = 200;
 const CHECK_TICKS = 2;
 const CHAPTER_TICKS = 4;
 
-/** How a mock series' update comes out: its new chapters, and how it ends */
+/** How a mock series' update comes out: its new chapters, how it ends, and the warning its download logs */
 export interface RunScript {
   chapters: number;
   outcome: 'saved' | 'uptodate' | 'failed';
+  warning?: string;
 }
 
 /** The outcomes of the mock's series by title; a series the table doesn't name saves one chapter */
@@ -22,7 +24,7 @@ const SCRIPTS: Record<string, RunScript> = {
   'One Piece': { chapters: 1, outcome: 'saved' },
   Berserk: { chapters: 0, outcome: 'uptodate' },
   'Omniscient Reader': { chapters: 0, outcome: 'failed' },
-  'Black Clover': { chapters: 2, outcome: 'saved' },
+  'Black Clover': { chapters: 2, outcome: 'saved', warning: 'skipping 2 locked chapters: 380-381' },
   'Nano Machine': { chapters: 3, outcome: 'saved' },
   "Frieren: Beyond Journey's End": { chapters: 0, outcome: 'uptodate' },
 };
@@ -44,6 +46,9 @@ const NEEDS_PERSON: Message = { key: 'library.reason.needsPerson', text: en('lib
 export interface MockRow {
   id: number;
   title: string;
+  url: string;
+  /** The series' chapter count, the newest one is the chapter that fails */
+  chapters: number;
   script: RunScript;
   /** Ticks since the series started */
   ticks: number;
@@ -65,23 +70,40 @@ export interface MockRun {
   summary: LibrarySummary | null;
 }
 
-function scriptOf(title: string): RunScript {
-  return SCRIPTS[title] ?? { chapters: 1, outcome: 'saved' };
+function scriptOf(title: string, retry: boolean): RunScript {
+  const script = SCRIPTS[title] ?? { chapters: 1, outcome: 'saved' };
+  // a retry is attended, so the person passes the check that failed the series unattended
+  return retry && script.outcome === 'failed' ? { chapters: 1, outcome: 'saved' } : script;
 }
 
-/** Plans a run over the entries whose id is in ids (all when empty), as the backend does: invalid entries are left out and counted */
+/**
+ * Plans a run over the entries whose id is in ids (all when empty), as the backend does: invalid entries are
+ * left out and counted, and a series with no folder of its own refuses the run when the defaults name none.
+ */
 export function planRun(entries: LibraryEntry[], ids: number[], attended: boolean, defaultDir: string): MockRun | null {
   const rows: MockRow[] = [];
   let leftOut = 0;
   let dir = defaultDir;
+  // a retry names the series it retries, so only then can it be attended
+  const retry = attended && ids.length > 0;
   for (const entry of entries) {
     if (ids.length > 0 && !ids.includes(entry.id)) continue;
     if (entry.invalid !== null) {
       leftOut++;
       continue;
     }
+    if (defaultDir === '' && !entry.own.includes('outputDir')) throw new Refusal('errors.libraryNoFolder');
     if (rows.length === 0) dir = entry.values.outputDir || defaultDir;
-    rows.push({ id: entry.id, title: entry.title, script: scriptOf(entry.title), ticks: 0, started: false, cancelled: false });
+    rows.push({
+      id: entry.id,
+      title: entry.title,
+      url: entry.url,
+      chapters: entry.chapters,
+      script: scriptOf(entry.title, retry),
+      ticks: 0,
+      started: false,
+      cancelled: false,
+    });
   }
   if (rows.length === 0) return null;
 
@@ -162,6 +184,40 @@ function rowOf(row: MockRow): LibraryRow {
     ...(failed && { reasonMsg: NEEDS_PERSON }),
     needsPerson: failed,
   };
+}
+
+/** A log line the window translates: its message, and the English text it shows where there's no translation */
+function lineOf(level: LogLine['level'], key: string, args: Vars): LogLine {
+  const text = en(key, args);
+
+  return { level, text, msg: { key, args, text } };
+}
+
+/**
+ * The update's log as the backend writes it: each series' line as it starts, its warning and its chapter
+ * error, then the totals once the run has ended. Derived from the rows, so a tick or a rebuilt mid-run agrees.
+ */
+export function logOf(run: MockRun): LogLine[] {
+  const lines: LogLine[] = [];
+  run.rows.forEach((row, i) => {
+    if (!row.started) return;
+    lines.push(lineOf('info', 'log.librarySeries', { index: i + 1, count: run.rows.length, url: row.url }));
+    if (row.script.outcome === 'saved' && row.ticks >= CHECK_TICKS) {
+      if (row.script.warning !== undefined) lines.push({ level: 'warn', text: row.script.warning });
+      lines.push(lineOf('info', 'log.downloading', { count: row.script.chapters, title: row.title }));
+    }
+    if (stateOf(row) === 'failed') {
+      lines.push(lineOf('error', 'log.errorFetching', { label: `Chapter ${row.chapters}`, reason: NEEDS_PERSON.text }));
+    }
+  });
+  if (run.summary !== null) {
+    const s = run.summary;
+    lines.push(
+      lineOf('info', 'log.libraryDone', { updated: s.updated, upToDate: s.upToDate, failed: s.failed, saved: s.saved, leftOut: s.leftOut }),
+    );
+  }
+
+  return lines;
 }
 
 /** The run as the window reads it: the backend's LibraryRunDTO */

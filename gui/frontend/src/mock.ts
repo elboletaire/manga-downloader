@@ -59,7 +59,8 @@
 // then gets its title and count; a URL with "unknown" in it fails its lookup with
 // "site not recognised", and &freeze holds every lookup at checking. Add to library on a
 // loaded series takes its title, count, and language and scanlator, and refuses one the
-// library has in the same language.
+// library has in the same language. A language change on a series looks it up again, as
+// the backend does. The update's log is pushed with each run push (library-* scenarios).
 
 import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';
@@ -86,6 +87,7 @@ import {
   cancelRun,
   endedResult,
   isCancelled,
+  logOf,
   midRun,
   planRun,
   runDTO,
@@ -100,6 +102,7 @@ import {
   clearDefaultOf,
   clearOptionOf,
   clearOptionsOf,
+  FILE,
   finishProbe,
   isLibraryScenario,
   withTitleOf,
@@ -511,6 +514,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   let libRun: MockRun | null = null;
   let libTimer: ReturnType<typeof setInterval> | undefined;
   const libRunBus = new Bus<LibraryRun>();
+  const libLogBus = new Bus<LogLine[]>();
   const setLibrary = (next: Library) => {
     lib = next;
     libraryBus.emit(structuredClone(next));
@@ -718,7 +722,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   };
   // the run's push, as the backend sends it: the run itself, then the state (its library part)
   const pushRun = () => {
-    if (libRun !== null) libRunBus.emit(runDTO(libRun));
+    if (libRun !== null) {
+      libRunBus.emit(runDTO(libRun));
+      libLogBus.emit(logOf(libRun));
+    }
     push();
   };
   function tickLibrary(): void {
@@ -1490,7 +1497,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async updateLibrary(ids: number[], attended: boolean) {
       if (busy()) throw busyRefusal();
       if (lib.error !== null) throw reject('errors.libraryUnreadable');
-      const run = planRun(lib.entries, ids, attended, lib.defaults.values.outputDir);
+      let run: MockRun | null;
+      try {
+        run = planRun(lib.entries, ids, attended, lib.defaults.values.outputDir);
+      } catch (e) {
+        if (e instanceof Refusal) throw reject(e.key, e.args);
+        throw e;
+      }
       if (run === null) throw reject('errors.libraryNothing');
       libRun = run;
       startRunTimer();
@@ -1503,7 +1516,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       pushRun();
     },
     async libraryLog(): Promise<LogLine[]> {
-      return [];
+      return libRun === null ? [] : logOf(libRun);
     },
     async libraryKeys(): Promise<LibraryKey[]> {
       return mockLibraryKeys(LIBRARY_BASELINE);
@@ -1530,7 +1543,12 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async addLibraryEntry(url) {
       const cached = titles.get(url.trim());
       const library = changeLibrary((library) => {
-        const next = addSeries(library, url);
+        // a file that doesn't exist yet takes the app's download folder as its output-dir, as the backend does
+        const base =
+          !library.exists && options.outputDir !== ''
+            ? setDefaultOf(library, 'output-dir', options.outputDir, LIBRARY_BASELINE)
+            : library;
+        const next = addSeries(base, url);
         const id = next.entries[next.entries.length - 1].id;
         return cached === undefined ? next : withTitleOf(next, id, cached);
       });
@@ -1566,13 +1584,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     },
     // a series' own options, as the backend writes them against the built-in values
     async setLibraryOption(id, key, value) {
-      return changeLibrary((library) => setOptionOf(library, id, key, value, LIBRARY_BASELINE));
+      return probeIfChecking(changeLibrary((library) => setOptionOf(library, id, key, value, LIBRARY_BASELINE)), id);
     },
     async clearLibraryOption(id, key) {
-      return changeLibrary((library) => clearOptionOf(library, id, key));
+      return probeIfChecking(changeLibrary((library) => clearOptionOf(library, id, key)), id);
     },
     async clearLibraryOptions(id) {
-      return changeLibrary((library) => clearOptionsOf(library, id));
+      return probeIfChecking(changeLibrary((library) => clearOptionsOf(library, id)), id);
     },
     // the mock's picker always answers with another folder, so the write is visible
     async chooseLibraryFolder() {
@@ -1593,7 +1611,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     onLog: (cb) => logBus.subscribe(cb),
     onLibrary: (cb) => libraryBus.subscribe(cb),
     onLibraryRun: (cb) => libRunBus.subscribe(cb),
-    onLibraryLog: () => () => {},
+    onLibraryLog: (cb) => libLogBus.subscribe(cb),
   };
 
   return api;
@@ -1627,7 +1645,7 @@ const LIBRARY_BASELINE: Options = {
 /** The library a first run has: no file, no entries, the baseline's defaults */
 function emptyLibrary(): Library {
   return {
-    path: '',
+    path: FILE,
     exists: false,
     rev: '',
     error: null,

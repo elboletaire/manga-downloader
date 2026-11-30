@@ -2,9 +2,10 @@
 // drawer the Show button opens. Its text comes from the library, so an edit
 // shows at once. The lines are React text and spans, never markup.
 
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useRef, type KeyboardEvent } from 'react';
 import { T, useI18n } from './i18n/react';
 import { CopyIcon, FileIcon, XIcon } from './icons';
+import { useCopy } from './useCopy';
 import { highlight } from './yamlHighlight';
 
 interface Props {
@@ -18,7 +19,7 @@ interface Props {
 
 export function YamlDrawer({ path, text, onClose, onOpenFile }: Props) {
   const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
+  const { copied, copy: copyText } = useCopy();
   const box = useRef<HTMLPreElement>(null);
   const lines = highlight(text);
   const name = path.split(/[\\/]/).pop() ?? path;
@@ -28,15 +29,7 @@ export function YamlDrawer({ path, text, onClose, onOpenFile }: Props) {
     box.current?.focus();
   }, []);
 
-  const copy = () => {
-    navigator.clipboard?.writeText(text).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      },
-      () => undefined,
-    );
-  };
+  const copy = () => copyText(text);
 
   return (
     <section

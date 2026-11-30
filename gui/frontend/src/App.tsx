@@ -14,10 +14,11 @@ import { DownloadDock } from './DownloadDock';
 import { glideMs, measure, play, prefersReducedMotion, stop, type Box, type FlipMode } from './flip';
 import { errorMessage } from './format';
 import { say } from './i18n';
+import { count as formatCount } from './i18n/format';
 import { ActivityIcon, LibraryIcon, SlidersIcon, Spinner } from './icons';
 import { useI18n } from './i18n/react';
 import { Mascot } from './Mascot';
-import { LogDrawer, StatusBar } from './LogPanel';
+import { logShown, LogDrawer, StatusBar } from './LogPanel';
 import { LibraryView } from './LibraryView';
 import { askStart, pushedStart, refusedStart, sentStart, type UpdateStart } from './LibraryDock';
 import { YamlDrawer } from './YamlDrawer';
@@ -39,7 +40,7 @@ type Tab = 'options' | 'activity';
 const FLIP_MODES: Record<string, FlipMode> = { mascot: 'scale', wordmark: 'scale', form: 'width', settings: 'move' };
 
 export function App({ api, initial }: { api: Api; initial?: State }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { state, chapters, selected, log, failure } = useWindow(api, initial);
   const [tab, setTab] = useState<Tab>('options');
   const [logOpen, setLogOpen] = useState(false);
@@ -240,6 +241,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const failed = state.summary && !state.running ? state.summary.failures.length : counts.failed;
 
   const simple = section === 'series' && view === 'simple';
+  // the status bar and the drawer show the update's log in the Library view, the Series' log otherwise
+  const shownLog = logShown(section, log, library.log);
   const nav = <ViewSwitch section={section} library={state.library} onSelect={switchTo} />;
   // a library action's failure stays until the next one succeeds
   const libraryFailed = (text: string) => {
@@ -305,7 +308,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             <LibraryIcon size={15} />
             <span>
               {state.library.count > 0
-                ? t('app.startLibraryCount', { count: state.library.count })
+                ? t('app.startLibraryCount', { count: formatCount(state.library.count, lang) })
                 : t('app.startLibrary')}
             </span>
           </button>
@@ -456,11 +459,15 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       )}
       {logOpen && (
         <LogDrawer
-          log={log}
+          log={shownLog}
           onClose={() => setLogOpen(false)}
-          onClear={() => {
-            api.clearLog().catch(() => undefined);
-          }}
+          onClear={
+            section === 'series'
+              ? () => {
+                  api.clearLog().catch(() => undefined);
+                }
+              : undefined
+          }
         />
       )}
       {yamlOpen && section === 'library' && library.library !== null && (
@@ -486,7 +493,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         />
       )}
       <StatusBar
-        log={log}
+        log={shownLog}
         version={state.version}
         releaseURL={state.releaseURL}
         update={state.update}

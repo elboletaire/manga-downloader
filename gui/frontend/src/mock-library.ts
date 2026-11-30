@@ -26,7 +26,8 @@ export function isLibraryScenario(name: string): name is LibraryScenario {
   return (LIBRARY_SCENARIOS as readonly string[]).includes(name);
 }
 
-const FILE = '/Users/reader/Library/Application Support/manga-downloader/series.yaml';
+/** The library file's path, where the config folder keeps it */
+export const FILE = '/Users/reader/Library/Application Support/manga-downloader/series.yaml';
 const UPDATED = '2026-11-29T08:30:00Z';
 
 const en = createT('en');
@@ -134,9 +135,8 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
 const NUMBER = /^[+-]?((0x[\da-f_]+)|(0o?[0-7_]+)|(\d[\d_]*(\.[\d_]*)?([eE][+-]?\d+)?)|(\.\d[\d_]*([eE][+-]?\d+)?))$/i;
 
 /**
- * A value as the file spells it, as the writer does: a word YAML 1.1 reads as a boolean (no, on) or a
- * number is double-quoted, other text that needs quotes is single-quoted with its quotes doubled, and
- * the rest is plain
+ * A value as the writer spells it: a word YAML 1.1 reads as a boolean or a number is double-quoted,
+ * other text that needs quotes is single-quoted, and the rest is plain
  */
 function scalar(value: string | number | boolean): string {
   if (typeof value !== 'string') {
@@ -150,9 +150,8 @@ function scalar(value: string | number | boolean): string {
 }
 
 /**
- * The line a setting is written as, with the CLI's flag name from MOCK_KEYS: null when the file
- * writes nothing for it. Pack as is the volumes key: parts is merged, volumes is the range text (auto
- * when there is none), and chapters is no key in the defaults or volumes: no on a series.
+ * The line a setting is written as, with its flag name from MOCK_KEYS; null when the file writes nothing.
+ * Pack as is the volumes key: parts is merged, volumes its range text (auto when none), chapters "no" on a series.
  */
 function lineOf(field: keyof Options, value: Options[keyof Options], volumes: string, series: boolean): string | null {
   const key = MOCK_KEYS.find((k) => k.field === field);
@@ -179,8 +178,8 @@ interface DefaultsOf {
 }
 
 /**
- * The file's text, and each entry's line in it, as the backend would number them. unknown is a
- * setting the file holds that the app doesn't know: it is written after the defaults, as typed.
+ * The file's text and each entry's line in it, as the backend numbers them. unknown is a setting the app
+ * doesn't know: it is written after the defaults, as typed.
  */
 function fileOf(
   defaults: DefaultsOf,
@@ -395,9 +394,8 @@ function fieldValue(field: keyof Options, value: string): Options[keyof Options]
 }
 
 /**
- * The reason the backend refuses a value it can't write, as its plain error gives it; null when the
- * value is fine. The checks are the main ones only: a skip-pages range, convert-images tokens, the
- * JPEG quality, and a template with its braces paired.
+ * The reason the backend refuses a value it can't write, null when it's fine. Only the main checks:
+ * skip-pages, convert-images, the JPEG quality and a template's braces.
  */
 function refusalOf(key: string, value: string): string | null {
   switch (key) {
@@ -420,8 +418,8 @@ function refusalOf(key: string, value: string): string | null {
 }
 
 /**
- * The library with a default set (value) or removed (null), as the backend writes it: a built-in
- * value clears the key, except output-dir. The rows take the new defaults, keeping their own options.
+ * The library with a default set (value) or removed (null), as the backend writes it: a built-in value
+ * clears the key, except output-dir. The rows take the new defaults and keep their own options.
  */
 function applyDefault(library: Library, key: string, value: string | null, baseline: Options): Library {
   const known = MOCK_KEYS.find((k) => k.name === key);
@@ -593,8 +591,8 @@ function isRanges(value: string): boolean {
 }
 
 /**
- * A series' option set to value, as the backend's SetLibraryOption does: checked as a default is,
- * a defaults-only setting refused, and volumes sets Pack as (and its ranges, when it names some).
+ * A series' option set to value, as SetLibraryOption does: checked as a default is, a defaults-only
+ * setting refused, and volumes sets Pack as (and its ranges, when it names some).
  */
 export function setOptionOf(library: Library, id: number, key: string, value: string, baseline: Options): Library {
   const at = positionOf(library, id);
@@ -639,7 +637,7 @@ export function setOptionOf(library: Library, id: number, key: string, value: st
 
   return withEntries(
     library,
-    library.entries.map((e, i) => (i === at ? next : e)),
+    library.entries.map((e, i) => (i === at ? relookup(entry, next) : e)),
   );
 }
 
@@ -655,10 +653,25 @@ export function clearOptionOf(library: Library, id: number, key: string): Librar
   // clearing what the series doesn't set changes nothing, so a bare URL stays bare
   const cleared = own.length !== entry.own.length;
 
+  const next: MockEntry = {
+    ...resolveEntry({ ...entry, own }, library.defaults.values, library.defaults.volumes),
+    mapped: cleared || (entry as MockEntry).mapped,
+  };
+
   return withEntries(
     library,
-    library.entries.map((e, i) => (i === at ? { ...resolveEntry({ ...entry, own }, library.defaults.values, library.defaults.volumes), mapped: cleared || (entry as MockEntry).mapped } : e)),
+    library.entries.map((e, i) => (i === at ? relookup(entry, next) : e)),
   );
+}
+
+/**
+ * A series whose language changed is looked up again under its new cache key, as the backend queues it.
+ * Every other change leaves the lookup alone.
+ */
+function relookup(prev: LibraryEntry, next: MockEntry): MockEntry {
+  if (next.invalid !== null || prev.values.language === next.values.language) return next;
+
+  return { ...next, probing: true };
 }
 
 /** Every control's option of a series removed; the keys with no control stay in its entry */
@@ -669,9 +682,14 @@ export function clearOptionsOf(library: Library, id: number): Library {
   const own = entry.own.filter((name) => name === 'outputDir');
   const cleared = own.length !== entry.own.length;
 
+  const next: MockEntry = {
+    ...resolveEntry({ ...entry, own }, library.defaults.values, library.defaults.volumes),
+    mapped: cleared || (entry as MockEntry).mapped,
+  };
+
   return withEntries(
     library,
-    library.entries.map((e, i) => (i === at ? { ...resolveEntry({ ...e, own }, library.defaults.values, library.defaults.volumes), mapped: cleared || (e as MockEntry).mapped } : e)),
+    library.entries.map((e, i) => (i === at ? relookup(entry, next) : e)),
   );
 }
 
@@ -738,9 +756,8 @@ export interface LoadedSeries {
 }
 
 /**
- * Adds the loaded series, as the backend's AddLoadedToLibrary does: its title and count are the listing's, and
- * its language and scanlator are its own options where they differ from the defaults. The same URL in the same
- * language is refused.
+ * Adds the loaded series as AddLoadedToLibrary does: the listing's title and count, and its language and
+ * scanlator as its own options where they differ from the defaults. The same URL and language is refused.
  */
 export function addLoadedSeries(library: Library, url: string, loaded: LoadedSeries): Library {
   const typed = url.trim();
@@ -783,7 +800,7 @@ function titleOf(url: string): string {
 
 /**
  * The end of an added series' lookup: a URL with "unknown" in it fails with its reason, any other finds the
- * title and count. A lookup whose entry or URL is gone by then is dropped, as the backend drops it.
+ * title and count. A lookup whose entry or URL is gone by then is dropped.
  */
 export function finishProbe(library: Library, id: number, url: string): Library {
   const at = library.entries.findIndex((e) => e.id === id && e.url === url && e.probing);

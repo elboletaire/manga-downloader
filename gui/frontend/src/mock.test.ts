@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createT, say, type Vars } from './i18n';
 import { createMockApi, mockSetupFrom, scenarioFrom } from './mock';
 import { RUN_TICK_MS } from './mock-library-run';
-import type { LibraryRun, State } from './types';
+import type { LibraryRun, LogLine, State } from './types';
 
 const en = createT('en');
 
@@ -1498,5 +1498,104 @@ describe('the mock library: a title it already found', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('the mock library update log', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is empty before an update, and logs each series as it starts, with the totals at the end', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    expect(await api.libraryLog()).toEqual([]);
+    await api.updateLibrary([], false);
+    vi.advanceTimersByTime(RUN_TICK_MS * 200);
+    const texts = (await api.libraryLog()).map((l) => l.text);
+    expect(texts[0]).toBe('[1/6] https://mangaplus.shueisha.co.jp/titles/100020');
+    expect(texts).toContain('Downloading 2 chapters of Black Clover');
+    expect(texts[texts.length - 1]).toBe('library: 3 updated, 2 up to date, 1 failed, 6 new files, 0 left out');
+  });
+
+  it('gives a warning, and the failing series its chapter error with the reason', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    await api.updateLibrary([], false);
+    vi.advanceTimersByTime(RUN_TICK_MS * 200);
+    const log = await api.libraryLog();
+    expect(log).toContainEqual({ level: 'warn', text: 'skipping 2 locked chapters: 380-381' });
+    expect(log).toContainEqual({
+      level: 'error',
+      text: 'error fetching Chapter 268: needs a person to pass a check in the browser window',
+      msg: expect.objectContaining({ key: 'log.errorFetching' }),
+    });
+  });
+
+  it('pushes the lines as the run moves, each push holding the lines before it', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    const pushed: LogLine[][] = [];
+    api.onLibraryLog((lines) => pushed.push(lines));
+    await api.updateLibrary([], false);
+    vi.advanceTimersByTime(RUN_TICK_MS * 200);
+    expect(pushed.length).toBeGreaterThan(5);
+    for (let i = 1; i < pushed.length; i++) {
+      expect(pushed[i].length).toBeGreaterThanOrEqual(pushed[i - 1].length);
+    }
+    expect(pushed[pushed.length - 1].at(-1)?.text).toMatch(/^library: /);
+  });
+
+  it('shows the lines a scene opens on, so a status bar has its latest line at once', async () => {
+    const log = await createMockApi({ scenario: 'library-updating', freeze: true }).libraryLog();
+    expect(log[log.length - 1].text).toBe('Downloading 2 chapters of Black Clover');
+    expect(log.map((l) => l.text)).toContain('[3/6] https://toonily.com/serie/omniscient-reader/');
+  });
+
+  it('refuses an update when the defaults name no folder and no series has its own', async () => {
+    const api = createMockApi('library');
+    await api.clearLibraryDefault('output-dir');
+    const refused = await api.updateLibrary([], false).catch((e: unknown) => e);
+    expect(JSON.parse(refused as string).key).toBe('errors.libraryNoFolder');
+  });
+
+  it('lets an attended retry pass the check a series failed unattended', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    await api.updateLibrary([], false);
+    vi.advanceTimersByTime(RUN_TICK_MS * 200);
+    const failed = (await api.libraryRun()).rows.find((r) => r.state === 'failed')!;
+    await api.updateLibrary([failed.id], true);
+    vi.advanceTimersByTime(RUN_TICK_MS * 200);
+    expect((await api.libraryRun()).summary).toMatchObject({ updated: 1, failed: 0, saved: 1 });
+  });
+});
+
+describe('the mock library writes, folder and lookups', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('names the app folder as the output-dir when the first add creates the file', async () => {
+    const library = await createMockApi('library-empty').addLibraryEntry('https://mangadex.org/title/801513ba/berserk');
+    expect(library.exists).toBe(true);
+    expect(library.defaults.values.outputDir).toBe('/home/reader/Downloads');
+    expect(library.outputDir).toBe('/home/reader/Downloads');
+  });
+
+  it('gives the scenarios with no file a path all the same', async () => {
+    expect((await createMockApi('empty').library()).path).toMatch(/series\.yaml$/);
+    expect((await createMockApi('library-empty').library()).path).toMatch(/series\.yaml$/);
+  });
+
+  it('looks a series up again when its language changes, and not for any other option', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    await api.setLibraryOption(1, 'language', 'en');
+    expect((await api.library()).entries[0].probing).toBe(true);
+    vi.advanceTimersByTime(2000);
+    expect((await api.library()).entries[0].probing).toBe(false);
+    await api.setLibraryOption(1, 'format', 'pdf');
+    expect((await api.library()).entries[0].probing).toBe(false);
   });
 });
