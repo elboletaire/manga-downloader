@@ -1508,16 +1508,9 @@ func (c *Controller) Start() error {
 	c.noVolumesRun = noVolumes
 	c.cancelling = false
 	rng := bundleRange(numbers, selected)
-	r := &runState{
-		runinfo:   RunInfo{Chapters: len(chapters), Bundle: c.settings.Bundle, Volumes: volumes, Parts: parts, Rows: rows},
-		rng:       rng,
-		byChap:    map[*grabber.Chapter]*Job{},
-		failedC:   map[*grabber.Chapter]bool{},
-		byVolume:  map[*core.Volume]*Job{},
-		listedVol: map[grabber.Filterable]*Job{},
-		chapVol:   map[*grabber.Chapter]*Job{},
-		fetching:  map[grabber.Filterable]*Job{},
-	}
+	r := newRunState()
+	r.runinfo = RunInfo{Chapters: len(chapters), Bundle: c.settings.Bundle, Volumes: volumes, Parts: parts, Rows: rows}
+	r.rng = rng
 	r.dupFlags = c.dupFlags
 	c.cur = r
 	if c.settings.Bundle {
