@@ -70,7 +70,7 @@ constants near `RELEASE_VERSION` in `mock.ts`.
   `13-settings` clicks the gear. `16-library-options` opens series 2's own options
   (`&open=2`), and `19-library-yaml` opens the YAML drawer (`&yaml`). `17-library-updating`
   and `18-library-finished` open on the Library by themselves (the mock's update
-  scenarios), so they take no click.
+  scenarios), so they take no click; 18 adds `&tab=activity` to show the summary.
   The Library section of `docs/app.md` gets its images when these shots are first
   taken: add their `<picture>` references there at the same retake.
 

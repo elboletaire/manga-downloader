@@ -109,7 +109,7 @@ for SHOT_LANG in $LANGS; do
     shot 15-library '?mock&scenario=library&freeze&shot&nosimple' "$OPEN_LIBRARY"
     shot 16-library-options '?mock&scenario=library&freeze&shot&open=2&nosimple' "$OPEN_LIBRARY"
     shot 17-library-updating '?mock&scenario=library-updating&freeze&shot'
-    shot 18-library-finished '?mock&scenario=library-finished&freeze&shot'
+    shot 18-library-finished '?mock&scenario=library-finished&freeze&shot&tab=activity'
     shot 19-library-yaml '?mock&scenario=library&freeze&shot&yaml&nosimple' "$OPEN_LIBRARY"
     shot 20-library-empty '?mock&scenario=library-empty&freeze&shot&nosimple' "$OPEN_LIBRARY"
   done

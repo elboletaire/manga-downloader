@@ -219,8 +219,8 @@ series only. *Reset all* clears every option the panel shows for the series. The
 settings the panel has no control for are listed under *Also set in the file*,
 and they stay in the file, as does the series' own folder. *Show the browser
 window* is a default only, so a series can't set it. If a series has it in the
-file anyway, its row shows the reason and the series stays out of the update.
-Press *Reset all* in its own options, or delete the line in the file.
+file anyway, its row shows the reason and *Fix it in the file*, and the series
+stays out of the update until you delete that line in the file.
 
 Each setting resolves in one order: the series' own option, then the file's
 default, then the built-in default. The Options you save on the Series screen take
@@ -254,8 +254,7 @@ Each row shows its state:
 - *Waiting*, for a series whose turn hasn't come.
 - *Checking…*, while its listing is read.
 - *Downloading…*, with a progress bar.
-- *Saved N chapters*, or *Saved N volumes* when its *Pack as* is *Volumes*, or
-  *Saved N files* when it's *One file*.
+- *Saved N chapters*, or *Saved N volumes* when its *Pack as* is *Volumes*.
 - *Up to date*, when nothing new was saved.
 - *Failed*, with the reason after a dot, such as "1 chapter failed".
 - *Cancelled*, when the update stopped before the series finished.
@@ -274,8 +273,8 @@ summary ends with *Open folder* and *Retry N failed*. Before any update, the tab
 says "No update yet." The summary isn't kept across a restart.
 
 The Library tab shows a spinner while an update runs. Afterwards it shows how many
-series failed in the last update, until you open the Library. The Activity tab
-keeps that count.
+series failed in the last update, except while the Library is open. The Activity
+tab's summary lists those series.
 
 A row also says when its series was last updated, in words such as "updated 3
 days ago". A series whose last update failed, and that wasn't updated again since
