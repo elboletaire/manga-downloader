@@ -177,44 +177,75 @@ func Run(cmd *cobra.Command, args []string) {
 	showLanguage := core.HasDuplicateChapterNumbers(chapters)
 	showGroup := core.HasGroupDuplicates(chapters)
 
+	run := showDownload(series.Title, settings.Range, settings.Bundle, showLanguage, showGroup, stopSignals, func(ev core.Events) (string, error) {
+		return series.Download(context.Background(), chapters, skipPages, settings.Range, ev)
+	})
+
+	// raised before anything was fetched: --volumes auto on a site without
+	// volumes, a volume filename template that doesn't work, or an output folder that can't be created
+	var serr *core.SettingError
+	if errors.As(run.err, &serr) {
+		exitSettingError(run.err)
+	}
+
+	if !settings.Bundle {
+		exit(0)
+	}
+
+	if errors.Is(run.err, core.ErrExists) {
+		// with the bars, the bundle's row already says skipped, like the chapters'
+		if !run.bars {
+			yellow("- skipping the bundle: %s already exists", run.file)
+		}
+		exit(0)
+	}
+	if run.err != nil {
+		red(run.err.Error())
+		exit(1)
+	}
+	if !run.bars || run.tuiErr != nil {
+		// unless the bars showed it: then say it in a line
+		fmt.Printf("- %s %s\n", color.GreenString("saved file"), color.HiBlackString(run.file))
+	}
+}
+
+// shownRun is what a download shown by showDownload did
+type shownRun struct {
+	file string
+	err  error
+	// bars is set when stdout is a terminal, so the run showed Bubble Tea
+	// bars; tuiErr is why they couldn't start, and the run went on without
+	// them
+	bars   bool
+	tuiErr error
+}
+
+// showDownload runs download, which downloads with the events it's given,
+// with the download command's progress display: on a terminal, Bubble Tea
+// interactive bars for title (rng and bundle head a bundle's row); else
+// (piped, CI, docker without -t) plain lines, one per chapter start, done or
+// failure. showLang and showGroup name a release by its language or group
+// too. A Ctrl+C on the bars ends the program (onInterrupt, with stopSignals).
+// The download command and the library command share it.
+func showDownload(title, rng string, bundle, showLang, showGroup bool, stopSignals func(), download func(core.Events) (string, error)) shownRun {
 	if !term.IsTerminal(int(os.Stdout.Fd())) {
-		// Non-TTY (piped, CI, docker without -t): plain line-based output.
-		// No interactive bars; one line per chapter start/done/fail.
 		// Non-terminal output defaults to 80-column-equivalent logging.
 		releaseDl := browser.Hold()
 		defer releaseDl()
-		ev := plainEvents{showLang: showLanguage, showGroup: showGroup}
-		bundleFile, err := series.Download(context.Background(), chapters, skipPages, settings.Range, ev)
-		// raised before anything was fetched, so it's reported before the run's own exit
-		var serr *core.SettingError
-		if errors.As(err, &serr) {
-			exitSettingError(err)
-		}
-		if !settings.Bundle {
-			exit(0)
-		}
-		if errors.Is(err, core.ErrExists) {
-			yellow("- skipping the bundle: %s already exists", bundleFile)
-			exit(0)
-		}
-		if err != nil {
-			red(err.Error())
-			exit(1)
-		}
-		fmt.Printf("- %s %s\n", color.GreenString("saved file"), color.HiBlackString(bundleFile))
-		return
+		file, err := download(plainEvents{showLang: showLang, showGroup: showGroup})
+		return shownRun{file: file, err: err}
 	}
 
 	// TTY mode: Bubble Tea interactive progress bars.
 	// Background detection happens inside the model via tea.RequestBackgroundColor.
 	// Default to dark until the BackgroundColorMsg arrives.
-	model := newProgressModel(series.Title, settings.Range, settings.Bundle, showLanguage, showGroup, true)
+	model := newProgressModel(title, rng, bundle, showLang, showGroup, true)
 	prog := tea.NewProgram(model)
 
 	// evDone is closed when prog.Run() returns so that bubbleEvents methods
 	// that call prog.Println can fall back to stderr instead of deadlocking.
 	evDone := make(chan struct{})
-	ev := &bubbleEvents{prog: prog, done: evDone, showLang: showLanguage, showGroup: showGroup}
+	ev := &bubbleEvents{prog: prog, done: evDone, showLang: showLang, showGroup: showGroup}
 
 	// Override the notice and attention handlers with TUI-aware versions that
 	// route through prog.Send (safe after quit) instead of printing directly.
@@ -237,7 +268,7 @@ func Run(cmd *cobra.Command, args []string) {
 			}
 		}()
 		defer releaseDl()
-		file, dlErr := series.Download(context.Background(), chapters, skipPages, settings.Range, ev)
+		file, dlErr := download(ev)
 		prog.Send(downloadDoneMsg{err: dlErr})
 		resultCh <- downloadResult{file: file, err: dlErr}
 	}()
@@ -255,7 +286,7 @@ func Run(cmd *cobra.Command, args []string) {
 		// Ctrl+C: deregister the signal handler first so a second Ctrl+C kills
 		// the process immediately while closeBrowser runs, matching master's behaviour.
 		onInterrupt(os.Interrupt, stopSignals)
-		return // unreachable; onInterrupt calls os.Exit
+		return shownRun{} // unreachable; onInterrupt calls os.Exit
 	}
 	if runErr != nil {
 		// The TUI failed to start (e.g. can't open TTY). Continue and wait for
@@ -265,29 +296,7 @@ func Run(cmd *cobra.Command, args []string) {
 
 	res := <-resultCh
 
-	// raised before anything was fetched: --volumes auto on a site without
-	// volumes, a volume filename template that doesn't work, or an output folder that can't be created
-	var serr *core.SettingError
-	if errors.As(res.err, &serr) {
-		exitSettingError(res.err)
-	}
-
-	if !settings.Bundle {
-		exit(0)
-	}
-
-	// the bundle's row already says skipped or done, like the chapters'
-	if errors.Is(res.err, core.ErrExists) {
-		exit(0)
-	}
-	if res.err != nil {
-		red(res.err.Error())
-		exit(1)
-	}
-	if runErr != nil {
-		// unless the bars never showed: then say it like the non-TTY path
-		fmt.Printf("- %s %s\n", color.GreenString("saved file"), color.HiBlackString(res.file))
-	}
+	return shownRun{file: res.file, err: res.err, bars: true, tuiErr: runErr}
 }
 
 // exitSettingError prints a setting that failed validation in the words each

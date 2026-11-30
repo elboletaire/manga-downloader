@@ -320,6 +320,70 @@ the same switch.
 manga-downloader --series-folder --skip-existing -o ~/Manga "<series url>" all
 ~~~
 
+## Library
+
+`manga-downloader library` downloads what's missing of every series listed in
+`series.yaml`, next to the app's `gui.json` (`%AppData%\manga-downloader\` on
+Windows, `~/.config/manga-downloader/` on Linux, `~/Library/Application
+Support/manga-downloader/` on macOS), or in the file given after it. Each series
+gets every chapter, into its own folder (`--series-folder`), skipping the files
+already there (`--skip-existing`). The command only reads the file.
+
+~~~yaml
+defaults:
+  output-dir: J:\Manga   # a full path: ~ isn't expanded here
+  format: cbz
+series:
+  - url: https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f/one-piece
+    language: en
+~~~
+
+- **Keys:** `defaults` and each entry take every long option of a download
+  but `--version`, without the dashes (`output-dir`, `format`, `language`,
+  `scanlator`, `volumes`, `skip-pages`, `filename-template`, `bundle`,
+  `series-folder` and the rest of the options table), and read each value as
+  the option reads it on the command line. An unknown key, or a value of the
+  wrong kind, fails that entry, naming its line, and the other entries are
+  updated; in `defaults` it fails every entry. A file that isn't YAML, or
+  holds a second document after a `---` line, stops the run before anything
+  is fetched.
+- **Quoting:** a value can be written as it is, in single quotes or in double
+  quotes, as YAML reads them. A Windows path is best as it is
+  (`output-dir: J:\Manga`) or in single quotes (`'J:\Manga'`): in double quotes
+  a backslash starts an escape, so `"J:\Manga"` doesn't read, and has to be
+  `"J:\\Manga"`. In single quotes an apostrophe is written twice
+  (`scanlator: 'Kaguya''s Team'`).
+- **One series in two languages:** the same url can be listed twice with a
+  different `language` each; each entry is its own series. Both save into the
+  folder named after the title, and file names don't carry the language, so
+  give one of them its own `output-dir`: else a chapter whose file name comes
+  out the same in both languages is skipped as already there. The same url and
+  language twice is refused (the second entry fails).
+- **Precedence:** an entry's keys win over the command line's flags, which win
+  over `defaults`. With no `output-dir` anywhere, `-o` (or its default, the
+  current folder) is used.
+- **Docker:** the image always passes `-o /downloads`, so there every series
+  saves under `/downloads`, whatever `defaults: output-dir` says; an entry's
+  own `output-dir` still wins, and must be a path inside the container. Give
+  the file's path in the container:
+  `docker run --rm -it -v "$PWD:/downloads" elboletaire/manga-downloader library /downloads/series.yaml`.
+- **Series folders:** on unless an entry or `defaults` says
+  `series-folder: false`. A library update always skips the files already
+  there, so `skip-existing: false` fails its entry.
+- **Failures:** a series that fails (the site down, a bad value, a typo) is
+  reported, and the next one goes on. The run ends with a summary of each
+  series (saved, already there, failed), and exit code 1 when anything
+  failed.
+
+`library --list` prints each entry and the settings it would download with,
+saying where each came from, without downloading anything.
+
+~~~bash
+manga-downloader library
+manga-downloader library --list ~/my-series.yaml
+manga-downloader library --format epub
+~~~
+
 ## Skipping existing files
 
 `--skip-existing` leaves out a chapter, volume or bundle whose file is already
