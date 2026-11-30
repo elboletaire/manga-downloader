@@ -689,3 +689,80 @@ func TestUnattendedVisibleTimeoutNeedsPerson(t *testing.T) {
 		t.Errorf("got %v, want the challenge error kept in the chain", err)
 	}
 }
+
+// runsHeaded runs op in a visible window with an explicit timeout, as
+// GetReaderHTML does
+func runsHeaded(t *testing.T, timeout time.Duration, op pageOp) (time.Duration, error) {
+	t.Helper()
+	SetVisible(true)
+	abort := lock()
+	defer mu.Unlock()
+	began := time.Now()
+	err := runPage(abort, "https://www.example.com/series/1", timeout, false, op)
+	return time.Since(began), err
+}
+
+func TestUnattendedCapDoesNotCutWorkAfterRender(t *testing.T) {
+	_, _ = withFake(t)
+	shortenTimeouts(t, 5*time.Second, 50*time.Millisecond)
+	SetUnattended(true)
+
+	// the reader walk: renders at once, then works longer than the cap
+	_, err := runsHeaded(t, visibleTimeout, func(ctx context.Context, h hooks) error {
+		h.rendered()
+		select {
+		case <-time.After(300 * time.Millisecond):
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	})
+	if err != nil {
+		t.Errorf("work after the render was cut by the unattended cap: %v", err)
+	}
+}
+
+func TestUnattendedRenderedKeepsTheAttendedDeadline(t *testing.T) {
+	_, _ = withFake(t)
+	shortenTimeouts(t, 400*time.Millisecond, 50*time.Millisecond)
+	SetUnattended(true)
+
+	took, err := runsHeaded(t, visibleTimeout, func(ctx context.Context, h hooks) error {
+		h.rendered()
+		<-ctx.Done()
+		return ctx.Err()
+	})
+	if err == nil || errors.Is(err, ErrNeedsPerson) {
+		t.Errorf("got %v, want a plain timeout after the render", err)
+	}
+	if took < 300*time.Millisecond {
+		t.Errorf("ran %s after the render, want the attended %s deadline", took, visibleTimeout)
+	}
+}
+
+func TestUnattendedCapsAnExplicitTimeoutBeforeRender(t *testing.T) {
+	_, _ = withFake(t)
+	shortenTimeouts(t, 10*time.Second, 50*time.Millisecond)
+	SetUnattended(true)
+
+	took, err := runsHeaded(t, visibleTimeout, challenge2)
+	if took >= time.Second || !errors.Is(err, ErrNeedsPerson) {
+		t.Errorf("ran %s with %v, want the pre-render wait capped and ErrNeedsPerson", took, err)
+	}
+}
+
+func challenge2(ctx context.Context, _ hooks) error {
+	<-ctx.Done()
+	return &challengeError{url: "https://www.example.com/series/1", selector: "#list"}
+}
+
+func TestNeedsPersonMessageReadsInOneLine(t *testing.T) {
+	_, _ = withFake(t)
+	shortenTimeouts(t, 10*time.Second, 20*time.Millisecond)
+	SetUnattended(true)
+	_, err := runsHeaded(t, 0, challenge2)
+	if err == nil || strings.Contains(err.Error(), "\n") {
+		t.Fatalf("got %q, want a one-line error", err)
+	}
+	t.Log(err)
+}

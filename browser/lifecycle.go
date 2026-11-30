@@ -73,8 +73,11 @@ func init() {
 var ErrClosed = errors.New("the browser was closed before the page finished loading")
 
 // ErrNeedsPerson is returned when an unattended run's load needs a person to
-// solve a puzzle, which fails it rather than wait for them
-var ErrNeedsPerson = errors.New("needs a person to solve a puzzle, and this run is unattended")
+// pass a check in the browser (a puzzle, or a Cloudflare or Turnstile check
+// that a visible window didn't pass in time), which fails it rather than wait
+// for them. From a timeout it means "probably": a wait selector that never
+// matches, say after a markup change, ends the same way.
+var ErrNeedsPerson = errors.New("needs a person to pass a check in the browser, and this run is unattended")
 
 // goneError is returned when the browser went away mid-load: its window was
 // closed, or it crashed
@@ -91,8 +94,11 @@ func SetVisible(v bool) {
 }
 
 // SetUnattended marks a run nobody watches (a scheduled library update), so
-// the rest of the run goes on: a puzzle fails its load at once, and a load in a
-// visible window waits at most unattendedTimeout. Both fail with ErrNeedsPerson.
+// the rest of the run goes on. A puzzle fails its load at once with
+// ErrNeedsPerson, and in a visible window the wait for the page to render (to
+// get past a challenge) lasts at most unattendedTimeout, then fails with
+// ErrNeedsPerson wrapping the timeout error. Work after the render keeps its
+// usual bounds, and headless loads and the escalation to a window are unchanged.
 func SetUnattended(on bool) {
 	unattended.Store(on)
 }
@@ -338,8 +344,13 @@ func attempt(host, pageURL string, timeout time.Duration, abort context.Context,
 			timeout = visibleTimeout
 		}
 	}
+	// the cap only bounds the wait on a challenge, so it lasts until the page
+	// renders; then the deadline the attended run would have is restored
+	full, began := timeout, time.Now()
+	var capped atomic.Bool
 	if b.headed {
 		timeout = capVisible(timeout)
+		capped.Store(timeout < full)
 	}
 
 	ctx, cancel := context.WithCancel(b.ctx)
@@ -370,6 +381,9 @@ func attempt(host, pageURL string, timeout time.Duration, abort context.Context,
 
 	waiting, stopWaiting := context.WithCancel(ctx)
 	rendered := func() {
+		if capped.CompareAndSwap(true, false) {
+			timer.Reset(max(full-time.Since(began), time.Millisecond))
+		}
 		stopWaiting()
 		al.end()
 	}
