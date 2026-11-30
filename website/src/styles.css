@@ -317,16 +317,84 @@ code {
   letter-spacing: 0.02em;
 }
 
-/* four languages leave the logo little room on the narrowest phones */
-@media (max-width: 400px) {
-  .site-nav .lang-switch a {
-    padding: 5px 6px;
-  }
-}
-
 .site-nav .lang-switch a[aria-current='page'] {
   background: var(--accent-soft);
   color: var(--accent-text);
+}
+
+/* narrow screens: the pill becomes a menu (a <details>, so it works without JS) */
+.lang-menu {
+  display: none;
+  position: relative;
+}
+
+@media (max-width: 480px) {
+  .lang-switch {
+    display: none;
+  }
+
+  .lang-menu {
+    display: block;
+  }
+}
+
+.lang-menu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.lang-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.lang-menu summary:hover,
+.lang-menu[open] summary {
+  background: var(--accent-soft);
+}
+
+.lang-menu[open] .lang-menu-chevron {
+  transform: rotate(180deg);
+}
+
+/* overrides the nav's row layout for this nested list */
+.site-nav .lang-menu ul {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 9.5rem;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.site-nav .lang-menu a {
+  display: flex;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.site-nav .lang-menu a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
 }
 
 @media (max-width: 960px) {
