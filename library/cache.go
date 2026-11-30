@@ -10,7 +10,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 
@@ -296,34 +295,11 @@ func writeCache(path string, entries map[CacheKey]CacheEntry) error {
 		return err
 	}
 
-	// a new file gets the umask's mode, an existing one keeps its own
-	info, statErr := os.Stat(path)
-	tmp := filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+"."+strconv.Itoa(os.Getpid())+".tmp")
-	_ = os.Remove(tmp) // a leftover of an interrupted save of this process
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o666)
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp) // a no-op once renamed
-
-	if _, err := f.Write(buf.Bytes()); err != nil {
-		f.Close()
-		return err
-	}
-	// sync before the rename, or a power cut can leave the new name pointing
-	// at data that never reached the disk
-	if err := f.Sync(); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	if statErr == nil {
-		if err := os.Chmod(tmp, info.Mode().Perm()); err != nil {
-			return err
-		}
+	// an existing cache keeps its mode, a new one is private like series.yaml
+	perm := os.FileMode(0o600)
+	if info, err := os.Stat(path); err == nil {
+		perm = info.Mode().Perm()
 	}
 
-	return os.Rename(tmp, path)
+	return writeFileAtomic(path, buf.Bytes(), perm)
 }

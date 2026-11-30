@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -127,24 +128,22 @@ func TestCacheSaveIsAtomicAndKeepsTheMode(t *testing.T) {
 	}
 }
 
-func TestCacheNewFileGetsTheUmaskMode(t *testing.T) {
-	dir := t.TempDir()
-	// what the process makes of 0666 with its umask, as a plain write does
-	ref := filepath.Join(dir, "ref")
-	if err := os.WriteFile(ref, nil, 0o666); err != nil {
-		t.Fatal(err)
+func TestCacheNewFileIsPrivate(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("file modes are not kept on Windows")
 	}
-	refInfo, _ := os.Stat(ref)
-
-	path := filepath.Join(dir, "series.cache.json")
+	path := filepath.Join(t.TempDir(), "series.cache.json")
 	c := LoadCache(path)
 	c.Set("https://example.com/a", "", CacheEntry{Title: "A"})
 	if err := c.Save(path); err != nil {
 		t.Fatal(err)
 	}
-	info, _ := os.Stat(path)
-	if info.Mode().Perm() != refInfo.Mode().Perm() {
-		t.Errorf("new file mode = %v, want the umask's %v", info.Mode().Perm(), refInfo.Mode().Perm())
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("new file mode = %v, want 0600", info.Mode().Perm())
 	}
 }
 
