@@ -192,6 +192,7 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		NewMangitto(g),
 		NewZinmanga(g),
 		NewMangalib(g),
+		NewSenkuro(g),
 		NewMangadenizi(g),
 		NewRoliascan(g),
 		NewSacachispa(g),
