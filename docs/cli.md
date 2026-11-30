@@ -125,6 +125,15 @@ default in a library (the flag's help shows the default of the download
 command, off). Turn it off with `series-folder: false` in the file, or
 `--series-folder=false` on the command line.
 
+A library keeps each series' first name, for its folder and its file names,
+even if the site later renames the series. The run writes `series.cache.json`
+next to the `series.yaml`, which holds for each series its title, the site's
+current title, its folder, its chapter count and the result of its last run.
+The program writes it, never you, and it's safe to delete: a missing or
+unreadable file is rebuilt by the next run. But deleting it forgets those
+names, so a series the site has renamed follows the new name again and
+downloads its chapters once more into a new folder, under the new name.
+
 Some flags make no sense for a library, so a library refuses them, in the file
 and on the command line: `bundle` (a bundle's file name holds its chapter
 range, so each new chapter would download the whole series again into a new

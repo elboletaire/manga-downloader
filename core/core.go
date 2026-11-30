@@ -152,7 +152,12 @@ type Series struct {
 	// names one that Chapters lacks or that is locked
 	Linked      int
 	LinkMissing bool
+	// SiteTitle is the title the site gives the series. It differs from Title
+	// only when a library pinned another title (LibraryEntry.Title)
+	SiteTitle string
 
+	// folder is the series folder name a library pinned (LibraryEntry.Folder)
+	folder   string
 	settings *grabber.Settings
 }
 

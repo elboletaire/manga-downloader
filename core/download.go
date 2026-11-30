@@ -690,11 +690,33 @@ func (s *Series) packVolume(ctx context.Context, r *volumeRun, outDir string, ev
 }
 
 // Dir is the folder a download writes to and --skip-existing checks: the output
-// directory, or with --series-folder the series' folder in it (packer.SeriesDirname).
+// directory, or with --series-folder the series' folder in it (see Folder).
 func (s *Series) Dir() string {
 	if !s.settings.SeriesFolder {
 		return s.settings.OutputDir
 	}
 
-	return filepath.Join(s.settings.OutputDir, packer.SeriesDirname(s.Title))
+	return filepath.Join(s.settings.OutputDir, s.Folder())
+}
+
+// Folder is the name of the series' folder in the output directory, "" when
+// series folders are off. It's the folder a library pinned when that is a usable
+// name, else packer.SeriesDirname of the title in use.
+func (s *Series) Folder() string {
+	if !s.settings.SeriesFolder {
+		return ""
+	}
+	if usableFolder(s.folder) {
+		return s.folder
+	}
+
+	return packer.SeriesDirname(s.Title)
+}
+
+// usableFolder reports whether a pinned folder name is one packer.SeriesDirname
+// would make: a single path element, so a tampered cache can't write outside
+// the output directory. A pinned title needs no such check, as every name built
+// from a title goes through the sanitiser.
+func usableFolder(name string) bool {
+	return name != "" && name == packer.SeriesDirname(name)
 }

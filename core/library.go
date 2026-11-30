@@ -22,14 +22,25 @@ var ErrSiteNotRecognised = errors.New("site not recognised")
 type LibraryEntry struct {
 	URL      string
 	Settings grabber.Settings
+	// Title is the series title pinned at its first open. When set, the series
+	// names its files and folder with it, whatever the site calls it now. Empty for none.
+	Title string
+	// Folder is the series folder name pinned at its first open, used when it is
+	// a usable name (see core.Series.Folder). Empty for none.
+	Folder string
 }
 
 // SeriesResult is how one library entry went. Err is set when the entry failed
 // as a whole (invalid settings, an unrecognised or unopenable site, an empty
 // listing, a cancelled or failed download); Warnings are the site's non-fatal test errors.
+// Title is the title in use (the pinned one when there is a pin), SiteTitle what
+// the site calls the series now; they're equal without a pin. Folder is the
+// folder name in use, empty when series folders are off, and Chapters counts the
+// chapters the listing held after the filters, open and locked.
 type SeriesResult struct {
-	URL, Title, Dir string
-	Warnings        []error
+	URL, Title, SiteTitle, Dir, Folder string
+	Chapters                           int
+	Warnings                           []error
 	// Saved and Existing count files, a volume being one file. Skipped counts the
 	// chapters --skip-pages emptied, Locked the chapters the listing marks as
 	// locked, and Failed counts chapters, plus the volumes whose packing failed.
@@ -109,7 +120,14 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 		r.Err = err
 		return r
 	}
-	r.Title, r.Dir = series.Title, series.Dir()
+	// a pinned title names the files and folder; the site's one is kept aside
+	series.folder = e.Folder
+	series.SiteTitle = series.Title
+	if e.Title != "" {
+		series.Title = e.Title
+	}
+	r.SiteTitle = series.SiteTitle
+	r.Title, r.Dir, r.Folder = series.Title, series.Dir(), series.Folder()
 	// Open and Identify take no context, so a cancellation during them ends here
 	if err := ctx.Err(); err != nil {
 		r.Err = err
@@ -126,6 +144,7 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 	chapters := series.Chapters.FilterRanges([]ranges.Range{rng})
 	open, locked := SplitLocked(chapters)
 	r.Locked = len(locked)
+	r.Chapters = len(open) + len(locked)
 
 	events := ev.SeriesOpened(i, series, open, locked)
 	if events == nil {

@@ -23,6 +23,15 @@ type libSite struct {
 	locked map[float64]bool
 	linked float64
 	onList func()
+	// title, when set, is the title the site gives the series
+	title string
+}
+
+func (f libSite) FetchTitle() (string, error) {
+	if f.title != "" {
+		return f.title, nil
+	}
+	return f.fakeSite.FetchTitle()
 }
 
 func (f libSite) FetchChapters() (grabber.Filterables, []error) {

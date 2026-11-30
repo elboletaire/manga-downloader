@@ -1,0 +1,235 @@
+// Copyright (C) 2023-2026 Òscar Casajuana Alonso
+
+package cmd
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/elboletaire/manga-downloader/core"
+	"github.com/elboletaire/manga-downloader/library"
+)
+
+// cacheResolved parses a library file of text and resolves it
+func cacheResolved(t *testing.T, text string) []library.Resolved {
+	t.Helper()
+	f, err := library.Parse([]byte(text), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := f.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resolved
+}
+
+// cacheAt returns a library cache over the series.cache.json of a new folder,
+// and that file's path
+func cacheAt(t *testing.T) (*libraryCache, string) {
+	t.Helper()
+	path := library.CachePath(filepath.Join(t.TempDir(), "series.yaml"))
+	return &libraryCache{Cache: library.LoadCache(path), path: path}, path
+}
+
+// fixClock makes the cache's Updated times one fixed time, restored after the test
+func fixClock(t *testing.T) time.Time {
+	t.Helper()
+	saved := now
+	t.Cleanup(func() { now = saved })
+	fixed := time.Date(2026, 5, 6, 7, 8, 9, 0, time.UTC)
+	now = func() time.Time { return fixed }
+	return fixed
+}
+
+// doneSeries reports entries[i] as started, and as opened when res has a site
+// title, and then as done with res
+func doneSeries(ev core.LibraryEvents, i int, entries []core.LibraryEntry, res core.SeriesResult) {
+	ev.SeriesStart(i, len(entries), entries[i])
+	if res.SiteTitle != "" {
+		ev.SeriesOpened(i, &core.Series{Title: res.Title, SiteTitle: res.SiteTitle}, nil, nil)
+	}
+	ev.SeriesDone(i, res)
+}
+
+func TestLibraryCacheIsWrittenAfterEachSeries(t *testing.T) {
+	plainLibraryOutput(t)
+	fixed := fixClock(t)
+	cache, path := cacheAt(t)
+	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n  - https://example.com/b\n")
+
+	// the run is cut short after the first series: the second one never starts
+	update := func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Title: "Title", SiteTitle: "Title", Dir: "/out/Title", Folder: "Title", Chapters: 3, Saved: 2})
+		if e, ok := library.LoadCache(path).Get("https://example.com/a"); !ok || e.Saved != 2 {
+			t.Errorf("after the first series the file holds %+v, %t; want its result", e, ok)
+		}
+		return nil
+	}
+	updateResolved(context.Background(), resolved, cache, update)
+
+	e, ok := library.LoadCache(path).Get("https://example.com/a")
+	if !ok {
+		t.Fatal("the first series isn't in the cache")
+	}
+	want := library.CacheEntry{Title: "Title", SiteTitle: "Title", Folder: "Title", Chapters: 3, Updated: fixed, Result: library.CacheOK, Saved: 2}
+	if e != want {
+		t.Errorf("entry = %+v\nwant    %+v", e, want)
+	}
+	if _, ok := library.LoadCache(path).Get("https://example.com/b"); ok {
+		t.Error("a series that never ran got a cache entry")
+	}
+}
+
+func TestLibraryCacheKeepsThePinsOfAFailedSeries(t *testing.T) {
+	plainLibraryOutput(t)
+	fixClock(t)
+	cache, _ := cacheAt(t)
+	cache.Set("https://example.com/a", library.CacheEntry{Title: "Old Name", SiteTitle: "Old Name", Folder: "Old Name", Chapters: 5})
+	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n")
+
+	var pinned core.LibraryEntry
+	update := func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		pinned = entries[0]
+		// the site is down: the series fails before it opens
+		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Err: errors.New("site is down")})
+		return nil
+	}
+	rows := updateResolved(context.Background(), resolved, cache, update)
+
+	if pinned.Title != "Old Name" || pinned.Folder != "Old Name" {
+		t.Errorf("the series got pins %q, %q; want the cached ones", pinned.Title, pinned.Folder)
+	}
+	if len(rows) != 1 || rows[0].Title != "Old Name" {
+		t.Errorf("summary row title = %q, want the cached Old Name", rows[0].Title)
+	}
+	e, _ := cache.Get("https://example.com/a")
+	if e.Title != "Old Name" || e.Folder != "Old Name" || e.Chapters != 5 || e.SiteTitle != "Old Name" {
+		t.Errorf("failed run erased what the cache knew: %+v", e)
+	}
+	if e.Result != library.CacheFailed || e.Error != "site is down" {
+		t.Errorf("result = %q, error = %q; want failed and the error", e.Result, e.Error)
+	}
+}
+
+func TestLibraryCacheNeverOverwritesThePins(t *testing.T) {
+	plainLibraryOutput(t)
+	fixClock(t)
+	cache, _ := cacheAt(t)
+	cache.Set("https://example.com/a", library.CacheEntry{Title: "Old Name", SiteTitle: "Old Name", Folder: "Old Name", Chapters: 5})
+	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n")
+
+	// the site now calls the series New Name; the run keeps the pinned title and folder
+	update := func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Title: "Old Name", SiteTitle: "New Name", Dir: "/out/Old Name", Folder: "Old Name", Chapters: 6, Saved: 1})
+		return nil
+	}
+	updateResolved(context.Background(), resolved, cache, update)
+
+	e, _ := cache.Get("https://example.com/a")
+	if e.Title != "Old Name" || e.Folder != "Old Name" {
+		t.Errorf("pins moved to %q, %q; want Old Name, Old Name", e.Title, e.Folder)
+	}
+	if e.SiteTitle != "New Name" || e.Chapters != 6 {
+		t.Errorf("site title and chapters = %q, %d; want New Name, 6", e.SiteTitle, e.Chapters)
+	}
+}
+
+func TestLibraryCacheLeavesAnInvalidEntryAlone(t *testing.T) {
+	plainLibraryOutput(t)
+	fixClock(t)
+	cache, _ := cacheAt(t)
+	kept := library.CacheEntry{Title: "Bad", SiteTitle: "Bad", Folder: "Bad", Chapters: 4, Result: library.CacheOK, Saved: 3}
+	cache.Set("https://example.com/bad", kept)
+	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n  - url: https://example.com/bad\n    bundel: true\n")
+
+	update := func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		if len(entries) != 1 || entries[0].URL != "https://example.com/a" {
+			t.Errorf("entries = %+v, want only the valid series", entries)
+		}
+		return nil
+	}
+	rows := updateResolved(context.Background(), resolved, cache, update)
+
+	if got, _ := cache.Get("https://example.com/bad"); got != kept {
+		t.Errorf("invalid entry's cache entry changed: %+v", got)
+	}
+	if !rows[1].failed() {
+		t.Error("the invalid entry isn't reported as failed")
+	}
+}
+
+func TestLibraryCachePrunesURLsNoLongerInTheFile(t *testing.T) {
+	plainLibraryOutput(t)
+	fixClock(t)
+	cache, path := cacheAt(t)
+	cache.Set("https://example.com/gone", library.CacheEntry{Title: "Gone"})
+	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n")
+
+	updateResolved(context.Background(), resolved, cache, func(context.Context, []core.LibraryEntry, core.LibraryEvents) []core.SeriesResult {
+		return nil
+	})
+
+	if _, ok := library.LoadCache(path).Get("https://example.com/gone"); ok {
+		t.Error("a URL no longer in the file is still cached")
+	}
+}
+
+func TestLibraryCacheFailedSaveOnlyWarns(t *testing.T) {
+	buf := plainLibraryOutput(t)
+	fixClock(t)
+	// the folder doesn't exist, so the save can't create its temp file
+	path := library.CachePath(filepath.Join(t.TempDir(), "missing", "series.yaml"))
+	cache := &libraryCache{Cache: library.LoadCache(path), path: path}
+	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n")
+
+	rows := updateResolved(context.Background(), resolved, cache, func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Title: "T", SiteTitle: "T", Saved: 1})
+		return nil
+	})
+
+	if len(rows) != 1 || rows[0].Res == nil || rows[0].Res.Saved != 1 {
+		t.Errorf("a failed save changed the run: %+v", rows)
+	}
+	if !strings.Contains(buf.String(), "could not save") {
+		t.Errorf("no warning for the failed save:\n%s", buf.String())
+	}
+}
+
+func TestLibraryKeepingTheNameLine(t *testing.T) {
+	buf := plainLibraryOutput(t)
+	rep := oneSeriesReport(t, "https://example.com/a")
+	rep.SeriesStart(0, 1, rep.entries[0])
+	rep.SeriesOpened(0, &core.Series{Title: "Old Name", SiteTitle: "New Name"}, nil, nil)
+	want := `keeping the name "Old Name" (the site now calls it "New Name")`
+	if !strings.Contains(buf.String(), want) {
+		t.Errorf("output lacks %q:\n%s", want, buf.String())
+	}
+
+	buf.Reset()
+	rep = oneSeriesReport(t, "https://example.com/a")
+	rep.SeriesStart(0, 1, rep.entries[0])
+	rep.SeriesOpened(0, &core.Series{Title: "Same Name", SiteTitle: "Same Name"}, nil, nil)
+	if strings.Contains(buf.String(), "keeping the name") {
+		t.Errorf("a series with no pin printed the keeping line:\n%s", buf.String())
+	}
+}
+
+func TestLibraryCacheSeedsPinsFromTheFile(t *testing.T) {
+	plainLibraryOutput(t)
+	cache, _ := cacheAt(t)
+	cache.Set("https://example.com/a", library.CacheEntry{Title: "Pinned", Folder: "Pinned"})
+	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n  - https://example.com/new\n")
+
+	rep := newLibraryReport(resolved, cache)
+	if rep.entries[0].Title != "Pinned" || rep.entries[0].Folder != "Pinned" {
+		t.Errorf("pinned entry = %+v", rep.entries[0])
+	}
+	if rep.entries[1].Title != "" || rep.entries[1].Folder != "" {
+		t.Errorf("an uncached entry got pins: %+v", rep.entries[1])
+	}
+}

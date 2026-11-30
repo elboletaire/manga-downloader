@@ -175,7 +175,7 @@ func TestLibrarySkipsABadEntryAndRunsTheRest(t *testing.T) {
 		}
 		return nil
 	}
-	rows := updateResolved(context.Background(), resolved, update)
+	rows := updateResolved(context.Background(), resolved, nil, update)
 
 	if want := []string{"https://example.com/a", "https://example.com/b"}; !slices.Equal(got, want) {
 		t.Errorf("series updated = %v, want %v", got, want)
@@ -211,7 +211,7 @@ func oneSeriesReport(t *testing.T, url string) *libraryReport {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return newLibraryReport(resolved)
+	return newLibraryReport(resolved, nil)
 }
 
 func TestLibrarySeriesDoneReportsErrorsAndWarnings(t *testing.T) {

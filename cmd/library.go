@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/core"
@@ -48,6 +49,16 @@ func libraryDefaultPath() string {
 	}
 
 	return path
+}
+
+// now is the clock of the cache's Updated times, a variable so the tests can fix it
+var now = time.Now
+
+// libraryCache is the series.cache.json of a run: the pins its entries start
+// with, and the file each series' result is saved to after it
+type libraryCache struct {
+	*library.Cache
+	path string
 }
 
 // libraryUpdate is the signature of core.UpdateLibrary, so the tests can serve
@@ -169,21 +180,85 @@ type libraryReport struct {
 	rows []libraryRow
 	// next is the first row not printed yet
 	next int
+	// cache is nil when the run keeps none
+	cache *libraryCache
 }
 
-// newLibraryReport takes the valid entries of resolved to update, and keeps a
-// row for each entry of the file
-func newLibraryReport(resolved []library.Resolved) *libraryReport {
-	r := &libraryReport{rows: make([]libraryRow, len(resolved))}
+// newLibraryReport takes the valid entries of resolved to update, pinned to what
+// cache knows of them, and keeps a row for each entry of the file
+func newLibraryReport(resolved []library.Resolved, cache *libraryCache) *libraryReport {
+	r := &libraryReport{rows: make([]libraryRow, len(resolved)), cache: cache}
 	for p, res := range resolved {
 		r.rows[p] = libraryRow{URL: res.Entry.URL, Entry: res.Err}
-		if res.Err == nil {
-			r.entries = append(r.entries, core.LibraryEntry{URL: res.Entry.URL, Settings: res.Settings})
-			r.at = append(r.at, p)
+		if res.Err != nil {
+			continue
 		}
+		entry := core.LibraryEntry{URL: res.Entry.URL, Settings: res.Settings}
+		if cache != nil {
+			if c, ok := cache.Get(entry.URL); ok {
+				entry.Title, entry.Folder = c.Title, c.Folder
+				r.rows[p].Title = c.Title
+			}
+		}
+		r.entries = append(r.entries, entry)
+		r.at = append(r.at, p)
 	}
 
 	return r
+}
+
+// remember stores the outcome of entry i in the cache and saves it, so an
+// interrupted run keeps what it did. A series that never opened keeps what the
+// cache knows of it: a site being down erases nothing.
+func (r *libraryReport) remember(i int, res core.SeriesResult) {
+	if r.cache == nil {
+		return
+	}
+	url := r.entries[i].URL
+	e, _ := r.cache.Get(url)
+	if res.SiteTitle != "" {
+		// the title and folder are pinned at the first open and never moved after
+		e.SiteTitle = res.SiteTitle
+		if e.Title == "" {
+			e.Title = res.Title
+		}
+		if e.Folder == "" {
+			e.Folder = res.Folder
+		}
+		e.Chapters = res.Chapters
+	}
+	e.Updated = now().UTC().Truncate(time.Second)
+	e.Result = library.CacheOK
+	if !res.OK() {
+		e.Result = library.CacheFailed
+	}
+	e.Saved, e.Failed = res.Saved, res.Failed
+	e.Error = cacheError(res)
+	r.cache.Set(url, e)
+	r.save()
+}
+
+// save writes the cache, and a failure is one warning: the run goes on without it
+func (r *libraryReport) save() {
+	if r.cache == nil {
+		return
+	}
+	if err := r.cache.Save(r.cache.path); err != nil {
+		yellow("could not save %s, the run goes on without it: %v", r.cache.path, err)
+	}
+}
+
+// cacheError is the one-line failure a cache entry keeps: the series' error, or
+// the count of its failed chapters, "" when it had none
+func cacheError(res core.SeriesResult) string {
+	if res.Err != nil {
+		return strings.ReplaceAll(seriesReason(res.Err), "\n", "; ")
+	}
+	if res.Failed > 0 {
+		return fmt.Sprintf("%d failed", res.Failed)
+	}
+
+	return ""
 }
 
 // flush prints the invalid entries before the row upTo, which are not downloaded,
@@ -207,6 +282,9 @@ func (r *libraryReport) SeriesStart(i, _ int, e core.LibraryEntry) {
 func (r *libraryReport) SeriesOpened(i int, s *core.Series, open, locked grabber.Filterables) core.Events {
 	r.rows[r.at[i]].Title = s.Title
 	color.New(color.Bold).Fprintln(color.Output, s.Title)
+	if s.SiteTitle != "" && s.SiteTitle != s.Title {
+		color.New(color.Faint).Fprintf(color.Output, "keeping the name %q (the site now calls it %q)\n", s.Title, s.SiteTitle)
+	}
 	if len(locked) > 0 {
 		yellow("%s", core.LockedMessage(locked))
 	}
@@ -220,6 +298,7 @@ func (r *libraryReport) SeriesDone(i int, res core.SeriesResult) {
 	if res.Title != "" {
 		row.Title = res.Title
 	}
+	r.remember(i, res)
 	if errs := testErrors(res); len(errs) > 0 {
 		red("Errors testing site (a site may be down):")
 		for _, err := range errs {
@@ -232,11 +311,21 @@ func (r *libraryReport) SeriesDone(i int, res core.SeriesResult) {
 }
 
 // updateResolved updates the valid entries of resolved through update and
-// returns a row per entry of the file, in file order
-func updateResolved(ctx context.Context, resolved []library.Resolved, update libraryUpdate) []libraryRow {
-	report := newLibraryReport(resolved)
+// returns a row per entry of the file, in file order. At the end the cache drops
+// the URLs the file no longer lists; an invalid entry's URL is still listed, so
+// its cache entry is left alone.
+func updateResolved(ctx context.Context, resolved []library.Resolved, cache *libraryCache, update libraryUpdate) []libraryRow {
+	report := newLibraryReport(resolved, cache)
 	update(ctx, report.entries, report)
 	report.flush(len(resolved))
+	if cache != nil {
+		urls := make([]string, 0, len(report.rows))
+		for _, row := range report.rows {
+			urls = append(urls, row.URL)
+		}
+		cache.Prune(urls)
+		report.save()
+	}
 
 	return report.rows
 }
@@ -323,13 +412,15 @@ func runLibrary(cmd *cobra.Command, args []string) {
 			break
 		}
 	}
-	exit(libraryExitCode(runLibraryEntries(resolved, visible)))
+	cachePath := library.CachePath(path)
+	cache := &libraryCache{Cache: library.LoadCache(cachePath), path: cachePath}
+	exit(libraryExitCode(runLibraryEntries(resolved, visible, cache)))
 }
 
 // runLibraryEntries updates the valid entries of resolved and prints the
 // summary. The browser and the handlers are torn down by defer, so a panic in
 // a series still closes them, and exit (which doesn't run defers) comes after.
-func runLibraryEntries(resolved []library.Resolved, visible bool) []libraryRow {
+func runLibraryEntries(resolved []library.Resolved, visible bool, cache *libraryCache) []libraryRow {
 	// Ctrl+C ends the run at once through the same handler as a download, so
 	// the loop never gets to the next series and no summary is printed
 	_, done := startRun(visible)
@@ -339,7 +430,7 @@ func runLibraryEntries(resolved []library.Resolved, visible bool) []libraryRow {
 	release := browser.Hold()
 	defer release()
 
-	rows := updateResolved(context.Background(), resolved, core.UpdateLibrary)
+	rows := updateResolved(context.Background(), resolved, cache, core.UpdateLibrary)
 	release()
 
 	printLibrarySummary(color.Output, rows)
