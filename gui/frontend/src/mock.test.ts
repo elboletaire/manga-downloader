@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createT, say, type Vars } from './i18n';
-import { createMockApi, mockSetupFrom, scenarioFrom } from './mock';
+import { createMockApi, markShot, mockSetupFrom, scenarioFrom } from './mock';
 import { RUN_TICK_MS } from './mock-library-run';
 import type { LibraryRun, LogLine, State } from './types';
 
@@ -9,6 +9,18 @@ const en = createT('en');
 /** A rejection as the mock gives it: the message's JSON, the way the window's backend sends it */
 const rejected = (key: string, args?: Vars) =>
   JSON.stringify(args === undefined ? { key, text: en(key) } : { key, args, text: en(key, args) });
+
+describe('markShot', () => {
+  it('marks the page with shot, and leaves it unmarked without', () => {
+    const shot = { dataset: {} as DOMStringMap };
+    markShot(mockSetupFrom('?mock&shot'), shot);
+    expect(shot.dataset).toEqual({ shot: '' });
+
+    const plain = { dataset: {} as DOMStringMap };
+    markShot(mockSetupFrom('?mock'), plain);
+    expect(plain.dataset).toEqual({});
+  });
+});
 
 describe('scenarioFrom', () => {
   it('reads the scenario from the query, defaulting to empty', () => {

@@ -15,6 +15,9 @@ the website's WebPs, for #248.
 - **Light and dark**: set on the window, not the system. The patch sets the
   window's `NSAppearance` (Aqua or DarkAqua) from `SHOT_THEME`, and WebKit
   follows it for `prefers-color-scheme`; the startup background is set to match.
+- **No focus rings**: `&shot` marks the page (`data-shot`), and `styles.css`
+  drops every focus style under it, so the clicks the capture makes leave no
+  outline.
 - **The window frame is macOS's own**: the title bar, traffic lights, rounded
   corners and shadow are what `screencapture` captures. Nothing is drawn on.
   The window is brought to the front first, so it has the coloured traffic

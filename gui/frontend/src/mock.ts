@@ -287,6 +287,11 @@ function uiLanguageFrom(search: string): LangPref {
   return (LANGS as readonly string[]).includes(value ?? '') ? (value as LangPref) : 'en';
 }
 
+/** Marks the page in shot mode, where CSS hides every focus style (see styles.css) */
+export function markShot(setup: Pick<MockSetup, 'shot'>, root: { dataset: DOMStringMap }): void {
+  if (setup.shot) root.dataset.shot = '';
+}
+
 /** The mock's whole setup from the page's query string */
 export function mockSetupFrom(search: string): MockSetup {
   const params = new URLSearchParams(search);
