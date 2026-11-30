@@ -79,6 +79,8 @@ export interface Api {
   // The library, write side: each change is saved at once and returns the library as it now stands
   /** Adds url as the last series. A URL the library already has for the same language is refused. */
   addLibraryEntry(url: string): Promise<Library>;
+  /** Adds the series the Series screen has loaded, with its filters, without a probe */
+  addLoadedToLibrary(): Promise<Library>;
   /** Sets the URL of a series; an empty URL removes it */
   setLibraryEntryURL(id: number, url: string): Promise<Library>;
   removeLibraryEntry(id: number): Promise<Library>;
@@ -184,6 +186,7 @@ export function createWailsApi(): Api {
     libraryLog: () => app.LibraryLog() as unknown as Promise<LogLine[]>,
 
     addLibraryEntry: (url) => app.AddLibraryEntry(url) as unknown as Promise<Library>,
+    addLoadedToLibrary: () => app.AddLoadedToLibrary() as unknown as Promise<Library>,
     setLibraryEntryURL: (id, url) => app.SetLibraryEntryURL(id, url) as unknown as Promise<Library>,
     removeLibraryEntry: (id) => app.RemoveLibraryEntry(id) as unknown as Promise<Library>,
     moveLibraryEntry: (id, to) => app.MoveLibraryEntry(id, to) as unknown as Promise<Library>,

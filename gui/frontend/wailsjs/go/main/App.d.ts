@@ -4,6 +4,8 @@ import {main} from '../models';
 
 export function AddLibraryEntry(arg1:string):Promise<main.LibraryDTO>;
 
+export function AddLoadedToLibrary():Promise<main.LibraryDTO>;
+
 export function Cancel():Promise<void>;
 
 export function CancelLibrary():Promise<void>;

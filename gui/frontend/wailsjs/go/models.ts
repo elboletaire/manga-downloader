@@ -220,6 +220,7 @@ export namespace main {
 	    invalid?: LibraryInvalidDTO;
 	    probing: boolean;
 	    probeError: string;
+	    probeErrorMsg?: Message;
 	    fileTag: string;
 	
 	    static createFrom(source: any = {}) {
@@ -243,6 +244,7 @@ export namespace main {
 	        this.invalid = this.convertValues(source["invalid"], LibraryInvalidDTO);
 	        this.probing = source["probing"];
 	        this.probeError = source["probeError"];
+	        this.probeErrorMsg = this.convertValues(source["probeErrorMsg"], Message);
 	        this.fileTag = source["fileTag"];
 	    }
 	

@@ -117,7 +117,9 @@ type LibraryEntryDTO struct {
 	Invalid    *LibraryInvalidDTO `json:"invalid"`
 	Probing    bool               `json:"probing"`
 	ProbeError string             `json:"probeError"`
-	FileTag    string             `json:"fileTag"`
+	// ProbeErrorMsg is ProbeError as a message the window translates, when it has one
+	ProbeErrorMsg *Message `json:"probeErrorMsg,omitempty"`
+	FileTag       string   `json:"fileTag"`
 }
 
 // LibraryResultDTO is the outcome of the series' last update, from the cache
@@ -233,6 +235,8 @@ type libraryState struct {
 	// view is the DTO as last built, gen counts its changes
 	view LibraryDTO
 	gen  uint64
+	// probes is the background probe of the entries (see probeQueue)
+	probes probeQueue
 }
 
 // libraryRow is an entry of a listing: its ID, what the file resolves it to and
@@ -255,7 +259,7 @@ func baselineDefaults() grabber.Settings {
 
 // newLibraryState returns an empty library that tells the window through notify
 func newLibraryState(notify func()) *libraryState {
-	return &libraryState{notify: notify, defaults: baselineDefaults(), tags: map[int]string{}}
+	return &libraryState{notify: notify, defaults: baselineDefaults(), tags: map[int]string{}, probes: probeQueue{failed: map[int]probeFailure{}}}
 }
 
 // refresh reads the file again when reread is set or it changed on disk, then
@@ -264,6 +268,10 @@ func newLibraryState(notify func()) *libraryState {
 func (l *libraryState) refresh(reread bool) (LibraryDTO, error) {
 	l.mu.Lock()
 	before := l.view
+	if reread {
+		// a reload forgets the probes' errors; nothing is probed again on its own
+		l.probes.failed = map[int]probeFailure{}
+	}
 	var err error
 	if l.path != "" {
 		err = l.readLocked(reread)
@@ -670,12 +678,16 @@ func (l *libraryState) entryDTO(row libraryRow, cache *library.Cache) LibraryEnt
 		FileTag: l.tags[row.ID],
 		Invalid: invalidOf(row.Res),
 	}
+	dto.Probing, dto.ProbeError, dto.ProbeErrorMsg = l.probes.stateOf(row)
 	if c, ok := cache.Get(e.URL, row.lang); ok {
 		dto.Title, dto.Chapters, dto.Updated = c.Title, c.Chapters, libraryTime(c.Updated)
 		if dto.Title == "" {
 			dto.Title = c.SiteTitle
 		}
-		dto.Last = &LibraryResultDTO{Result: c.Result, Saved: c.Saved, Failed: c.Failed, Error: c.Error}
+		// a probe's entry has no update behind it yet
+		if c.Result != "" {
+			dto.Last = &LibraryResultDTO{Result: c.Result, Saved: c.Saved, Failed: c.Failed, Error: c.Error}
+		}
 	}
 
 	return dto
@@ -1153,11 +1165,25 @@ func (l *libraryState) saveLocked(op libraryOp, check libraryCheck) error {
 // AddLibraryEntry adds url as the last series. The URL is saved as typed
 // (trimmed), and one the library has for the same language already is refused.
 // A file that doesn't exist yet also gets the app's download folder as output-dir.
+// The series is probed for its title and count (see queueProbe).
 func (a *App) AddLibraryEntry(url string) (LibraryDTO, error) {
+	dto, id, err := a.addEntry(url, grabber.Settings{})
+	if err != nil {
+		return dto, err
+	}
+	a.ctrl.queueProbe(id)
+
+	return a.ctrl.lib.snapshot(), nil
+}
+
+// addEntry is AddLibraryEntry without its probe: it writes the entry with filters'
+// language and scanlator as its own options (see writeFilters) and returns the new
+// entry's ID
+func (a *App) addEntry(url string, filters grabber.Settings) (LibraryDTO, int, error) {
 	url = strings.TrimSpace(url)
 	dir := a.libraryFolder()
 
-	return a.ctrl.lib.edit(func(d *library.Doc, _ []libraryRow) error {
+	dto, err := a.ctrl.lib.edit(func(d *library.Doc, _ []libraryRow) error {
 		if url == "" {
 			return uiErr("errors.libraryNoURL", nil, nil)
 		}
@@ -1171,9 +1197,18 @@ func (a *App) AddLibraryEntry(url string) (LibraryDTO, error) {
 		if err != nil {
 			return libraryErr(err)
 		}
+		if err := writeFilters(d, i, a.ctrl.lib.defaults, filters); err != nil {
+			return libraryErr(err)
+		}
 
 		return duplicateErr(before, d.File(), i)
 	}, libraryCheck{})
+	if err != nil || len(dto.Entries) == 0 {
+		return dto, -1, err
+	}
+
+	// the entry added is the last one
+	return dto, dto.Entries[len(dto.Entries)-1].ID, nil
 }
 
 // SetLibraryEntryURL sets the URL of the series with id, saved as typed. An empty
@@ -1181,7 +1216,7 @@ func (a *App) AddLibraryEntry(url string) (LibraryDTO, error) {
 func (a *App) SetLibraryEntryURL(id int, url string) (LibraryDTO, error) {
 	url = strings.TrimSpace(url)
 
-	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+	return a.ctrl.editEntry(id, func(d *library.Doc, rows []libraryRow) error {
 		i, err := rowIndex(rows, id)
 		if err != nil {
 			return err
@@ -1256,7 +1291,7 @@ func (a *App) ClearLibraryDefault(key string) (LibraryDTO, error) {
 // SetLibraryOption sets key to value on the series with id. A value the setting
 // refuses on its own is refused, whatever else the series has wrong.
 func (a *App) SetLibraryOption(id int, key, value string) (LibraryDTO, error) {
-	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+	return a.ctrl.editEntry(id, func(d *library.Doc, rows []libraryRow) error {
 		i, err := rowIndex(rows, id)
 		if err != nil {
 			return err
@@ -1272,7 +1307,7 @@ func (a *App) SetLibraryOption(id int, key, value string) (LibraryDTO, error) {
 
 // ClearLibraryOption removes key from the series with id
 func (a *App) ClearLibraryOption(id int, key string) (LibraryDTO, error) {
-	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+	return a.ctrl.editEntry(id, func(d *library.Doc, rows []libraryRow) error {
 		i, err := rowIndex(rows, id)
 		if err != nil {
 			return err
@@ -1291,7 +1326,7 @@ func (a *App) ClearLibraryOption(id int, key string) (LibraryDTO, error) {
 func (a *App) ClearLibraryOptions(id int) (LibraryDTO, error) {
 	keys := slices.Sorted(maps.Keys(libraryControls))
 
-	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+	return a.ctrl.editEntry(id, func(d *library.Doc, rows []libraryRow) error {
 		i, err := rowIndex(rows, id)
 		if err != nil {
 			return err

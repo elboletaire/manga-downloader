@@ -304,6 +304,10 @@ type Controller struct {
 	libSeries *libraryRun
 	// libLogGen counts the changes to the update's log
 	libLogGen uint64
+	// probing is set while a library probe runs (see probeQueue); probeIdle is
+	// signalled when it ends, and what waits on it (awaitProbe) waits on mu
+	probing   bool
+	probeIdle *sync.Cond
 }
 
 // busyLocked reports whether a load, a download or a library update is going:
@@ -346,6 +350,7 @@ func NewController(settings *grabber.Settings, notifyFn func()) *Controller {
 		cur:          &runState{},
 	}
 	c.lib = newLibraryState(func() { c.emit() })
+	c.probeIdle = sync.NewCond(&c.mu)
 	notice.SetHandler(func(level notice.Level, msg string) {
 		lvl := LogInfo
 		if level == notice.LevelWarn {
@@ -454,6 +459,10 @@ func (c *Controller) appendMsgLocked(level LogLevel, m Message) {
 // appendLineLocked adds a line to the log of the library series being worked
 // on, else to the window's log
 func (c *Controller) appendLineLocked(line LogLine) {
+	// a probe's notices go nowhere: they're neither the Series screen's nor an update's
+	if c.probing {
+		return
+	}
 	if c.libSeries != nil {
 		c.appendRunLocked(c.libSeries, line)
 		return
@@ -578,6 +587,7 @@ func (c *Controller) abortLoad(err error) {
 	c.selGen++
 	c.mu.Unlock()
 	c.emit()
+	c.kickProbes()
 }
 
 // FinishLoad does the work BeginLoad started. Call it exactly once after a
@@ -589,6 +599,8 @@ func (c *Controller) FinishLoad(url string) error {
 
 	// a browser still closing after Clear would fail the load
 	c.closing.Wait()
+	// a probe holds the browser unattended while it runs
+	c.awaitProbe()
 	// the browser's visibility is read when it starts, and loading a site
 	// may be what starts it
 	browser.SetVisible(s.BrowserVisible)
@@ -607,6 +619,7 @@ func (c *Controller) FinishLoad(url string) error {
 	}
 	c.mu.Unlock()
 	c.emit()
+	c.kickProbes()
 	return err
 }
 
@@ -1021,6 +1034,8 @@ func (c *Controller) Clear() error {
 	c.emit()
 	go func() {
 		defer c.closing.Done()
+		// a probe in flight keeps its browser until it ends
+		c.awaitProbe()
 		c.closeBrowser()
 	}()
 	return nil
@@ -1503,12 +1518,14 @@ func (c *Controller) Start() error {
 	c.mu.Unlock()
 	c.emit()
 
-	// the browser's visibility is read when it starts, so it must follow the
-	// option as of this run, not the one in force when the series was loaded
-	browser.SetVisible(settings.BrowserVisible)
-	// Hold keeps the browser open; releasing closes it when the download is done
-	release := browser.Hold()
 	go func() {
+		// a probe holds the browser unattended until it ends
+		c.awaitProbe()
+		// the browser's visibility is read when it starts, so it must follow the
+		// option as of this run, not the one in force when the series was loaded
+		browser.SetVisible(settings.BrowserVisible)
+		// Hold keeps the browser open; releasing closes it when the download is done
+		release := browser.Hold()
 		defer release()
 		c.run(ctx, r, series, settings, chapters, skip, rng)
 	}()
@@ -1524,6 +1541,7 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 	defer func() {
 		c.mu.Unlock()
 		c.emit()
+		c.kickProbes()
 	}()
 	// the download's empty value goes back to the auto spec, however the run ended
 	if c.noVolumesRun {
@@ -1633,6 +1651,7 @@ const shutdownWait = 3 * time.Second
 // the app. It waits at most shutdownWait for each step. Safe to call more
 // than once.
 func (c *Controller) Shutdown() {
+	c.stopProbes()
 	c.Cancel()
 	c.CancelLibrary()
 	deadline := time.Now().Add(shutdownWait)

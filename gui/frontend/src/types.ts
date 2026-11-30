@@ -304,6 +304,8 @@ export interface LibraryEntry {
   invalid: LibraryInvalid | null;
   probing: boolean;
   probeError: string;
+  /** probeError as a message the window translates, when it has one */
+  probeErrorMsg?: Message;
   /** "added" or "changed" since the notice's baseline, "" otherwise */
   fileTag: '' | 'added' | 'changed';
 }

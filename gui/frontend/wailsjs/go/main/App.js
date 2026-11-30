@@ -6,6 +6,10 @@ export function AddLibraryEntry(arg1) {
   return window['go']['main']['App']['AddLibraryEntry'](arg1);
 }
 
+export function AddLoadedToLibrary() {
+  return window['go']['main']['App']['AddLoadedToLibrary']();
+}
+
 export function Cancel() {
   return window['go']['main']['App']['Cancel']();
 }

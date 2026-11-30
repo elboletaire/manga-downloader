@@ -321,6 +321,7 @@ func (c *Controller) UpdateLibrary(ids []int, attended bool) error {
 		c.mu.Lock()
 		c.lib.running.Store(false)
 		c.mu.Unlock()
+		c.kickProbes()
 		return err
 	}
 
@@ -340,11 +341,14 @@ func (c *Controller) UpdateLibrary(ids []int, attended bool) error {
 	c.emit()
 
 	// as Start does, the browser's visibility is read when it starts; an update
-	// nobody watches fails a check at once, and the flag is reset when it ends
-	browser.SetVisible(plan.visible)
-	browser.SetUnattended(!attended)
-	release := browser.Hold()
-	go c.runLibrary(run, plan, release)
+	// nobody watches fails a check at once, and the flag is reset when it ends.
+	// A probe in flight holds the browser unattended, so the run waits for it.
+	go func() {
+		c.awaitProbe()
+		browser.SetVisible(plan.visible)
+		browser.SetUnattended(!attended)
+		c.runLibrary(run, plan, browser.Hold())
+	}()
 
 	return nil
 }
@@ -415,6 +419,7 @@ func (c *Controller) finishLibrary(run *libraryRun, release func()) {
 
 	run.cancel()
 	c.emit()
+	c.kickProbes()
 }
 
 // warnCacheLocked logs a cache save that failed, once per run; the run goes on
@@ -598,6 +603,10 @@ func (e libEvents) SeriesDone(i int, r core.SeriesResult) {
 		return
 	}
 
+	// an update that went through clears the entry's probe error
+	if r.OK() {
+		c.lib.forgetProbe(row.id)
+	}
 	// url and lang never change after the plan, so they're read without mu
 	err := c.lib.remember(row.url, row.lang, r, time.Now())
 	c.mu.Lock()

@@ -1406,6 +1406,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async setLibraryEntryURL(id, url) {
       return changeLibrary((library) => setSeriesURL(library, id, url));
     },
+    // the Series screen's button comes with its own change; until then this leaves the library as it is
+    async addLoadedToLibrary() {
+      return changeLibrary((library) => library);
+    },
     async removeLibraryEntry(id) {
       return changeLibrary((library) => removeSeries(library, id));
     },
