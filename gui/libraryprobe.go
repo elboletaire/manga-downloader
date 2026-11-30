@@ -249,10 +249,8 @@ func (l *libraryState) recordProbeLocked(job *probeJob, series *core.Series, err
 	delete(l.probes.failed, job.id)
 }
 
-// keyOnDisk is whether the series.yaml still names job's entry, under its URL and
-// language. A file that changed since it was read is read again first, so an entry
-// the CLI removed while the probe ran isn't saved back into the cache. A file that
-// can't be read counts as no entry: the probe's result is dropped without a trace.
+// keyOnDisk is whether series.yaml still names job's entry, read again when it changed,
+// so a probe doesn't save into the cache for an entry removed meanwhile. Unreadable counts as no.
 func (l *libraryState) keyOnDisk(job *probeJob) bool {
 	if l.doc != nil {
 		if changed, err := l.doc.Changed(); err == nil && !changed {
@@ -347,10 +345,8 @@ func keyOf(dto LibraryDTO, id int) (library.CacheKey, bool) {
 	return library.CacheKey{}, false
 }
 
-// ownScanlator is the scanlator an entry added with a loaded one runs with: the
-// filter when it's set, "all" when it's not but the library's default is, so the
-// entry doesn't inherit the default, and "" for neither. A scanlator of "" and "all"
-// select the same releases (see grabber.SelectGroup), unlike the language's.
+// ownScanlator is the scanlator an entry added with a loaded one runs with: the filter, or "all"
+// when only the library's default has one, so the entry doesn't inherit it. "" and "all" select the same releases.
 func ownScanlator(loaded, def string) string {
 	switch {
 	case loaded != "":
@@ -362,10 +358,8 @@ func ownScanlator(loaded, def string) string {
 	return ""
 }
 
-// listedLanguage is the language every chapter of a listing names: that one, "all"
-// when they name several, and "" when any chapter names none (or there are none).
-// A chapter without one is left out by a language filter on some sites (PizzaReader),
-// so such a listing says nothing about the filter that made it.
+// listedLanguage is the language every chapter of a listing names: that one, "all" when they name
+// several, and "" when one names none, as some sites' language filter leaves such chapters out (PizzaReader).
 func listedLanguage(chapters grabber.Filterables) string {
 	lang := ""
 	for _, chap := range chapters {
@@ -384,16 +378,9 @@ func listedLanguage(chapters grabber.Filterables) string {
 	return lang
 }
 
-// languageFor is the language an entry added from a listing loaded with the language
-// loaded gets as its own, under the library's default def, and whether the listing's
-// count may be kept for it. An empty language and "all" differ on some sites
-// (mangadot lists English for the first), so a language is never written the load
-// didn't have, unless every chapter names it and only a set default needs it:
-//   - the load's language is the default's: nothing is written, the count is kept
-//   - the load's language is set: it is written, the count is kept
-//   - no language was loaded under a set default: the one every chapter names (see
-//     listedLanguage) is written and the count kept; a listing that doesn't say
-//     writes nothing and leaves the count to the probe
+// languageFor is the language an entry added from a listing loaded with loaded takes under the default def,
+// and whether the listing's count may be kept for it. "" and "all" differ on some sites, so a language is
+// taken from the listing only when every chapter names it and a set default needs one; otherwise the probe counts.
 func languageFor(loaded, listed, def string) (lang string, keep bool) {
 	switch {
 	case loaded == def, loaded != "":

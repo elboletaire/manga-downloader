@@ -133,11 +133,9 @@ export function formatName(format: Options['format'], t: T): string {
 }
 
 /**
- * Whether a reset gives the focus back to its field once its write settles. `asked` is what had the
- * focus when the request was made, `active` what has it now (null for nothing or the page body).
- * It does only while the focus is still where the request left it, or in the panel: never when the
- * user has moved on to something outside.
+ * Whether a reset's field gets the focus back once its write settles: only while nothing has it or
+ * it's still where the request left it.
  */
-export function shouldRefocus(asked: unknown, active: unknown, insidePanel: boolean): boolean {
-  return active === null || active === undefined || active === asked || insidePanel;
+export function shouldRefocus(asked: unknown, active: unknown): boolean {
+  return active === null || active === undefined || active === asked;
 }

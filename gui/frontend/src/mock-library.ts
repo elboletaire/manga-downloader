@@ -4,6 +4,7 @@
 // sets and each series' own options.
 
 import { createT, type Vars } from './i18n';
+import { addLanguageOf, inLibrary } from './library';
 import { jpegQualityOf, packAsOfVolumes, valueText } from './libraryOptions';
 import { moveTo } from './reorder';
 import type { Library, LibraryEntry, LibraryInvalid, LibraryKey, LibraryNotice, LibraryResult, Options } from './types';
@@ -31,6 +32,8 @@ const UPDATED = '2026-11-29T08:30:00Z';
 const en = createT('en');
 const NOT_URL = { key: 'library.invalid.notURL', text: en('library.invalid.notURL') };
 const NOT_URL_INVALID: LibraryInvalid = { reason: NOT_URL.text, reasonMsg: NOT_URL, key: 'url', editable: true };
+// the lookup of a URL with "unknown" in it fails with this reason, as the backend's probe does for a site it doesn't know
+const NOT_RECOGNISED = { key: 'library.reason.notRecognised', text: en('library.reason.notRecognised') };
 
 /** A series as the file names it: its URL, what the cache knows, its own options and the extra keys */
 interface Seed {
@@ -516,7 +519,7 @@ function hostOf(url: string): string {
   }
 }
 
-/** A series the mock doesn't know: its URL's host, no title, and the not-a-URL note when it isn't one */
+/** A series the mock doesn't know: its URL's host, no title, and the not-a-URL note when it isn't one. A valid one is looked up, as the backend does. */
 function entryFor(id: number, url: string, defaults: Options): LibraryEntry {
   const host = hostOf(url);
 
@@ -534,13 +537,13 @@ function entryFor(id: number, url: string, defaults: Options): LibraryEntry {
     own: [],
     extra: [],
     invalid: host === '' ? NOT_URL_INVALID : null,
-    probing: false,
+    probing: host !== '',
     probeError: '',
     fileTag: '',
   };
 }
 
-/** A series with a new URL: its own options stay, what the cache knew of the old URL goes */
+/** A series with a new URL: its own options stay, what the cache knew of the old URL goes, and a valid URL is looked up again */
 function withURL(entry: LibraryEntry, url: string): LibraryEntry {
   const host = hostOf(url);
 
@@ -553,7 +556,9 @@ function withURL(entry: LibraryEntry, url: string): LibraryEntry {
     updated: '',
     last: null,
     invalid: host === '' ? NOT_URL_INVALID : null,
-    probing: false,
+    probing: host !== '',
+    probeError: '',
+    probeErrorMsg: undefined,
   };
 }
 
@@ -702,6 +707,97 @@ export function setSeriesURL(library: Library, id: number, url: string): Library
   return withEntries(
     library,
     library.entries.map((e, i) => (i === at ? withURL(e, typed) : e)),
+  );
+}
+
+/** The language every chapter names, as the backend's listedLanguage gives it: that one, "all" for several, "" when one names none */
+export function listedLanguageOf(languages: string[]): string {
+  let lang = '';
+  for (const l of languages) {
+    if (l === '') return '';
+    if (lang === '') lang = l;
+    else if (lang !== l) lang = 'all';
+  }
+
+  return lang;
+}
+
+/** The scanlator an added series runs with: the filter, "all" when only the default has one, else "" (as the backend's ownScanlator) */
+function ownScanlatorOf(loaded: string, def: string): string {
+  if (loaded !== '') return loaded;
+
+  return def !== '' ? 'all' : '';
+}
+
+/** What AddLoadedToLibrary takes from the Series screen: the listing's title and count, and the language and scanlator it runs with */
+export interface LoadedSeries {
+  title: string;
+  chapters: number;
+  language: string;
+  scanlator: string;
+}
+
+/**
+ * Adds the loaded series, as the backend's AddLoadedToLibrary does: its title and count are the listing's, and
+ * its language and scanlator are its own options where they differ from the defaults. The same URL in the same
+ * language is refused.
+ */
+export function addLoadedSeries(library: Library, url: string, loaded: LoadedSeries): Library {
+  const typed = url.trim();
+  const defaults = library.defaults.values;
+  if (inLibrary(library.entries, typed, loaded.language)) {
+    throw new Refusal('errors.libraryDuplicate', { url: typed });
+  }
+  const own: string[] = [];
+  const values: Options = { ...defaults };
+  if (loaded.language !== '' && loaded.language !== defaults.language) {
+    own.push('language');
+    values.language = loaded.language;
+  }
+  const scanlator = ownScanlatorOf(loaded.scanlator, defaults.scanlator);
+  if (scanlator !== '' && scanlator !== defaults.scanlator) {
+    own.push('scanlator');
+    values.scanlator = scanlator;
+  }
+  const id = Math.max(0, ...library.entries.map((e) => e.id)) + 1;
+  const entry: LibraryEntry = {
+    ...entryFor(id, typed, defaults),
+    probing: false,
+    title: loaded.title,
+    chapters: loaded.chapters,
+    values,
+    own,
+    volumes: library.defaults.volumes,
+  };
+
+  return withEntries(library, [...library.entries, entry]);
+}
+
+/** The title a mock lookup finds: the URL's last path word in title case, or its host when the path has none */
+function titleOf(url: string): string {
+  const slug = new URL(url).pathname.split('/').filter((part) => part !== '').pop() ?? '';
+  const words = slug.replace(/[-_]+/g, ' ').trim();
+
+  return words === '' ? hostOf(url) : words.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/**
+ * The end of an added series' lookup: a URL with "unknown" in it fails with its reason, any other finds the
+ * title and count. A lookup whose entry or URL is gone by then is dropped, as the backend drops it.
+ */
+export function finishProbe(library: Library, id: number, url: string): Library {
+  const at = library.entries.findIndex((e) => e.id === id && e.url === url && e.probing);
+  if (at === -1) {
+    return library;
+  }
+  const entry = library.entries[at];
+  const next: LibraryEntry = url.includes('unknown')
+    ? { ...entry, probing: false, probeError: NOT_RECOGNISED.text, probeErrorMsg: NOT_RECOGNISED }
+    : { ...entry, probing: false, title: titleOf(url), chapters: 20 + (url.length % 97) };
+
+  return withEntries(
+    library,
+    library.entries.map((e, i) => (i === at ? next : e)),
   );
 }
 

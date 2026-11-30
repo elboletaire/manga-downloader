@@ -1402,3 +1402,82 @@ describe('the mock library update', () => {
     expect(JSON.parse(refused as string).key).toBe('errors.libraryNothing');
   });
 });
+
+describe('the mock library: lookups and the Series screen add', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // the refusal's message key, as the window translates it
+  async function keyOf(promise: Promise<unknown>): Promise<string> {
+    const error = await promise.then(
+      () => {
+        throw new Error('expected a refusal');
+      },
+      (e: unknown) => e,
+    );
+    return JSON.parse(error as string).key as string;
+  }
+
+  it('shows a series added by URL as checking, then gives it its title and count', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    const added = await api.addLibraryEntry('https://mangadex.org/title/abc/new-series');
+    const url = 'https://mangadex.org/title/abc/new-series';
+    expect(added.entries.find((e) => e.url === url)?.probing).toBe(true);
+    vi.advanceTimersByTime(2000);
+    const after = (await api.library()).entries.find((e) => e.url === url)!;
+    expect(after.probing).toBe(false);
+    expect(after.title).toBe('New Series');
+    expect(after.chapters).toBeGreaterThan(0);
+    expect(after.probeError).toBe('');
+  });
+
+  it('holds a lookup at checking under freeze', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi({ scenario: 'library', freeze: true });
+    const url = 'https://mangadex.org/title/abc/held';
+    await api.addLibraryEntry(url);
+    vi.advanceTimersByTime(10000);
+    const held = (await api.library()).entries.find((e) => e.url === url)!;
+    expect(held.probing).toBe(true);
+    expect(held.title).toBe('');
+  });
+
+  it('fails the lookup of an unknown site with its reason, and keeps no title', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    const url = 'https://unknown.example.net/manga/far-away';
+    await api.addLibraryEntry(url);
+    vi.advanceTimersByTime(2000);
+    const failed = (await api.library()).entries.find((e) => e.url === url)!;
+    expect(failed.probing).toBe(false);
+    expect(failed.title).toBe('');
+    expect(failed.probeErrorMsg?.key).toBe('library.reason.notRecognised');
+    expect(failed.probeError).toBe(failed.probeErrorMsg?.text);
+  });
+
+  it('adds the loaded series with its title and count, and refuses the same one again', async () => {
+    const api = createMockApi('loaded');
+    const { url } = await api.state();
+    const count = (await api.chapters()).length;
+    const library = await api.addLoadedToLibrary();
+    const added = library.entries[library.entries.length - 1];
+    expect(added.url).toBe(url);
+    expect(added.title).toBe('One Piece');
+    expect(added.chapters).toBe(count);
+    expect(added.probing).toBe(false);
+    expect(await keyOf(api.addLoadedToLibrary())).toBe('errors.libraryDuplicate');
+  });
+
+  it('refuses the add while no series is loaded', async () => {
+    expect(await keyOf(createMockApi('library').addLoadedToLibrary())).toBe('errors.loadFirst');
+    expect(await keyOf(createMockApi('empty').addLoadedToLibrary())).toBe('errors.loadFirst');
+  });
+
+  it('refuses the add while a load runs, as the backend does', async () => {
+    const api = createMockApi('loaded');
+    void api.load('https://example.com/manga/another');
+    expect(await keyOf(api.addLoadedToLibrary())).toBe('errors.loadFirst');
+  });
+});

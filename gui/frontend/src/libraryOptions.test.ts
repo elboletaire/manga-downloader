@@ -169,20 +169,16 @@ describe('shouldRefocus', () => {
   const other = {};
 
   it('refocuses while the focus is where the request left it', () => {
-    expect(shouldRefocus(asked, asked, false)).toBe(true);
+    expect(shouldRefocus(asked, asked)).toBe(true);
   });
 
   it('refocuses when nothing or the page body has the focus', () => {
-    expect(shouldRefocus(asked, null, false)).toBe(true);
-    expect(shouldRefocus(null, null, false)).toBe(true);
+    expect(shouldRefocus(asked, null)).toBe(true);
+    expect(shouldRefocus(null, null)).toBe(true);
   });
 
-  it('refocuses when the focus is inside the panel', () => {
-    expect(shouldRefocus(asked, other, true)).toBe(true);
-  });
-
-  it('drops the request when the focus moved outside the panel', () => {
-    expect(shouldRefocus(asked, other, false)).toBe(false);
-    expect(shouldRefocus(null, other, false)).toBe(false);
+  it('drops the request when the user tabbed to another field, even of the same panel', () => {
+    expect(shouldRefocus(asked, other)).toBe(false);
+    expect(shouldRefocus(null, other)).toBe(false);
   });
 });

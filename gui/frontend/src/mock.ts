@@ -55,7 +55,11 @@
 // ?open=<id,…> opens the own options of those series (library-options has them).
 // library-updating is an update part-way, which ticks unless &freeze holds it, and
 // library-finished one that ended; both open on the Library view. &tab=activity
-// opens its Activity tab.
+// opens its Activity tab. A series added by URL shows as checking for a moment (1.5 s),
+// then gets its title and count; a URL with "unknown" in it fails its lookup with
+// "site not recognised", and &freeze holds every lookup at checking. Add to library on a
+// loaded series takes its title, count, and language and scanlator, and refuses one the
+// library has in the same language.
 
 import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';
@@ -75,6 +79,7 @@ import type {
   Summary,
   Update,
 } from './types';
+import { addLanguageOf } from './library';
 import { groupChapters, groupParts, listedVolumes, parseVolumes, siteVolumes } from './volumes';
 import { OP_TITLES, OP_TITLES_JA } from './mock-onepiece';
 import {
@@ -90,12 +95,15 @@ import {
   type MockRun,
 } from './mock-library-run';
 import {
+  addLoadedSeries,
   addSeries,
   clearDefaultOf,
   clearOptionOf,
   clearOptionsOf,
+  finishProbe,
   isLibraryScenario,
   LIBRARY_SCENARIOS,
+  listedLanguageOf,
   mockLibrary,
   mockLibraryKeys,
   moveSeries,
@@ -522,6 +530,23 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     push();
 
     return structuredClone(lib);
+  };
+  // a series added by URL is looked up in the background, as the backend does: it's checking until the lookup
+  // ends, which &freeze holds
+  const PROBE_MS = 1500;
+  const probeLater = (id: number, probed: string) => {
+    if (freeze) return;
+    setTimeout(() => {
+      if (lib.error !== null) return;
+      setLibrary(finishProbe(lib, id, probed));
+      push();
+    }, PROBE_MS);
+  };
+  // the library after a write, with the lookup of the series with id started when it's being looked up
+  const probeIfChecking = (library: Library, id: number): Library => {
+    const entry = library.entries.find((e) => e.id === id);
+    if (entry?.probing) probeLater(entry.id, entry.url);
+    return library;
   };
   let url = '';
   let loading = false;
@@ -1480,7 +1505,12 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     },
     // a read sets the file's baseline again: the notice and the tags go
     async reloadLibrary() {
-      setLibrary({ ...lib, notice: null, entries: lib.entries.map((e) => ({ ...e, fileTag: '' })) });
+      // a read also forgets the lookups that failed: the reload looks the series up again
+      setLibrary({
+        ...lib,
+        notice: null,
+        entries: lib.entries.map((e) => ({ ...e, fileTag: '', probeError: '', probeErrorMsg: undefined })),
+      });
       return structuredClone(lib);
     },
     async checkLibrary() {
@@ -1493,14 +1523,22 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async openLibraryFolder() {},
     // the series writes change the mock's library, with the backend's refusals
     async addLibraryEntry(url) {
-      return changeLibrary((library) => addSeries(library, url));
+      const library = changeLibrary((library) => addSeries(library, url));
+      return probeIfChecking(library, library.entries[library.entries.length - 1].id);
     },
     async setLibraryEntryURL(id, url) {
-      return changeLibrary((library) => setSeriesURL(library, id, url));
+      const before = lib.entries.find((e) => e.id === id)?.url;
+      const library = changeLibrary((library) => setSeriesURL(library, id, url));
+      return library.entries.some((e) => e.id === id && e.url !== before) ? probeIfChecking(library, id) : library;
     },
-    // the Series screen's button comes with its own change; until then this leaves the library as it is
+    // the Series screen's add: the loaded series, with the listing's title and count, as the backend keeps them
     async addLoadedToLibrary() {
-      return changeLibrary((library) => library);
+      if (!loaded || loading) throw reject('errors.loadFirst');
+      const listed = listedLanguageOf(chapters.map((c) => c.language));
+      const language = addLanguageOf(applied.language, listed, lib.defaults.values.language) ?? '';
+      return changeLibrary((library) =>
+        addLoadedSeries(library, url, { title, chapters: chapters.length, language, scanlator: applied.scanlator }),
+      );
     },
     async removeLibraryEntry(id) {
       return changeLibrary((library) => removeSeries(library, id));

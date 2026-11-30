@@ -38,6 +38,7 @@
     "ownOptions_other": "個別オプション",
     "checking": "URLを確認中…",
     "failedLast": "前回は失敗: {{error}}",
+    "lookupFailed": "確認できませんでした",
     "failedLastPlain": "前回は失敗",
     "tagAdded": "ファイルに追加",
     "tagChanged": "ファイルで変更",
@@ -77,6 +78,10 @@
     "defaults": "既定の設定"
   },
   "add": {
+    "button": "ライブラリに追加",
+    "title": "このURLをライブラリに追加します。タイトルと話数はこの一覧のものを使います",
+    "already": "ライブラリに追加済み",
+    "added": "ライブラリに追加しました。",
     "refusedLine": "{{line}} 行目は追加されませんでした: {{error}}",
     "later_one": "その後の {{count}} 行も追加されませんでした。",
     "later_other": "その後の {{count}} 行も追加されませんでした。"
@@ -148,6 +153,7 @@
     "advancedSet_one": "{{count}}件をこの作品で設定",
     "advancedSet_other": "{{count}}件をこの作品で設定",
     "alsoSet": "ファイルにも設定あり: {{keys}}。アプリからは操作できないため、そのまま残します。",
+    "browserVisibleNote": "browser-visible はシリーズには使われないため、「すべて既定に戻す」でファイルから削除されます。",
     "advancedSet": "・{{count}}件をこの作品で設定"
   },
   "row": {

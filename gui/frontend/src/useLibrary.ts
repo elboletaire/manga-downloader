@@ -26,6 +26,8 @@ export interface LibraryData {
   dismissNotice: () => Promise<void>;
   /** The series writes: each applies the library the backend returns at once, and a refusal rejects with the reason */
   addEntry: (url: string) => Promise<Library>;
+  /** Adds the loaded series, the Series screen's add; a refusal rejects, and the file is read again so the window agrees with it */
+  addLoaded: () => Promise<Library>;
   setEntryURL: (id: number, url: string) => Promise<Library>;
   removeEntry: (id: number) => Promise<Library>;
   moveEntry: (id: number, to: number) => Promise<Library>;
@@ -204,6 +206,12 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
     reload,
     dismissNotice,
     addEntry: (url) => write(api.addLibraryEntry(url)),
+    addLoaded: () =>
+      write(api.addLoadedToLibrary()).catch((e: unknown) => {
+        // a refusal can be a series the window doesn't hold yet, so the library is checked again
+        api.checkLibrary().then(setLibrary, () => undefined);
+        throw e;
+      }),
     setEntryURL: (id, url) => write(api.setLibraryEntryURL(id, url)),
     removeEntry: (id) => write(api.removeLibraryEntry(id)),
     moveEntry: (id, to) => write(api.moveLibraryEntry(id, to)),

@@ -261,3 +261,39 @@ describe('an entry with no update running', () => {
     expect(row({ entry: { ...entry, updated: '' } })).toContain(en('library.entry.notUpdatedYet'));
   });
 });
+
+describe('a series being looked up', () => {
+  it('says it is checking, with a spinner, and has no title or count yet', async () => {
+    const [, , , , nm] = await entries('library');
+    const html = row({ entry: { ...nm, probing: true, title: '', chapters: 0 } });
+    expect(html).toContain('class="st st-checking"');
+    expect(html).toContain(en('library.entry.checking'));
+    expect(html).not.toContain('st-row');
+  });
+
+  it('shows a failed lookup in the danger colour, translated, and never says the series is skipped', async () => {
+    const [onePiece] = await entries('library');
+    const msg = { key: 'library.reason.notRecognised', text: 'site not recognised' };
+    const html = row({ entry: { ...onePiece, probeError: msg.text, probeErrorMsg: msg } });
+    expect(html).toContain('class="st st-row st-failed"');
+    expect(html).toContain(en('library.entry.lookupFailed'));
+    expect(html).toContain(en('library.reason.notRecognised'));
+    expect(html).not.toMatch(/skip/i);
+  });
+
+  it('shows the lookup error text when the backend sent no message', async () => {
+    const [onePiece] = await entries('library');
+    expect(row({ entry: { ...onePiece, probeError: 'boom' } })).toContain('· boom');
+  });
+
+  it('gives a run status the row, and no lookup status with it', async () => {
+    const runs = (await createMockApi({ scenario: 'library-finished', freeze: true }).libraryRun()).rows;
+    const run = runs[0];
+    const entry = (await entries('library-finished')).find((e) => e.id === run.id)!;
+    const html = row({ entry: { ...entry, probing: true, probeError: 'boom' }, row: run });
+    expect(html).toContain('class="st st-row');
+    expect(html).not.toContain(en('library.entry.checking'));
+    expect(html).not.toContain(en('library.entry.lookupFailed'));
+    expect(html).not.toContain('boom');
+  });
+});

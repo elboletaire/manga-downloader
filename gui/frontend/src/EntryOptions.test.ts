@@ -157,13 +157,21 @@ describe('the own options panel', () => {
     expect(markup).toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
   });
 
-  it('lists an own browser-visible and lets Reset all clear it, as the backend does', async () => {
+  it('gives an own browser-visible a line of its own, and lets Reset all clear it, as the backend does', async () => {
     const { library, keys } = await fixture();
     const base = titled(library, 'Omniscient Reader');
     const entry: LibraryEntry = { ...base, own: ['browserVisible'], values: { ...base.values, browserVisible: true } };
     const markup = panel(library, keys, entry);
-    expect(markup).toContain(en('library.own.alsoSet', { count: 2, keys: 'retry: 3, browser-visible: true' }));
+    // React writes the apostrophe as an entity
+    expect(markup).toContain(`<p class="hint">${en('library.own.browserVisibleNote').replace(/'/g, '&#x27;')}</p>`);
+    expect(markup).toContain(en('library.own.alsoSet', { count: 1, keys: 'retry: 3' }));
+    expect(markup).not.toContain('browser-visible: true');
     expect(markup).not.toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
+  });
+
+  it('shows no browser-visible line when the entry does not set it', async () => {
+    const { library, keys } = await fixture();
+    expect(panel(library, keys, titled(library, 'Omniscient Reader'))).not.toContain(en('library.own.browserVisibleNote'));
   });
 
   it('words also-set for one key and for several', () => {

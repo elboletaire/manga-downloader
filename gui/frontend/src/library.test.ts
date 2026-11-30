@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createT } from './i18n';
 import {
+  addLanguageOf,
+  inLibrary,
   keepOpen,
+  probeReason,
   joinSentences,
   rowClass,
   lockedAttrs,
@@ -522,5 +525,53 @@ describe('the update rows of the mock library', () => {
     expect(finished.running).toBe(false);
     const idle = await createMockApi('library').libraryRun();
     expect(idle.rows).toEqual([]);
+  });
+});
+
+describe('addLanguageOf', () => {
+  it('takes the loaded language', () => {
+    expect(addLanguageOf('es', undefined, 'en')).toBe('es');
+  });
+
+  it('takes no language when none is loaded and the default has none', () => {
+    expect(addLanguageOf('', undefined, '')).toBe('');
+  });
+
+  it("takes the listing's language under a default when none is loaded, or the default when the listing names none", () => {
+    expect(addLanguageOf('', 'fr', 'en')).toBe('fr');
+    expect(addLanguageOf('', '', 'en')).toBe('en');
+  });
+
+  it("is unknown when the listing's language is needed and the window doesn't have it", () => {
+    expect(addLanguageOf('', undefined, 'en')).toBeUndefined();
+  });
+});
+
+describe('inLibrary', () => {
+  const entries = [
+    { url: 'https://a.test/x', values: { language: 'en' } },
+    { url: 'https://a.test/y', values: { language: '' } },
+  ] as Parameters<typeof inLibrary>[0];
+
+  it('finds a URL under the same language only', () => {
+    expect(inLibrary(entries, 'https://a.test/x', 'en')).toBe(true);
+    expect(inLibrary(entries, 'https://a.test/x', 'es')).toBe(false);
+    expect(inLibrary(entries, 'https://a.test/z', 'en')).toBe(false);
+    expect(inLibrary(entries, 'https://a.test/y', '')).toBe(true);
+  });
+});
+
+describe('probeReason', () => {
+  it('is empty when the lookup did not fail', () => {
+    expect(probeReason({ probeError: '', probeErrorMsg: undefined }, createT('en'))).toBe('');
+  });
+
+  it('translates the message when the backend sent one', () => {
+    const msg = { key: 'library.reason.notRecognised', text: 'site not recognised' };
+    expect(probeReason({ probeError: msg.text, probeErrorMsg: msg }, createT('es'))).toBe(createT('es')(msg.key));
+  });
+
+  it('shows the text as it is when there is no message', () => {
+    expect(probeReason({ probeError: 'boom', probeErrorMsg: undefined }, createT('en'))).toBe('boom');
   });
 });

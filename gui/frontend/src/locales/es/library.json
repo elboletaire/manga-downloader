@@ -38,6 +38,7 @@
     "ownOptions_other": "opciones propias",
     "checking": "Comprobando la URL…",
     "failedLast": "Falló la última vez: {{error}}",
+    "lookupFailed": "No se pudo consultar",
     "failedLastPlain": "Falló la última vez",
     "tagAdded": "Añadido en el archivo",
     "tagChanged": "Cambiado en el archivo",
@@ -77,6 +78,10 @@
     "defaults": "Predeterminados"
   },
   "add": {
+    "button": "Añadir a la biblioteca",
+    "title": "Añade esta URL a la biblioteca, con el título y el número de capítulos de aquí",
+    "already": "Ya está en la biblioteca",
+    "added": "Añadida a la biblioteca.",
     "refusedLine": "La línea {{line}} no se añadió: {{error}}",
     "later_one": "Tampoco se añadió {{count}} línea posterior.",
     "later_other": "Tampoco se añadieron {{count}} líneas posteriores."
@@ -148,6 +153,7 @@
     "advancedSet_one": "{{count}} fijada aquí",
     "advancedSet_other": "{{count}} fijadas aquí",
     "alsoSet": "También en el archivo: {{keys}}. La app no tiene control para ellas, así que las mantiene tal cual.",
+    "browserVisibleNote": "browser-visible no se usa en una serie, así que Restablecer todo la quita del archivo.",
     "advancedSet": "· {{count}} fijadas aquí"
   },
   "row": {

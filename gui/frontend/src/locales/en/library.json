@@ -38,6 +38,7 @@
     "ownOptions_other": "own options",
     "checking": "Checking the URL…",
     "failedLast": "Failed last time: {{error}}",
+    "lookupFailed": "Lookup failed",
     "failedLastPlain": "Failed last time",
     "tagAdded": "Added in the file",
     "tagChanged": "Changed in the file",
@@ -77,6 +78,10 @@
     "defaults": "Defaults"
   },
   "add": {
+    "button": "Add to library",
+    "title": "Adds this URL to the library, with the title and count shown here",
+    "already": "In the library",
+    "added": "Added to the library.",
     "refusedLine": "Line {{line}} was not added: {{error}}",
     "later_one": "{{count}} line after it was not added either.",
     "later_other": "{{count}} lines after it were not added either."
@@ -148,6 +153,7 @@
     "advancedSet_one": "{{count}} set here",
     "advancedSet_other": "{{count}} set here",
     "alsoSet": "Also set in the file: {{keys}}. The app has no control for them, so it keeps them as they are.",
+    "browserVisibleNote": "browser-visible isn't used on a series, so Reset all removes it from the file.",
     "advancedSet": "· {{count}} set here"
   },
   "row": {

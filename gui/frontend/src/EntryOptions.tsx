@@ -124,7 +124,7 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
     refocus.current = null;
     // the focus may have moved on while the write ran: only a spot the request left it in gets it back
     const active = document.activeElement === document.body ? null : document.activeElement;
-    if (shouldRefocus(asked, active, active !== null && (panel.current?.contains(active) ?? false))) {
+    if (shouldRefocus(asked, active)) {
       focusFirst(fields);
     }
   });
@@ -211,11 +211,11 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
   const advancedOwn = ['convertImages', 'compress', 'jpegQuality', 'filenameTemplate', 'seriesFolder'].filter((name) =>
     own(name as keyof Options),
   ).length;
-  // what the panel can't set is listed as the file has it: the keys with no control, output-dir and browser-visible
+  // what the panel can't set is listed as the file has it: the keys with no control, and output-dir.
+  // browser-visible has no control either, but Reset all clears it, so it has a line of its own
   const kept = [
     ...entry.extra.map((x) => ({ key: x.key, value: x.value })),
     ...(own('outputDir') ? [{ key: 'output-dir', value: entry.values.outputDir }] : []),
-    ...(own('browserVisible') ? [{ key: 'browser-visible', value: String(entry.values.browserVisible) }] : []),
   ];
   const clearable = entry.own.some((name) => CLEARABLE.includes(name));
   const hintOf = format === 'epub' ? avifEpubHint(t) : format === 'pdf' ? convertPdfHint(t) : t('options.pages.convertHint');
@@ -502,6 +502,7 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
         </div>
       </details>
 
+      {own('browserVisible') && <p className="hint">{t('library.own.browserVisibleNote')}</p>}
       <div className="panel-foot">
         <p className="hint">
           {kept.length > 0 && (

@@ -315,6 +315,8 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
         onSetAll: later,
         onRange: () => Promise.resolve(0),
         onVolumes: later,
+        library: null,
+        onAddToLibrary: later,
         onReload: noop,
         onError: noop,
       }),

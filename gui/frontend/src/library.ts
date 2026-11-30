@@ -406,3 +406,30 @@ export function keepProgress(prev: LibraryRun | null, next: LibraryRun): Library
     rows: next.rows.map((row) => ({ ...row, fraction: Math.max(before.get(row.id) ?? 0, row.fraction) })),
   };
 }
+
+/**
+ * The language a series added from the Series screen runs with, as AddLoadedToLibrary gives it: the loaded
+ * one, else the one the listing names, else the library default. The window doesn't send the listing's
+ * language (a chapter carries one only with duplicates), so it passes undefined, which is unknown here.
+ */
+export function addLanguageOf(loaded: string, listed: string | undefined, defaults: string): string | undefined {
+  if (loaded !== '') return loaded;
+  if (defaults === '') return '';
+  if (listed === undefined) return undefined;
+
+  return listed !== '' ? listed : defaults;
+}
+
+/** Whether the library has a series at url in language: the backend refuses a second one, and the window says so before the click */
+export function inLibrary(entries: Pick<LibraryEntry, 'url' | 'values'>[], url: string, language: string): boolean {
+  return entries.some((e) => e.url === url && e.values.language === language);
+}
+
+/** Why an entry's lookup failed, translated when the backend sent its message; '' when it didn't fail */
+export function probeReason(entry: Pick<LibraryEntry, 'probeError' | 'probeErrorMsg'>, t: T): string {
+  if (entry.probeError === '' && entry.probeErrorMsg === undefined) {
+    return '';
+  }
+
+  return say(t, entry.probeErrorMsg, entry.probeError);
+}

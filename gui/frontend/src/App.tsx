@@ -321,6 +321,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             onSetAll={(on) => api.setAll(on)}
             onRange={(text) => api.selectRange(text)}
             onVolumes={(text) => api.setVolumes(text)}
+            library={library.library}
+            onAddToLibrary={() => library.addLoaded()}
             onReload={() => load(state.url)}
             onError={setActionError}
           />

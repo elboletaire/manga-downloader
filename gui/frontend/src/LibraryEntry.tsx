@@ -24,6 +24,7 @@ import {
   isEditable,
   lockedAttrs,
   metaOf,
+  probeReason,
   rowClass,
   rowStatus,
   rowText,
@@ -166,6 +167,8 @@ export function LibraryEntry({
 
   // a run's row says what the update did; without one, the cache's last result says it
   const failed = row === null ? failedLastLine(entry.last, t) : '';
+  // a lookup's failure is shown only while no update has the row: the run's status wins
+  const lookupFailed = row === null ? probeReason(entry, t) : '';
   const invalid = entry.invalid !== null;
   // inside the title line, so it shrinks first and the title and host keep their room
   const failedSpan =
@@ -189,18 +192,6 @@ export function LibraryEntry({
         </span>
       </>
     );
-  } else if (entry.probing) {
-    what = (
-      <>
-        <span className="st st-checking">
-          <Spinner size={13} />
-        </span>
-        <span className="entry-what">
-          <span className="host">{entry.host}</span>
-          <span className="rest">· {t('library.entry.checking')}</span>
-        </span>
-      </>
-    );
   } else if (row !== null) {
     const status = rowStatus(row, entry.values.packAs, t);
     what = (
@@ -208,11 +199,39 @@ export function LibraryEntry({
         {entry.title !== '' ? <span className="entry-title">{entry.title}</span> : <span className="host">{entry.host}</span>}
         {/* the head (the state, or what was saved) never shrinks; the reason after it does, with the whole text in title */}
         <span className={`st st-row ${rowClass(row)}`} title={rowText(row, entry.values.packAs, t)}>
-          <span className="st-lead">
-            <RowIcon state={row.state} />
-            <span className="st-head">{status.head}</span>
-          </span>
+          <RowIcon state={row.state} />
+          <span className="st-head">{status.head}</span>
           {status.rest !== '' && <span className="st-rest">· {status.rest}</span>}
+        </span>
+      </span>
+    );
+  } else if (entry.probing) {
+    // the host gives way first, as the title does: the spinner and the word never shrink
+    what = (
+      <span className="entry-what">
+        <span className="host">{entry.host}</span>
+        <span className="st st-row st-checking">
+          <span className="st-lead">
+            <Spinner size={13} />
+            <span className="st-head">{t('library.entry.checking')}</span>
+          </span>
+        </span>
+      </span>
+    );
+  } else if (lookupFailed !== '') {
+    // the series still updates at its turn, so the head doesn't say it's skipped
+    const head = t('library.entry.lookupFailed');
+    what = (
+      <span className="entry-what">
+        {entry.title !== '' ? <span className="entry-title">{entry.title}</span> : <span className="host">{entry.host}</span>}
+        <span className="st st-row st-failed" title={t('library.row.joined', { head, rest: lookupFailed })}>
+          <span className="st-lead">
+            <ErrorIcon size={14} />
+            <span className="st-head">{head}</span>
+          </span>
+          <span className="st-rest" title={lookupFailed}>
+            · {lookupFailed}
+          </span>
         </span>
       </span>
     );

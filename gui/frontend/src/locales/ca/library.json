@@ -38,6 +38,7 @@
     "ownOptions_other": "opcions pròpies",
     "checking": "Comprovant l'URL…",
     "failedLast": "Va fallar l'última vegada: {{error}}",
+    "lookupFailed": "No s'ha pogut consultar",
     "failedLastPlain": "Va fallar l'última vegada",
     "tagAdded": "Afegit al fitxer",
     "tagChanged": "Canviat al fitxer",
@@ -77,6 +78,10 @@
     "defaults": "Per defecte"
   },
   "add": {
+    "button": "Afegeix a la biblioteca",
+    "title": "Afegeix aquesta URL a la biblioteca, amb el títol i el nombre de capítols d'aquí",
+    "already": "Ja és a la biblioteca",
+    "added": "Afegida a la biblioteca.",
     "refusedLine": "La línia {{line}} no s'ha afegit: {{error}}",
     "later_one": "Tampoc s'ha afegit {{count}} línia posterior.",
     "later_other": "Tampoc s'han afegit {{count}} línies posteriors."
@@ -148,6 +153,7 @@
     "advancedSet_one": "{{count}} fixada aquí",
     "advancedSet_other": "{{count}} fixades aquí",
     "alsoSet": "També al fitxer: {{keys}}. L'app no hi té control, així que les manté tal com són.",
+    "browserVisibleNote": "browser-visible no s'usa en una sèrie, així que Restableix-ho tot l'elimina del fitxer.",
     "advancedSet": "· {{count}} fixades aquí"
   },
   "row": {
