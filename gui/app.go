@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -74,6 +75,9 @@ type App struct {
 	fetch     func(ctx context.Context, pkg, sums *Asset) (string, error)
 	install   func(string) error
 	quit      func()
+	// libraryNamed is set once the library's output-dir is named, so a later read
+	// doesn't write it back after the user removed it by hand
+	libraryNamed atomic.Bool
 
 	// saveMu serialises writes to gui.json, so two saves can't race a rename
 	saveMu sync.Mutex
@@ -89,6 +93,8 @@ type App struct {
 // the pushes once the window exists.
 func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 	updateCtx, cancelUpdate := context.WithCancel(context.Background())
+	// the library is read at session start, so the first State already counts its series
+	_, _ = ctrl.lib.refresh(false)
 	return &App{
 		ctrl:         ctrl,
 		sink:         s,
@@ -130,7 +136,8 @@ func (a *App) launch() {
 // push, because they can be thousands of entries long while the rest of the
 // state is small.
 func (a *App) pump() {
-	var sentSel, sentLog uint64
+	var sentSel, sentLog, sentLib, sentLibLog uint64
+	var sentLibRun *LibraryRunDTO
 	for {
 		select {
 		case <-a.dirty:
@@ -148,6 +155,19 @@ func (a *App) pump() {
 		if g := a.ctrl.LogGen(); g != sentLog {
 			sentLog = g
 			a.sink.Emit("log", a.Log())
+		}
+		if g := a.ctrl.lib.generation(); g != sentLib {
+			sentLib = g
+			a.sink.Emit("library", a.ctrl.lib.snapshot())
+		}
+		// an update is sent when it changed, as a progress tick changes it; its log has an event of its own
+		if run := a.LibraryRun(); sentLibRun == nil || !reflect.DeepEqual(*sentLibRun, run) {
+			sentLibRun = &run
+			a.sink.Emit("libraryRun", run)
+		}
+		if g := a.ctrl.libraryLogGen(); g != sentLibLog {
+			sentLibLog = g
+			a.sink.Emit("libraryLog", a.LibraryLog())
 		}
 
 		select {
@@ -242,6 +262,8 @@ type State struct {
 	BrowserAlert string `json:"browserAlert"`
 	// BrowserAlertMsg is BrowserAlert as a message, when there's an alert
 	BrowserAlertMsg *Message `json:"browserAlertMsg,omitempty"`
+	// Library is the library's summary: its entry count and the update's state
+	Library LibraryStateDTO `json:"library"`
 	// FilenameTemplateDefault is the template a blank option stands for, and
 	// FilenameTemplateWarning what is wrong with the current one, "" when nothing
 	FilenameTemplateDefault string `json:"filenameTemplateDefault"`
@@ -394,6 +416,7 @@ func (a *App) State() State {
 		BrowserVisibleAuto: c.BrowserVisibleAuto(),
 
 		FilenameTemplateDefault: packer.FilenameTemplateDefault,
+		Library:                 c.libraryStateDTO(),
 	}
 	// a bundle's name is always distinct, and a volume template needs .Volume;
 	// a parts run names its files as chapters
@@ -645,8 +668,8 @@ func (a *App) save() {
 // and starting at the current one. A picked folder becomes the output folder; "" means the
 // picker was cancelled.
 func (a *App) ChooseFolder(title string) (string, error) {
-	if a.ctrl.Loading() || a.ctrl.Running() {
-		return "", errBusy
+	if a.ctrl.Busy() {
+		return "", a.ctrl.busyError()
 	}
 	current := optionsOf(a.ctrl.Settings()).OutputDir
 	dir, err := a.sink.ChooseDirectory(title, existingDir(current))
@@ -684,20 +707,18 @@ func (a *App) OpenFolder() error {
 	if s := a.ctrl.Summary(); s != nil && s.Dir != "" {
 		dir = s.Dir
 	}
-	abs, err := filepath.Abs(dir)
+	abs, err := folderPath(dir)
 	if err != nil {
 		return err
 	}
-	if fi, err := os.Stat(abs); err != nil || !fi.IsDir() {
-		return uiErr("errors.folderMissing", map[string]any{"path": abs}, nil)
-	}
 
-	return openInFileManager(abs)
+	return openPath(abs)
 }
 
-// openInFileManager starts the platform's file manager on dir without waiting
-// for it, since some of them (explorer) never exit with a clean status
-func openInFileManager(dir string) error {
+// openPath opens a folder in the system's file manager, or a file in its
+// handler, without waiting for it, since some of them (explorer) never exit
+// with a clean status
+func openPath(path string) error {
 	name := "xdg-open"
 	switch runtime.GOOS {
 	case "windows":
@@ -705,7 +726,7 @@ func openInFileManager(dir string) error {
 	case "darwin":
 		name = "open"
 	}
-	cmd := exec.Command(name, dir)
+	cmd := exec.Command(name, path)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
@@ -749,7 +770,7 @@ func (a *App) Update() error {
 		return uiErr("errors.updateBusy", nil, nil)
 	}
 	defer a.updating.Store(false)
-	if a.ctrl.Running() {
+	if a.ctrl.Busy() {
 		return a.failUpdate(uiErr("errors.updateWaitDownload", nil, nil))
 	}
 
@@ -758,7 +779,7 @@ func (a *App) Update() error {
 	if err != nil {
 		return a.failUpdate(uiErr("errors.updateDownload", map[string]any{"reason": err.Error()}, err))
 	}
-	if a.ctrl.Running() {
+	if a.ctrl.Busy() {
 		_ = removeUpdateDir(filepath.Dir(path))
 		return a.failUpdate(uiErr("errors.updateMeanwhile", nil, nil))
 	}

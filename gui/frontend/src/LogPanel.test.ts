@@ -2,7 +2,7 @@ import { createElement, type MouseEvent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider } from './i18n/react';
-import { LogDrawer, StatusBar, updateClick } from './LogPanel';
+import { logShown, LogDrawer, StatusBar, updateClick } from './LogPanel';
 import { KOFI_URL } from './links';
 import type { LogLine, Update } from './types';
 
@@ -217,5 +217,42 @@ describe('LogDrawer clear button', () => {
   it('disables Clear when the log is empty', () => {
     const html = drawer([]);
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="Clear the log"/);
+  });
+});
+
+describe('the log the window shows', () => {
+  const SERIES: LogLine[] = [{ level: 'info', text: 'Loaded One Piece' }];
+  const LIBRARY: LogLine[] = [
+    { level: 'warn', text: 'skipping 2 locked chapters: 380-381' },
+    { level: 'info', text: 'Downloading 2 chapters of Black Clover' },
+  ];
+  const drawer = (log: LogLine[], onClear?: () => void) =>
+    renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        { pref: 'en', persist: async () => undefined, systemLanguages: ['en'] },
+        createElement(LogDrawer, { log, onClose: () => undefined, onClear }),
+      ),
+    );
+
+  it('is the Library log in the status bar and the drawer while the Library view is shown', () => {
+    const log = logShown('library', SERIES, LIBRARY);
+    const html = bar({ log });
+    expect(html).toContain('Downloading 2 chapters of Black Clover');
+    expect(html).not.toContain('Loaded One Piece');
+    expect(drawer(log)).toContain('skipping 2 locked chapters: 380-381');
+    expect(drawer(log)).not.toContain('Loaded One Piece');
+  });
+
+  it('is the Series log in the status bar and the drawer while the Series view is shown', () => {
+    const log = logShown('series', SERIES, LIBRARY);
+    expect(bar({ log })).toContain('Loaded One Piece');
+    expect(drawer(log, () => undefined)).toContain('Loaded One Piece');
+    expect(drawer(log)).not.toContain('Downloading 2 chapters of Black Clover');
+  });
+
+  it('leaves Clear out of the Library log, which has nothing to empty it', () => {
+    expect(drawer(LIBRARY)).not.toContain('title="Clear the log"');
+    expect(drawer(SERIES, () => undefined)).toContain('title="Clear the log"');
   });
 });

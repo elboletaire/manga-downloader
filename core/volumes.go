@@ -4,6 +4,8 @@ package core
 
 import (
 	"errors"
+	"fmt"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -20,6 +22,9 @@ const VolumesAuto = "auto"
 // VolumesParts is the --volumes value that packs the parts of a chapter (the
 // chapters sharing a number, group and language) into one file, named after the chapter
 const VolumesParts = "parts"
+
+// volumesWord is a --volumes value that is a single word, such as "yes" or "atuo"
+var volumesWord = regexp.MustCompile(`^[a-zA-Z]+$`)
 
 // ErrNoVolumes is returned by GroupVolumes for --volumes auto when none of
 // the chapters says which volume it's in
@@ -38,6 +43,16 @@ type VolumeSpec struct {
 	Parts bool
 }
 
+// IsNoVolumes reports whether a --volumes value is a spelling of one file per
+// chapter: "no", "none", "off" or "false", in any case and with spaces around.
+func IsNoVolumes(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "no", "none", "off", "false":
+		return true
+	}
+	return false
+}
+
 // ParseVolumes parses a --volumes value: "auto", or chapter ranges separated
 // by slashes, one group per volume, optionally numbered ("16:112-114"), or
 // "parts". An empty value is a nil spec, packing per chapter.
@@ -54,6 +69,10 @@ func ParseVolumes(s string) (*VolumeSpec, error) {
 	}
 	groups, err := ranges.ParseVolumes(s)
 	if err != nil {
+		// a lone word is most likely a flag value meant as auto or as "no"
+		if volumesWord.MatchString(s) {
+			return nil, fmt.Errorf(`%w (use "auto" for the site's volumes)`, err)
+		}
 		return nil, err
 	}
 	return &VolumeSpec{Groups: groups}, nil

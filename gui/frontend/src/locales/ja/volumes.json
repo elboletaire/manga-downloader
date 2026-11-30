@@ -7,6 +7,7 @@
     "own_one": "{{count}}巻{{outside}}",
     "own_other": "{{count}}巻{{outside}}",
     "none": "指定した巻に当てはまる話はありません。",
+    "perChapter": "話ごとに1ファイル。",
     "site": "サイトの巻: {{volumes}}{{outside}}",
     "listed_one": "{{count}}巻（サイトの分類どおり。話の範囲としては書き表せません）{{outside}}",
     "listed_other": "{{count}}巻（サイトの分類どおり。話の範囲としては書き表せません）{{outside}}",

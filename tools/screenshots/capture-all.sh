@@ -53,6 +53,8 @@ SCROLL='const o=document.querySelector(".options");let e=o;while(e&&e.scrollHeig
 # re-renders between them, and the list is virtual, so the second header only
 # exists once the first volume has folded.
 FOLD='const f=()=>document.querySelector(".fold.open")?.click();f();setTimeout(f,400);'
+# the Library tab: the view switch's tab, which has no id of its own
+OPEN_LIBRARY='document.querySelector("[data-view=library]")?.click()'
 
 # --install: en's WebPs go to the README; every language gets its website crops, es, ca
 # and ja in their own folders. All read the lossless PNGs in out/, never the WebPs they write.
@@ -104,6 +106,12 @@ for SHOT_LANG in $LANGS; do
     shot 12-update-prompt '?mock&scenario=update&freeze&shot&prompt'
     shot 13-settings '?mock&scenario=loaded&freeze&shot' 'document.querySelector(".settings-btn")?.click()'
     shot 14-skip-existing '?mock&scenario=running&freeze&shot&exists'
+    shot 15-library '?mock&scenario=library&freeze&shot&nosimple' "$OPEN_LIBRARY"
+    shot 16-library-options '?mock&scenario=library&freeze&shot&open=2&nosimple' "$OPEN_LIBRARY"
+    shot 17-library-updating '?mock&scenario=library-updating&freeze&shot'
+    shot 18-library-finished '?mock&scenario=library-finished&freeze&shot&tab=activity'
+    shot 19-library-yaml '?mock&scenario=library&freeze&shot&yaml&nosimple' "$OPEN_LIBRARY"
+    shot 20-library-empty '?mock&scenario=library-empty&freeze&shot&nosimple' "$OPEN_LIBRARY"
   done
 
   # 2054x1444 -> 2000x1390, kept as lossless PNGs (the WebPs and crops are made from them)

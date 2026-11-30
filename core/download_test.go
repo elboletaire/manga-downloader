@@ -145,6 +145,9 @@ type fakeChapter struct {
 	limited map[int]bool
 	// volume is the volume the listing gives the chapter, 0 for none
 	volume int
+	// unnumbered and volumeRelease make the listing give the release that label
+	// style: one without a chapter number, or a whole volume served as one
+	unnumbered, volumeRelease bool
 	// part and group tell the chapter's release apart from its parts and
 	// other releases: the part it's split into, and the group that made it
 	part  string
@@ -296,7 +299,14 @@ func newSeries(t *testing.T, site *fakeSite, bundle bool) (*Series, string) {
 func listed(site *fakeSite) grabber.Filterables {
 	var out grabber.Filterables
 	for _, c := range site.chapters {
-		chapter := &grabber.Chapter{Title: c.title, Number: c.number, Volume: c.volume, Label: grabber.Label{Style: grabber.LabelNumbered, Part: c.part}}
+		style := grabber.LabelNumbered
+		switch {
+		case c.unnumbered:
+			style = grabber.LabelUnnumbered
+		case c.volumeRelease:
+			style = grabber.LabelVolume
+		}
+		chapter := &grabber.Chapter{Title: c.title, Number: c.number, Volume: c.volume, Label: grabber.Label{Style: style, Part: c.part}}
 		chapter.SetGroups(c.group)
 		out = append(out, chapter)
 	}
@@ -1118,6 +1128,44 @@ func TestDownloadSkipExistingChapter(t *testing.T) {
 	}
 }
 
+// the existing chapters are reported before the first fetch starts, even when a
+// missing one sits between them, so the total to download is known up front
+func TestDownloadSkipExistingReportsBeforeFetching(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		fakeChapter{number: 2, pages: 1},
+		fakeChapter{number: 3, pages: 1},
+	)
+	series, dir := newSeries(t, site, false)
+	site.Settings.SkipExisting = true
+	writeExisting(t, dir, "Test Series 1 - Chapter 1.cbz")
+	writeExisting(t, dir, "Test Series 3 - Chapter 3.cbz")
+	rec := &recorder{withFetch: true}
+
+	if _, err := series.Download(context.Background(), listed(site), nil, "", rec); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+	firstFetch := -1
+	lastExists := -1
+	for i, e := range rec.events {
+		if strings.HasPrefix(e, "fetching ") && firstFetch < 0 {
+			firstFetch = i
+		}
+		if strings.HasPrefix(e, "exists ") {
+			lastExists = i
+		}
+	}
+	if rec.count("exists ") != 2 {
+		t.Fatalf("want two exists events: %q", rec.events)
+	}
+	if firstFetch < 0 || lastExists > firstFetch {
+		t.Errorf("an exists event comes after the first fetch: %q", rec.events)
+	}
+	if site.served[1] != 0 || site.served[3] != 0 || site.served[2] != 1 {
+		t.Errorf("chapters fetched %v, want only chapter 2", site.served)
+	}
+}
+
 // without --skip-existing the same file gets a copy with a " v2" suffix
 func TestDownloadSkipExistingOffWritesACopy(t *testing.T) {
 	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
@@ -1340,5 +1388,104 @@ func TestDownloadOutputDirUnderAFileFailsBeforeFetching(t *testing.T) {
 				t.Errorf("FetchChapter called %d times, want none", site.fetches)
 			}
 		})
+	}
+}
+
+// with --series-folder the files go into a folder named after the series
+// inside the output directory, which a later run with --skip-existing reuses
+func TestDownloadSeriesFolder(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
+	series, dir := newSeries(t, site, false)
+	site.Settings.SeriesFolder = true
+	folder := filepath.Join(dir, "Test Series")
+	if got := series.Dir(); got != folder {
+		t.Fatalf("Dir() = %q, want %q", got, folder)
+	}
+
+	if _, err := series.Download(context.Background(), listed(site), nil, "", &recorder{}); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(folder, "Test Series 1 - Chapter 1.cbz")); err != nil {
+		t.Errorf("chapter not packed in the series folder: %v", err)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+		t.Errorf("output directory holds %d entries, want only the series folder", len(entries))
+	}
+
+	site.Settings.SkipExisting = true
+	fetched := site.served[1]
+	rec := &recorder{}
+	if _, err := series.Download(context.Background(), listed(site), nil, "", rec); err != nil {
+		t.Fatalf("second Download: %v", err)
+	}
+	if got, want := strings.Join(rec.events, "|"), "exists 1 Test Series 1 - Chapter 1.cbz"; got != want {
+		t.Errorf("second run events:\n got %q\nwant %q", got, want)
+	}
+	if n := site.served[1]; n != fetched {
+		t.Errorf("chapter 1 fetched again on the second run")
+	}
+}
+
+// the series folder's name is the title made safe for every system (see
+// packer.SeriesDirname), so a title can't climb out of the output directory
+func TestSeriesDirSanitizesTheTitle(t *testing.T) {
+	site := newFakeSite(t)
+	series, dir := newSeries(t, site, false)
+	site.Settings.SeriesFolder = true
+	series.Title = "../Re:Zero / Part 2."
+	if got, want := series.Dir(), filepath.Join(dir, "_._Re;Zero _ Part 2"); got != want {
+		t.Errorf("Dir() = %q, want %q", got, want)
+	}
+}
+
+// without --series-folder the files go into the output directory itself
+func TestSeriesDirOff(t *testing.T) {
+	site := newFakeSite(t)
+	series, dir := newSeries(t, site, false)
+	if got := series.Dir(); got != dir {
+		t.Errorf("Dir() = %q, want the output directory %q", got, dir)
+	}
+}
+
+// a series folder that can't be created is reported as that folder, not as
+// the output directory the user typed
+func TestDownloadSeriesFolderUnderAFileFailsBeforeFetching(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
+	series, dir := newSeries(t, site, false)
+	// a file where the series folder goes
+	if err := os.WriteFile(filepath.Join(dir, "Test Series"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	site.Settings.SeriesFolder = true
+
+	_, err := series.Download(context.Background(), listed(site), nil, "", &recorder{})
+	var se *SettingError
+	if !errors.As(err, &se) || se.Setting != "series-folder" {
+		t.Fatalf("Download error %v, want a series-folder SettingError", err)
+	}
+	if site.fetches != 0 {
+		t.Errorf("FetchChapter called %d times, want none", site.fetches)
+	}
+}
+
+// with --series-folder an output directory that can't be created is still
+// reported as --output-dir, before anything is fetched
+func TestDownloadOutputDirUnderAFileWithSeriesFolderFailsBeforeFetching(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
+	series, dir := newSeries(t, site, false)
+	blocker := filepath.Join(dir, "blocker")
+	if err := os.WriteFile(blocker, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	site.Settings.OutputDir = filepath.Join(blocker, "out")
+	site.Settings.SeriesFolder = true
+
+	_, err := series.Download(context.Background(), listed(site), nil, "", &recorder{})
+	var se *SettingError
+	if !errors.As(err, &se) || se.Setting != "output-dir" {
+		t.Fatalf("Download error %v, want an output-dir SettingError", err)
+	}
+	if site.fetches != 0 {
+		t.Errorf("FetchChapter called %d times, want none", site.fetches)
 	}
 }

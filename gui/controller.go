@@ -24,6 +24,9 @@ const maxLogLines = 2000
 // or a download is running
 var errBusy = uiErr("errors.busy", nil, nil)
 
+// errLibraryUpdating is what busyError returns while a library update runs
+var errLibraryUpdating = uiErr("errors.libraryUpdating", nil, nil)
+
 // LogLevel is the severity of a log line
 type LogLevel int
 
@@ -86,6 +89,8 @@ type Job struct {
 	StatusMsg *Message
 	// Volume is set on the row of a volume
 	Volume bool
+	// existing is set when the file was already there, so the job cost no work
+	existing bool
 }
 
 // setTitle, setStatus and setReason set a row's text the GUI wrote, with its message
@@ -173,6 +178,40 @@ type runStats struct {
 	failures []Failure
 }
 
+// runState is the progress of one run: the rows the Series screen shows and
+// the summary it ends with. The events write to the runState their run was
+// started with; Controller.cur is the current or last one.
+type runState struct {
+	runinfo RunInfo
+	rng     string
+	jobs    []*Job
+	byChap  map[*grabber.Chapter]*Job
+	bundle  *Job
+	failedC map[*grabber.Chapter]bool
+	// the rows of the volumes, by volume, by listed chapter (for a failed
+	// fetch) and by fetched chapter
+	byVolume  map[*core.Volume]*Job
+	listedVol map[grabber.Filterable]*Job
+	chapVol   map[*grabber.Chapter]*Job
+	// fetching holds the rows of the chapters whose page list is being
+	// fetched, by listed chapter, until Fetched moves them to byChap
+	fetching map[grabber.Filterable]*Job
+	// planned counts the units a library series takes (a volume is one), 0
+	// when no run planned it; see progressLocked
+	planned int
+	stats   runStats
+	summary *Summary
+	dupFlags
+}
+
+// dupFlags tell which releases of a list repeat a chapter number, so their
+// labels name the language and group. The Controller holds the loaded series'
+// flags, and each run its own copies, as a run downloads the series it started with.
+type dupFlags struct {
+	hasDuplicates      bool
+	hasGroupDuplicates bool
+}
+
 // Controller holds the state of the app and runs the core flow. It knows
 // nothing about the window toolkit: the window reads its state through the
 // getters and is told about changes through notify, which is called from any
@@ -184,6 +223,8 @@ type Controller struct {
 	notify func()
 	// identify finds the site for a URL; core.Identify, replaced in tests
 	identify func(url string, s *grabber.Settings) (grabber.Site, []error)
+	// onKick, when set, runs at the start of kickProbes. Tests only.
+	onKick func()
 	// closeBrowser is browser.Close, replaced in tests
 	closeBrowser func()
 	// needsVisible is browser.NeedsVisible, and bringToFront
@@ -202,6 +243,10 @@ type Controller struct {
 	// through, so it's replaced (not mutated) by Load, and mutated by
 	// Configure only while nothing is running
 	settings *grabber.Settings
+	// noVolumesRun is set while a run packs one file per chapter from a Volumes
+	// box of "no": its settings hold the empty value for the download, which
+	// Settings reads as the auto spec Pack as stands for
+	noVolumesRun bool
 
 	url     string
 	series  *core.Series
@@ -214,10 +259,8 @@ type Controller struct {
 	// linked is the position of the release the loaded URL names (a chapter or
 	// volume link), -1 when it names none or the list doesn't hold it
 	linked int
-	// hasDuplicates is core.HasDuplicateChapterNumbers for the loaded list, and
-	// hasGroupDuplicates is core.HasGroupDuplicates
-	hasDuplicates      bool
-	hasGroupDuplicates bool
+	// the duplicate flags of the loaded list (see dupFlags)
+	dupFlags
 	// loadedLanguage and loadedScanlator are the filters the list was fetched
 	// with, which Configure can make stale
 	loadedLanguage  string
@@ -256,24 +299,47 @@ type Controller struct {
 	selGen uint64
 	logGen uint64
 
-	cancel  context.CancelFunc
-	runinfo RunInfo
-	rng     string
-	jobs    []*Job
-	byChap  map[*grabber.Chapter]*Job
-	bundle  *Job
-	failedC map[*grabber.Chapter]bool
-	// the rows of the volumes, by volume, by listed chapter (for a failed
-	// fetch) and by fetched chapter
-	byVolume  map[*core.Volume]*Job
-	listedVol map[grabber.Filterable]*Job
-	chapVol   map[*grabber.Chapter]*Job
-	// fetching holds the rows of the chapters whose page list is being
-	// fetched, by listed chapter, until Fetched moves them to byChap
-	fetching map[grabber.Filterable]*Job
-	stats    runStats
-	summary  *Summary
-	log      []LogLine
+	cancel context.CancelFunc
+	// cur is the current or last run's progress, never nil (see runState)
+	cur *runState
+	log []LogLine
+	// lib is the library the window shows, read from its own file (see libraryState)
+	lib *libraryState
+	// libRun is the last library update (see libraryRun), nil before the first;
+	// libSeries is the update whose series is being worked on, its lines' log
+	libRun    *libraryRun
+	libSeries *libraryRun
+	// libLogGen counts the changes to the update's log
+	libLogGen uint64
+	// probing is set while a library probe runs (see probeQueue); probeIdle is
+	// signalled when it ends, and what waits on it (awaitProbe) waits on mu
+	probing   bool
+	probeIdle *sync.Cond
+	// closingBrowser counts the Clears whose browser is still closing: no probe
+	// starts meanwhile (see nextProbe)
+	closingBrowser int
+}
+
+// busyLocked reports whether a load, a download or a library update is going:
+// they exclude each other. Callers hold mu.
+func (c *Controller) busyLocked() bool {
+	return c.loading || c.running || c.lib.updating()
+}
+
+// Busy reports whether a load, a Series download or a library update is going
+func (c *Controller) Busy() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.busyLocked()
+}
+
+// busyError is the refusal of an action while something runs: the update's own
+// while one runs, else errBusy. It reads only atomic state, so callers may hold mu.
+func (c *Controller) busyError() error {
+	if c.lib.updating() {
+		return errLibraryUpdating
+	}
+	return errBusy
 }
 
 // NewController returns a controller that works on its own copy of settings
@@ -291,13 +357,16 @@ func NewController(settings *grabber.Settings, notifyFn func()) *Controller {
 		settings:     settings,
 		prefs:        defaultPrefs(),
 		linked:       -1,
+		cur:          &runState{},
 	}
+	c.lib = newLibraryState(func() { c.emit() })
+	c.probeIdle = sync.NewCond(&c.mu)
 	notice.SetHandler(func(level notice.Level, msg string) {
 		lvl := LogInfo
 		if level == notice.LevelWarn {
 			lvl = LogWarn
 		}
-		c.addLog(lvl, msg)
+		c.addNotice(lvl, msg)
 	})
 	browser.SetAttentionHandler(c.onAttention)
 	return c
@@ -370,7 +439,22 @@ func (c *Controller) emit() { c.notify() }
 // addLog appends a line and notifies. Callers must not hold mu.
 func (c *Controller) addLog(level LogLevel, text string) {
 	c.mu.Lock()
-	c.appendLogLocked(level, text)
+	c.appendWindowLocked(LogLine{Level: level, Text: text})
+	c.mu.Unlock()
+	c.emit()
+}
+
+// addNotice logs a notice of core or the browser, which goes to the log of the
+// library series being worked on, if any
+func (c *Controller) addNotice(level LogLevel, text string) {
+	c.mu.Lock()
+	// the notices of a probe, which core and the browser raise, go nowhere: they're
+	// neither the Series screen's nor an update's
+	if c.probing {
+		c.mu.Unlock()
+		return
+	}
+	c.appendLineLocked(LogLine{Level: level, Text: text})
 	c.mu.Unlock()
 	c.emit()
 }
@@ -378,13 +462,9 @@ func (c *Controller) addLog(level LogLevel, text string) {
 // addMsg is addLog for a translatable line
 func (c *Controller) addMsg(level LogLevel, m Message) {
 	c.mu.Lock()
-	c.appendMsgLocked(level, m)
+	c.appendWindowLocked(LogLine{Level: level, Text: m.Text, Msg: &m})
 	c.mu.Unlock()
 	c.emit()
-}
-
-func (c *Controller) appendLogLocked(level LogLevel, text string) {
-	c.appendLineLocked(LogLine{Level: level, Text: text})
 }
 
 // appendMsgLocked is appendLogLocked for a translatable line
@@ -392,7 +472,18 @@ func (c *Controller) appendMsgLocked(level LogLevel, m Message) {
 	c.appendLineLocked(LogLine{Level: level, Text: m.Text, Msg: &m})
 }
 
+// appendLineLocked adds a line to the log of the library series being worked
+// on, else to the window's log
 func (c *Controller) appendLineLocked(line LogLine) {
+	if c.libSeries != nil {
+		c.appendRunLocked(c.libSeries, line)
+		return
+	}
+	c.appendWindowLocked(line)
+}
+
+// appendWindowLocked adds a line to the window's log
+func (c *Controller) appendWindowLocked(line LogLine) {
 	c.logGen++
 	c.log = append(c.log, line)
 	if len(c.log) > maxLogLines {
@@ -404,9 +495,9 @@ func (c *Controller) appendLineLocked(line LogLine) {
 // a download runs, so the goroutines reading the settings never see a write.
 func (c *Controller) Configure(fn func(*grabber.Settings)) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	fn(c.settings)
 	c.mu.Unlock()
@@ -418,7 +509,11 @@ func (c *Controller) Configure(fn func(*grabber.Settings)) error {
 func (c *Controller) Settings() grabber.Settings {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return *c.settings
+	s := *c.settings
+	if c.noVolumesRun {
+		s.Volumes = core.VolumesAuto
+	}
+	return s
 }
 
 // Prefs returns a copy of the app-only preferences
@@ -450,9 +545,9 @@ func (c *Controller) Load(url string) error {
 // its controls before the slow part (FinishLoad) runs on another goroutine.
 func (c *Controller) BeginLoad(url string) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	c.beginLoadLocked(url)
 	c.mu.Unlock()
@@ -464,9 +559,9 @@ func (c *Controller) BeginLoad(url string) error {
 // picked filter as not applied.
 func (c *Controller) ConfigureLoad(fn func(*grabber.Settings), url string) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	fn(c.settings)
 	c.beginLoadLocked(url)
@@ -504,6 +599,7 @@ func (c *Controller) abortLoad(err error) {
 	c.selGen++
 	c.mu.Unlock()
 	c.emit()
+	c.kickProbes()
 }
 
 // FinishLoad does the work BeginLoad started. Call it exactly once after a
@@ -515,9 +611,14 @@ func (c *Controller) FinishLoad(url string) error {
 
 	// a browser still closing after Clear would fail the load
 	c.closing.Wait()
+	// a probe holds the browser unattended while it runs
+	c.awaitProbe()
 	// the browser's visibility is read when it starts, and loading a site
 	// may be what starts it
 	browser.SetVisible(s.BrowserVisible)
+	// the kick is registered first, so it runs after the release on every path;
+	// a probe that starts earlier meets browser.start's no-window guard
+	defer c.kickProbes()
 	release := browser.Hold()
 	defer release()
 	err := c.load(url, s)
@@ -696,11 +797,7 @@ func setSiteSettings(site grabber.Site, s *grabber.Settings) {
 // resetResultsLocked forgets the last run's jobs and summary, so the previous
 // series' results don't show next to a new title. The caller holds c.mu.
 func (c *Controller) resetResultsLocked() {
-	c.jobs, c.bundle, c.byChap, c.failedC = nil, nil, nil, nil
-	c.byVolume, c.listedVol, c.chapVol, c.fetching = nil, nil, nil, nil
-	c.summary = nil
-	c.runinfo = RunInfo{}
-	c.stats = runStats{}
+	c.cur = &runState{}
 }
 
 // dropUnmatchedFilters handles a load that found nothing for a filter the
@@ -923,9 +1020,9 @@ func commonLanguage(chapters grabber.Filterables) string {
 // series loads or a download runs.
 func (c *Controller) Clear() error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	c.url = ""
 	c.series = nil
@@ -947,11 +1044,18 @@ func (c *Controller) Clear() error {
 	// closed in the background, as that can take seconds; added under mu so
 	// a load that starts next is sure to wait for it.
 	c.closing.Add(1)
+	c.closingBrowser++
 	c.mu.Unlock()
 	c.emit()
 	go func() {
 		defer c.closing.Done()
+		// a probe in flight keeps its browser until it ends
+		c.awaitProbe()
 		c.closeBrowser()
+		c.mu.Lock()
+		c.closingBrowser--
+		c.mu.Unlock()
+		c.kickProbes()
 	}()
 	return nil
 }
@@ -1135,9 +1239,9 @@ func (c *Controller) selectable(i int) bool {
 // SetSelectedMany is.
 func (c *Controller) SetSelected(i int, on bool) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	if i < 0 || i >= len(c.selected) {
 		c.mu.Unlock()
@@ -1159,9 +1263,9 @@ func (c *Controller) SetSelected(i int, on bool) error {
 // call. It's refused while a series loads or a download runs, as Configure is.
 func (c *Controller) SetSelectedMany(indices []int, on bool) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	for _, i := range indices {
 		if i < 0 || i >= len(c.selected) {
@@ -1182,9 +1286,9 @@ func (c *Controller) SetSelectedMany(indices []int, on bool) error {
 // while a series loads or a download runs.
 func (c *Controller) SetAll(on bool) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	for i := range c.selected {
 		c.selected[i] = on && c.selectable(i)
@@ -1200,9 +1304,9 @@ func (c *Controller) SetAll(on bool) error {
 // refused while a series loads or a download runs.
 func (c *Controller) SelectRange(text string) (int, error) {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return 0, errBusy
+		return 0, c.busyError()
 	}
 	// parsed under the lock: it's cheap, and the busy check must come first
 	rngs, err := ranges.Parse(text)
@@ -1213,7 +1317,7 @@ func (c *Controller) SelectRange(text string) (int, error) {
 	n := 0
 	if c.series != nil {
 		for i, chap := range c.series.Chapters {
-			if inRanges(chap.GetNumber(), rngs) && c.selectable(i) {
+			if ranges.Contains(rngs, chap.GetNumber()) && c.selectable(i) {
 				c.selected[i] = true
 				n++
 			}
@@ -1225,15 +1329,6 @@ func (c *Controller) SelectRange(text string) (int, error) {
 	return n, nil
 }
 
-func inRanges(n float64, rngs []ranges.Range) bool {
-	for _, r := range rngs {
-		if n >= r.Begin && n <= r.End {
-			return true
-		}
-	}
-	return false
-}
-
 // Volumes returns the Volumes box, the site's volumes in --volumes' syntax
 // (site is "" when they can't be written as ranges) and how many volumes the
 // site lists
@@ -1243,29 +1338,40 @@ func (c *Controller) Volumes() (text, site string, listed int) {
 	return c.volumesText, c.siteVolumes, c.listedVolumes
 }
 
-// SetVolumes sets the Volumes box: chapter ranges, one group per volume
-// ("1-7/8-16", "16:112-114"), "auto" or "" for the site's own. A value that doesn't parse
-// is refused, as is any change while a series loads or a download runs.
+// SetVolumes sets the Volumes box: chapter ranges ("1-7/8-16", "16:112-114"),
+// "auto" or "" for the site's own, or "no" for one file per chapter. A value
+// that doesn't parse, or a change while a series loads or a run goes, is refused.
 func (c *Controller) SetVolumes(text string) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
-	spec, err := core.ParseVolumes(text)
-	if err != nil {
-		c.mu.Unlock()
-		return err
-	}
-	// parts is Pack as's Merged, which has no box
-	if spec != nil && spec.Parts {
-		c.mu.Unlock()
-		return uiErr("errors.partsVolumes", nil, nil)
+	// "no" is kept as typed: Start normalises it through core.Validate
+	if !core.IsNoVolumes(text) {
+		spec, err := core.ParseVolumes(text)
+		if err != nil {
+			c.mu.Unlock()
+			return err
+		}
+		// parts is Pack as's Merged, which has no box
+		if spec != nil && spec.Parts {
+			c.mu.Unlock()
+			return uiErr("errors.partsVolumes", nil, nil)
+		}
 	}
 	c.volumesText = strings.TrimSpace(text)
 	c.mu.Unlock()
 	c.emit()
 	return nil
+}
+
+// restoreNoVolumesLocked gives the settings the auto spec back after a "no"
+// box was refused, so Pack as stays Volumes. Callers hold mu.
+func (c *Controller) restoreNoVolumesLocked(noVolumes bool) {
+	if noVolumes {
+		c.settings.Volumes = core.VolumesAuto
+	}
 }
 
 // runVolumes is the --volumes value a run in volume mode packs: the box,
@@ -1281,7 +1387,7 @@ func (c *Controller) runVolumes() string {
 func (c *Controller) Run() RunInfo {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.runinfo
+	return c.cur.runinfo
 }
 
 // Jobs returns a copy of the progress rows of the current or last run, in
@@ -1289,8 +1395,8 @@ func (c *Controller) Run() RunInfo {
 func (c *Controller) Jobs() []Job {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	out := make([]Job, len(c.jobs))
-	for i, j := range c.jobs {
+	out := make([]Job, len(c.cur.jobs))
+	for i, j := range c.cur.jobs {
 		out[i] = *j
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Number < out[j].Number })
@@ -1302,11 +1408,11 @@ func (c *Controller) Jobs() []Job {
 func (c *Controller) Summary() *Summary {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.summary == nil {
+	if c.cur.summary == nil {
 		return nil
 	}
-	s := *c.summary
-	s.Failures = append([]Failure(nil), c.summary.Failures...)
+	s := *c.cur.summary
+	s.Failures = append([]Failure(nil), c.cur.summary.Failures...)
 	return &s
 }
 
@@ -1331,9 +1437,9 @@ func (c *Controller) ClearLog() {
 // in the background. Validation errors are returned synchronously.
 func (c *Controller) Start() error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
-		return errBusy
+		return c.busyError()
 	}
 	if c.series == nil {
 		c.mu.Unlock()
@@ -1350,11 +1456,16 @@ func (c *Controller) Start() error {
 	if volumes && !parts {
 		c.settings.Volumes = c.runVolumes()
 	}
+	// a box of "no" runs with the empty value, which Validate leaves; the
+	// settings get their auto spec back unless the run starts (see run)
+	noVolumes := volumes && !parts && core.IsNoVolumes(c.settings.Volumes)
 	skip, err := core.Validate(c.settings)
 	if err != nil {
+		c.restoreNoVolumesLocked(noVolumes)
 		c.mu.Unlock()
 		return err
 	}
+	volumes = c.settings.Volumes != ""
 
 	var chapters grabber.Filterables
 	var numbers []float64
@@ -1367,6 +1478,7 @@ func (c *Controller) Start() error {
 		}
 	}
 	if len(chapters) == 0 {
+		c.restoreNoVolumesLocked(noVolumes)
 		c.mu.Unlock()
 		return uiErr("errors.selectOne", nil, nil)
 	}
@@ -1389,47 +1501,45 @@ func (c *Controller) Start() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	c.cancel = cancel
 	c.running = true
-	c.rng = bundleRange(numbers, selected)
-	c.runinfo = RunInfo{Chapters: len(chapters), Bundle: c.settings.Bundle, Volumes: volumes, Parts: parts, Rows: rows}
+	c.noVolumesRun = noVolumes
 	c.cancelling = false
-	c.jobs = nil
-	c.byChap = map[*grabber.Chapter]*Job{}
-	c.failedC = map[*grabber.Chapter]bool{}
-	c.byVolume = map[*core.Volume]*Job{}
-	c.listedVol = map[grabber.Filterable]*Job{}
-	c.chapVol = map[*grabber.Chapter]*Job{}
-	c.fetching = map[grabber.Filterable]*Job{}
-	c.bundle = nil
-	c.stats = runStats{}
-	c.summary = nil
+	rng := bundleRange(numbers, selected)
+	r := newRunState()
+	r.runinfo = RunInfo{Chapters: len(chapters), Bundle: c.settings.Bundle, Volumes: volumes, Parts: parts, Rows: rows}
+	r.rng = rng
+	r.dupFlags = c.dupFlags
+	c.cur = r
 	if c.settings.Bundle {
-		c.bundle = &Job{}
-		c.bundle.setTitle(msg("job.title.bundle", map[string]any{"range": c.rng}))
-		c.bundle.setStatus(msg("job.phase.gathering", nil))
-		c.jobs = append(c.jobs, c.bundle)
+		r.bundle = &Job{}
+		r.bundle.setTitle(msg("job.title.bundle", map[string]any{"range": rng}))
+		r.bundle.setStatus(msg("job.phase.gathering", nil))
+		r.jobs = append(r.jobs, r.bundle)
 	}
 	series := c.series
 	settings := c.settings
-	rng := c.rng
 	c.appendMsgLocked(LogInfo, msg("log.downloading", map[string]any{"count": len(chapters), "title": series.Title}))
 	c.mu.Unlock()
 	c.emit()
 
-	// the browser's visibility is read when it starts, so it must follow the
-	// option as of this run, not the one in force when the series was loaded
-	browser.SetVisible(settings.BrowserVisible)
-	// Hold keeps the browser open; releasing closes it when the download is done
-	release := browser.Hold()
 	go func() {
+		// a probe holds the browser unattended until it ends
+		c.awaitProbe()
+		// the browser's visibility is read when it starts, so it must follow the
+		// option as of this run, not the one in force when the series was loaded
+		browser.SetVisible(settings.BrowserVisible)
+		// kicked after the release below (deferred first, so it runs last)
+		defer c.kickProbes()
+		// Hold keeps the browser open; releasing closes it when the download is done
+		release := browser.Hold()
 		defer release()
-		c.run(ctx, series, settings, chapters, skip, rng)
+		c.run(ctx, r, series, settings, chapters, skip, rng)
 	}()
 	return nil
 }
 
 // run is the download goroutine
-func (c *Controller) run(ctx context.Context, series *core.Series, settings *grabber.Settings, chapters grabber.Filterables, skip []ranges.Range, rng string) {
-	file, err := series.Download(ctx, chapters, skip, rng, events{c})
+func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, settings *grabber.Settings, chapters grabber.Filterables, skip []ranges.Range, rng string) {
+	file, err := series.Download(ctx, chapters, skip, rng, events{c, r})
 	var serr *core.SettingError
 
 	c.mu.Lock()
@@ -1437,25 +1547,34 @@ func (c *Controller) run(ctx context.Context, series *core.Series, settings *gra
 		c.mu.Unlock()
 		c.emit()
 	}()
+	// the download's empty value goes back to the auto spec, however the run ended
+	if c.noVolumesRun {
+		c.noVolumesRun = false
+		c.restoreNoVolumesLocked(true)
+	}
 
 	s := &Summary{
-		Dir:      settings.OutputDir,
-		Bundled:  c.bundle != nil,
-		Saved:    c.stats.saved,
-		Volumes:  c.stats.volumes,
-		Parts:    c.runinfo.Parts,
-		Skipped:  c.stats.skipped,
-		Existing: c.stats.existing,
-		Failures: c.stats.failures,
+		Dir:      series.Dir(),
+		Bundled:  r.bundle != nil,
+		Saved:    r.stats.saved,
+		Volumes:  r.stats.volumes,
+		Parts:    r.runinfo.Parts,
+		Skipped:  r.stats.skipped,
+		Existing: r.stats.existing,
+		Failures: r.stats.failures,
 	}
 	switch {
-	case errors.As(err, &serr) && serr.Setting == "output-dir":
+	case errors.As(err, &serr) && (serr.Setting == "output-dir" || serr.Setting == "series-folder"):
 		// raised before anything was fetched, so no chapter has a result to show
 		s.Err = err
-		m := msg("log.outputDirFailed", map[string]any{"folder": serr.Value, "error": serr.Err.Error()})
+		args := map[string]any{"folder": serr.Value, "error": serr.Err.Error()}
+		m := msg("log.outputDirFailed", args)
+		if serr.Setting == "series-folder" {
+			m = msg("log.seriesFolderFailed", args)
+		}
 		s.Failures = append(s.Failures, windowFailure("", m))
 		c.appendMsgLocked(LogError, m)
-	case err != nil && c.runinfo.Volumes && !errors.Is(err, context.Canceled):
+	case err != nil && r.runinfo.Volumes && !errors.Is(err, context.Canceled):
 		// a volume run's Download fails only on its setting checks (--volumes,
 		// the volume filename template), before anything is fetched
 		s.Err = err
@@ -1468,10 +1587,10 @@ func (c *Controller) run(ctx context.Context, series *core.Series, settings *gra
 		s.Cancelled = true
 	case errors.Is(err, core.ErrExists):
 		// the bundle is named by Download's file; none of its chapters was fetched
-		s.Existing = c.runinfo.Chapters
+		s.Existing = r.runinfo.Chapters
 		m := msg("job.reason.exists", map[string]any{"name": file})
-		if c.bundle != nil {
-			c.bundle.setReason(m)
+		if r.bundle != nil {
+			r.bundle.setReason(m)
 		}
 		c.appendMsgLocked(LogInfo, msg("log.exists", map[string]any{"name": file}))
 	case err != nil:
@@ -1479,7 +1598,7 @@ func (c *Controller) run(ctx context.Context, series *core.Series, settings *gra
 		m := msg("log.packingBundle", map[string]any{"reason": err.Error()})
 		s.Failures = append(s.Failures, windowFailure("", m))
 		c.appendMsgLocked(LogError, m)
-	case c.bundle != nil && c.stats.saved == 0:
+	case r.bundle != nil && r.stats.saved == 0:
 		// core still packs an empty bundle when every chapter failed (as the
 		// CLI does), so the file it leaves behind is not a result
 		s.Err = uiErr("errors.noChapterDownloaded", nil, nil)
@@ -1489,19 +1608,19 @@ func (c *Controller) run(ctx context.Context, series *core.Series, settings *gra
 	default:
 		s.Bundle = file
 	}
-	if c.bundle != nil {
+	if r.bundle != nil {
 		switch {
 		case s.Bundle != "":
-			c.bundle.State = JobDone
-			c.bundle.Done = c.bundle.Total
+			r.bundle.State = JobDone
+			r.bundle.Done = r.bundle.Total
 		case errors.Is(err, core.ErrExists):
-			c.bundle.State = JobSkipped
+			r.bundle.State = JobSkipped
 		default:
-			c.bundle.State = JobFailed
+			r.bundle.State = JobFailed
 		}
-		c.bundle.clearStatus()
+		r.bundle.clearStatus()
 	}
-	c.summary = s
+	r.summary = s
 	c.running = false
 	// released under the lock, in the same step that clears running: once
 	// running is false a new Start may replace c.cancel
@@ -1536,9 +1655,11 @@ const shutdownWait = 3 * time.Second
 // the app. It waits at most shutdownWait for each step. Safe to call more
 // than once.
 func (c *Controller) Shutdown() {
+	c.stopProbes()
 	c.Cancel()
+	c.CancelLibrary()
 	deadline := time.Now().Add(shutdownWait)
-	for c.Running() && time.Now().Before(deadline) {
+	for (c.Running() || c.lib.updating()) && time.Now().Before(deadline) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	done := make(chan struct{})
@@ -1552,41 +1673,45 @@ func (c *Controller) Shutdown() {
 	}
 }
 
-// events maps core.Events onto the controller's state. Each method takes the
-// lock itself; core calls them from several goroutines at once.
-type events struct{ c *Controller }
+// events maps core.Events onto the controller's state: the run's progress goes
+// to r, the rest (the lock, the log, emits) to c. Each method takes the lock
+// itself; core calls them from several goroutines at once.
+type events struct {
+	c *Controller
+	r *runState
+}
 
 var _ core.Events = events{}
 
 // jobFor returns the row of a chapter, nil when it has none (bundle mode has
 // a single row, and a chapter whose fetch failed never got one).
 // Callers must hold mu.
-func (c *Controller) jobFor(ch *grabber.Chapter) *Job {
-	if c.bundle != nil {
-		return c.bundle
+func (r *runState) jobFor(ch *grabber.Chapter) *Job {
+	if r.bundle != nil {
+		return r.bundle
 	}
-	if j := c.chapVol[ch]; j != nil {
+	if j := r.chapVol[ch]; j != nil {
 		return j
 	}
-	return c.byChap[ch]
+	return r.byChap[ch]
 }
 
 // releaseLabel names a release the way the chapter list does: the language and
-// group only when the loaded list has copies that need them. Callers hold mu.
-func (c *Controller) releaseLabel(f grabber.Filterable) string {
-	return core.ReleaseLabel(f, c.hasDuplicates, c.hasGroupDuplicates)
+// group only when the list has copies that need them. Callers hold mu.
+func (d dupFlags) releaseLabel(f grabber.Filterable) string {
+	return core.ReleaseLabel(f, d.hasDuplicates, d.hasGroupDuplicates)
 }
 
 // releaseTags is the bracketed part of releaseLabel, which a job row shows
 // apart from its title. Callers hold mu.
-func (c *Controller) releaseTags(f grabber.Filterable) string {
-	return core.ReleaseTags(f, c.hasDuplicates, c.hasGroupDuplicates)
+func (d dupFlags) releaseTags(f grabber.Filterable) string {
+	return core.ReleaseTags(f, d.hasDuplicates, d.hasGroupDuplicates)
 }
 
 // live reports whether a chapter still accepts page progress: once it failed,
 // pages still in flight finish but must not move its bar. Callers hold mu.
-func (c *Controller) live(ch *grabber.Chapter) bool {
-	return !c.failedC[ch]
+func (r *runState) live(ch *grabber.Chapter) bool {
+	return !r.failedC[ch]
 }
 
 // advance moves a row into the archiving phase at its first archived step,
@@ -1599,13 +1724,13 @@ func advance(j *Job) {
 }
 
 func (e events) BundleStart(pages int64) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	if c.bundle != nil {
-		c.bundle.Total = pages * (core.DownloadWeight + core.ArchiveWeight)
+	if r.bundle != nil {
+		r.bundle.Total = pages * (core.DownloadWeight + core.ArchiveWeight)
 		// a corrected total comes again mid-download, so keep the status a chapter set
-		if c.bundle.StatusMsg != nil && c.bundle.StatusMsg.Key == "job.phase.gathering" {
-			c.bundle.setStatus(msg("job.phase.downloading", nil))
+		if r.bundle.StatusMsg != nil && r.bundle.StatusMsg.Key == "job.phase.gathering" {
+			r.bundle.setStatus(msg("job.phase.downloading", nil))
 		}
 	}
 	c.mu.Unlock()
@@ -1613,27 +1738,27 @@ func (e events) BundleStart(pages int64) {
 }
 
 func (e events) Fetching(listed grabber.Filterable) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
 	// a bundle or a volume has its own row
-	if c.bundle == nil && c.listedVol[listed] == nil {
-		j := &Job{Title: grabber.ChapterLabel(listed), Tags: c.releaseTags(listed), Number: listed.GetNumber(), State: JobFetching}
+	if r.bundle == nil && r.listedVol[listed] == nil {
+		j := &Job{Title: grabber.ChapterLabel(listed), Tags: r.releaseTags(listed), Number: listed.GetNumber(), State: JobFetching}
 		j.setStatus(msg("job.status.fetching", nil))
-		c.jobs = append(c.jobs, j)
-		c.fetching[listed] = j
+		r.jobs = append(r.jobs, j)
+		r.fetching[listed] = j
 	}
 	c.mu.Unlock()
 	c.emit()
 }
 
 func (e events) Fetched(listed grabber.Filterable, ch *grabber.Chapter) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	if j := c.fetching[listed]; j != nil {
+	if j := r.fetching[listed]; j != nil {
 		// the fetched chapter's title can differ from the listing's
-		j.Title, j.Tags = grabber.ChapterLabel(ch), c.releaseTags(ch)
-		c.byChap[ch] = j
-		delete(c.fetching, listed)
+		j.Title, j.Tags = grabber.ChapterLabel(ch), r.releaseTags(ch)
+		r.byChap[ch] = j
+		delete(r.fetching, listed)
 	}
 	c.mu.Unlock()
 	c.emit()
@@ -1641,45 +1766,45 @@ func (e events) Fetched(listed grabber.Filterable, ch *grabber.Chapter) {
 
 // endRow marks the row of a chapter that ended before it started, or adds one
 // when it never had any. Callers hold mu.
-func (c *Controller) endRow(ch *grabber.Chapter, state JobState, reason Message) {
-	if j := c.byChap[ch]; j != nil {
+func (r *runState) endRow(ch *grabber.Chapter, state JobState, reason Message) {
+	if j := r.byChap[ch]; j != nil {
 		j.State = state
 		j.setReason(reason)
 		j.clearStatus()
 		return
 	}
-	j := &Job{Title: grabber.ChapterLabel(ch), Tags: c.releaseTags(ch), Number: ch.GetNumber(), State: state}
+	j := &Job{Title: grabber.ChapterLabel(ch), Tags: r.releaseTags(ch), Number: ch.GetNumber(), State: state}
 	j.setReason(reason)
-	c.jobs = append(c.jobs, j)
+	r.jobs = append(r.jobs, j)
 }
 
 func (e events) FetchFailed(listed grabber.Filterable, err error) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	c.stats.failures = append(c.stats.failures, newFailure(c.releaseLabel(listed), err))
-	if j := c.fetching[listed]; j != nil {
+	r.stats.failures = append(r.stats.failures, newFailure(r.releaseLabel(listed), err))
+	if j := r.fetching[listed]; j != nil {
 		j.State = JobFailed
 		j.setReasonErr(err)
 		j.clearStatus()
-		delete(c.fetching, listed)
-	} else if c.bundle == nil && c.listedVol[listed] == nil {
-		j := &Job{Title: grabber.ChapterLabel(listed), Tags: c.releaseTags(listed), Number: listed.GetNumber(), State: JobFailed}
+		delete(r.fetching, listed)
+	} else if r.bundle == nil && r.listedVol[listed] == nil {
+		j := &Job{Title: grabber.ChapterLabel(listed), Tags: r.releaseTags(listed), Number: listed.GetNumber(), State: JobFailed}
 		j.setReasonErr(err)
-		c.jobs = append(c.jobs, j)
+		r.jobs = append(r.jobs, j)
 	}
-	c.appendMsgLocked(LogError, msg("log.errorFetching", map[string]any{"label": c.releaseLabel(listed), "reason": err.Error()}))
+	c.appendMsgLocked(LogError, msg("log.errorFetching", map[string]any{"label": r.releaseLabel(listed), "reason": err.Error()}))
 	c.mu.Unlock()
 	c.emit()
 }
 
 func (e events) Skipped(ch *grabber.Chapter) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	c.stats.skipped++
-	if c.bundle == nil && c.chapVol[ch] == nil {
-		c.endRow(ch, JobSkipped, msg("job.reason.skipped", nil))
+	r.stats.skipped++
+	if r.bundle == nil && r.chapVol[ch] == nil {
+		r.endRow(ch, JobSkipped, msg("job.reason.skipped", nil))
 	}
-	c.appendMsgLocked(LogWarn, msg("log.skipping", map[string]any{"label": c.releaseLabel(ch)}))
+	c.appendMsgLocked(LogWarn, msg("log.skipping", map[string]any{"label": r.releaseLabel(ch)}))
 	c.mu.Unlock()
 	c.emit()
 }
@@ -1688,23 +1813,24 @@ func (e events) Skipped(ch *grabber.Chapter) {
 // Its row is the one Fetching made, or the fetched chapter's (after the
 // re-check), or a new one when the check ran before any fetch.
 func (e events) Exists(listed grabber.Filterable, name string) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	c.stats.existing++
+	r.stats.existing++
 	reason := msg("job.reason.exists", map[string]any{"name": name})
-	j := c.fetching[listed]
+	j := r.fetching[listed]
 	if ch, ok := listed.(*grabber.Chapter); j == nil && ok {
-		j = c.byChap[ch]
+		j = r.byChap[ch]
 	}
 	if j != nil {
 		j.State = JobSkipped
+		j.existing = true
 		j.setReason(reason)
 		j.clearStatus()
-		delete(c.fetching, listed)
-	} else if c.bundle == nil {
-		j = &Job{Title: grabber.ChapterLabel(listed), Tags: c.releaseTags(listed), Number: listed.GetNumber(), State: JobSkipped}
+		delete(r.fetching, listed)
+	} else if r.bundle == nil {
+		j = &Job{Title: grabber.ChapterLabel(listed), Tags: r.releaseTags(listed), Number: listed.GetNumber(), State: JobSkipped, existing: true}
 		j.setReason(reason)
-		c.jobs = append(c.jobs, j)
+		r.jobs = append(r.jobs, j)
 	}
 	c.appendMsgLocked(LogInfo, msg("log.exists", map[string]any{"name": name}))
 	c.mu.Unlock()
@@ -1712,48 +1838,48 @@ func (e events) Exists(listed grabber.Filterable, name string) {
 }
 
 func (e events) FilenameFailed(ch *grabber.Chapter, err error) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
 	reason := msg("job.reason.filename", map[string]any{"reason": err.Error()})
-	c.stats.failures = append(c.stats.failures, windowFailure(c.releaseLabel(ch), reason))
-	if c.bundle == nil {
-		c.endRow(ch, JobFailed, reason)
+	r.stats.failures = append(r.stats.failures, windowFailure(r.releaseLabel(ch), reason))
+	if r.bundle == nil {
+		r.endRow(ch, JobFailed, reason)
 	}
-	c.appendMsgLocked(LogError, msg("log.errorFilename", map[string]any{"label": c.releaseLabel(ch), "reason": err.Error()}))
+	c.appendMsgLocked(LogError, msg("log.errorFilename", map[string]any{"label": r.releaseLabel(ch), "reason": err.Error()}))
 	c.mu.Unlock()
 	c.emit()
 }
 
 func (e events) Started(ch *grabber.Chapter) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	if c.bundle != nil {
-		c.bundle.setStatus(msg("job.phase.downloadingLabel", map[string]any{"label": c.releaseLabel(ch)}))
-	} else if j := c.chapVol[ch]; j != nil {
+	if r.bundle != nil {
+		r.bundle.setStatus(msg("job.phase.downloadingLabel", map[string]any{"label": r.releaseLabel(ch)}))
+	} else if j := r.chapVol[ch]; j != nil {
 		// its row is too narrow for the chapter's title: the phase and
 		// percentage say enough. The bar moves with VolumeProgress.
 		j.clearStatus()
-	} else if j := c.byChap[ch]; j != nil {
+	} else if j := r.byChap[ch]; j != nil {
 		// the row Fetching made becomes the downloading one
 		j.Total = ch.PagesCount * (core.DownloadWeight + core.ArchiveWeight)
 		j.State = JobDownloading
 		j.clearStatus()
 	} else {
 		// the CLI's bar: each page's download and archive steps
-		j := &Job{Title: grabber.ChapterLabel(ch), Tags: c.releaseTags(ch), Number: ch.GetNumber(), Total: ch.PagesCount * (core.DownloadWeight + core.ArchiveWeight), State: JobDownloading}
-		c.jobs = append(c.jobs, j)
-		c.byChap[ch] = j
+		j := &Job{Title: grabber.ChapterLabel(ch), Tags: r.releaseTags(ch), Number: ch.GetNumber(), Total: ch.PagesCount * (core.DownloadWeight + core.ArchiveWeight), State: JobDownloading}
+		r.jobs = append(r.jobs, j)
+		r.byChap[ch] = j
 	}
 	c.mu.Unlock()
 	c.emit()
 }
 
 func (e events) Page(ch *grabber.Chapter, idx int, err error) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
 	if err != nil {
-		c.appendMsgLocked(LogError, msg("log.errorPage", map[string]any{"page": idx + 1, "label": c.releaseLabel(ch), "reason": err.Error()}))
-	} else if j := c.jobFor(ch); j != nil && !j.Volume && c.live(ch) {
+		c.appendMsgLocked(LogError, msg("log.errorPage", map[string]any{"page": idx + 1, "label": r.releaseLabel(ch), "reason": err.Error()}))
+	} else if j := r.jobFor(ch); j != nil && !j.Volume && r.live(ch) {
 		// a volume's row moves with VolumeProgress instead
 		j.Done += core.DownloadWeight
 		advance(j)
@@ -1763,12 +1889,12 @@ func (e events) Page(ch *grabber.Chapter, idx int, err error) {
 }
 
 func (e events) DownloadFailed(ch *grabber.Chapter, err error) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	c.failedC[ch] = true
-	c.stats.failures = append(c.stats.failures, newFailure(c.releaseLabel(ch), err))
+	r.failedC[ch] = true
+	r.stats.failures = append(r.stats.failures, newFailure(r.releaseLabel(ch), err))
 	// a volume goes on with its other chapters
-	if j := c.byChap[ch]; j != nil && c.bundle == nil {
+	if j := r.byChap[ch]; j != nil && r.bundle == nil {
 		j.State = JobFailed
 		reason := msg("job.reason.download", map[string]any{"reason": err.Error()})
 		if m := messageOf(err); m != nil {
@@ -1777,15 +1903,15 @@ func (e events) DownloadFailed(ch *grabber.Chapter, err error) {
 		j.setReason(reason)
 		j.clearStatus()
 	}
-	c.appendMsgLocked(LogError, msg("log.errorDownload", map[string]any{"label": c.releaseLabel(ch), "reason": err.Error()}))
+	c.appendMsgLocked(LogError, msg("log.errorDownload", map[string]any{"label": r.releaseLabel(ch), "reason": err.Error()}))
 	c.mu.Unlock()
 	c.emit()
 }
 
 func (e events) Archived(ch *grabber.Chapter) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	if j := c.byChap[ch]; j != nil && c.bundle == nil && j.State != JobFailed {
+	if j := r.byChap[ch]; j != nil && r.bundle == nil && j.State != JobFailed {
 		j.Done += core.ArchiveWeight
 		advance(j)
 	}
@@ -1794,19 +1920,19 @@ func (e events) Archived(ch *grabber.Chapter) {
 }
 
 func (e events) Packed(ch *grabber.Chapter, name string, err error) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	j := c.byChap[ch]
+	j := r.byChap[ch]
 	if err != nil {
 		reason := msg("job.reason.packing", map[string]any{"reason": err.Error()})
-		c.stats.failures = append(c.stats.failures, windowFailure(c.releaseLabel(ch), reason))
+		r.stats.failures = append(r.stats.failures, windowFailure(r.releaseLabel(ch), reason))
 		if j != nil {
 			j.State = JobFailed
 			j.setReason(reason)
 		}
-		c.appendMsgLocked(LogError, msg("log.packFailed", map[string]any{"label": c.releaseLabel(ch), "reason": err.Error()}))
+		c.appendMsgLocked(LogError, msg("log.packFailed", map[string]any{"label": r.releaseLabel(ch), "reason": err.Error()}))
 	} else {
-		c.stats.saved++
+		r.stats.saved++
 		if j != nil {
 			j.State = JobDone
 			// the skipped pages were never counted, so the bar is exact only now
@@ -1819,29 +1945,29 @@ func (e events) Packed(ch *grabber.Chapter, name string, err error) {
 }
 
 func (e events) Downloaded(ch *grabber.Chapter) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
 	// the pages were counted as they came in; this only tallies the chapter
-	c.stats.saved++
+	r.stats.saved++
 	c.mu.Unlock()
 	c.emit()
 }
 
 func (e events) BundlePacking() {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	if c.bundle != nil {
-		c.bundle.setStatus(msg("job.phase.creatingBundle", map[string]any{"range": c.rng}))
+	if r.bundle != nil {
+		r.bundle.setStatus(msg("job.phase.creatingBundle", map[string]any{"range": r.rng}))
 	}
 	c.mu.Unlock()
 	c.emit()
 }
 
 func (e events) BundleArchived(n int) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	if c.bundle != nil {
-		c.bundle.Done += int64(n) * core.ArchiveWeight
+	if r.bundle != nil {
+		r.bundle.Done += int64(n) * core.ArchiveWeight
 	}
 	c.mu.Unlock()
 	c.emit()
@@ -1849,8 +1975,8 @@ func (e events) BundleArchived(n int) {
 
 // volumeTitle is the row title of a volume: "Vol. 01 · chapters 1–7", or
 // "Chapter 19 · 2 parts" in a parts run. Callers hold mu.
-func (c *Controller) volumeTitle(v *core.Volume) Message {
-	if c.runinfo.Parts {
+func (r *runState) volumeTitle(v *core.Volume) Message {
+	if r.runinfo.Parts {
 		return msg("job.title.volumeParts", map[string]any{"volume": v.Label(), "count": len(v.Chapters)})
 	}
 	first, last := formatNumber(v.FirstNumber()), formatNumber(v.LastNumber())
@@ -1861,37 +1987,41 @@ func (c *Controller) volumeTitle(v *core.Volume) Message {
 }
 
 func (e events) VolumeStart(v *core.Volume) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
 	j := &Job{Number: v.FirstNumber(), Total: volumeScale, State: JobDownloading, Volume: true}
-	j.setTitle(c.volumeTitle(v))
+	j.setTitle(r.volumeTitle(v))
 	j.setStatus(msg("job.phase.waiting", nil))
-	if c.runinfo.Parts {
+	if r.runinfo.Parts {
 		// one chapter's parts share its group and language
-		j.Tags = c.releaseTags(v.Chapters[0])
+		j.Tags = r.releaseTags(v.Chapters[0])
 	}
-	c.jobs = append(c.jobs, j)
-	c.byVolume[v] = j
+	r.jobs = append(r.jobs, j)
+	r.byVolume[v] = j
+	// a volume is one unit of the plan, whatever its chapters
+	if r.planned > 0 {
+		r.planned += 1 - len(v.Chapters)
+	}
 	for _, chap := range v.Chapters {
-		c.listedVol[chap] = j
+		r.listedVol[chap] = j
 	}
 	c.mu.Unlock()
 	c.emit()
 }
 
 func (e events) VolumeChapter(v *core.Volume, ch *grabber.Chapter) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	if j := c.byVolume[v]; j != nil {
-		c.chapVol[ch] = j
+	if j := r.byVolume[v]; j != nil {
+		r.chapVol[ch] = j
 	}
 	c.mu.Unlock()
 }
 
 func (e events) VolumePacking(v *core.Volume) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	if j := c.byVolume[v]; j != nil {
+	if j := r.byVolume[v]; j != nil {
 		j.State = JobArchiving
 		j.setStatus(msg("job.phase.packing", nil))
 	}
@@ -1904,11 +2034,11 @@ func (e events) VolumePacking(v *core.Volume) {
 const volumeScale = 10000
 
 func (e events) VolumeProgress(v *core.Volume, fraction float64) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
 	// core never reports a volume going back; max keeps the row honest even
 	// so, and leaves a row that already ended alone
-	if j := c.byVolume[v]; j != nil && j.State != JobDone && j.State != JobFailed && j.State != JobSkipped {
+	if j := r.byVolume[v]; j != nil && j.State != JobDone && j.State != JobFailed && j.State != JobSkipped {
 		j.Done = max(j.Done, int64(fraction*volumeScale))
 	}
 	c.mu.Unlock()
@@ -1916,9 +2046,9 @@ func (e events) VolumeProgress(v *core.Volume, fraction float64) {
 }
 
 func (e events) VolumePacked(v *core.Volume, name string, err error) {
-	c := e.c
+	c, r := e.c, e.r
 	c.mu.Lock()
-	j := c.byVolume[v]
+	j := r.byVolume[v]
 	label := v.Label()
 	switch {
 	case errors.Is(err, context.Canceled):
@@ -1935,21 +2065,22 @@ func (e events) VolumePacked(v *core.Volume, name string, err error) {
 		}
 	case errors.Is(err, core.ErrExists):
 		// its file is already there, so none of its chapters was fetched
-		c.stats.existing += len(v.Chapters)
+		r.stats.existing += len(v.Chapters)
 		if j != nil {
 			j.State = JobSkipped
+			j.existing = true
 			j.setReason(msg("job.reason.exists", map[string]any{"name": name}))
 		}
 		c.appendMsgLocked(LogInfo, msg("log.exists", map[string]any{"name": name}))
 	case err != nil:
-		c.stats.failures = append(c.stats.failures, newFailure(label, err))
+		r.stats.failures = append(r.stats.failures, newFailure(label, err))
 		if j != nil {
 			j.State = JobFailed
 			j.setReasonErr(err)
 		}
 		c.appendMsgLocked(LogError, msg("log.errorPacking", map[string]any{"label": label, "reason": err.Error()}))
 	default:
-		c.stats.volumes++
+		r.stats.volumes++
 		if j != nil {
 			j.State = JobDone
 			j.Done = j.Total

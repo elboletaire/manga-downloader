@@ -20,6 +20,10 @@ interface TextFieldProps {
   className?: string;
   /** A control drawn inside the box's right end */
   action?: ReactNode;
+  /** Can't be changed for now, but unlike disabled it keeps the focus (see lockedAttrs in library.ts) */
+  locked?: boolean;
+  /** Shown on the label's line, as a count of series that set the option themselves */
+  note?: ReactNode;
 }
 
 interface SelectFieldProps {
@@ -58,7 +62,7 @@ export function SelectField({ label, value, options, onChange, disabled, classNa
 
 /** A text option. Escape reverts to the committed value. */
 export function TextField(props: TextFieldProps) {
-  const { label, value, onCommit, onError, placeholder, hint, disabled, mono, flagged, className, action } = props;
+  const { label, value, onCommit, onError, placeholder, hint, disabled, mono, flagged, className, action, locked, note } = props;
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
   // the draft the last commit sent, until the backend pushes it back: Enter
@@ -75,7 +79,7 @@ export function TextField(props: TextFieldProps) {
   }, [value]);
 
   const commit = () => {
-    if (draft === value || draft === sent.current) {
+    if (locked || draft === value || draft === sent.current) {
       return;
     }
     sent.current = draft;
@@ -95,6 +99,8 @@ export function TextField(props: TextFieldProps) {
       value={draft}
       placeholder={placeholder}
       disabled={disabled}
+      readOnly={locked}
+      aria-disabled={locked || undefined}
       spellCheck={false}
       autoComplete="off"
       aria-describedby={hint ? `${id}-hint` : undefined}
@@ -112,7 +118,14 @@ export function TextField(props: TextFieldProps) {
 
   return (
     <div className={`field ${className ?? ''}`}>
-      <label htmlFor={id}>{label}</label>
+      {note ? (
+        <div className="label-row">
+          <label htmlFor={id}>{label}</label>
+          {note}
+        </div>
+      ) : (
+        <label htmlFor={id}>{label}</label>
+      )}
       {/* the wrapper stays while an action is passed (even when it's false), so the input isn't remounted */}
       {action !== undefined ? (
         <div className="input-wrap">
@@ -141,16 +154,26 @@ interface SwitchProps {
   description?: ReactNode;
   checked: boolean;
   disabled?: boolean;
+  locked?: boolean;
+  /** Shown after the label: the tag and reset button of an option the series sets itself */
+  slot?: ReactNode;
   onChange: (on: boolean) => void;
 }
 
 /** An on/off option, drawn as a switch but a real checkbox underneath */
-export function Switch({ label, description, checked, disabled, onChange }: SwitchProps) {
+export function Switch({ label, description, checked, disabled, locked, slot, onChange }: SwitchProps) {
   const id = useId();
   return (
     <div className="switch-row">
       <div className="switch-text">
-        <label htmlFor={id}>{label}</label>
+        {slot === undefined ? (
+          <label htmlFor={id}>{label}</label>
+        ) : (
+          <div className="slot-row">
+            <label htmlFor={id}>{label}</label>
+            {slot}
+          </div>
+        )}
         {description && (
           <p className="hint" id={`${id}-desc`}>
             {description}
@@ -164,10 +187,29 @@ export function Switch({ label, description, checked, disabled, onChange }: Swit
         className="switch"
         checked={checked}
         disabled={disabled}
+        aria-disabled={locked || undefined}
         aria-describedby={description ? `${id}-desc` : undefined}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => {
+          if (!locked) onChange(e.target.checked);
+        }}
       />
     </div>
+  );
+}
+
+/** A group's legend, with the slot (the tag and reset of an own option) after the label when one is passed */
+export function Legend({ label, slot }: { label: ReactNode; slot?: ReactNode }) {
+  return (
+    <legend>
+      {slot === undefined ? (
+        label
+      ) : (
+        <span className="slot-row">
+          <span>{label}</span>
+          {slot}
+        </span>
+      )}
+    </legend>
   );
 }
 
@@ -176,16 +218,36 @@ interface SegmentedProps<T extends string> {
   value: T;
   options: { value: T; label: string }[];
   disabled?: boolean;
+  locked?: boolean;
+  /** Shown under the choices, as a count of series that set the option themselves */
+  note?: ReactNode;
+  /** Drawn dashed: the value shown is the library's default, not the series' own */
+  inherited?: boolean;
+  /** Shown after the label, on the legend's line: the tag and reset of an own option */
+  slot?: ReactNode;
   onChange: (value: T) => void;
+  /** Fires when the shown choice is picked again while inherited: a checked radio fires no change */
+  onPick?: (value: T) => void;
 }
 
 /** A choice of a few, as radio buttons drawn side by side */
-export function Segmented<T extends string>({ label, value, options, disabled, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  disabled,
+  locked,
+  note,
+  inherited,
+  slot,
+  onChange,
+  onPick,
+}: SegmentedProps<T>) {
   const name = useId();
   return (
-    <fieldset className="field segmented-field" disabled={disabled}>
-      <legend>{label}</legend>
-      <div className="segmented">
+    <fieldset className="field segmented-field" disabled={disabled} aria-disabled={locked || undefined}>
+      <Legend label={label} slot={slot} />
+      <div className={`segmented${inherited ? ' inherited' : ''}`}>
         {options.map((o) => (
           <label key={o.value} className={o.value === value ? 'on' : undefined}>
             <input
@@ -193,12 +255,26 @@ export function Segmented<T extends string>({ label, value, options, disabled, o
               name={name}
               value={o.value}
               checked={o.value === value}
-              onChange={() => onChange(o.value)}
+              aria-disabled={locked || undefined}
+              onChange={() => {
+                if (!locked) onChange(o.value);
+              }}
+              onClick={() => {
+                if (inherited && o.value === value && !locked) onPick?.(o.value);
+              }}
+              onKeyDown={(e) => {
+                // a checked radio takes no Space or Enter as a click, so the key picks it here
+                if ((e.key === 'Enter' || e.key === ' ') && inherited && o.value === value && !locked) {
+                  e.preventDefault();
+                  onPick?.(o.value);
+                }
+              }}
             />
             <span>{o.label}</span>
           </label>
         ))}
       </div>
+      {note && <p className="hint">{note}</p>}
     </fieldset>
   );
 }
@@ -207,13 +283,22 @@ interface CheckProps {
   label: ReactNode;
   checked: boolean;
   disabled?: boolean;
+  locked?: boolean;
   onChange: (on: boolean) => void;
 }
 
-export function Check({ label, checked, disabled, onChange }: CheckProps) {
+export function Check({ label, checked, disabled, locked, onChange }: CheckProps) {
   return (
     <label className="check">
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        aria-disabled={locked || undefined}
+        onChange={(e) => {
+          if (!locked) onChange(e.target.checked);
+        }}
+      />
       <span>{label}</span>
     </label>
   );

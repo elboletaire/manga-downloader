@@ -66,18 +66,34 @@ export function isSiteVolumes(text: string): boolean {
   return t === '' || t === 'auto';
 }
 
+/** Whether the Volumes box is one file per chapter ("no", "none", "off" or "false", as core.IsNoVolumes) */
+export function isNoVolumes(text: string): boolean {
+  return ['no', 'none', 'off', 'false'].includes(text.trim().toLowerCase());
+}
+
 /**
- * Parses the Volumes box. Empty or "auto" is the site's volumes. Otherwise
- * groups are separated by "/". A group can name its volume ("16:112-114");
- * one without continues from the previous group's number, and an empty group
- * keeps the numbering going ("1-7//20" has no volume 2). A volume can't be
- * given twice and groups can't overlap. Throws with the reason when the text
- * doesn't parse, in the backend's words (ranges.ParseVolumes).
+ * Parses the Volumes box: empty or "auto" is the site's volumes, a "no" spelling
+ * no groups, else chapter ranges per volume ("1-7/8-16"). Throws with the reason
+ * when it doesn't parse, in the backend's words (ranges.ParseVolumes).
  */
 export function parseVolumes(text: string): VolumeSpec {
   if (isSiteVolumes(text)) {
     return { auto: true };
   }
+  if (isNoVolumes(text)) {
+    return { auto: false, groups: [] };
+  }
+  try {
+    return { auto: false, groups: parseGroups(text) };
+  } catch (e) {
+    // a lone word is most likely a flag value meant as auto or as "no", as core.ParseVolumes says
+    const message = (e as Error).message;
+    throw new Error(/^[a-z]+$/i.test(text.trim()) ? `${message} (use "auto" for the site's volumes)` : message);
+  }
+}
+
+/** The groups of a Volumes box that is neither "auto" nor a "no" spelling */
+function parseGroups(text: string): Range[][] {
   const trimmed = text.trim();
   const segments = trimmed.split('/');
   while (segments.length > 0 && segments[segments.length - 1].trim() === '') {
@@ -137,7 +153,7 @@ export function parseVolumes(text: string): VolumeSpec {
     }
   }
 
-  return { auto: false, groups };
+  return groups;
 }
 
 export interface VolumeGroup {
@@ -217,6 +233,9 @@ export function volumesSummary(
   loose: number,
   t: T,
 ): VolumesSummary {
+  if (isNoVolumes(text)) {
+    return { text: t('volumes.summary.perChapter') };
+  }
   const outside = loose > 0 ? t('volumes.summary.outside', { count: loose }) : '';
   if (!isSiteVolumes(text)) {
     return {

@@ -11,6 +11,7 @@ import (
 	"log"
 
 	"github.com/elboletaire/manga-downloader/browser"
+	"github.com/elboletaire/manga-downloader/library"
 	"github.com/elboletaire/manga-downloader/notice"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -84,6 +85,10 @@ func main() {
 func newSession(notify func()) (*Controller, string) {
 	settings := defaultSettings()
 	ctrl := NewController(settings, notify)
+	// the library is the series.yaml the CLI reads, in the same config folder
+	if libPath, err := library.DefaultPath(); err == nil {
+		ctrl.lib.path = libPath
+	}
 
 	prefsPath, err := guiConfigPath()
 	if err != nil {

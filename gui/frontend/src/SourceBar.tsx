@@ -2,7 +2,7 @@
 // that shape the chapter list the site returns (language, scanlator). They sit
 // together because all three only take effect when the series is (re)loaded.
 
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { AUTO_LOAD_DELAY_MS, shouldAutoLoad } from './autoLoad';
 import { SelectField, TextField } from './fields';
 import { sameScanlator, typedValue, filterControl, filtersIdentified, filterOptions, shownSelection, type FilterControl, type FilterKind } from './filters';
@@ -11,11 +11,53 @@ import { useI18n } from './i18n/react';
 import { shortcutLabel, isMac } from './settingsShortcut';
 import { AlertIcon, GearIcon, LinkIcon, RefreshIcon, Spinner } from './icons';
 import { Mascot, useExpression, Wordmark } from './Mascot';
+import type { Expression } from './expression';
+import { isBusy } from './run';
 import type { FilterChoice, Options, State } from './types';
 
 /** What the clipboard's text means for the URL box: trimmed, or '' when there is nothing to paste */
 export function pasteValue(clipboard: string): string {
   return clipboard.trim();
+}
+
+/** The window's brand: the mascot and the lettering. flip marks them for the simple view's glide (flip.ts) */
+export function Brand({ expression }: { expression: Expression }) {
+  return (
+    <div className="brand" title="Manga Downloader">
+      <Mascot expression={expression} size={48} flip="mascot" />
+      <Wordmark flip="wordmark" />
+    </div>
+  );
+}
+
+interface SettingsButtonProps {
+  open: boolean;
+  /** The simple view's button shows its label; the full view's is the gear alone */
+  simple?: boolean;
+  /** So the dialog can hand focus back to it when it closes */
+  buttonRef?: Ref<HTMLButtonElement>;
+  onOpen: () => void;
+}
+
+export function SettingsButton({ open, simple = false, buttonRef, onOpen }: SettingsButtonProps) {
+  const { t } = useI18n();
+  const label = `${t('settings.open')} (${shortcutLabel(isMac())})`;
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      className={`btn ghost settings-btn${simple ? '' : ' icon-only'}`}
+      data-flip="settings"
+      aria-label={label}
+      title={label}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      onClick={onOpen}
+    >
+      <GearIcon />
+      {simple && <span>{t('settings.open')}</span>}
+    </button>
+  );
 }
 
 interface Props {
@@ -40,6 +82,10 @@ interface Props {
   settingsRef?: Ref<HTMLButtonElement>;
   /** The simple view: the logo over the URL box and the settings button, no filters */
   simple?: boolean;
+  /** The view switch, between the brand and the box (the full view only) */
+  nav?: ReactNode;
+  /** The simple view's buttons beside Settings, under the box */
+  simpleActions?: ReactNode;
 }
 
 export function SourceBar({
@@ -56,12 +102,14 @@ export function SourceBar({
   settingsOpen,
   settingsRef,
   simple = false,
+  nav,
+  simpleActions,
 }: Props) {
   const { t } = useI18n();
   // null until the user types: the field shows the backend's URL until then
   const [typed, setTyped] = useState<string | null>(null);
   const url = typed ?? state.url;
-  const busy = state.loading || state.running;
+  const busy = isBusy(state);
   const expression = useExpression(state);
   const same = state.loaded && url.trim() === state.url;
   // a pasted or typed series URL loads once the typing pauses; the timer reads
@@ -113,16 +161,17 @@ export function SourceBar({
   };
   // a failed load with nothing listed is told in the chapter area instead
   const problem = loadRefusal !== '' ? loadRefusal : state.loaded ? say(t, state.loadErrorMsg, state.loadError) : '';
-  const settingsLabel = `${t('settings.open')} (${shortcutLabel(isMac())})`;
+
+  const settings = (
+    <SettingsButton open={settingsOpen} simple={simple} buttonRef={settingsRef} onOpen={onOpenSettings} />
+  );
 
   return (
     <header className={`source${simple ? ' simple' : ''}`}>
       {/* data-flip marks what glides from the simple view into place (flip.ts) */}
       <div className="source-row">
-        <div className="brand" title="Manga Downloader">
-          <Mascot expression={expression} size={48} flip="mascot" />
-          <Wordmark flip="wordmark" />
-        </div>
+        <Brand expression={expression} />
+        {!simple && nav}
         <form
           className="url-form"
           data-flip="form"
@@ -208,20 +257,14 @@ export function SourceBar({
             )}
           </button>
         </form>
-        <button
-          ref={settingsRef}
-          type="button"
-          className={`btn ghost settings-btn${simple ? '' : ' icon-only'}`}
-          data-flip="settings"
-          aria-label={settingsLabel}
-          title={settingsLabel}
-          aria-haspopup="dialog"
-          aria-expanded={settingsOpen}
-          onClick={onOpenSettings}
-        >
-          <GearIcon />
-          {simple && <span>{t('settings.open')}</span>}
-        </button>
+        {simple ? (
+          <div className="simple-actions">
+            {simpleActions}
+            {settings}
+          </div>
+        ) : (
+          settings
+        )}
       </div>
 
       {!simple && (
@@ -269,6 +312,11 @@ export function SourceBar({
         </div>
       )}
 
+      {state.library.running && !state.loading && (
+        <p className="hint center" role="status">
+          {t('download.blocker.libraryUpdating')}
+        </p>
+      )}
       {problem !== '' && !state.loading && (
         <div className="banner danger" role="alert">
           <AlertIcon />

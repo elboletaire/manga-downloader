@@ -7,6 +7,7 @@
     "own_one": "{{count}} volumen{{outside}}",
     "own_other": "{{count}} volúmenes{{outside}}",
     "none": "Ningún capítulo entra en estos volúmenes.",
+    "perChapter": "Un archivo por capítulo.",
     "site": "Volúmenes del sitio: {{volumes}}{{outside}}",
     "listed_one": "{{count}} volumen, tal como los organiza el sitio (no se pueden escribir como rangos de capítulos){{outside}}",
     "listed_other": "{{count}} volúmenes, tal como los organiza el sitio (no se pueden escribir como rangos de capítulos){{outside}}",

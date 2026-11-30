@@ -215,7 +215,7 @@ func TestPackSingleBundleVolumePDFWithAVIFAndWebP(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	singleName, err := PackSingle(dir, site, chapters[0], func(int, int) {})
+	singleName, err := PackSingle(dir, titleOf(site), site, chapters[0], func(int, int) {})
 	if err != nil {
 		t.Fatalf("PackSingle: %v", err)
 	}
@@ -224,7 +224,7 @@ func TestPackSingleBundleVolumePDFWithAVIFAndWebP(t *testing.T) {
 	}
 	verifyPDF(t, filepath.Join(dir, singleName))
 
-	bundleName, err := PackBundle(dir, site, chapters, "1-2", func(int, int) {})
+	bundleName, err := PackBundle(dir, titleOf(site), site, chapters, "1-2", func(int, int) {})
 	if err != nil {
 		t.Fatalf("PackBundle: %v", err)
 	}
@@ -233,7 +233,7 @@ func TestPackSingleBundleVolumePDFWithAVIFAndWebP(t *testing.T) {
 	}
 	verifyPDF(t, filepath.Join(dir, bundleName))
 
-	volName, err := PackVolume(dir, site, 1, "", chapters, func(int, int) {})
+	volName, err := PackVolume(dir, titleOf(site), site, 1, "", chapters, func(int, int) {})
 	if err != nil {
 		t.Fatalf("PackVolume: %v", err)
 	}

@@ -148,7 +148,7 @@ func TestPackBundleConvertsPages(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	filename, err := PackBundle(dir, site, chapters, "1", func(page, progress int) {})
+	filename, err := PackBundle(dir, titleOf(site), site, chapters, "1", func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackBundle: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestPackBundleEntryNames(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	filename, err := PackBundle(dir, site, chapters, "1-10.5", func(page, progress int) {})
+	filename, err := PackBundle(dir, titleOf(site), site, chapters, "1-10.5", func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackBundle: %v", err)
 	}

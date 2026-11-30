@@ -14,19 +14,24 @@ import { DownloadDock } from './DownloadDock';
 import { glideMs, measure, play, prefersReducedMotion, stop, type Box, type FlipMode } from './flip';
 import { errorMessage } from './format';
 import { say } from './i18n';
-import { ActivityIcon, SlidersIcon, Spinner } from './icons';
+import { ActivityIcon, LibraryIcon, SlidersIcon, Spinner } from './icons';
 import { useI18n } from './i18n/react';
 import { Mascot } from './Mascot';
-import { LogDrawer, StatusBar } from './LogPanel';
+import { logShown, LogDrawer, StatusBar } from './LogPanel';
+import { LibraryView } from './LibraryView';
+import { askStart, pushedStart, refusedStart, sentStart, type UpdateStart } from './LibraryDock';
+import { YamlDrawer } from './YamlDrawer';
 import { createOptionsWriter } from './optionsWriter';
 import { OptionsPanel } from './OptionsPanel';
 import { SettingsDialog } from './SettingsDialog';
 import { SourceBar } from './SourceBar';
 import { isMac, shouldToggleSettings } from './settingsShortcut';
 import { bootView, hasWork, nextView, type View } from './startView';
-import { tally } from './run';
+import { isBusy, tally } from './run';
 import type { Options, State } from './types';
+import { useLibrary } from './useLibrary';
 import { useWindow } from './useWindow';
+import { focusView, ViewSwitch, type Section } from './ViewSwitch';
 
 type Tab = 'options' | 'activity';
 
@@ -38,17 +43,61 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const { state, chapters, selected, log, failure } = useWindow(api, initial);
   const [tab, setTab] = useState<Tab>('options');
   const [logOpen, setLogOpen] = useState(false);
+  // the library file's YAML drawer. ?yaml opens it at start in dev and VITE_MOCK builds (the screenshots need no click);
+  // it's read here, not in the mock's setup, because the mock's setup never reaches the window
+  const [yamlOpen, setYamlOpen] = useState(
+    () =>
+      (import.meta.env.DEV || import.meta.env.VITE_MOCK === '1') &&
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('yaml'),
+  );
+  const yamlButton = useRef<HTMLButtonElement>(null);
   const [loadRefusal, setLoadRefusal] = useState('');
   const [actionError, setActionError] = useState('');
   const [optionError, setOptionError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // each view has its own gear; the dialog hands focus back to the one showing
   const gear = useRef<HTMLButtonElement>(null);
+  const libraryGear = useRef<HTMLButtonElement>(null);
   const wasSettingsOpen = useRef(false);
   // null until the first State, which picks the view the window opens on
   const [view, setView] = useState<View | null>(null);
+  // the Series or the Library screen; session only, the Library opens while an update runs
+  const [section, setSection] = useState<Section>('series');
+  // Library mounts on its first opening and stays mounted after it
+  const [libraryOpened, setLibraryOpened] = useState(false);
+  const libraryMounted = libraryOpened || section === 'library';
+  // bumped by each switch the user makes, so the new view's tab takes the focus
+  const [focusRequest, setFocusRequest] = useState(0);
+  const [libraryError, setLibraryError] = useState('');
+  const [libraryErrorCount, setLibraryErrorCount] = useState(0);
+  // an update's start, from its click until the library's push shows the run (see LibraryDock's UpdateStart)
+  const [updateStart, setUpdateStart] = useState<UpdateStart>('idle');
+  // set while a start's call is in flight, so a second click returns before the lock has rendered
+  const starting = useRef(false);
+  // a push may show the run, which keeps the button locked on its own (see startLocked)
+  useEffect(() => {
+    if (state !== null) setUpdateStart((start) => pushedStart(start, state.library.running));
+  }, [state]);
+
   if (view === null && state !== null) {
     setView(bootView(state));
+    // a run that is going on, or has ended in this session, opens the Library: its progress or its summary
+    const onLibrary = state.library.running || state.library.finished;
+    setSection(onLibrary ? 'library' : 'series');
+    setLibraryOpened(onLibrary);
   }
+  const switchTo = (next: Section) => {
+    if (next === 'library') setLibraryOpened(true);
+    else setYamlOpen(false);
+    setSection(next);
+    setFocusRequest((n) => n + 1);
+  };
+  useLayoutEffect(() => {
+    if (focusRequest > 0) focusView(section);
+  }, [focusRequest]);
+  // the library is read while its view is open
+  const library = useLibrary(api, section === 'library');
   // the rest of the window fades in while the shared elements glide (styles.css)
   const [revealing, setRevealing] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -90,7 +139,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   // the gear takes the focus back once the dialog has gone, unless the browser alert took it
   useEffect(() => {
     if (wasSettingsOpen.current && !settingsOpen && browserAlert === '') {
-      gear.current?.focus();
+      (section === 'library' ? libraryGear : gear).current?.focus();
     }
     wasSettingsOpen.current = settingsOpen;
   }, [settingsOpen, browserAlert]);
@@ -161,7 +210,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     );
   }
 
-  const busy = state.loading || state.running;
+  const busy = isBusy(state);
 
   const load = (target: string) => {
     setLoadRefusal('');
@@ -190,8 +239,54 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const counts = tally(state.jobs);
   const failed = state.summary && !state.running ? state.summary.failures.length : counts.failed;
 
+  const simple = section === 'series' && view === 'simple';
+  // the status bar and the drawer show the update's log in the Library view, the Series' log otherwise
+  const shownLog = logShown(section, log, library.log);
+  const nav = <ViewSwitch section={section} library={state.library} onSelect={switchTo} />;
+  // a library action's failure stays until the next one succeeds
+  const libraryFailed = (text: string) => {
+    setLibraryError(text);
+    if (text !== '') setLibraryErrorCount((n) => n + 1);
+  };
+  const runLibrary = (action: () => Promise<unknown>) => {
+    action().then(
+      () => libraryFailed(''),
+      (e: unknown) => libraryFailed(errorMessage(e, t)),
+    );
+  };
+  // a click asks for the update once; the call's outcome and the library's pushes move it on (see UpdateStart).
+  // A retry (ids, attended) starts the same way, so the dock's lock covers it too
+  // resolves whether the run was started: a refused start says so here, not through the lock's state
+  const startUpdate = (ids: number[] = [], attended = false): Promise<boolean> => {
+    if (starting.current) return Promise.resolve(false);
+    starting.current = true;
+    setUpdateStart(askStart);
+    return api.updateLibrary(ids, attended).then(
+      () => {
+        starting.current = false;
+        setUpdateStart(sentStart);
+        libraryFailed('');
+        // the run is on the backend already: one read ends the lock, without waiting for a push
+        api.state().then(
+          (s) => setUpdateStart((start) => pushedStart(start, s.library.running)),
+          () => undefined,
+        );
+        return true;
+      },
+      (e: unknown) => {
+        starting.current = false;
+        setUpdateStart(refusedStart);
+        libraryFailed(errorMessage(e, t));
+        return false;
+      },
+    );
+  };
+
+  // the two views stay mounted, the hidden one with its state: the Series screen
+  // keeps its typed URL, range and scroll; Library mounts on its first opening
   return (
-    <div ref={frame} className={`app${view === 'simple' ? ' simple' : ''}${revealing ? ' revealing' : ''}`}>
+    <div ref={frame} className={`app${simple ? ' simple' : ''}${revealing ? ' revealing' : ''}`}>
+      <div className="view" hidden={section !== 'series'}>
       <SourceBar
         state={state}
         onLoad={load}
@@ -206,6 +301,17 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         settingsOpen={settingsOpen}
         settingsRef={gear}
         simple={view === 'simple'}
+        nav={nav}
+        simpleActions={
+          <button type="button" id="start-library" className="btn ghost" onClick={() => switchTo('library')}>
+            <LibraryIcon size={15} />
+            <span>
+              {state.library.count > 0
+                ? t('app.startLibraryCount', { count: state.library.count })
+                : t('app.startLibrary')}
+            </span>
+          </button>
+        }
       />
 
       {view === 'full' && (
@@ -220,6 +326,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             onSetAll={(on) => api.setAll(on)}
             onRange={(text) => api.selectRange(text)}
             onVolumes={(text) => api.setVolumes(text)}
+            library={library.library}
+            onAddToLibrary={() => library.addLoaded()}
             onReload={() => load(state.url)}
             onError={setActionError}
           />
@@ -296,6 +404,44 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           </aside>
         </main>
       )}
+      </div>
+
+      {libraryMounted && (
+        <div className="view" hidden={section !== 'library'}>
+          <LibraryView
+            library={library.library}
+            failure={library.failure}
+            state={state.library}
+            error={libraryError}
+            errorCount={libraryErrorCount}
+            nav={nav}
+            settingsOpen={settingsOpen}
+            settingsRef={libraryGear}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onReload={() => runLibrary(library.reload)}
+            onDismiss={() => runLibrary(library.dismissNotice)}
+            onOpenFile={() => runLibrary(() => api.openLibraryFile())}
+            writes={library}
+            files={api}
+            writing={library.writing}
+            keys={library.keys}
+            seriesBusy={state.running || state.loading}
+            run={library.run}
+            onUpdate={() => startUpdate()}
+            onCancel={() => runLibrary(() => api.cancelLibrary())}
+            onRetry={(ids) => startUpdate(ids, true)}
+            onOpenFolder={() => runLibrary(() => api.openLibraryFolder())}
+            updateStart={updateStart}
+            onError={libraryFailed}
+            yamlOpen={yamlOpen}
+            onToggleYaml={() => {
+              setLogOpen(false);
+              setYamlOpen((o) => !o);
+            }}
+            yamlRef={yamlButton}
+          />
+        </div>
+      )}
 
       {settingsOpen && (
         <SettingsDialog
@@ -313,11 +459,27 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       )}
       {logOpen && (
         <LogDrawer
-          log={log}
+          key={section}
+          log={shownLog}
           onClose={() => setLogOpen(false)}
-          onClear={() => {
-            api.clearLog().catch(() => undefined);
+          onClear={
+            section === 'series'
+              ? () => {
+                  api.clearLog().catch(() => undefined);
+                }
+              : undefined
+          }
+        />
+      )}
+      {yamlOpen && section === 'library' && library.library !== null && (
+        <YamlDrawer
+          path={library.library.path}
+          text={library.library.text}
+          onClose={() => {
+            setYamlOpen(false);
+            yamlButton.current?.focus();
           }}
+          onOpenFile={() => runLibrary(() => api.openLibraryFile())}
         />
       )}
       {state.browserAlert !== '' && (
@@ -332,12 +494,15 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         />
       )}
       <StatusBar
-        log={log}
+        log={shownLog}
         version={state.version}
         releaseURL={state.releaseURL}
         update={state.update}
         open={logOpen}
-        onToggle={() => setLogOpen((o) => !o)}
+        onToggle={() => {
+          setLogOpen((o) => !o);
+          setYamlOpen(false);
+        }}
         onOpenURL={(url) => api.openURL(url)}
         onUpdate={() => api.update()}
       />

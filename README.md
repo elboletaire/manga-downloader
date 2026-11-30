@@ -43,6 +43,9 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
   that host several versions of a chapter.
 - **Keep a folder up to date**: `--skip-existing` leaves out the chapters you
   already have, so a scheduled run only fetches the new ones.
+- **Library mode**: `manga-downloader library` updates every series listed in
+  an optional `series.yaml`, one after another, from cron or Docker. The desktop
+  app's Library tab edits and updates that same list.
 - **E-reader friendly output**: AVIF pages are converted to JPEG, so they don't
   show up blank on Kobo, KOReader or Calibre (WebP too, if you ask).
 - **Flexible output**: one file per chapter, per volume or for everything, as
@@ -55,7 +58,8 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
   are human" box for you.
 - **Concurrent downloads** with retries.
 - **Command line**: a single binary with no runtime, no dependencies and no
-  config file, plus Docker images.
+  config file needed (an optional `series.yaml` for library mode), plus Docker
+  images.
 - **Desktop app**: native folder picker, and a window that follows your system's
   light or dark theme.
 
@@ -272,7 +276,9 @@ Paste a URL and it loads. Pick chapters with the range box, Shift+click or
 the folder, format and packing in *Options*, then press *Download*. The
 *Activity* tab shows progress, and the summary's *Open folder* button takes you
 to the files. Files go to your Downloads folder unless you choose another, and
-your options are remembered for next time.
+your options are remembered for next time. To update several series at once,
+list them in the *Library* tab, which edits the same `series.yaml` the command
+line reads.
 
 The [desktop app guide](docs/app.md) walks through every step and option, with screenshots.
 

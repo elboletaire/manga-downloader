@@ -28,6 +28,7 @@
   "groupFallbackValue": "翻訳グループ「{{value}}」は作品にないため、「{{fallback}}」で読み込みます",
   "volumesFailed": "巻: {{reason}}",
   "outputDirFailed": "出力フォルダー {{folder}} を作成できません: {{error}}",
+  "seriesFolderFailed": "作品のフォルダー {{folder}} を作成できません: {{error}}",
   "packingBundle": "まとめファイルの書き出し: {{reason}}",
   "bundleEmpty": "まとめファイルの書き出し: どの話もダウンロードできませんでした",
   "cancelling": "キャンセル中: ダウンロード中の話は完了させ、新しい話は開始しません",
@@ -39,5 +40,10 @@
   "errorDownload": "{{label}}のダウンロードエラー: {{reason}}",
   "packFailed": "{{label}}: 書き出し: {{reason}}",
   "errorPacking": "{{label}}の書き出しエラー: {{reason}}",
-  "saved": "{{name}}を保存しました"
+  "saved": "{{name}}を保存しました",
+  "libraryOutputDir": "series.yamlの出力フォルダーが {{dir}} になりました",
+  "librarySeries": "[{{index}}/{{count}}] {{url}}",
+  "libraryDone": "ライブラリ: 更新{{updated}}、最新{{upToDate}}、失敗{{failed}}、新しいファイル{{saved}}、対象外{{leftOut}}",
+  "libraryCacheFailed": "series.cache.jsonを保存できませんでした。キャッシュなしで続行します: {{reason}}",
+  "libraryPanicked": "ライブラリの更新が予期せず停止しました: {{reason}}"
 }

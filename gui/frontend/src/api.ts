@@ -5,7 +5,7 @@
 import * as app from '../wailsjs/go/main/App';
 import { BrowserOpenURL, ClipboardGetText, EventsOn } from '../wailsjs/runtime/runtime';
 import type { LangPref } from './i18n';
-import type { Chapter, LogLine, Options, State } from './types';
+import type { Chapter, Library, LibraryFiles, LibraryKey, LibraryRun, LogLine, Options, State } from './types';
 
 export type Unsubscribe = () => void;
 
@@ -56,11 +56,58 @@ export interface Api {
   /** Saves whether the window shows the simple view while nothing is loaded; a load started keeps the full one */
   setSimpleStart(on: boolean): Promise<void>;
 
+  // The library, read side: the file and its entries, as the backend reads them
+  library(): Promise<Library>;
+  libraryRun(): Promise<LibraryRun>;
+  libraryKeys(): Promise<LibraryKey[]>;
+  /** Reads the file and the cache again, whether or not the file changed */
+  reloadLibrary(): Promise<Library>;
+  /** Looks at the file and the cache, reading the file again only when it changed on disk */
+  checkLibrary(): Promise<Library>;
+  dismissLibraryNotice(): Promise<void>;
+  /** Opens series.yaml in the system's handler for it */
+  openLibraryFile(): Promise<void>;
+  /** Opens the folder the file's defaults write to */
+  openLibraryFolder(): Promise<void>;
+  /** The files in the series' folder, newest first; a folder that isn't there yet lists none. Allowed during an update */
+  libraryFiles(id: number): Promise<LibraryFiles>;
+  /** Opens the series' folder; refused when it has none (series folders off, or never downloaded) */
+  openLibrarySeriesFolder(id: number): Promise<void>;
+  /** Updates the series whose id is in ids (every one when empty), one after another, in the background. attended is for a retry: a person can then pass a check in the browser window */
+  updateLibrary(ids: number[], attended: boolean): Promise<void>;
+  /** Stops the update from starting its next series; the chapters already downloading finish */
+  cancelLibrary(): Promise<void>;
+  /** The log of the last update, apart from the window's */
+  libraryLog(): Promise<LogLine[]>;
+
+  // The library, write side: each change is saved at once and returns the library as it now stands
+  /** Adds url as the last series. A URL the library already has for the same language is refused. */
+  addLibraryEntry(url: string): Promise<Library>;
+  /** Adds the series the Series screen has loaded, with its filters, without a probe */
+  addLoadedToLibrary(): Promise<Library>;
+  /** Sets the URL of a series; an empty URL removes it */
+  setLibraryEntryURL(id: number, url: string): Promise<Library>;
+  removeLibraryEntry(id: number): Promise<Library>;
+  /** Moves a series so that it ends at position to, a 0-based index */
+  moveLibraryEntry(id: number, to: number): Promise<Library>;
+  /** Sets a default; a value that is the setting's built-in default clears it, except output-dir */
+  setLibraryDefault(key: string, value: string): Promise<Library>;
+  clearLibraryDefault(key: string): Promise<Library>;
+  setLibraryOption(id: number, key: string, value: string): Promise<Library>;
+  clearLibraryOption(id: number, key: string): Promise<Library>;
+  /** Clears the series' own settings the window has a control for; the settings it has none for stay */
+  clearLibraryOptions(id: number): Promise<Library>;
+  /** Picks the defaults' output folder with the native picker; a cancelled picker changes nothing */
+  chooseLibraryFolder(title: string): Promise<Library>;
+
   // Pushes. Each returns a function that stops the callback.
   onState(cb: (s: State) => void): Unsubscribe;
   onChapters(cb: (c: Chapter[]) => void): Unsubscribe;
   onSelection(cb: (indices: number[]) => void): Unsubscribe;
   onLog(cb: (lines: LogLine[]) => void): Unsubscribe;
+  onLibrary(cb: (l: Library) => void): Unsubscribe;
+  onLibraryRun(cb: (r: LibraryRun) => void): Unsubscribe;
+  onLibraryLog(cb: (lines: LogLine[]) => void): Unsubscribe;
 }
 
 /** Events are registered once each; callbacks are fanned out from a set */
@@ -92,6 +139,9 @@ export function createWailsApi(): Api {
   const chapters = fanOut<Chapter[]>('chapters');
   const selection = fanOut<number[]>('selection');
   const log = fanOut<LogLine[]>('log');
+  const library = fanOut<Library>('library');
+  const libraryRun = fanOut<LibraryRun>('libraryRun');
+  const libraryLogs = fanOut<LogLine[]>('libraryLog');
 
   return {
     // The bindings' types are structurally the same as ours; the cast only
@@ -127,9 +177,38 @@ export function createWailsApi(): Api {
     setCheckUpdates: (on) => app.SetCheckUpdates(on),
     setSimpleStart: (on) => app.SetSimpleStart(on),
 
+    library: () => app.Library() as unknown as Promise<Library>,
+    libraryRun: () => app.LibraryRun() as unknown as Promise<LibraryRun>,
+    libraryKeys: () => app.LibraryKeys() as unknown as Promise<LibraryKey[]>,
+    reloadLibrary: () => app.ReloadLibrary() as unknown as Promise<Library>,
+    checkLibrary: () => app.CheckLibrary() as unknown as Promise<Library>,
+    dismissLibraryNotice: () => app.DismissLibraryNotice(),
+    openLibraryFile: () => app.OpenLibraryFile(),
+    openLibraryFolder: () => app.OpenLibraryFolder(),
+    libraryFiles: (id) => app.LibraryFiles(id) as unknown as Promise<LibraryFiles>,
+    openLibrarySeriesFolder: (id) => app.OpenLibrarySeriesFolder(id),
+    updateLibrary: (ids, attended) => app.UpdateLibrary(ids, attended),
+    cancelLibrary: () => app.CancelLibrary(),
+    libraryLog: () => app.LibraryLog() as unknown as Promise<LogLine[]>,
+
+    addLibraryEntry: (url) => app.AddLibraryEntry(url) as unknown as Promise<Library>,
+    addLoadedToLibrary: () => app.AddLoadedToLibrary() as unknown as Promise<Library>,
+    setLibraryEntryURL: (id, url) => app.SetLibraryEntryURL(id, url) as unknown as Promise<Library>,
+    removeLibraryEntry: (id) => app.RemoveLibraryEntry(id) as unknown as Promise<Library>,
+    moveLibraryEntry: (id, to) => app.MoveLibraryEntry(id, to) as unknown as Promise<Library>,
+    setLibraryDefault: (key, value) => app.SetLibraryDefault(key, value) as unknown as Promise<Library>,
+    clearLibraryDefault: (key) => app.ClearLibraryDefault(key) as unknown as Promise<Library>,
+    setLibraryOption: (id, key, value) => app.SetLibraryOption(id, key, value) as unknown as Promise<Library>,
+    clearLibraryOption: (id, key) => app.ClearLibraryOption(id, key) as unknown as Promise<Library>,
+    clearLibraryOptions: (id) => app.ClearLibraryOptions(id) as unknown as Promise<Library>,
+    chooseLibraryFolder: (title) => app.ChooseLibraryFolder(title) as unknown as Promise<Library>,
+
     onState: (cb) => state.subscribe(cb),
     onChapters: (cb) => chapters.subscribe(cb),
     onSelection: (cb) => selection.subscribe(cb),
     onLog: (cb) => log.subscribe(cb),
+    onLibrary: (cb) => library.subscribe(cb),
+    onLibraryRun: (cb) => libraryRun.subscribe(cb),
+    onLibraryLog: (cb) => libraryLogs.subscribe(cb),
   };
 }

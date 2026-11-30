@@ -28,6 +28,7 @@
   "groupFallbackValue": "scanlation group \"{{value}}\" isn't in this series, loading \"{{fallback}}\" instead",
   "volumesFailed": "volumes: {{reason}}",
   "outputDirFailed": "couldn't create the output folder {{folder}}: {{error}}",
+  "seriesFolderFailed": "couldn't create the series folder {{folder}}: {{error}}",
   "packingBundle": "packing bundle: {{reason}}",
   "bundleEmpty": "packing bundle: no chapter could be downloaded",
   "cancelling": "Cancelling: chapters already downloading will finish, no new ones start",
@@ -39,5 +40,10 @@
   "errorDownload": "error downloading {{label}}: {{reason}}",
   "packFailed": "{{label}}: packing: {{reason}}",
   "errorPacking": "error packing {{label}}: {{reason}}",
-  "saved": "saved {{name}}"
+  "saved": "saved {{name}}",
+  "libraryOutputDir": "series.yaml now names the output folder {{dir}}",
+  "librarySeries": "[{{index}}/{{count}}] {{url}}",
+  "libraryDone": "library: {{updated}} updated, {{upToDate}} up to date, {{failed}} failed, {{saved}} new files, {{leftOut}} left out",
+  "libraryCacheFailed": "couldn't save series.cache.json, the run goes on without it: {{reason}}",
+  "libraryPanicked": "the library update stopped unexpectedly: {{reason}}"
 }

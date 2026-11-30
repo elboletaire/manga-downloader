@@ -7,6 +7,7 @@
     "own_one": "{{count}} volume{{outside}}",
     "own_other": "{{count}} volumes{{outside}}",
     "none": "No chapter falls in these volumes.",
+    "perChapter": "One file per chapter.",
     "site": "Site's volumes: {{volumes}}{{outside}}",
     "listed_one": "{{count}} volume, as the site files them (they can't be written as chapter ranges){{outside}}",
     "listed_other": "{{count}} volumes, as the site files them (they can't be written as chapter ranges){{outside}}",

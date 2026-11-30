@@ -47,3 +47,12 @@ func LockedMessage(locked grabber.Filterables) string {
 	}
 	return fmt.Sprintf("skipping %d locked %s: %s", len(locked), noun, strings.Join(parts, ", "))
 }
+
+// UnnumberedMessage says how many releases without a chapter number a chapter
+// range left out, which the CLI and the app report
+func UnnumberedMessage(n int) string {
+	if n == 1 {
+		return "1 release without a chapter number left out"
+	}
+	return fmt.Sprintf("%d releases without a chapter number left out", n)
+}

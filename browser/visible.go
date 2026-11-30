@@ -150,7 +150,8 @@ type alert struct {
 func (al *alert) raise() {
 	al.mu.Lock()
 	defer al.mu.Unlock()
-	if al.raised || al.ended {
+	// no window is opened for a background probe, so nothing waits on the user
+	if al.raised || al.ended || noWindow.Load() {
 		return
 	}
 	al.raised = true

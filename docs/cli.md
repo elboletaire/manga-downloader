@@ -13,15 +13,19 @@ manga-downloader [flags] [url] [chapters]
 - `url` is the manga's **index page**, the page that lists all its chapters.
   The URL of a single chapter works too: it resolves to the whole series.
 - `chapters` is a comma-separated list of numbers and ranges, such as
-  `1,3,5-10`, or `all` for every chapter. Leave it out and the tool asks
-  whether to download the whole series, defaulting to "no"; `all` skips the
-  question, as cron jobs and Docker runs without a terminal need.
+  `1,3,5-10`, or `all` for every chapter. `1000-` is chapter 1000 and up. Leave
+  it out and the tool asks whether to download the whole series, defaulting to
+  "no"; `all` skips the question, as cron jobs and Docker runs without a
+  terminal need.
   On mangafire.to, a volume link with no range downloads that volume, without
   the question; give a range, or `all`, for others. A volume link lists one
   language's volumes, so `--language all` there means the linked volume's
   language rather than every language.
 
 Arguments aren't positional, so `manga-downloader 1-50 [url]` works too.
+`list` and `library` are subcommands: see [Listing a series](#listing-a-series)
+and [Library](#library).
+
 Chapters the site marks as locked (coins, early access or members-only) are
 skipped, with a line saying which.
 
@@ -69,6 +73,190 @@ can hold a comma, so splitting `group` isn't safe). `languages` and
 `{"values": [...], "all": true}`, plus `current`, the value listed when no
 filter is set, on sites that list one edition at a time. The desktop app has
 no `list`: its chapter panel shows the same listing.
+
+## Library
+
+`library` keeps a list of series up to date. It reads a `series.yaml`, updates
+every series in it one after another, and downloads the chapters each one
+doesn't have yet. Run it again later and it only fetches what's new.
+
+~~~bash
+manga-downloader library [flags] [file]
+~~~
+
+The file is `series.yaml` in the config folder, unless you name another:
+
+- Linux: `$XDG_CONFIG_HOME/manga-downloader/series.yaml`, or
+  `~/.config/manga-downloader/series.yaml` when `XDG_CONFIG_HOME` is unset.
+- macOS: `~/Library/Application Support/manga-downloader/series.yaml`.
+- Windows: `%AppData%\manga-downloader\series.yaml`.
+- Docker: `/home/manga/.config/manga-downloader/series.yaml`.
+
+The file holds a `defaults` map and a `series` list. The defaults are the settings
+every series takes, written with the long names of the [options](#options)
+table. Each series is a URL, or a map with a `url` and its own settings:
+
+~~~yaml
+defaults:
+  format: epub
+  language: en
+  output-dir: ~/Manga
+  filename-template: "{{.Series}} - {{pad .Number 4}}"
+
+series:
+  # takes the defaults
+  - https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f/one-piece
+  # the defaults, but Spanish
+  - url: https://mangadex.org/title/a25e46ec-30f7-4db6-89df-cacbc1d9a900
+    language: es
+  # the defaults, but its own folder
+  - url: https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935
+    output-dir: ./One-Piece-inmanga
+~~~
+
+The desktop app's [Library tab](app.md#library) edits this same file. It writes
+`output-dir` into the file's `defaults` the first time it reads a file that names
+none, and it shares the `series.cache.json` next to the file with this command.
+
+The settings resolve in three layers, the last one winning: the file's
+`defaults`, then the flags typed on the command line, then the series' own
+settings. Flags typed on the command line are the download flags of this
+guide, with the same names and values.
+
+Without `chapters` on its entry, every run downloads every chapter the listing
+has, and skips the files already in the output folder (as `--skip-existing` does). Each series
+is saved in its own folder inside the output folder: `--series-folder` is on by
+default in a library (the flag's help shows the default of the download
+command, off). Turn it off with `series-folder: false` in the file, or
+`--series-folder=false` on the command line.
+
+A series can set `chapters` on its entry to download only some of its chapters:
+`chapters: "1000-"` takes chapter 1000 and up, `chapters: 1-10,12` takes those,
+and a bare number works too. It takes the chapters argument's syntax, `N-` included,
+and only on an entry: `defaults:` refuses it ("chapter numbers belong to one
+series"), and the `library` command has no flag for it. A value it can't read
+marks the entry invalid, such as `invalid chapters "abc": write them like 1-10,12
+or 1000-`, and that series is skipped.
+
+With a range set, only the chapters in it download. Releases without a real chapter
+number (unnumbered ones and whole-volume releases) are left out, and the run says
+how many ("N releases without a chapter number left out"). "N chapters listed" and
+"latest ch." still cover the whole listing; the files and locked counts and the
+"N of M chapters to download" line cover the range. A range that matches nothing
+isn't an error: the series reads up to date and keeps its previous files count.
+`library status` prints a `chapters 1000-` line for it, and narrowing a range later
+deletes nothing.
+
+With volumes (`volumes` in the file, or `--volumes`), the range filters before the
+chapters are grouped, so a volume starting before the range packs only its chapters
+from it, and its default name says so (`Series Vol. 98 (1000-1005)`). If the whole
+volume's file exists from before the range was set (`Series Vol. 100 (995-1005)`),
+the partial one is written next to it, as the names differ.
+
+A library keeps each series' first name, for its folder and its file names,
+even if the site later renames it. The run writes `series.cache.json` next to
+the `series.yaml`: for each series, by its URL and language, the name it's kept
+under, the site's current title, its folder, its chapter count and the result
+of its last run. The program writes it, never you. A missing or unreadable file
+is rebuilt by the next run, and a cache written by a newer version is left alone.
+Deleting it is safe, but forgets those names: a series the site has renamed then
+takes the new name and downloads its chapters again, into a new folder. Editing
+an entry's URL forgets that series' name in the same way. The URL is compared as
+written, with its spaces trimmed, so another spelling of it is another series.
+Changing the language, on the entry, in `defaults:` or with a typed `--language`,
+makes the series use that language's own kept name. The other language's name
+stays in the cache until its URL leaves the file.
+
+Some flags make no sense for a library, so a library refuses them, in the file
+and on the command line: `bundle` (a bundle's file name holds its chapter
+range, so each new chapter would download the whole series again into a new
+file), `skip-existing` (it's always on, so `false` would be ignored), and
+`range` and `ranges` (a library downloads every chapter, unless its entry sets
+`chapters`).
+`browser-visible` applies to the whole run, so it goes in `defaults` or on the
+command line, not in a series.
+
+A bad series is reported and skipped, at its turn, while the others still
+update. A series whose URL isn't an http or https address is one too. A problem
+with the file as a whole, or with its defaults or the flags typed, stops the run
+before anything is fetched. Keys are the long flag names: an unknown one is an
+error, and so is a `filename-template` that isn't quoted, as an unquoted
+`{{.Series}}` is a YAML flow map.
+
+A relative `output-dir` in the file is relative to the file's folder, not to
+the working directory, and `~` is your home folder.
+
+A site that needs a person (a puzzle or a check the browser didn't pass on its
+own) fails the series, or the chapter whose pages it was loading, with "needs a
+person to pass a check in the browser" (a timeout says so too, with its cause).
+A library never waits for you. A chapter that fails that way counts as failed
+in the summary, which reads `N failed`. The browser stays open for the whole
+run, so a check passed for one series serves the others of the same site.
+
+The run prints each series as it goes, then a summary with one line per
+series, in the file's order. It exits with `0` when every series is up to date
+or updated (locked chapters and nothing new are fine), and with `1` when a
+series failed, a chapter failed or a series was invalid. Ctrl+C stops the run
+at once, with the usual exit code for an interrupt, and prints no summary.
+
+Under a series' title the run prints "N of M chapters to download" once the series'
+plan is known: N are left after skip-existing, out of the M listed. Each change after that
+prints a "d/t chapters done" mark: d chapters ended, out of the t still to download.
+
+A cron job that updates the library every morning, logging to a file:
+
+~~~bash
+0 6 * * * manga-downloader library >> ~/manga-library.log 2>&1
+~~~
+
+In Docker, mount the config folder as well as the output folder. The image's
+entrypoint passes `-o /downloads`, which counts as a typed flag: it overrides
+the file's `output-dir` defaults, but not a series' own `output-dir`. A relative
+`output-dir` written in the file resolves inside the mounted config folder
+(`/home/manga/.config/manga-downloader/...`), not under `/downloads`, so leave
+`output-dir` out of the file to write to `/downloads`.
+
+~~~bash
+docker run --rm -v "$PWD:/downloads" \
+    -v ~/.config/manga-downloader:/home/manga/.config/manga-downloader \
+    elboletaire/manga-downloader library
+~~~
+
+### Library status
+
+`library status [file]` prints each series of the `series.yaml` with what the
+library holds, from the `series.cache.json` next to it. It makes no request and
+downloads nothing, so it's the quick way to see the state of a library. The file
+is the argument, or the config folder's `series.yaml`, as for `library`. A file
+named `status` is given with a path, such as `library ./status`, since the word
+itself is this subcommand.
+
+~~~bash
+manga-downloader library status
+manga-downloader library status --language es
+~~~
+
+A series without a language of its own is kept under the language the update
+was run with, so give the same `--language` the update was run with (`-l`, or
+the `language` of the file's `defaults`, which needs no flag) to see what that
+update recorded.
+
+Each series prints its index, its title (or its URL until a run names it) and
+host, then what the cache holds: its files, or its chapters listed when no file
+count is known yet, its latest chapter and its locked chapters, when it was last
+updated and how that went, and its folder. A series the cache doesn't know reads
+`never updated`, and an invalid entry is printed with its reason, as a run
+prints it. A missing cache is the same as an empty one. The command exits with
+`0` unless the file can't be read.
+
+~~~text
+[1/2] One Piece (mangadex.org)
+  142 files, latest ch. 1100.5, 2 locked
+  last update 1 day ago: ok
+  folder One-Piece
+[2/2] https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935
+  never updated
+~~~
 
 ## Language and scanlation group
 
@@ -121,6 +309,10 @@ readers that honour it. PDF pages are sized at 1 pixel = 1 point (roughly
 50×74 cm for a typical scan, scaled down only above the 14,400 pt PDF 1.4
 limit).
 
+With an open range such as `1000-`, the bundle is named up to the last listed
+chapter (`1000-1150`), as `all` is, so a later run with newer chapters writes a
+new bundle.
+
 ~~~bash
 # all chapters in a single CBZ, one folder per chapter inside it
 manga-downloader --bundle [url] 1-8
@@ -145,9 +337,11 @@ manga-downloader --format pdf [url] 1-8
 
 ## Volumes
 
-`--volumes` packs one file per volume. `auto` uses the volumes the site files
-chapters under (not every site lists them); otherwise give the chapters of each
-volume, separated by slashes, in the chapter range syntax:
+`--volumes` packs one file per volume. `no` packs one file per chapter, as leaving
+the flag out does (`none`, `off` and `false` work too, in any case). `auto` uses
+the volumes the site files chapters under (not every site lists them); otherwise
+give the chapters of each volume, separated by slashes, in the chapter range syntax
+(closed ranges only, so no `N-`):
 
 ~~~bash
 manga-downloader --volumes 1-7/8-16 [url] 1-20
@@ -231,7 +425,7 @@ warning.
 
 Scanlation groups often reserve a page or two of every chapter for their own
 credits or ads. `--skip-pages` drops them, using the same range syntax as the
-chapter argument, applied to each chapter's pages:
+chapter argument (but not its open `N-`), applied to each chapter's pages:
 
 ~~~bash
 manga-downloader --skip-pages 2 [url] 1100-1110       # just the credits page
@@ -305,6 +499,25 @@ downloads (with `Capítulo` in place of `Chapter` for InManga):
 
 ~~~
 {{.Series}} {{.Number}} - Chapter {{pad .Number 4}}{{if .SiteTitle}} {{.SiteTitle}}{{end}}{{if .Group}} [{{.Group}}]{{end}}{{if gt .Version 1}} v{{.Version}}{{end}}
+~~~
+
+## Series folders
+
+`--series-folder` saves each series in a folder named after its title, inside
+the output folder. The folder is created when it's missing and later runs of
+the series reuse it, so `--skip-existing` finds the files there. Off by default.
+
+The folder is named after the title the site gives, so a site that renames a
+series, or a title that differs by `--language`, lands in a different folder.
+Two downloads of one series in different languages share a folder, and their
+default file names, unless each has its own output folder or filename
+template. Titles that differ only in characters a file name can't hold, or only
+in letter case on Windows and macOS, share a folder too. The name is made safe
+for every system: characters that Windows refuses are replaced, a name Windows
+reserves (such as `CON`) gets a `_`, and one longer than 150 bytes is cut.
+
+~~~bash
+manga-downloader --series-folder --skip-existing -o ~/Manga "<series url>" all
 ~~~
 
 ## Skipping existing files
@@ -382,7 +595,7 @@ the check.
 | --------------------- | ----- | -------------------------------------------------------------- | -------------- |
 | `--output-dir`        | `-o`  | Folder to write the downloaded files to (created if missing)   | current folder |
 | `--bundle`            | `-b`  | Bundle all chapters into a single file                         | off            |
-| `--volumes`           |       | One file per volume: `auto`, `parts`, `1-7/8-16`               | off            |
+| `--volumes`           |       | `no` (one file per chapter), `auto`, `parts`, `1-7/8-16`       | off            |
 | `--format`            | `-f`  | Output format: `cbz`, `cbr`, `raw`, `epub` or `pdf`            | `cbz`          |
 | `--reading-direction` |       | Reading direction for EPUB (page turns) and PDF (two-page spreads): `rtl` or `ltr` | `rtl` |
 | `--filename-template` | `-t`  | Template for the file names                                    | [see File names](#file-names) |
@@ -392,6 +605,7 @@ the check.
 | `--compress`          |       | Re-encode pages to JPEG when that's smaller (not GIF)          | off            |
 | `--jpeg-quality`      |       | JPEG quality of re-encoded pages (1-100); lower shrinks JPEG pages more | `90`           |
 | `--skip-pages`        |       | Pages to exclude from every chapter (`-1` is the last)         | none           |
+| `--series-folder`     |       | Save each series in a folder named after it inside the output folder | off            |
 | `--skip-existing`     |       | Skip chapters, volumes or bundles already in the output folder | off            |
 | `--concurrency`       | `-c`  | Number of chapters downloaded at once (max 5)                  | 5              |
 | `--concurrency-pages` | `-C`  | Number of pages downloaded at once per chapter (max 10)        | 10             |

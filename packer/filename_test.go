@@ -5,6 +5,7 @@ package packer
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/elboletaire/manga-downloader/grabber"
 )
@@ -219,5 +220,92 @@ func TestTemplateWarning(t *testing.T) {
 		if got := TemplateWarning(templ) != ""; got != warn {
 			t.Errorf("TemplateWarning(%q) warns = %v, want %v", templ, got, warn)
 		}
+	}
+}
+
+func TestSeriesDirname(t *testing.T) {
+	tests := []struct {
+		name, in, want string
+	}{
+		{"plain title", "One Piece", "One Piece"},
+		{"unicode kept", "Ван-Пис", "Ван-Пис"},
+		{"separators and parent dirs", "../../etc", "_._.._etc"},
+		{"windows separators", `..\..\Windows`, "_._.._Windows"},
+		{"absolute path", "/abs/path", "_abs_path"},
+		{"drive letter", `C:\Users`, "C;_Users"},
+		{"windows-invalid characters", `What?: "Yes" <No> | *`, `What¿; 'Yes' _No_ _ _`},
+		{"control characters", "A\x01B", "A_B"},
+		{"trailing dots and spaces", "The End. . ", "The End"},
+		{"leading space kept", " Dr. Stone", " Dr. Stone"},
+		{"leading dot", ".hack//Sign", "_hack__Sign"},
+		{"leading dots", "...Hidden", "_..Hidden"},
+		{"reserved name", "CON", "CON_"},
+		{"reserved name in any case", "nul", "nul_"},
+		{"reserved COM and LPT", "Com1", "Com1_"},
+		{"reserved name with extension", "CON.txt", "CON_.txt"},
+		{"reserved name with a space", "PRN ", "PRN_"},
+		{"reserved name with spaces before the dot", "CON .txt", "CON_.txt"},
+		{"reserved superscript COM", "COM¹", "COM¹_"},
+		{"reserved superscript LPT with extension", "LPT³.log", "LPT³_.log"},
+		{"reserved CONIN$", "CONIN$", "CONIN$_"},
+		{"reserved CONOUT$ with extension", "conout$.txt", "conout$_.txt"},
+		{"spaces before a dot kept when not reserved", "Dr . Stone", "Dr . Stone"},
+		{"not reserved", "CONAN", "CONAN"},
+		{"not reserved (COM10)", "COM10", "COM10"},
+		{"empty", "", seriesDirnameUntitled},
+		{"only spaces and dots", " . . ", seriesDirnameUntitled},
+		{"dot", ".", seriesDirnameUntitled},
+		{"dot dot", "..", seriesDirnameUntitled},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := SeriesDirname(tt.in); got != tt.want {
+				t.Errorf("SeriesDirname(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+// the longest folder is 150 bytes, cut on a rune boundary, and a short title
+// is left alone
+func TestSeriesDirnameLength(t *testing.T) {
+	// 100 CJK runes are 300 UTF-8 bytes: too long
+	long := strings.Repeat("話", 100)
+	got := SeriesDirname(long)
+	if len(got) > 150 || !utf8.ValidString(got) {
+		t.Fatalf("len %d, valid %v", len(got), utf8.ValidString(got))
+	}
+	if want := strings.Repeat("話", 50); got != want {
+		t.Errorf("SeriesDirname kept %d runes, want 50", utf8.RuneCountInString(got))
+	}
+	if short := SeriesDirname("One Piece"); short != "One Piece" {
+		t.Errorf("short title changed to %q", short)
+	}
+}
+
+// the reserved-name suffix and the cut both count against the cap, and a cut
+// that ends on a space or dot is trimmed again
+func TestSeriesDirnameCapHoldsAfterSuffix(t *testing.T) {
+	tests := []struct {
+		name, in, want string
+	}{
+		// the suffix counts against the cap
+		{"reserved name then a long rest", "CON." + strings.Repeat("a", 251), "CON_." + strings.Repeat("a", 145)},
+		// the cut lands on a space, which is trimmed
+		{"cut ends on a space", strings.Repeat("a", 149) + " bbbb", strings.Repeat("a", 149)},
+		// the cut and trim leave a bare device name, which is suffixed too
+		{"reserved only after the cut", "CON" + strings.Repeat(" ", 200) + "x", "CON_"},
+		{"reserved with an extension after the cut", "NUL" + strings.Repeat(" ", 200) + "x.txt", "NUL_"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := SeriesDirname(tt.in)
+			if len(got) > 150 {
+				t.Errorf("len %d, want at most 150", len(got))
+			}
+			if got != tt.want {
+				t.Errorf("SeriesDirname = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

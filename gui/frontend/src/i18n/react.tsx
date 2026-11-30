@@ -16,6 +16,7 @@ import {
   createTemplate,
   fill,
   resolveLanguage,
+  shownVars,
   type Catalog,
   type Lang,
   type LangPref,
@@ -159,6 +160,6 @@ export function richText(text: string, components: Components, vars: Vars = {}):
 
 /** Rich text: `<T k="app.hint" values={{ key: 'Ctrl+,' }} />`, tags from `components` or TAGS. */
 export function T({ k, values, components }: { k: string; values?: Vars; components?: Components }): ReactNode {
-  const { template } = useI18n();
-  return richText(template(k, values), { ...TAGS, ...components }, values);
+  const { template, lang } = useI18n();
+  return richText(template(k, values), { ...TAGS, ...components }, shownVars(lang, values));
 }

@@ -215,6 +215,24 @@ func TestSetOptionsSavesSkipExisting(t *testing.T) {
 	}
 }
 
+// seriesFolder is saved with the options like the other switches
+func TestSetOptionsSavesSeriesFolder(t *testing.T) {
+	a, _, prefs := newTestApp(t, 1)
+	o := a.Options()
+	o.SeriesFolder = true
+	if err := a.SetOptions(o); err != nil {
+		t.Fatal(err)
+	}
+
+	saved := defaultSettings()
+	if err := loadOptions(prefs, saved); err != nil {
+		t.Fatal(err)
+	}
+	if !saved.SeriesFolder {
+		t.Errorf("saved seriesFolder is off, want on")
+	}
+}
+
 // the load errors the window translates carry their key; the rest don't
 func TestLoadMessageCarriesItsKey(t *testing.T) {
 	cases := []struct {
