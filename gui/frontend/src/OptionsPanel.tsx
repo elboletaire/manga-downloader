@@ -41,6 +41,39 @@ interface Props {
   onError: (message: string) => void;
 }
 
+interface CountFieldProps {
+  label: string;
+  hint: string;
+  value: number;
+  min: number;
+  max: number;
+  disabled: boolean;
+  onCommit: (value: number) => Promise<void>;
+  onError: (message: string) => void;
+}
+
+/** A whole-number field with the CLI flag's limits, refusing anything outside them */
+function CountField({ label, hint, value, min, max, disabled, onCommit, onError }: CountFieldProps) {
+  const { t } = useI18n();
+  return (
+    <TextField
+      label={label}
+      value={String(value)}
+      mono
+      disabled={disabled}
+      hint={hint}
+      onCommit={(text) => {
+        const n = Number(text);
+        if (text.trim() === '' || !Number.isInteger(n) || n < min || n > max) {
+          return Promise.reject(new Error(t('options.count.invalid', { min, max })));
+        }
+        return onCommit(n);
+      }}
+      onError={onError}
+    />
+  );
+}
+
 export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Props) {
   const { t } = useI18n();
   const o = state.options;
@@ -233,6 +266,36 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
               }
               return onOptions({ jpegQuality: quality });
             }}
+            onError={onError}
+          />
+          <CountField
+            label={t('options.concurrency.chapters.label')}
+            hint={t('options.concurrency.chapters.hint')}
+            value={o.concurrency}
+            min={1}
+            max={5}
+            disabled={locked}
+            onCommit={(concurrency) => onOptions({ concurrency })}
+            onError={onError}
+          />
+          <CountField
+            label={t('options.concurrency.pages.label')}
+            hint={t('options.concurrency.pages.hint')}
+            value={o.concurrencyPages}
+            min={1}
+            max={10}
+            disabled={locked}
+            onCommit={(concurrencyPages) => onOptions({ concurrencyPages })}
+            onError={onError}
+          />
+          <CountField
+            label={t('options.retry.label')}
+            hint={t('options.retry.hint')}
+            value={o.retry}
+            min={0}
+            max={3}
+            disabled={locked}
+            onCommit={(retry) => onOptions({ retry })}
             onError={onError}
           />
           <Switch

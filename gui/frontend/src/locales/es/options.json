@@ -67,6 +67,23 @@
   "advanced": {
     "title": "Avanzado"
   },
+  "concurrency": {
+    "chapters": {
+      "label": "Capítulos a la vez",
+      "hint": "De 1 a 5: cuántos capítulos se descargan al mismo tiempo."
+    },
+    "pages": {
+      "label": "Páginas a la vez",
+      "hint": "De 1 a 10: cuántas páginas de un capítulo se descargan al mismo tiempo."
+    }
+  },
+  "retry": {
+    "label": "Reintentos",
+    "hint": "De 0 a 3: cuántas veces se vuelve a intentar una página que falla. Con 0 no se reintenta."
+  },
+  "count": {
+    "invalid": "Escribe un número entero del {{min}} al {{max}}."
+  },
   "template": {
     "label": "Plantilla del nombre de archivo",
     "hint": "Usa <code>{{series}}</code>, <code>{{number}}</code>, <code>{{title}}</code>, <code>{{siteTitle}}</code>, <code>{{group}}</code>, <code>{{volume}}</code> y <code>{{version}}</code>; <code>{{padded}}</code> rellena un número con ceros. Si no la cambias, los volúmenes se llaman <code>{{volumeName}}</code>, o <code>{{volumeGroupName}}</code> cuando sus capítulos comparten grupo.",
