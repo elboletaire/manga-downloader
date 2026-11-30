@@ -1009,6 +1009,13 @@ describe('the mock library writes', () => {
     expect(all.entries.find((e) => e.id === blackClover.id)!.chapterRange).toBe('');
   });
 
+  it('refuses a chapter range with a space around its dash, as the backend does', async () => {
+    const api = createMockApi('library-options');
+    const frieren = (await api.library()).entries.find((e) => e.title.startsWith('Frieren'))!;
+    await expect(api.setLibraryOption(frieren.id, 'chapters', '1 - 10')).rejects.toThrow('invalid chapters "1 - 10"');
+    await expect(api.setLibraryOption(frieren.id, 'chapters', '1-10, 12')).resolves.toBeDefined();
+  });
+
   it('refuses to set a chapter range in the defaults', async () => {
     const api = createMockApi('library-options');
     await expect(api.setLibraryDefault('chapters', '1-10')).rejects.toThrow("can't be set in defaults");

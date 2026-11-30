@@ -223,8 +223,10 @@ function fileOf(
     // a series with no options of its own is a bare URL, as the writer keeps it
     const options = [
       ...e.own.map((field) =>
-      field === 'chapters' ? `chapters: ${scalar(e.chapterRange)}` : lineOf(field as keyof Options, e.values[field as keyof Options], e.volumes, true),
-    ),
+        field === 'chapters'
+          ? `chapters: ${scalar(e.chapterRange)}`
+          : lineOf(field as keyof Options, e.values[field as keyof Options], e.volumes, true),
+      ),
     ].filter((written): written is string => written !== null);
     // a series holds a map once it has been written to, even when its options are cleared: the writer keeps the map
     if (options.length === 0 && !(e as MockEntry).mapped) {
@@ -454,7 +456,7 @@ function fieldValue(field: keyof Options, value: string): Options[keyof Options]
 
 /** Whether a chapter range is comma-separated numbers, each with an optional end ("1000-" is open) */
 function chaptersOk(value: string): boolean {
-  return value.split(',').every((part) => /^\s*\d+(\.\d+)?(\s*-\s*(\d+(\.\d+)?)?)?\s*$/.test(part));
+  return value.split(',').every((part) => /^\s*\d+(\.\d+)?(-(\d+(\.\d+)?)?)?\s*$/.test(part));
 }
 
 /** Whether a value is a whole number from min to max */

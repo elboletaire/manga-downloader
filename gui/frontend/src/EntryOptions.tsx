@@ -437,7 +437,6 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
             />
           </div>
         )}
-
       </div>
 
       <details className="advanced own-adv" open={advancedOwn > 0 || undefined}>

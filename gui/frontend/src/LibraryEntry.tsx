@@ -171,12 +171,12 @@ export function LibraryEntry({
   // a lookup's failure is shown only while no update has the row: the run's status wins
   const lookupFailed = row === null ? probeReason(entry, t) : '';
   const invalid = entry.invalid !== null;
-  // inside the title line, so it shrinks first and the title and host keep their room
   // the series' own chapter range, worded as the row shows it; its whole text goes in title
   const range = entry.chapterRange === '' ? null : chaptersSummary(entry.chapterRange);
   const rangeText =
     range === null ? '' : range.kind === 'from' ? t('library.entry.chaptersFrom', { number: range.number }) : t('library.entry.chaptersOnly', { range: range.range });
   const rangeSpan = rangeText === '' ? null : <span className="rest chapters" title={rangeText}>· {rangeText}</span>;
+  // inside the title line, so it shrinks first and the title and host keep their room
   const failedSpan =
     failed === '' ? null : (
       <span className="st st-failed" title={failed}>

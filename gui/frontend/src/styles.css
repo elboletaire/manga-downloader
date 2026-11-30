@@ -220,6 +220,11 @@ code,
   line-height: 1.4;
 }
 
+/* an example in a hint stays whole, so "1-10,12" doesn't break at its dash */
+.hint code {
+  white-space: nowrap;
+}
+
 .warn-text {
   color: var(--warning);
 }
