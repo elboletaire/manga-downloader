@@ -1,6 +1,6 @@
 // The window's two views, Series and Library, as a tablist between the mascot and
 // the box. The Library tab shows a spinner while an update runs, else the failures
-// of the last one.
+// of the last one until the Library view is open, where they are listed.
 
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useI18n } from './i18n/react';
@@ -11,8 +11,11 @@ export type Section = 'series' | 'library';
 
 const SECTIONS: Section[] = ['series', 'library'];
 
-/** The Library tab's badge: a spinner while an update runs, else how many series failed in the last one */
-export function LibraryBadge({ library }: { library: LibraryState }) {
+/**
+ * The Library tab's badge: a spinner while an update runs, else how many series failed in the last
+ * one. `seen` is set while the Library view is open, where the failures are listed, so the count goes.
+ */
+export function LibraryBadge({ library, seen = false }: { library: LibraryState; seen?: boolean }) {
   const { t } = useI18n();
   if (library.running) {
     return (
@@ -21,7 +24,7 @@ export function LibraryBadge({ library }: { library: LibraryState }) {
       </span>
     );
   }
-  if (library.failed > 0) {
+  if (library.failed > 0 && !seen) {
     return (
       <span className="tab-badge danger" aria-label={t('count.failed', { count: library.failed })}>
         {library.failed}
@@ -81,7 +84,7 @@ export function ViewSwitch({ section, library, onSelect }: Props) {
         onKeyDown={onKeyDown}
         icon={<LibraryIcon size={15} />}
         label={t('app.view.library')}
-        badge={<LibraryBadge library={library} />}
+        badge={<LibraryBadge library={library} seen={section === 'library'} />}
       />
     </div>
   );

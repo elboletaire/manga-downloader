@@ -5,19 +5,33 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { useI18n } from './i18n/react';
-import { ChevronIcon, ErrorIcon, GripIcon, LinkIcon, PlusIcon, SlidersIcon, Spinner, TrashIcon } from './icons';
+import {
+  CheckIcon,
+  ChevronIcon,
+  ErrorIcon,
+  GripIcon,
+  LinkIcon,
+  PlusIcon,
+  RefreshIcon,
+  SkipIcon,
+  SlidersIcon,
+  Spinner,
+  TrashIcon,
+} from './icons';
 import {
   failedLastLine,
   invalidReason,
   isEditable,
   lockedAttrs,
   metaOf,
+  rowText,
   seriesName,
   unlessLocked,
+  updatedLine,
   urlCommit,
   type CommitTrigger,
 } from './library';
-import type { LibraryEntry as Entry } from './types';
+import type { LibraryEntry as Entry, LibraryRow, LibraryRowState } from './types';
 
 export interface EntryProps {
   entry: Entry;
@@ -47,6 +61,27 @@ export interface EntryProps {
   onToggle: () => void;
   /** The own options panel, given only while it's open (the list renders it, as it has the library) */
   options: ReactNode;
+  /** The series' row in the last update, null when the update didn't plan it */
+  row: LibraryRow | null;
+  /** Retries the series in an attended update (its failed row's Retry) */
+  onRetry: () => void;
+}
+
+/** A row's state as an icon, beside its words; none while it waits or after a cancel */
+export function RowIcon({ state }: { state: LibraryRowState }) {
+  switch (state) {
+    case 'checking':
+    case 'downloading':
+      return <Spinner size={13} />;
+    case 'done':
+      return <CheckIcon size={14} />;
+    case 'uptodate':
+      return <SkipIcon size={14} />;
+    case 'failed':
+      return <ErrorIcon size={14} />;
+    default:
+      return null;
+  }
 }
 
 /** One series: its URL box, the handle and remove beside it, and under them what the cache knows, or why it can't run. */
@@ -69,8 +104,11 @@ export function LibraryEntry({
   open,
   onToggle,
   options,
+  row,
+  onRetry,
 }: EntryProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const now = Date.now();
   const name = seriesName(entry);
   const [text, setText] = useState(entry.url);
   const [failure, setFailure] = useState('');
@@ -121,7 +159,8 @@ export function LibraryEntry({
     }
   };
 
-  const failed = failedLastLine(entry.last, t);
+  // a run's row says what the update did; without one, the cache's last result says it
+  const failed = row === null ? failedLastLine(entry.last, t) : '';
   const invalid = entry.invalid !== null;
   // inside the title line, so it shrinks first and the title and host keep their room
   const failedSpan =
@@ -157,6 +196,16 @@ export function LibraryEntry({
         </span>
       </>
     );
+  } else if (row !== null) {
+    what = (
+      <span className="entry-what">
+        {entry.title !== '' ? <span className="entry-title">{entry.title}</span> : <span className="host">{entry.host}</span>}
+        <span className={`st st-${row.state}`}>
+          <RowIcon state={row.state} />
+          <span>{rowText(row, entry.values.packAs, t)}</span>
+        </span>
+      </span>
+    );
   } else {
     const meta = metaOf(entry);
     what = (
@@ -170,6 +219,7 @@ export function LibraryEntry({
             {meta.chapters !== undefined && <span className="rest">· {t('count.chapter', { count: meta.chapters })}</span>}
           </>
         )}
+        <span className="rest">· {updatedLine(entry.updated, now, t, lang)}</span>
         {failedSpan}
       </span>
     );
@@ -261,6 +311,18 @@ export function LibraryEntry({
             </span>
           )}
           {failure !== '' && <span className="error-text">{failure}</span>}
+          {row !== null && row.state === 'failed' && (
+            <button
+              type="button"
+              className="btn small entry-opts"
+              {...lock}
+              onClick={unlessLocked(off, onRetry)}
+              aria-label={t('library.row.retryLabel', { name })}
+            >
+              <RefreshIcon size={13} />
+              {t('library.row.retry')}
+            </button>
+          )}
           {editable ? (
             <button
               type="button"
@@ -282,6 +344,18 @@ export function LibraryEntry({
             </span>
           )}
         </div>
+        {row !== null && row.state === 'downloading' && (
+          <div
+            className="bar entry-bar"
+            role="progressbar"
+            aria-label={t('library.row.progress', { name })}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(row.fraction * 100)}
+          >
+            <span style={{ transform: `scaleX(${row.fraction})` }} />
+          </div>
+        )}
       </div>
       {options}
     </li>

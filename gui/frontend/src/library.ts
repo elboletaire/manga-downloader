@@ -3,7 +3,18 @@
 // through the translator the caller passes in.
 
 import { say, type T } from './i18n';
-import type { Library, LibraryEntry, LibraryInvalid, LibraryNotice, LibraryResult } from './types';
+import type { Tone } from './run';
+import type {
+  Library,
+  LibraryEntry,
+  LibraryInvalid,
+  LibraryNotice,
+  LibraryResult,
+  LibraryRow,
+  LibraryRun,
+  LibrarySummary,
+  PackAs,
+} from './types';
 
 /** What a row's meta line names: the title, the host and the chapters, or the host alone until the cache has a title */
 export interface EntryMeta {
@@ -239,5 +250,124 @@ export function lockedAttrs(off: boolean): { 'aria-disabled': true | undefined }
 export function unlessLocked<A extends unknown[]>(off: boolean, handler: (...args: A) => void): (...args: A) => void {
   return (...args) => {
     if (!off) handler(...args);
+  };
+}
+
+/** A row's saved files, counted in what the series packs: chapters, volumes, or the bundle's one file */
+export function savedText(count: number, packAs: PackAs, t: T): string {
+  switch (packAs) {
+    case 'volumes':
+      return t('library.row.savedVolumes', { count });
+    case 'bundle':
+      return t('library.row.savedFiles', { count });
+    default:
+      return t('library.row.saved', { count });
+  }
+}
+
+/** What a row says of its run: the state in words, the saved count, or the failure's reason */
+export function rowText(row: LibraryRow, packAs: PackAs, t: T): string {
+  switch (row.state) {
+    case 'queued':
+      return t('library.row.waiting');
+    case 'checking':
+      return t('library.row.checking');
+    case 'downloading':
+      return t('library.row.downloading', { saved: t('count.saved', { count: row.saved }) });
+    case 'done':
+      return savedText(row.saved, packAs, t);
+    case 'uptodate':
+      return t('library.row.upToDate');
+    case 'failed':
+      return row.reasonMsg !== undefined || row.reason !== ''
+        ? say(t, row.reasonMsg, row.reason)
+        : t('library.row.failed');
+    case 'cancelled':
+      return t('library.row.cancelled');
+  }
+}
+
+/** The summary's headline: each outcome that happened, counted, and the cancel when there was one */
+export function headlineOf(s: LibrarySummary, t: T, lang: string): string {
+  const parts = [
+    s.updated > 0 ? t('library.summary.updated', { count: s.updated }) : '',
+    s.upToDate > 0 ? t('library.summary.upToDate', { count: s.upToDate }) : '',
+    s.failed > 0 ? t('library.summary.failed', { count: s.failed }) : '',
+    s.cancelled ? t('library.summary.cancelled') : '',
+  ].filter((part) => part !== '');
+
+  return new Intl.ListFormat(lang, { style: 'short', type: 'unit' }).format(parts);
+}
+
+/** The summary's tone: failures are a warning when something else was updated, else a danger */
+export function libraryTone(s: LibrarySummary): Tone {
+  if (s.failed > 0) {
+    return s.updated > 0 ? 'warning' : 'danger';
+  }
+  if (s.cancelled) {
+    return 'neutral';
+  }
+
+  return s.updated > 0 ? 'success' : 'neutral';
+}
+
+/** The summary's sentence: the new files and the folder they went to, or that none were new */
+export function sentenceOf(s: LibrarySummary, t: T): string {
+  return s.saved > 0
+    ? t('library.summary.sentence', { count: s.saved, dir: s.dir || '…' })
+    : t('library.summary.sentenceNone');
+}
+
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const AGO_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+  ['year', 365 * DAY],
+  ['month', 30 * DAY],
+  ['week', 7 * DAY],
+  ['day', DAY],
+  ['hour', HOUR],
+  ['minute', MINUTE],
+];
+
+/** How long ago an RFC 3339 time was, as the language words it ("3 days ago"); "" when it doesn't parse */
+export function updatedAgo(updated: string, now: number, lang: string): string {
+  const then = Date.parse(updated);
+  if (Number.isNaN(then)) {
+    return '';
+  }
+  const seconds = Math.trunc((then - now) / 1000);
+  const format = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+  for (const [unit, size] of AGO_UNITS) {
+    if (Math.abs(seconds) >= size) {
+      return format.format(Math.trunc(seconds / size), unit);
+    }
+  }
+
+  return format.format(0, 'second');
+}
+
+/** The "updated 3 days ago" of an entry's meta line, or "not updated yet" before the cache has a time */
+export function updatedLine(updated: string, now: number, t: T, lang: string): string {
+  const when = updatedAgo(updated, now, lang);
+
+  return when === '' ? t('library.entry.notUpdatedYet') : t('library.entry.updated', { when });
+}
+
+/**
+ * A push's run with each bar kept from the push before, when both are the same run
+ * (running, and no fewer series done). So a bar never goes back while a run goes on;
+ * a run that started again, or a finished one, takes its own numbers.
+ */
+export function keepProgress(prev: LibraryRun | null, next: LibraryRun): LibraryRun {
+  if (prev === null || !prev.running || !next.running || next.done < prev.done) {
+    return next;
+  }
+  const before = new Map(prev.rows.map((row) => [row.id, row.fraction]));
+
+  return {
+    ...next,
+    fraction: Math.max(prev.fraction, next.fraction),
+    rows: next.rows.map((row) => ({ ...row, fraction: Math.max(before.get(row.id) ?? 0, row.fraction) })),
   };
 }

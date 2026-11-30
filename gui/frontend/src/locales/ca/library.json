@@ -52,7 +52,9 @@
     "addPlaceholder": "Enganxa l'URL d'una sèrie per afegir-la",
     "addLabel": "Afegeix una sèrie: el seu URL",
     "optionsTitle": "{{name}}: opcions pròpies",
-    "optionsLabel": "Opcions pròpies de {{name}} ({{count}})"
+    "optionsLabel": "Opcions pròpies de {{name}} ({{count}})",
+    "updated": "actualitzada {{when}}",
+    "notUpdatedYet": "sense actualitzar"
   },
   "changed": {
     "text": "<strong>series.yaml ha canviat al disc</strong> i s'ha tornat a llegir: {{changes}}.",
@@ -72,8 +74,7 @@
   },
   "side": {
     "label": "Actualització de la biblioteca",
-    "defaults": "Per defecte",
-    "soon": "Properament"
+    "defaults": "Per defecte"
   },
   "add": {
     "refusedLine": "La línia {{line}} no s'ha afegit: {{error}}",
@@ -114,7 +115,9 @@
     "whyLeftOut_one": "{{count}} entrada té un problema i se'n deixarà fora.",
     "whyLeftOut_other": "{{count}} entrades tenen un problema i se'n deixaran fora.",
     "whyBusy": "Hi ha una baixada en curs. Pots actualitzar la biblioteca quan acabi.",
-    "whyRunning": "La biblioteca s'està actualitzant."
+    "whyRunning": "La biblioteca s'està actualitzant.",
+    "progress": "{{done}} de {{total}} sèries acabades",
+    "cancelHint": "Els capítols que ja es baixen acaben; no comença cap capítol ni sèrie nova."
   },
   "yaml": {
     "show": "Mostra",
@@ -143,6 +146,51 @@
     "volumesPlaceholder": "auto: els volums del lloc",
     "volumesHint": "Només aquesta sèrie: els seus volums com a rangs de capítols, p. ex. <code>1-7/8-16</code>.",
     "advancedSet_one": "{{count}} fixada aquí",
-    "advancedSet_other": "{{count}} fixades aquí"
+    "advancedSet_other": "{{count}} fixades aquí",
+    "alsoSet": "També al fitxer: {{keys}}. L'app no hi té control, així que les manté tal com són.",
+    "advancedSet": "· {{count}} fixades aquí"
+  },
+  "row": {
+    "waiting": "En espera",
+    "checking": "Comprovant…",
+    "downloading": "Baixant · {{saved}}",
+    "saved_one": "{{count}} capítol desat",
+    "saved_other": "{{count}} capítols desats",
+    "savedVolumes_one": "{{count}} volum desat",
+    "savedVolumes_other": "{{count}} volums desats",
+    "savedFiles_one": "{{count}} fitxer desat",
+    "savedFiles_other": "{{count}} fitxers desats",
+    "upToDate": "Al dia",
+    "failed": "Fallida",
+    "cancelled": "Cancel·lada",
+    "retry": "Reintenta",
+    "retryLabel": "Reintenta {{name}}",
+    "progress": "Progrés de {{name}}"
+  },
+  "activity": {
+    "empty": "Encara no hi ha cap actualització.",
+    "emptyHint": "Prem Actualitza la biblioteca: cada sèrie apareix aquí en comprovar-se i baixar-se.",
+    "label": "Sèries d'aquesta actualització",
+    "thisUpdate": "Aquesta actualització",
+    "lastUpdate": "Última actualització",
+    "finished": "· {{done}} de {{total}} acabades",
+    "waiting_one": "{{count}} sèrie més en espera",
+    "waiting_other": "{{count}} sèries més en espera"
+  },
+  "summary": {
+    "updated_one": "{{count}} actualitzada",
+    "updated_other": "{{count}} actualitzades",
+    "upToDate_one": "{{count}} al dia",
+    "upToDate_other": "{{count}} al dia",
+    "failed_one": "{{count}} fallida",
+    "failed_other": "{{count}} fallides",
+    "cancelled": "Cancel·lada",
+    "sentence_one": "S'ha desat {{count}} fitxer nou a {{dir}}.",
+    "sentence_other": "S'han desat {{count}} fitxers nous a {{dir}}.",
+    "sentenceNone": "No s'ha desat cap fitxer nou.",
+    "failuresLabel": "Sèries fallides",
+    "openFolder": "Obre la carpeta",
+    "retryFailed_one": "Reintenta {{count}} fallida",
+    "retryFailed_other": "Reintenta {{count}} fallides"
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
 import { errorText } from './format';
 import { focusGate, writeClock } from './focusGate';
+import { keepProgress } from './library';
 import type { Library, LibraryKey, LibraryRun, LogLine } from './types';
 
 /** A burst of focus events within this many ms makes one check */
@@ -81,9 +82,10 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
       pushed = true;
       setLibrary(l);
     });
+    // a bar keeps its progress from the push before, within one run (keepProgress)
     const offRun = api.onLibraryRun((r) => {
       runPushed = true;
-      setRun(r);
+      setRun((prev) => keepProgress(prev, r));
     });
     const offLog = api.onLibraryLog((lines) => {
       logPushed = true;
@@ -126,7 +128,7 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
       Promise.all([api.libraryRun(), api.libraryLog()]).then(
         ([r, lines]) => {
           if (!alive) return;
-          if (!runPushed) setRun(r);
+          if (!runPushed) setRun((prev) => keepProgress(prev, r));
           if (!logPushed) setLog(lines);
         },
         () => undefined,
@@ -136,7 +138,7 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
         .then(([l, r, lines, k]) => {
           if (!alive) return;
           if (!pushed) setLibrary(l);
-          if (!runPushed) setRun(r);
+          if (!runPushed) setRun((prev) => keepProgress(prev, r));
           if (!logPushed) setLog(lines);
           setKeys(k);
           setFailure(null);

@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createT, say, type Vars } from './i18n';
 import { createMockApi, mockSetupFrom, scenarioFrom } from './mock';
-import type { State } from './types';
+import { RUN_TICK_MS } from './mock-library-run';
+import type { LibraryRun, State } from './types';
 
 const en = createT('en');
 
@@ -1291,5 +1292,112 @@ describe("the mock library's own options", () => {
     const series = cleared.entries.find((e) => e.id === or.id)!;
     expect(series.own).toEqual(['outputDir']);
     expect(cleared.text).toContain('    output-dir: /Users/reader/Comics');
+  });
+});
+
+describe('the mock library update', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('runs the series in file order, each to its end, and ends with a summary', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    await api.updateLibrary([], false);
+    expect((await api.state()).library).toMatchObject({ running: true, finished: false });
+    // three ticks: the first series is in its first chapter, the rest wait
+    vi.advanceTimersByTime(RUN_TICK_MS * 3);
+    const during = await api.libraryRun();
+    expect(during.rows[0].state).toBe('downloading');
+    expect(during.rows.slice(1).every((r) => r.state === 'queued')).toBe(true);
+
+    vi.advanceTimersByTime(RUN_TICK_MS * 200);
+    const run = await api.libraryRun();
+    expect(run.running).toBe(false);
+    expect(run.done).toBe(6);
+    expect(run.summary).toMatchObject({ cancelled: false, updated: 3, upToDate: 2, failed: 1, saved: 6 });
+    expect((await api.state()).library).toMatchObject({ running: false, finished: true, failed: 1 });
+  });
+
+  it('records each ended series in the library, with its result and the time', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    await api.updateLibrary([], false);
+    vi.advanceTimersByTime(RUN_TICK_MS * 200);
+    const library = await api.library();
+    const omniscient = library.entries.find((e) => e.title === 'Omniscient Reader')!;
+    expect(omniscient.last).toMatchObject({ result: 'failed', failed: 1 });
+    expect(omniscient.updated).not.toBe('');
+  });
+
+  it('pushes the run as it moves, the rows never going back', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    const pushed: LibraryRun[] = [];
+    api.onLibraryRun((r) => pushed.push(r));
+    await api.updateLibrary([], false);
+    vi.advanceTimersByTime(RUN_TICK_MS * 200);
+    expect(pushed.length).toBeGreaterThan(10);
+    for (let i = 1; i < pushed.length; i++) {
+      pushed[i].rows.forEach((row, j) => {
+        expect(row.fraction).toBeGreaterThanOrEqual(pushed[i - 1].rows[j].fraction);
+      });
+    }
+  });
+
+  it('lets the series in progress end on a cancel, and starts no other', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi('library');
+    await api.updateLibrary([], false);
+    vi.advanceTimersByTime(RUN_TICK_MS * 3);
+    await api.cancelLibrary();
+    expect((await api.libraryRun()).cancelling).toBe(true);
+    vi.advanceTimersByTime(RUN_TICK_MS * 200);
+    const run = await api.libraryRun();
+    expect(run.running).toBe(false);
+    expect(run.summary?.cancelled).toBe(true);
+    expect(run.rows[0].state).toBe('done');
+    expect(run.rows.slice(1).every((r) => r.state === 'cancelled')).toBe(true);
+  });
+
+  it('holds where it is under freeze, as the screenshots need', async () => {
+    vi.useFakeTimers();
+    const api = createMockApi({ scenario: 'library', freeze: true });
+    await api.updateLibrary([], false);
+    vi.advanceTimersByTime(RUN_TICK_MS * 100);
+    const run = await api.libraryRun();
+    expect(run.running).toBe(true);
+    expect(run.rows.every((r) => r.state === 'queued')).toBe(true);
+  });
+
+  it('starts part-way with library-updating, and finished with library-finished', async () => {
+    const updating = await createMockApi({ scenario: 'library-updating', freeze: true }).libraryRun();
+    expect(updating.running).toBe(true);
+    expect(updating.rows.map((r) => r.state)).toEqual([
+      'done',
+      'uptodate',
+      'failed',
+      'downloading',
+      'queued',
+      'queued',
+    ]);
+    const finished = await createMockApi('library-finished').libraryRun();
+    expect(finished.running).toBe(false);
+    expect(finished.summary).toMatchObject({ updated: 3, upToDate: 2, failed: 1 });
+  });
+
+  it('refuses a load or an update while the library updates, saying the library is the reason', async () => {
+    const api = createMockApi({ scenario: 'library', freeze: true });
+    await api.updateLibrary([], false);
+    const load = await api.load('https://example.com/series').catch((e: unknown) => e);
+    expect(JSON.parse(load as string).key).toBe('errors.libraryUpdating');
+    const again = await api.updateLibrary([], false).catch((e: unknown) => e);
+    expect(JSON.parse(again as string).key).toBe('errors.libraryUpdating');
+  });
+
+  it('refuses an update with no series to run', async () => {
+    const api = createMockApi('library-empty');
+    const refused = await api.updateLibrary([], false).catch((e: unknown) => e);
+    expect(JSON.parse(refused as string).key).toBe('errors.libraryNothing');
   });
 });

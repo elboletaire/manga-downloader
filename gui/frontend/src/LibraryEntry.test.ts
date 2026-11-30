@@ -3,14 +3,22 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AddEntry, LibraryEntry, type AddProps, type EntryProps } from './LibraryEntry';
 import { I18nProvider } from './i18n/react';
+import { createT } from './i18n';
 import { createMockApi } from './mock';
 import type { LibraryEntry as Entry } from './types';
 
+const en = createT('en');
 const noop = () => undefined;
 const never = () => Promise.resolve('');
 
-async function entries(scenario: 'library' | 'library-invalid'): Promise<Entry[]> {
-  return (await createMockApi(scenario).library()).entries;
+async function entries(scenario: 'library' | 'library-invalid' | 'library-finished' | 'library-updating'): Promise<Entry[]> {
+  return (await createMockApi({ scenario, freeze: true }).library()).entries;
+}
+
+async function runRow(id: number, scenario: 'library-finished' | 'library-updating' = 'library-finished') {
+  const row = (await createMockApi({ scenario, freeze: true }).libraryRun()).rows.find((r) => r.id === id);
+  if (row === undefined) throw new Error(`no row ${id}`);
+  return row;
 }
 
 function wrap(element: ReactElement): string {
@@ -38,6 +46,8 @@ function row(overrides: Partial<EntryProps> & { entry: Entry }): string {
     onGripCancel: noop,
     onGripLost: noop,
     onGripKey: noop,
+    row: null,
+    onRetry: noop,
     ...overrides,
   };
 
@@ -186,5 +196,51 @@ describe('the add box', () => {
   it('is locked while the library is, or a write is pending', () => {
     expect(add({ locked: true })).toContain('readOnly=""');
     expect(add({ locked: false })).not.toContain('readOnly');
+  });
+});
+
+describe('a row of an update', () => {
+  it('shows a failed series in the danger colour, with its reason and a Retry', async () => {
+    const [omniscient] = (await entries('library-finished')).filter((e) => e.title === 'Omniscient Reader');
+    const html = row({ entry: omniscient, row: await runRow(omniscient.id) });
+    expect(html).toContain('st st-failed');
+    expect(html).toContain(en('library.reason.needsPerson'));
+    expect(html).toContain(`aria-label="${en('library.row.retryLabel', { name: 'Omniscient Reader' })}"`);
+  });
+
+  it('shows a saved series by its count, and an up-to-date one as such', async () => {
+    const all = await entries('library-finished');
+    const onePiece = all.find((e) => e.title === 'One Piece')!;
+    const berserk = all.find((e) => e.title === 'Berserk')!;
+    expect(row({ entry: onePiece, row: await runRow(onePiece.id) })).toContain('Saved 1 chapter');
+    expect(row({ entry: berserk, row: await runRow(berserk.id) })).toContain('Up to date');
+  });
+
+  it('shows a downloading series with its bar, at its fraction', async () => {
+    const all = await entries('library-updating');
+    const blackClover = all.find((e) => e.title === 'Black Clover')!;
+    const html = row({ entry: blackClover, row: await runRow(blackClover.id, 'library-updating') });
+    expect(html).toContain('Downloading · 1 saved');
+    expect(html).toContain('role="progressbar"');
+    expect(html).toContain('aria-valuenow="50"');
+  });
+
+  it('replaces the cached "failed last time" with the row, which says it', async () => {
+    const all = await entries('library-finished');
+    const omniscient = all.find((e) => e.title === 'Omniscient Reader')!;
+    expect(row({ entry: omniscient })).toContain('Failed last time');
+    expect(row({ entry: omniscient, row: await runRow(omniscient.id) })).not.toContain('Failed last time');
+  });
+});
+
+describe('an entry with no update running', () => {
+  it('says when it was last updated, in words', async () => {
+    const [entry] = await entries('library');
+    expect(row({ entry })).toMatch(/updated \d+ (day|hour|minute)s? ago|updated (yesterday|today)|updated (just now|now)/);
+  });
+
+  it('says it is not updated yet when the cache has no time for it', async () => {
+    const [entry] = await entries('library');
+    expect(row({ entry: { ...entry, updated: '' } })).toContain(en('library.entry.notUpdatedYet'));
   });
 });

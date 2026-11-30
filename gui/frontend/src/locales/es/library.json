@@ -52,7 +52,9 @@
     "addPlaceholder": "Pega la URL de una serie para añadirla",
     "addLabel": "Añadir una serie: su URL",
     "optionsTitle": "{{name}}: opciones propias",
-    "optionsLabel": "Opciones propias de {{name}} ({{count}})"
+    "optionsLabel": "Opciones propias de {{name}} ({{count}})",
+    "updated": "actualizada {{when}}",
+    "notUpdatedYet": "sin actualizar"
   },
   "changed": {
     "text": "<strong>series.yaml cambió en el disco</strong> y se volvió a leer: {{changes}}.",
@@ -72,8 +74,7 @@
   },
   "side": {
     "label": "Actualización de la biblioteca",
-    "defaults": "Predeterminados",
-    "soon": "Próximamente"
+    "defaults": "Predeterminados"
   },
   "add": {
     "refusedLine": "La línea {{line}} no se añadió: {{error}}",
@@ -114,7 +115,9 @@
     "whyLeftOut_one": "{{count}} entrada tiene un problema y se dejará fuera.",
     "whyLeftOut_other": "{{count}} entradas tienen un problema y se dejarán fuera.",
     "whyBusy": "Hay una descarga en curso. Puedes actualizar la biblioteca cuando termine.",
-    "whyRunning": "La biblioteca se está actualizando."
+    "whyRunning": "La biblioteca se está actualizando.",
+    "progress": "{{done}} de {{total}} series terminadas",
+    "cancelHint": "Los capítulos que ya se descargan terminan; no empieza ningún capítulo ni serie nueva."
   },
   "yaml": {
     "show": "Ver",
@@ -143,6 +146,51 @@
     "volumesPlaceholder": "auto: los volúmenes del sitio",
     "volumesHint": "Solo esta serie: sus volúmenes como rangos de capítulos, p. ej. <code>1-7/8-16</code>.",
     "advancedSet_one": "{{count}} fijada aquí",
-    "advancedSet_other": "{{count}} fijadas aquí"
+    "advancedSet_other": "{{count}} fijadas aquí",
+    "alsoSet": "También en el archivo: {{keys}}. La app no tiene control para ellas, así que las mantiene tal cual.",
+    "advancedSet": "· {{count}} fijadas aquí"
+  },
+  "row": {
+    "waiting": "En espera",
+    "checking": "Comprobando…",
+    "downloading": "Descargando · {{saved}}",
+    "saved_one": "{{count}} capítulo guardado",
+    "saved_other": "{{count}} capítulos guardados",
+    "savedVolumes_one": "{{count}} volumen guardado",
+    "savedVolumes_other": "{{count}} volúmenes guardados",
+    "savedFiles_one": "{{count}} archivo guardado",
+    "savedFiles_other": "{{count}} archivos guardados",
+    "upToDate": "Al día",
+    "failed": "Fallida",
+    "cancelled": "Cancelada",
+    "retry": "Reintentar",
+    "retryLabel": "Reintentar {{name}}",
+    "progress": "Progreso de {{name}}"
+  },
+  "activity": {
+    "empty": "Todavía no hay ninguna actualización.",
+    "emptyHint": "Pulsa Actualizar biblioteca: cada serie aparece aquí al comprobarse y descargarse.",
+    "label": "Series de esta actualización",
+    "thisUpdate": "Esta actualización",
+    "lastUpdate": "Última actualización",
+    "finished": "· {{done}} de {{total}} terminadas",
+    "waiting_one": "{{count}} serie más en espera",
+    "waiting_other": "{{count}} series más en espera"
+  },
+  "summary": {
+    "updated_one": "{{count}} actualizada",
+    "updated_other": "{{count}} actualizadas",
+    "upToDate_one": "{{count}} al día",
+    "upToDate_other": "{{count}} al día",
+    "failed_one": "{{count}} fallida",
+    "failed_other": "{{count}} fallidas",
+    "cancelled": "Cancelada",
+    "sentence_one": "Se ha guardado {{count}} archivo nuevo en {{dir}}.",
+    "sentence_other": "Se han guardado {{count}} archivos nuevos en {{dir}}.",
+    "sentenceNone": "No se ha guardado ningún archivo nuevo.",
+    "failuresLabel": "Series fallidas",
+    "openFolder": "Abrir carpeta",
+    "retryFailed_one": "Reintentar {{count}} fallida",
+    "retryFailed_other": "Reintentar {{count}} fallidas"
   }
 }

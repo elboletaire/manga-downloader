@@ -13,16 +13,24 @@ import {
   focusAfter,
   fileStateLabel,
   fileStateOf,
+  headlineOf,
   invalidReason,
+  keepProgress,
+  libraryTone,
   metaOf,
   removedText,
+  rowText,
+  savedText,
   seriesName,
+  sentenceOf,
   shortPath,
   splitPaste,
+  updatedAgo,
+  updatedLine,
   urlCommit,
 } from './library';
 import { createMockApi } from './mock';
-import type { Library, LibraryEntry } from './types';
+import type { Library, LibraryEntry, LibraryRow, LibraryRun, LibrarySummary } from './types';
 
 const en = createT('en');
 const es = createT('es');
@@ -318,5 +326,161 @@ describe('the open own-options panels', () => {
   it('drops an id the library no longer holds, so a reused id stays closed', () => {
     expect(keepOpen([2, 5], [{ id: 1 }, { id: 2 }])).toEqual([2]);
     expect(keepOpen([5], [{ id: 1 }])).toEqual([]);
+  });
+});
+
+function row(over: Partial<LibraryRow>): LibraryRow {
+  return {
+    id: 1,
+    title: 'Berserk',
+    state: 'queued',
+    saved: 0,
+    failed: 0,
+    existing: 0,
+    locked: 0,
+    fraction: 0,
+    reason: '',
+    needsPerson: false,
+    ...over,
+  };
+}
+
+describe('the row text of an update', () => {
+  it('says a queued row waits, and a checking one checks', () => {
+    expect(rowText(row({ state: 'queued' }), 'chapters', en)).toBe('Waiting');
+    expect(rowText(row({ state: 'checking' }), 'chapters', en)).toBe('Checking…');
+  });
+
+  it('counts what a downloading row has saved so far', () => {
+    expect(rowText(row({ state: 'downloading', saved: 2 }), 'chapters', en)).toBe('Downloading · 2 saved');
+  });
+
+  it('counts a saved row in chapters, volumes or files, as its series packs', () => {
+    expect(rowText(row({ state: 'done', saved: 2 }), 'chapters', en)).toBe('Saved 2 chapters');
+    expect(rowText(row({ state: 'done', saved: 1 }), 'volumes', en)).toBe('Saved 1 volume');
+    expect(rowText(row({ state: 'done', saved: 3 }), 'bundle', en)).toBe('Saved 3 files');
+    expect(savedText(1, 'parts', en)).toBe('Saved 1 chapter');
+  });
+
+  it('says a series that had nothing new is up to date, and a cancelled one cancelled', () => {
+    expect(rowText(row({ state: 'uptodate' }), 'chapters', en)).toBe('Up to date');
+    expect(rowText(row({ state: 'cancelled' }), 'chapters', en)).toBe('Cancelled');
+  });
+
+  it('gives a failed row its reason in English when Go sent no key for it', () => {
+    expect(rowText(row({ state: 'failed', reason: '2 chapters failed' }), 'chapters', en)).toBe('2 chapters failed');
+    expect(rowText(row({ state: 'failed' }), 'chapters', en)).toBe('Failed');
+  });
+
+  it('translates a failed row by the reason key Go sent', () => {
+    const reasonMsg = { key: 'library.reason.needsPerson', text: 'needs a person' };
+    expect(rowText(row({ state: 'failed', reason: reasonMsg.text, reasonMsg }), 'chapters', en)).toBe(
+      en('library.reason.needsPerson'),
+    );
+  });
+});
+
+describe('the summary of an update', () => {
+  const summary = (over: Partial<LibrarySummary>): LibrarySummary => ({
+    cancelled: false,
+    updated: 0,
+    upToDate: 0,
+    failed: 0,
+    saved: 0,
+    leftOut: 0,
+    dir: '/Manga',
+    failures: [],
+    failedIDs: [],
+    ...over,
+  });
+
+  it('counts each outcome in the headline', () => {
+    const s = summary({ updated: 3, upToDate: 2, failed: 1, saved: 6 });
+    expect(headlineOf(s, en, 'en')).toBe('3 updated, 2 up to date, 1 failed');
+  });
+
+  it('adds the cancel to the headline, and leaves out the outcomes that did not happen', () => {
+    expect(headlineOf(summary({ updated: 1, cancelled: true }), en, 'en')).toBe('1 updated, Cancelled');
+  });
+
+  it('warns when something failed beside what was updated, and is a danger when nothing was', () => {
+    expect(libraryTone(summary({ updated: 3, failed: 1 }))).toBe('warning');
+    expect(libraryTone(summary({ upToDate: 2, failed: 1 }))).toBe('danger');
+    expect(libraryTone(summary({ updated: 2 }))).toBe('success');
+    expect(libraryTone(summary({ cancelled: true }))).toBe('neutral');
+  });
+
+  it('says how many new files went where, and that none were new otherwise', () => {
+    expect(sentenceOf(summary({ saved: 6 }), en)).toBe('Saved 6 new files to /Manga.');
+    expect(sentenceOf(summary({ saved: 1 }), en)).toBe('Saved 1 new file to /Manga.');
+    expect(sentenceOf(summary({}), en)).toBe('No new files were saved.');
+  });
+});
+
+describe('how long ago an entry was updated', () => {
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it('says the days, in the language', () => {
+    const threeDaysAgo = new Date(now - 3 * DAY).toISOString();
+    expect(updatedAgo(threeDaysAgo, now, 'en')).toBe('3 days ago');
+    expect(updatedAgo(new Date(now - DAY).toISOString(), now, 'en')).toBe('yesterday');
+    expect(updatedAgo(new Date(now - 2 * 60 * 60 * 1000).toISOString(), now, 'en')).toBe('2 hours ago');
+    expect(updatedAgo(new Date(now - 3 * DAY).toISOString(), now, 'es')).toBe('hace 3 días');
+  });
+
+  it('is empty for a time that does not parse', () => {
+    expect(updatedAgo('', now, 'en')).toBe('');
+  });
+
+  it('reads "updated …", or "not updated yet" before the cache has a time', () => {
+    expect(updatedLine(new Date(now - 3 * DAY).toISOString(), now, en, 'en')).toBe('updated 3 days ago');
+    expect(updatedLine('', now, en, 'en')).toBe('not updated yet');
+  });
+});
+
+describe('the progress of an update', () => {
+  const run = (over: Partial<LibraryRun>, rows: LibraryRow[]): LibraryRun => ({
+    running: true,
+    cancelling: false,
+    attended: false,
+    done: 0,
+    total: rows.length,
+    fraction: 0,
+    rows,
+    summary: null,
+    ...over,
+  });
+
+  it('never goes back within a run', () => {
+    const before = run({ fraction: 0.5 }, [row({ id: 1, state: 'downloading', fraction: 0.5 })]);
+    const later = run({ fraction: 0.2 }, [row({ id: 1, state: 'downloading', fraction: 0.2 })]);
+    const kept = keepProgress(before, later);
+    expect(kept.rows[0].fraction).toBe(0.5);
+    expect(kept.fraction).toBe(0.5);
+  });
+
+  it('takes the new numbers once it moves on', () => {
+    const before = run({ fraction: 0.5 }, [row({ id: 1, state: 'downloading', fraction: 0.5 })]);
+    const later = run({ fraction: 0.9 }, [row({ id: 1, state: 'done', fraction: 1 })]);
+    expect(keepProgress(before, later).rows[0].fraction).toBe(1);
+  });
+
+  it('takes the numbers of a run that started again, or one that ended', () => {
+    const ended = run({ running: false, done: 6, fraction: 1 }, [row({ id: 1, state: 'done', fraction: 1 })]);
+    const next = run({ done: 0, fraction: 0 }, [row({ id: 1, state: 'queued', fraction: 0 })]);
+    expect(keepProgress(ended, next).rows[0].fraction).toBe(0);
+    expect(keepProgress(null, next)).toBe(next);
+  });
+});
+
+describe('the update rows of the mock library', () => {
+  it('shows a row for each series a finished update planned, and none before one', async () => {
+    const api = createMockApi('library-finished');
+    const finished = await api.libraryRun();
+    expect(finished.rows).toHaveLength(6);
+    expect(finished.running).toBe(false);
+    const idle = await createMockApi('library').libraryRun();
+    expect(idle.rows).toEqual([]);
   });
 });

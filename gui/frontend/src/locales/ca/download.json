@@ -4,7 +4,8 @@
     "notLoaded": "Carrega una sèrie per triar-ne els capítols.",
     "stale": "Els filtres han canviat: torna a carregar la sèrie primer.",
     "noChapters": "Selecciona almenys un capítol.",
-    "noVolumes": "El lloc no llista volums: indica'ls com a rangs de capítols, p. ex. {{example}}."
+    "noVolumes": "El lloc no llista volums: indica'ls com a rangs de capítols, p. ex. {{example}}.",
+    "libraryUpdating": "La biblioteca s'està actualitzant. Espera que acabi."
   },
   "label": {
     "download": "Descarrega",

@@ -27,7 +27,7 @@ import { SettingsDialog } from './SettingsDialog';
 import { SourceBar } from './SourceBar';
 import { isMac, shouldToggleSettings } from './settingsShortcut';
 import { bootView, hasWork, nextView, type View } from './startView';
-import { tally } from './run';
+import { isBusy, tally } from './run';
 import type { Options, State } from './types';
 import { useLibrary } from './useLibrary';
 import { useWindow } from './useWindow';
@@ -73,6 +73,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const [libraryErrorCount, setLibraryErrorCount] = useState(0);
   // an update's start, from its click until the library's push shows the run (see LibraryDock's UpdateStart)
   const [updateStart, setUpdateStart] = useState<UpdateStart>('idle');
+  // set while a start's call is in flight, so a second click returns before the lock has rendered
+  const starting = useRef(false);
   // a push may show the run, which keeps the button locked on its own (see startLocked)
   useEffect(() => {
     if (state !== null) setUpdateStart((start) => pushedStart(start, state.library.running));
@@ -206,7 +208,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     );
   }
 
-  const busy = state.loading || state.running;
+  const busy = isBusy(state);
 
   const load = (target: string) => {
     setLoadRefusal('');
@@ -248,15 +250,25 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       (e: unknown) => libraryFailed(errorMessage(e, t)),
     );
   };
-  // a click asks for the update once; the call's outcome and the library's pushes move it on (see UpdateStart)
-  const startUpdate = () => {
+  // a click asks for the update once; the call's outcome and the library's pushes move it on (see UpdateStart).
+  // A retry (ids, attended) starts the same way, so the dock's lock covers it too
+  const startUpdate = (ids: number[] = [], attended = false) => {
+    if (starting.current) return;
+    starting.current = true;
     setUpdateStart(askStart);
-    api.updateLibrary([], false).then(
+    api.updateLibrary(ids, attended).then(
       () => {
+        starting.current = false;
         setUpdateStart(sentStart);
         libraryFailed('');
+        // the run is on the backend already: one read ends the lock, without waiting for a push
+        api.state().then(
+          (s) => setUpdateStart((start) => pushedStart(start, s.library.running)),
+          () => undefined,
+        );
       },
       (e: unknown) => {
+        starting.current = false;
         setUpdateStart(refusedStart);
         libraryFailed(errorMessage(e, t));
       },
@@ -404,8 +416,12 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             writing={library.writing}
             keys={library.keys}
             seriesBusy={state.running || state.loading}
-            onUpdate={startUpdate}
-            updateStarting={updateStart !== 'idle'}
+            run={library.run}
+            onUpdate={() => startUpdate()}
+            onCancel={() => runLibrary(() => api.cancelLibrary())}
+            onRetry={(ids) => startUpdate(ids, true)}
+            onOpenFolder={() => runLibrary(() => api.openLibraryFolder())}
+            updateStart={updateStart}
             onError={libraryFailed}
             yamlOpen={yamlOpen}
             onToggleYaml={() => {

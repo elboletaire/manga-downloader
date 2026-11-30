@@ -58,9 +58,14 @@ describe('ViewSwitch badge on the Library tab', () => {
     expect(html).toContain('class="spinner"');
   });
 
-  it('shows the failed count when the last update had failures', () => {
-    const html = render('library', { ...idle, failed: 2 });
+  it('shows the failed count when the last update had failures, outside the Library view', () => {
+    const html = render('series', { ...idle, failed: 2 });
     expect(html).toContain('class="tab-badge danger" aria-label="2 failed">2</span>');
+  });
+
+  it('drops the failed count while the Library view is open, where its summary lists them', () => {
+    const html = render('library', { ...idle, failed: 2 });
+    expect(html).not.toContain('tab-badge');
   });
 
   it('shows the spinner rather than the failures while an update runs', () => {

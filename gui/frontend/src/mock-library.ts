@@ -15,6 +15,8 @@ export const LIBRARY_SCENARIOS = [
   'library-changed',
   'library-broken',
   'library-options',
+  'library-updating',
+  'library-finished',
 ] as const;
 
 export type LibraryScenario = (typeof LIBRARY_SCENARIOS)[number];
@@ -254,6 +256,8 @@ export function mockLibrary(scenario: LibraryScenario, baseline: Options): Libra
     case 'library-empty':
       return libraryOf({ exists: false, seeds: [], named: false, baseline });
     case 'library':
+    case 'library-updating':
+    case 'library-finished':
       return libraryOf({ exists: true, seeds: SIX, named: true, baseline });
     case 'library-invalid':
       return libraryOf({

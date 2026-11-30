@@ -2856,6 +2856,31 @@ a.version:hover {
   color: var(--accent-text);
 }
 
+/* a library row's update state: the outcome colours, and the quiet states beside them */
+.st-done {
+  color: var(--success);
+}
+
+.st-downloading {
+  color: var(--accent-text);
+}
+
+.st-uptodate,
+.st-queued,
+.st-cancelled {
+  color: var(--text-3);
+}
+
+.entry-bar {
+  grid-column: 2 / 4;
+}
+
+.dock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 /* a row the file must fix: its box can't be typed in, so it reads as plain text, not as a field */
 .url-box.entry-url.fixed {
   background: var(--hover);
@@ -3182,10 +3207,6 @@ a.version:hover {
   box-shadow:
     var(--shadow-md),
     var(--ring);
-}
-
-.side-soon {
-  padding: 16px;
 }
 
 /* the library file's YAML drawer: the lines as written, with the syntax's colours */

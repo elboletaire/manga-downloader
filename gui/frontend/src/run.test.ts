@@ -5,6 +5,7 @@ import {
   downloadBlocker,
   downloadLabel,
   hostOf,
+  isBusy,
   overallProgress,
   summaryTone,
   tally,
@@ -119,9 +120,27 @@ describe('tally', () => {
   });
 });
 
+describe('isBusy', () => {
+  it('is busy while a series loads or downloads, or the library updates', async () => {
+    const idle = await loadedState();
+    const library = { ...idle.library, running: true };
+    expect(isBusy(idle)).toBe(false);
+    expect(isBusy({ ...idle, loading: true })).toBe(true);
+    expect(isBusy({ ...idle, running: true })).toBe(true);
+    expect(isBusy({ ...idle, library })).toBe(true);
+  });
+});
+
 describe('downloadBlocker', () => {
   it('lets a loaded series with a selection download', async () => {
     expect(downloadBlocker(await loadedState(), t)).toBe('');
+  });
+
+  it('says the library is updating while one runs, so a download waits for it', async () => {
+    const s = await loadedState();
+    const blocked = { ...s, library: { ...s.library, running: true } };
+    expect(downloadBlocker(blocked, t)).toBe(t('download.blocker.libraryUpdating'));
+    expect(downloadBlocker(blocked, t)).toMatch(/library is updating/);
   });
 
   it('explains each refusal before the click', async () => {

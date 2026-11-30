@@ -12,6 +12,7 @@ import { shortcutLabel, isMac } from './settingsShortcut';
 import { AlertIcon, GearIcon, LinkIcon, RefreshIcon, Spinner } from './icons';
 import { Mascot, useExpression, Wordmark } from './Mascot';
 import type { Expression } from './expression';
+import { isBusy } from './run';
 import type { FilterChoice, Options, State } from './types';
 
 /** What the clipboard's text means for the URL box: trimmed, or '' when there is nothing to paste */
@@ -108,7 +109,7 @@ export function SourceBar({
   // null until the user types: the field shows the backend's URL until then
   const [typed, setTyped] = useState<string | null>(null);
   const url = typed ?? state.url;
-  const busy = state.loading || state.running;
+  const busy = isBusy(state);
   const expression = useExpression(state);
   const same = state.loaded && url.trim() === state.url;
   // a pasted or typed series URL loads once the typing pauses; the timer reads
@@ -311,6 +312,11 @@ export function SourceBar({
         </div>
       )}
 
+      {state.library.running && !state.loading && (
+        <p className="hint center" role="status">
+          {t('download.blocker.libraryUpdating')}
+        </p>
+      )}
       {problem !== '' && !state.loading && (
         <div className="banner danger" role="alert">
           <AlertIcon />

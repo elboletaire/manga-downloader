@@ -28,6 +28,7 @@ function render(library: Awaited<ReturnType<ReturnType<typeof createMockApi>['li
         keys: [],
         running: false,
         writing: false,
+        run: null,
         writes,
         open: [],
         onToggle: noop,
@@ -36,6 +37,7 @@ function render(library: Awaited<ReturnType<ReturnType<typeof createMockApi>['li
         onOpenFile: noop,
         onError: noop,
         onAnnounce: noop,
+        onRetry: noop,
       }),
     ),
   );

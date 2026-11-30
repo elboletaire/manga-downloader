@@ -13,19 +13,20 @@ import {
   sentStart,
   startLocked,
   updatableCount,
+  type UpdateStart,
 } from './LibraryDock';
 import { createMockApi } from './mock';
-import type { Library } from './types';
+import type { Library, LibraryRun } from './types';
 
 const en = createT('en');
 const noop = () => undefined;
 
-function dock(library: Library, running = false, seriesBusy = false, starting = false): string {
+function dock(library: Library, running = false, seriesBusy = false, start: UpdateStart = 'idle', run: LibraryRun | null = null): string {
   return renderToStaticMarkup(
     createElement(
       I18nProvider,
       { pref: 'en', persist: async () => {}, systemLanguages: ['en-US'] },
-      createElement(LibraryDock, { library, running, starting, seriesBusy, onUpdate: noop }),
+      createElement(LibraryDock, { library, running, run, start, seriesBusy, onUpdate: noop, onCancel: noop }),
     ),
   );
 }
@@ -131,8 +132,32 @@ describe('the update start', () => {
 
 describe('the update button while a start is in flight', () => {
   it('is aria-disabled with no reason, so focus stays on it', async () => {
-    const html = dock(await library('library'), false, false, true);
+    const html = dock(await library('library'), false, false, 'asking');
     expect(html).toContain('aria-disabled="true"');
     expect(html).not.toContain('id="library-dock-why"');
+  });
+});
+
+describe('the dock while an update runs', () => {
+  it('shows the series done, with Cancel in place of Update', async () => {
+    const api = createMockApi({ scenario: 'library-updating', freeze: true });
+    const html = dock(await api.library(), true, false, 'idle', await api.libraryRun());
+    expect(html).toContain(en('library.dock.progress', { done: 3, total: 6 }));
+    expect(html).toContain(en('common.cancel'));
+    expect(html).not.toContain(en('library.dock.update', { count: 6 }));
+  });
+
+  it('says what Cancel does: the chapters in flight finish and no new one starts', async () => {
+    const api = createMockApi({ scenario: 'library-updating', freeze: true });
+    const html = dock(await api.library(), true, false, 'idle', await api.libraryRun());
+    expect(html).toContain(en('library.dock.cancelHint'));
+  });
+
+  it('locks Cancel, saying it is cancelling, once it has been asked', async () => {
+    const api = createMockApi({ scenario: 'library-updating', freeze: true });
+    const run = { ...(await api.libraryRun()), cancelling: true };
+    const html = dock(await api.library(), true, false, 'idle', run);
+    expect(html).toContain(en('download.cancelling'));
+    expect(html).toContain('aria-disabled="true"');
   });
 });

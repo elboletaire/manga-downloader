@@ -3,6 +3,7 @@
 // controls can't overwrite each other's edits.
 
 import { browserSwitchOf } from './browserVisible';
+import { isBusy } from './run';
 import { avifEpubHint, avifSwitchOf, convertFlagsOf, convertPdfHint, convertValueOf, webpSwitchOf } from './convertImages';
 import { Check, Segmented, Switch, TextField } from './fields';
 import { errorMessage } from './format';
@@ -77,7 +78,7 @@ function CountField({ label, hint, value, min, max, disabled, onCommit, onError 
 export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Props) {
   const { t } = useI18n();
   const o = state.options;
-  const locked = state.loading || state.running;
+  const locked = isBusy(state);
   const flags = convertFlagsOf(o.convertImages);
   const avif = avifSwitchOf(flags, o.format);
   const webp = webpSwitchOf(flags, o.format);
@@ -91,7 +92,11 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
     <div className="options">
       {locked && (
         <p className="locked-note" role="status">
-          {state.running ? t('options.locked.running') : t('options.locked.loading')}
+          {state.running
+            ? t('options.locked.running')
+            : state.loading
+              ? t('options.locked.loading')
+              : t('library.defaults.lockedUpdating')}
         </p>
       )}
       <section className="opt-group" aria-labelledby="opt-save">

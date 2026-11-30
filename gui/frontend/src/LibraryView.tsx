@@ -1,21 +1,29 @@
 // The Library view: its header (LibraryBar), then the list of series on the left
-// and the side panel on the right, with the Defaults tab and the dock under it.
-// The Activity tab is a placeholder until its change lands.
+// and the side panel on the right, with the Defaults and Activity tabs and the dock
+// under them.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { LibraryActivity } from './LibraryActivity';
 import { LibraryBar } from './LibraryBar';
 import { LibraryDefaults } from './LibraryDefaults';
-import { LibraryDock } from './LibraryDock';
+import { LibraryDock, type UpdateStart } from './LibraryDock';
 import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
 import { ActivityIcon, SlidersIcon, Spinner } from './icons';
 import { keepOpen } from './library';
 import type { DefaultWrites, EntryWrites, LibraryWrites } from './useLibrary';
-import type { Library, LibraryKey, LibraryState } from './types';
+import type { Library, LibraryKey, LibraryRun, LibraryState } from './types';
 import { LibraryBadge } from './ViewSwitch';
 
 type SideTab = 'defaults' | 'activity';
 const SIDE_TABS: SideTab[] = ['defaults', 'activity'];
+
+/** The side tab at start: ?tab=activity in dev and mock builds (the screenshots need no click) */
+function initialTab(): SideTab {
+  if (!(import.meta.env.DEV || import.meta.env.VITE_MOCK === '1') || typeof window === 'undefined') return 'defaults';
+
+  return new URLSearchParams(window.location.search).get('tab') === 'activity' ? 'activity' : 'defaults';
+}
 
 /** The series whose own options are open at start: ?open=<id,…> in dev and mock builds (the screenshots need no click) */
 function initialOpen(): number[] {
@@ -54,10 +62,18 @@ interface Props {
   keys: LibraryKey[];
   /** A Series download runs or loads: an update waits for it */
   seriesBusy: boolean;
+  /** The last update's run, or the one running; null until the window has read it */
+  run: LibraryRun | null;
   /** Runs an update of every series, unattended */
   onUpdate: () => void;
-  /** An update is being started: the dock's button stays locked until its run shows */
-  updateStarting: boolean;
+  /** Stops the update from starting its next series */
+  onCancel: () => void;
+  /** Retries the series whose ids are given, attended */
+  onRetry: (ids: number[]) => void;
+  /** Opens the folder the defaults write to */
+  onOpenFolder: () => void;
+  /** An update is being started (see UpdateStart): the dock's button stays locked until its run shows */
+  updateStart: UpdateStart;
   /** Sets the banner's failure, translated; '' clears it */
   onError: (text: string) => void;
   /** Whether the YAML drawer is open (App shows it), and what Show does */
@@ -83,15 +99,25 @@ export function LibraryView({
   writing,
   keys,
   seriesBusy,
+  run,
   onUpdate,
-  updateStarting,
+  onCancel,
+  onRetry,
+  onOpenFolder,
+  updateStart,
   onError,
   yamlOpen,
   onToggleYaml,
   yamlRef,
 }: Props) {
   const { t } = useI18n();
-  const [tab, setTab] = useState<SideTab>('defaults');
+  const [tab, setTab] = useState<SideTab>(initialTab);
+  // a run that starts shows its Activity, where its progress is listed (and its summary after it)
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (state.running && !wasRunning.current) setTab('activity');
+    wasRunning.current = state.running;
+  }, [state.running]);
   const [open, setOpen] = useState<number[]>(initialOpen);
   const toggleOwn = (id: number) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   // an id the library no longer holds is dropped, so a series added later under the same id stays closed
@@ -147,6 +173,7 @@ export function LibraryView({
             library={library}
             keys={keys}
             running={state.running}
+            run={run}
             writes={writes}
             open={shownOpen}
             onToggle={toggleOwn}
@@ -156,6 +183,7 @@ export function LibraryView({
             onOpenFile={onOpenFile}
             onError={onError}
             onAnnounce={announce}
+            onRetry={onRetry}
           />
         ) : (
           <section className="panel empty-state">
@@ -199,17 +227,24 @@ export function LibraryView({
               tabIndex={0}
               hidden={tab !== id}
             >
-              {id === 'defaults' && library !== null ? (
-                <LibraryDefaults
-                  library={library}
-                  keys={keys}
-                  updating={state.running}
-                  writing={writing}
-                  writes={writes}
-                  onError={onError}
+              {id === 'activity' ? (
+                <LibraryActivity
+                  run={run}
+                  entries={library?.entries ?? []}
+                  onOpenFolder={onOpenFolder}
+                  onRetry={onRetry}
                 />
               ) : (
-                <p className="muted side-soon">{t('library.side.soon')}</p>
+                library !== null && (
+                  <LibraryDefaults
+                    library={library}
+                    keys={keys}
+                    updating={state.running}
+                    writing={writing}
+                    writes={writes}
+                    onError={onError}
+                  />
+                )
               )}
             </div>
           ))}
@@ -217,9 +252,11 @@ export function LibraryView({
             <LibraryDock
               library={library}
               running={state.running}
-              starting={updateStarting}
+              run={run}
+              start={updateStart}
               seriesBusy={seriesBusy}
               onUpdate={onUpdate}
+              onCancel={onCancel}
             />
           )}
         </aside>

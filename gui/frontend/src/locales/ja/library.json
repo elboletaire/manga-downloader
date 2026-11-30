@@ -52,7 +52,9 @@
     "addPlaceholder": "作品の URL を貼り付けて追加",
     "addLabel": "作品を追加: その URL",
     "optionsTitle": "{{name}}: 個別オプション",
-    "optionsLabel": "{{name}}の個別オプション（{{count}}）"
+    "optionsLabel": "{{name}}の個別オプション（{{count}}）",
+    "updated": "{{when}}に更新",
+    "notUpdatedYet": "まだ更新していません"
   },
   "changed": {
     "text": "<strong>series.yaml がディスク上で変更</strong>されたため、読み直しました: {{changes}}。",
@@ -72,8 +74,7 @@
   },
   "side": {
     "label": "ライブラリの更新",
-    "defaults": "既定の設定",
-    "soon": "準備中"
+    "defaults": "既定の設定"
   },
   "add": {
     "refusedLine": "{{line}} 行目は追加されませんでした: {{error}}",
@@ -114,7 +115,9 @@
     "whyLeftOut_one": "問題のある項目が{{count}}件あり、除外されます。",
     "whyLeftOut_other": "問題のある項目が{{count}}件あり、除外されます。",
     "whyBusy": "ダウンロード中です。完了するとライブラリを更新できます。",
-    "whyRunning": "ライブラリを更新中です。"
+    "whyRunning": "ライブラリを更新中です。",
+    "progress": "{{done}}/{{total}} 作品完了",
+    "cancelHint": "ダウンロード中の話は完了します。新しい話や作品は始まりません。"
   },
   "yaml": {
     "show": "表示",
@@ -143,6 +146,51 @@
     "volumesPlaceholder": "auto: サイトの巻",
     "volumesHint": "この作品だけ: 巻を話の範囲で指定します（例: <code>1-7/8-16</code>）。",
     "advancedSet_one": "{{count}}件をこの作品で設定",
-    "advancedSet_other": "{{count}}件をこの作品で設定"
+    "advancedSet_other": "{{count}}件をこの作品で設定",
+    "alsoSet": "ファイルにも設定あり: {{keys}}。アプリからは操作できないため、そのまま残します。",
+    "advancedSet": "・{{count}}件をこの作品で設定"
+  },
+  "row": {
+    "waiting": "待機中",
+    "checking": "確認中…",
+    "downloading": "ダウンロード中 · {{saved}}",
+    "saved_one": "{{count}}話を保存",
+    "saved_other": "{{count}}話を保存",
+    "savedVolumes_one": "{{count}}巻を保存",
+    "savedVolumes_other": "{{count}}巻を保存",
+    "savedFiles_one": "{{count}}ファイルを保存",
+    "savedFiles_other": "{{count}}ファイルを保存",
+    "upToDate": "最新です",
+    "failed": "失敗",
+    "cancelled": "中止",
+    "retry": "再試行",
+    "retryLabel": "{{name}}を再試行",
+    "progress": "{{name}}の進捗"
+  },
+  "activity": {
+    "empty": "まだ更新していません。",
+    "emptyHint": "「ライブラリを更新」を押すと、確認とダウンロードの進み具合がここに表示されます。",
+    "label": "今回の更新の作品",
+    "thisUpdate": "今回の更新",
+    "lastUpdate": "前回の更新",
+    "finished": "· {{done}}/{{total}} 完了",
+    "waiting_one": "ほか{{count}}作品が待機中",
+    "waiting_other": "ほか{{count}}作品が待機中"
+  },
+  "summary": {
+    "updated_one": "{{count}}作品を更新",
+    "updated_other": "{{count}}作品を更新",
+    "upToDate_one": "{{count}}作品は最新",
+    "upToDate_other": "{{count}}作品は最新",
+    "failed_one": "{{count}}作品が失敗",
+    "failed_other": "{{count}}作品が失敗",
+    "cancelled": "中止",
+    "sentence_one": "{{dir}} に新しいファイルを{{count}}件保存しました。",
+    "sentence_other": "{{dir}} に新しいファイルを{{count}}件保存しました。",
+    "sentenceNone": "新しく保存されたファイルはありません。",
+    "failuresLabel": "失敗した作品",
+    "openFolder": "フォルダを開く",
+    "retryFailed_one": "失敗した{{count}}作品を再試行",
+    "retryFailed_other": "失敗した{{count}}作品を再試行"
   }
 }

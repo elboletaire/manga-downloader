@@ -1,12 +1,14 @@
 // The foot of the Library's side panel: Update library, where the update writes,
-// and why it can't run yet. Progress and Cancel come with the update's own view.
+// and why it can't run yet. While an update runs it shows the overall progress and
+// Cancel, which stops the update from starting its next series.
 
+import { useEffect, useRef } from 'react';
 import type { T as Translator } from './i18n';
 import { richText, useI18n } from './i18n/react';
-import { RefreshIcon } from './icons';
+import { RefreshIcon, Spinner, XIcon } from './icons';
 import { lockedAttrs, unlessLocked } from './library';
 import { formatName } from './libraryOptions';
-import type { Library, LibraryEntry, Options } from './types';
+import type { Library, LibraryEntry, LibraryRun, Options } from './types';
 
 /**
  * An update's start, from the click: 'asking' while the call is in flight, 'sent'
@@ -41,13 +43,16 @@ export function startLocked(start: UpdateStart, running: boolean): boolean {
 
 interface Props {
   library: Library;
-  /** An update runs: the dock shows the idle state in the meantime, which can't start one */
+  /** An update runs: the dock shows its progress and Cancel */
   running: boolean;
+  /** The update's run, for its progress; null until the window has read it */
+  run: LibraryRun | null;
   /** An update is being started (see UpdateStart): the button stays locked until the run shows */
-  starting: boolean;
+  start: UpdateStart;
   /** A Series download runs or loads: an update waits for it */
   seriesBusy: boolean;
   onUpdate: () => void;
+  onCancel: () => void;
 }
 
 /** The entries an update runs: those whose line the file reads as a series */
@@ -97,8 +102,65 @@ export function destinationText(o: Pick<Options, 'format' | 'seriesFolder'>, dir
     : t('library.dock.destFlat', { format, dir: folder });
 }
 
-export function LibraryDock({ library, running, starting, seriesBusy, onUpdate }: Props) {
+export function LibraryDock({ library, running, run, start, seriesBusy, onUpdate, onCancel }: Props) {
   const { t } = useI18n();
+  // Update and Cancel are different buttons, so the focus moves to the other one when the run
+  // starts or ends, rather than falling to the body (as DownloadDock does)
+  const focused = useRef<'start' | 'cancel' | null>(null);
+  const updateButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (running && focused.current === 'start') {
+      cancelButton.current?.focus();
+    } else if (!running && focused.current === 'cancel') {
+      updateButton.current?.focus();
+    }
+  }, [running]);
+
+  if (running) {
+    const done = run?.done ?? 0;
+    const total = run?.total ?? 0;
+    const fraction = run?.fraction ?? 0;
+    const cancelling = run?.cancelling ?? false;
+    const pct = Math.round(fraction * 100);
+    return (
+      <div className="dock running">
+        <div className="dock-progress">
+          <div className="dock-line">
+            <span className="dock-title">
+              <Spinner />
+              {t('library.dock.progress', { done, total })}
+            </span>
+            <span className="dock-pct">{pct}%</span>
+          </div>
+          <div
+            className="bar big"
+            role="progressbar"
+            aria-label={t('download.progress.label')}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+          >
+            <span style={{ transform: `scaleX(${fraction})` }} />
+          </div>
+          <p className="hint">{t('library.dock.cancelHint')}</p>
+        </div>
+        {/* aria-disabled, not disabled: a disabled button drops its focus, and Cancel's focus must survive to the run's end */}
+        <button
+          type="button"
+          ref={cancelButton}
+          className="btn danger-outline block"
+          {...lockedAttrs(cancelling)}
+          onFocus={() => (focused.current = 'cancel')}
+          onBlur={() => (focused.current = null)}
+          onClick={unlessLocked(cancelling, onCancel)}
+        >
+          <XIcon /> {cancelling ? t('download.cancelling') : t('common.cancel')}
+        </button>
+      </div>
+    );
+  }
+
   const blocker = libraryBlocker(library, running, seriesBusy, t);
   // a start in flight locks the button without a reason: the run shows the next state
   const count = updatableCount(library.entries);
@@ -108,7 +170,7 @@ export function LibraryDock({ library, running, starting, seriesBusy, onUpdate }
   const dest = destinationText(o, library.outputDir, t);
   // a problem a series has is said, and only it is left out: the update goes on without it
   const note = blocker !== '' ? blocker : leftOut > 0 ? t('library.dock.whyLeftOut', { count: leftOut }) : '';
-  const locked = blocker !== '' || starting;
+  const locked = blocker !== '' || startLocked(start, running);
 
   return (
     <div className="dock">
@@ -117,9 +179,12 @@ export function LibraryDock({ library, running, starting, seriesBusy, onUpdate }
       </p>
       <button
         type="button"
+        ref={updateButton}
         className="btn primary block big"
         {...lockedAttrs(locked)}
         aria-describedby={note !== '' ? 'library-dock-why' : undefined}
+        onFocus={() => (focused.current = 'start')}
+        onBlur={() => (focused.current = null)}
         onClick={unlessLocked(locked, onUpdate)}
       >
         <RefreshIcon size={17} />{' '}

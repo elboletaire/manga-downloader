@@ -9,6 +9,7 @@ import { ChapterPanel } from '../ChapterPanel';
 import { DownloadDock } from '../DownloadDock';
 import { EntryOptions } from '../EntryOptions';
 import { Check, SelectField, Segmented, Switch, TextField } from '../fields';
+import { LibraryActivity } from '../LibraryActivity';
 import { LibraryBar } from '../LibraryBar';
 import { LibraryDefaults } from '../LibraryDefaults';
 import { LibraryDock } from '../LibraryDock';
@@ -21,7 +22,7 @@ import { createMockApi, type MockSetup } from '../mock';
 import { OptionsPanel } from '../OptionsPanel';
 import { SettingsDialog } from '../SettingsDialog';
 import { SourceBar } from '../SourceBar';
-import type { Chapter, Library, LibraryKey, LogLine, State } from '../types';
+import type { Chapter, Library, LibraryKey, LibraryRun, LogLine, State } from '../types';
 import { UpdateDialog } from '../UpdateDialog';
 import type { DefaultWrites, EntryWrites, LibraryWrites } from '../useLibrary';
 import { ViewSwitch } from '../ViewSwitch';
@@ -95,6 +96,8 @@ const SCREENS: Array<[string, Partial<MockSetup>]> = [
   ['library: the file changed on disk', { scenario: 'library-changed' }],
   ["library: the file can't be read", { scenario: 'library-broken' }],
   ['library: own options', { scenario: 'library-options' }],
+  ['library: an update part-way', { scenario: 'library-updating', freeze: true }],
+  ['library: an update that ended', { scenario: 'library-finished' }],
 ];
 
 interface Snapshot {
@@ -104,19 +107,21 @@ interface Snapshot {
   log: LogLine[];
   library: Library;
   keys: LibraryKey[];
+  run: LibraryRun;
 }
 
 async function snapshot(setup: Partial<MockSetup>): Promise<Snapshot> {
   const api = createMockApi(setup);
-  const [state, chapters, selected, log, library, keys] = await Promise.all([
+  const [state, chapters, selected, log, library, keys, run] = await Promise.all([
     api.state(),
     api.chapters(),
     api.selection(),
     api.log(),
     api.library(),
     api.libraryKeys(),
+    api.libraryRun(),
   ]);
-  return { state, chapters, selected, log, library, keys };
+  return { state, chapters, selected, log, library, keys, run };
 }
 
 const noop = () => undefined;
@@ -144,7 +149,7 @@ interface Screen {
 }
 
 /** Each component the window renders, with the props App gives it. */
-function components({ state, chapters, selected, log, library, keys }: Snapshot): Screen[] {
+function components({ state, chapters, selected, log, library, keys, run }: Snapshot): Screen[] {
   const nav = createElement(ViewSwitch, { section: 'library', library: state.library, onSelect: noop });
   const list: Screen[] = [
     { file: 'App.tsx', name: 'App', element: createElement(App, { api: {} as Api, initial: state }) },
@@ -187,8 +192,12 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
         writing: false,
         keys,
         seriesBusy: false,
+        run,
         onUpdate: noop,
-        updateStarting: false,
+        onCancel: noop,
+        onRetry: noop,
+        onOpenFolder: noop,
+        updateStart: 'idle',
         onError: noop,
         yamlOpen: false,
         onToggleYaml: noop,
@@ -202,7 +211,15 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
     {
       file: 'LibraryDock.tsx',
       name: 'LibraryDock',
-      element: createElement(LibraryDock, { library, running: false, starting: false, seriesBusy: false, onUpdate: noop }),
+      element: createElement(LibraryDock, {
+        library,
+        running: false,
+        run,
+        start: 'idle',
+        seriesBusy: false,
+        onUpdate: noop,
+        onCancel: noop,
+      }),
     },
     // a row needs a series to show: the empty states have none
     ...library.entries.slice(0, 1).map((entry) => ({
@@ -227,6 +244,8 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
         open: false,
         onToggle: noop,
         options: null,
+        row: run.rows.find((r) => r.id === entry.id) ?? null,
+        onRetry: noop,
       }),
     })),
     // an entry that sets its own options shows them open, as the list does
@@ -236,6 +255,16 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
       element: createElement(EntryOptions, { library, entry, keys, updating: false, writing: false, writes, onError: noop }),
     })),
     {
+      file: 'LibraryActivity.tsx',
+      name: 'LibraryActivity',
+      element: createElement(LibraryActivity, {
+        run,
+        entries: library.entries,
+        onOpenFolder: noop,
+        onRetry: noop,
+      }),
+    },
+    {
       file: 'LibraryList.tsx',
       name: 'LibraryList',
       element: createElement(LibraryList, {
@@ -243,6 +272,7 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
         keys,
         running: state.library.running,
         writing: false,
+        run,
         writes,
         open: [],
         onToggle: noop,
@@ -251,6 +281,7 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
         onOpenFile: noop,
         onError: noop,
         onAnnounce: noop,
+        onRetry: noop,
       }),
     },
     {
@@ -464,8 +495,12 @@ describe('the Library view in each mock scenario', () => {
           writing: false,
           keys,
           seriesBusy: false,
+          run: null,
           onUpdate: noop,
-          updateStarting: false,
+          onCancel: noop,
+          onRetry: noop,
+          onOpenFolder: noop,
+          updateStart: 'idle',
           onError: noop,
           yamlOpen: false,
           onToggleYaml: noop,

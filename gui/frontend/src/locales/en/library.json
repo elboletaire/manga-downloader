@@ -52,7 +52,9 @@
     "addPlaceholder": "Paste a series' URL to add it",
     "addLabel": "Add a series: its URL",
     "optionsTitle": "{{name}}: own options",
-    "optionsLabel": "Own options of {{name}} ({{count}})"
+    "optionsLabel": "Own options of {{name}} ({{count}})",
+    "updated": "updated {{when}}",
+    "notUpdatedYet": "not updated yet"
   },
   "changed": {
     "text": "<strong>series.yaml changed on disk</strong> and was read again: {{changes}}.",
@@ -72,8 +74,7 @@
   },
   "side": {
     "label": "Library update",
-    "defaults": "Defaults",
-    "soon": "Coming soon"
+    "defaults": "Defaults"
   },
   "add": {
     "refusedLine": "Line {{line}} was not added: {{error}}",
@@ -114,7 +115,9 @@
     "whyLeftOut_one": "{{count}} entry has a problem and will be left out.",
     "whyLeftOut_other": "{{count}} entries have a problem and will be left out.",
     "whyBusy": "A download is running. You can update the library once it has finished.",
-    "whyRunning": "The library is updating."
+    "whyRunning": "The library is updating.",
+    "progress": "{{done}} of {{total}} series done",
+    "cancelHint": "Chapters already downloading finish; no new chapter or series starts."
   },
   "yaml": {
     "show": "Show",
@@ -143,6 +146,51 @@
     "volumesPlaceholder": "auto: the site's own volumes",
     "volumesHint": "This series only: its volumes as chapter ranges, e.g. <code>1-7/8-16</code>.",
     "advancedSet_one": "{{count}} set here",
-    "advancedSet_other": "{{count}} set here"
+    "advancedSet_other": "{{count}} set here",
+    "alsoSet": "Also set in the file: {{keys}}. The app has no control for them, so it keeps them as they are.",
+    "advancedSet": "· {{count}} set here"
+  },
+  "row": {
+    "waiting": "Waiting",
+    "checking": "Checking…",
+    "downloading": "Downloading · {{saved}}",
+    "saved_one": "Saved {{count}} chapter",
+    "saved_other": "Saved {{count}} chapters",
+    "savedVolumes_one": "Saved {{count}} volume",
+    "savedVolumes_other": "Saved {{count}} volumes",
+    "savedFiles_one": "Saved {{count}} file",
+    "savedFiles_other": "Saved {{count}} files",
+    "upToDate": "Up to date",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "retry": "Retry",
+    "retryLabel": "Retry {{name}}",
+    "progress": "Progress of {{name}}"
+  },
+  "activity": {
+    "empty": "No update yet.",
+    "emptyHint": "Press Update library: each series shows up here as it's checked and downloaded.",
+    "label": "Series in this update",
+    "thisUpdate": "This update",
+    "lastUpdate": "Last update",
+    "finished": "· {{done}} of {{total}} finished",
+    "waiting_one": "{{count}} more series waiting",
+    "waiting_other": "{{count}} more series waiting"
+  },
+  "summary": {
+    "updated_one": "{{count}} updated",
+    "updated_other": "{{count}} updated",
+    "upToDate_one": "{{count}} up to date",
+    "upToDate_other": "{{count}} up to date",
+    "failed_one": "{{count}} failed",
+    "failed_other": "{{count}} failed",
+    "cancelled": "Cancelled",
+    "sentence_one": "Saved {{count}} new file to {{dir}}.",
+    "sentence_other": "Saved {{count}} new files to {{dir}}.",
+    "sentenceNone": "No new files were saved.",
+    "failuresLabel": "Failed series",
+    "openFolder": "Open folder",
+    "retryFailed_one": "Retry {{count}} failed",
+    "retryFailed_other": "Retry {{count}} failed"
   }
 }

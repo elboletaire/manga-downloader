@@ -53,6 +53,10 @@
 // library-changed and library-broken show the file's strips; &yaml (with a library
 // scenario) opens the YAML drawer as soon as the Library tab is shown, and
 // ?open=<id,…> opens the own options of those series (library-options has them).
+// library-updating opens on an update part-way (the list locked, the dock's Cancel),
+// which ticks on its own unless &freeze holds it; library-finished opens on an update
+// that ended (three updated, two up to date, one failed). &tab=activity opens the
+// Library's Activity tab. Update on a library scenario runs the same timed update.
 
 import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';
@@ -63,6 +67,7 @@ import type {
   Library,
   LibraryKey,
   LibraryRun,
+  LibraryState,
   LogLine,
   Message,
   Options,
@@ -73,6 +78,7 @@ import type {
 } from './types';
 import { groupChapters, groupParts, listedVolumes, parseVolumes, siteVolumes } from './volumes';
 import { OP_TITLES, OP_TITLES_JA } from './mock-onepiece';
+import { endedResult, midRun, planRun, runDTO, RUN_TICK_MS, tickRun, type MockRow, type MockRun } from './mock-library-run';
 import {
   addSeries,
   clearDefaultOf,
@@ -482,6 +488,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   // the library's file: a library scenario starts with one, the others with a first run's none
   let lib: Library = isLibraryScenario(scenario) ? mockLibrary(scenario, LIBRARY_BASELINE) : emptyLibrary();
   const libraryBus = new Bus<Library>();
+  // the library's update: planned by Update, ticked by a timer that &freeze holds
+  let libRun: MockRun | null = null;
+  let libTimer: ReturnType<typeof setInterval> | undefined;
+  const libRunBus = new Bus<LibraryRun>();
   const setLibrary = (next: Library) => {
     lib = next;
     libraryBus.emit(structuredClone(next));
@@ -639,8 +649,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateDefault: TEMPLATE_DEFAULT,
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
-    // the mock runs no library update
-    library: { count: lib.entries.length, running: false, failed: 0, finished: false },
+    library: libraryStateOf(),
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
       prefs.uiLanguage === ''
@@ -648,6 +657,53 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         : { ...prefs },
   });
   const push = () => stateBus.emit(snapshot());
+
+  // what the state's library part says of the update: whether one runs, and how the last one ended
+  const libraryRunning = () => libRun !== null && libRun.running;
+  const libraryStateOf = (): LibraryState => ({
+    count: lib.entries.length,
+    running: libraryRunning(),
+    failed: libRun === null ? 0 : runDTO(libRun).rows.filter((row) => row.state === 'failed').length,
+    finished: libRun !== null && !libRun.running,
+  });
+  // the Series screen and the options are refused while anything runs: the update's own refusal while it does
+  const busy = () => loading || running || libraryRunning();
+  const busyRefusal = () => reject(libraryRunning() ? 'errors.libraryUpdating' : 'errors.busy');
+
+  // a series that ended: the cache keeps its result and the time, as the backend's cache does
+  const recordEnded = (row: MockRow) => {
+    const updated = new Date().toISOString();
+    setLibrary({ ...lib, entries: lib.entries.map((e) => (e.id === row.id ? { ...e, updated, last: endedResult(row) } : e)) });
+  };
+  // the run's push, as the backend sends it: the run itself, then the state (its library part)
+  const pushRun = () => {
+    if (libRun !== null) libRunBus.emit(runDTO(libRun));
+    push();
+  };
+  function tickLibrary(): void {
+    if (libRun === null) return;
+    tickRun(libRun, recordEnded);
+    if (!libRun.running) {
+      clearInterval(libTimer);
+      libTimer = undefined;
+    }
+    pushRun();
+  }
+  // a run ticks on its own; &freeze holds it where it is, for stable screenshots
+  const startRunTimer = () => {
+    if (!freeze) libTimer = setInterval(tickLibrary, RUN_TICK_MS);
+  };
+  // the scenes that open with an update: one part-way (library-updating), one ended (library-finished)
+  if (scenario === 'library-updating') {
+    libRun = midRun(lib.entries, lib.defaults.values.outputDir);
+    if (libRun !== null) startRunTimer();
+  } else if (scenario === 'library-finished') {
+    const ended = planRun(lib.entries, [], false, lib.defaults.values.outputDir);
+    if (ended !== null) {
+      while (ended.running) tickRun(ended, recordEnded);
+    }
+    libRun = ended;
+  }
 
   function finishLoad(): void {
     loading = false;
@@ -1149,8 +1205,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     if (trimmed === '') {
       throw reject('errors.enterURL');
     }
-    if (loading || running) {
-      throw reject('errors.busy');
+    if (busy()) {
+      throw busyRefusal();
     }
     url = trimmed;
     loadError = undefined;
@@ -1189,15 +1245,15 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       await startLoad(next);
     },
     async setOptionsAndLoad(next, target) {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       Object.assign(options, next);
       await startLoad(target);
     },
     async clear() {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       url = '';
       loaded = false;
@@ -1219,8 +1275,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       push();
     },
     async setSelected(index, on) {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       if (index < 0 || index >= chapters.length) {
         return;
@@ -1234,8 +1290,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       push();
     },
     async setSelectedMany(indices, on) {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       if (indices.some((index) => index < 0 || index >= chapters.length)) {
         throw reject('errors.chapterMissing', { index: indices.find((index) => index < 0 || index >= chapters.length) as number });
@@ -1253,16 +1309,16 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       push();
     },
     async setAll(on) {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       selected = new Set(on ? chapters.filter((c) => !c.locked).map((c) => c.index) : []);
       selectionBus.emit(selectionOf());
       push();
     },
     async selectRange(text) {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       const matched: number[] = [];
       for (const part of text
@@ -1288,15 +1344,15 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return matched.length;
     },
     async setOptions(next) {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       Object.assign(options, next);
       push();
     },
     async setVolumes(text) {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       try {
         parseVolumes(text);
@@ -1307,8 +1363,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       push();
     },
     async chooseFolder() {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       const picked = window.prompt('Output folder (mock dialog)', options.outputDir) ?? '';
       if (picked !== '') {
@@ -1327,8 +1383,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return 'https://example.com/manga/one-piece';
     },
     async start() {
-      if (loading || running) {
-        throw reject('errors.busy');
+      if (busy()) {
+        throw busyRefusal();
       }
       if (!loaded) {
         throw reject('errors.loadFirst');
@@ -1384,11 +1440,27 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return structuredClone(lib);
     },
     async libraryRun(): Promise<LibraryRun> {
-      return { running: false, cancelling: false, attended: false, done: 0, total: 0, fraction: 0, rows: [], summary: null };
+      if (libRun === null) {
+        return { running: false, cancelling: false, attended: false, done: 0, total: 0, fraction: 0, rows: [], summary: null };
+      }
+      return runDTO(libRun);
     },
-    // the mock runs no library update yet
-    async updateLibrary() {},
-    async cancelLibrary() {},
+    // like the backend's: refused while anything runs, and an update with no series to run is refused
+    async updateLibrary(ids: number[], attended: boolean) {
+      if (busy()) throw busyRefusal();
+      if (lib.error !== null) throw reject('errors.libraryUnreadable');
+      const run = planRun(lib.entries, ids, attended, lib.defaults.values.outputDir);
+      if (run === null) throw reject('errors.libraryNothing');
+      libRun = run;
+      startRunTimer();
+      pushRun();
+    },
+    // the series in progress ends, and no series after it starts
+    async cancelLibrary() {
+      if (libRun === null || !libRun.running || libRun.cancelling) return;
+      libRun.cancelling = true;
+      pushRun();
+    },
     async libraryLog(): Promise<LogLine[]> {
       return [];
     },
@@ -1459,8 +1531,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     onSelection: (cb) => selectionBus.subscribe(cb),
     onLog: (cb) => logBus.subscribe(cb),
     onLibrary: (cb) => libraryBus.subscribe(cb),
-    // nothing runs an update in the mock yet
-    onLibraryRun: () => () => {},
+    onLibraryRun: (cb) => libRunBus.subscribe(cb),
     onLibraryLog: () => () => {},
   };
 

@@ -38,13 +38,15 @@ import {
 } from './library';
 import { dropEdge, insideBox, keyTarget, movedText, targetIndex } from './reorder';
 import type { EntryWrites, LibraryWrites } from './useLibrary';
-import type { Library, LibraryEntry as Entry, LibraryKey } from './types';
+import type { Library, LibraryEntry as Entry, LibraryKey, LibraryRun } from './types';
 
 interface Props {
   library: Library;
   /** The keys a library file can hold, for the own options panels */
   keys: LibraryKey[];
   running: boolean;
+  /** The last update's run: each series' row in it, when it planned the series */
+  run: LibraryRun | null;
   writes: LibraryWrites & EntryWrites;
   /** The series whose own options panel is open, by entry id */
   open: number[];
@@ -58,6 +60,8 @@ interface Props {
   onAnnounce: (text: string) => void;
   /** A library write is pending in another form: the rows and the add box lock until it settles */
   writing: boolean;
+  /** Retries the series whose ids are given, attended */
+  onRetry: (ids: number[]) => void;
 }
 
 /** What is being written: a row's id, the add box, or a move */
@@ -88,6 +92,7 @@ export function LibraryList({
   library,
   keys,
   running,
+  run,
   writes,
   open,
   onToggle,
@@ -97,9 +102,11 @@ export function LibraryList({
   onError,
   onAnnounce,
   writing: sharedWriting,
+  onRetry,
 }: Props) {
   const { t, lang } = useI18n();
   const counts = countsOf(library);
+  const rows = new Map((run?.rows ?? []).map((row) => [row.id, row]));
   const { error, notice, entries } = library;
   const changes = notice === null ? '' : changesText(notice, t, lang);
   // a library that can't be read, or an update running, takes no change
@@ -405,6 +412,8 @@ export function LibraryList({
                   onGripKey={(e) => gripKey(entry, index, e)}
                   open={open.includes(entry.id)}
                   onToggle={() => onToggle(entry.id)}
+                  row={rows.get(entry.id) ?? null}
+                  onRetry={() => onRetry([entry.id])}
                   options={
                     open.includes(entry.id) && isEditable(entry) ? (
                       <EntryOptions

@@ -10,7 +10,7 @@ import { T, useI18n } from './i18n/react';
 import { AlertIcon, ChevronIcon, LinkIcon, LockIcon, RefreshIcon } from './icons';
 import { Mascot } from './Mascot';
 import { extendsSpan, moveActive, pickable, spanIndices } from './listKeys';
-import { hostOf } from './run';
+import { hostOf, isBusy } from './run';
 import type { Chapter, State } from './types';
 import { useVirtualList } from './virtual';
 import {
@@ -119,7 +119,7 @@ function FailedState({ state, onRetry }: { state: State; onRetry: () => void }) 
       <p className="muted">
         <T k="chapters.failed.hint" />
       </p>
-      <button type="button" className="btn" disabled={state.loading || state.running} onClick={onRetry}>
+      <button type="button" className="btn" disabled={isBusy(state)} onClick={onRetry}>
         <RefreshIcon /> {t('chapters.failed.retry')}
       </button>
     </section>

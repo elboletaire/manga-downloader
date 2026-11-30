@@ -4,6 +4,7 @@
 // with a hint, without touching the saved option.
 
 import type { T } from './i18n';
+import { isBusy } from './run';
 import type { State } from './types';
 
 export interface BrowserSwitch {
@@ -13,7 +14,7 @@ export interface BrowserSwitch {
 }
 
 export function browserSwitchOf(state: State, t: T): BrowserSwitch {
-  const locked = state.loading || state.running;
+  const locked = isBusy(state);
   if (state.browserVisibleAuto) {
     return { checked: true, disabled: true, hint: t('options.browser.auto') };
   }
