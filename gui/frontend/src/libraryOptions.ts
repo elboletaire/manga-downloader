@@ -20,10 +20,7 @@ export function volumesValueOf(packAs: LibraryPackAs): string | null {
   }
 }
 
-/**
- * The Pack-as a file's volumes value stands for: none (or a "no" spelling) is chapters,
- * parts is merged, and anything else (auto, or ranges) is volumes
- */
+/** The Pack as a file's volumes value stands for: none or "no" is chapters, parts is merged, anything else is volumes */
 export function packAsOfVolumes(value: string): LibraryPackAs {
   const v = value.trim().toLowerCase();
   if (v === '' || ['no', 'none', 'off', 'false'].includes(v)) {
@@ -33,10 +30,7 @@ export function packAsOfVolumes(value: string): LibraryPackAs {
   return v === 'parts' ? 'parts' : 'volumes';
 }
 
-/**
- * The volumes value an entry's Pack-as choice writes. Chapters writes "no" rather than clearing
- * the key, so the series overrides a default that packs volumes; volumes writes its ranges, or auto.
- */
+/** The volumes value an entry's Pack as writes: chapters writes "no", so the series overrides a default that packs volumes */
 export function entryVolumesValue(packAs: LibraryPackAs, ranges: string): string {
   switch (packAs) {
     case 'chapters':
@@ -68,9 +62,8 @@ export function entryTextWrite(text: string): { clear: true } | { clear: false; 
 export type DefaultWrite = { clear: true; key: string } | { clear: false; key: string; value: string };
 
 /**
- * What a default write does: a value the setting's built-in default stands for
- * clears the key, so the file keeps only what differs. output-dir is the
- * exception: it's always written, as the file names the folder it saves to.
+ * What a default write does: the built-in value clears the key, so the file keeps only what differs.
+ * output-dir is always written, as the file names the folder it saves to.
  */
 export function defaultWrite(key: string, value: string, builtin: string): DefaultWrite {
   if (key !== 'output-dir' && value === builtin) {
@@ -90,10 +83,7 @@ export function keyOf(keys: LibraryKey[], field: keyof Options): LibraryKey | un
   return keys.find((k) => k.field === field);
 }
 
-/**
- * The JPEG quality a box holds, as the file writes it: '' when the box is empty
- * (the key is cleared), null when it isn't a whole number from 1 to 100
- */
+/** The JPEG quality a box holds: '' when empty (the key is cleared), null when it isn't a whole number from 1 to 100 */
 export function jpegQualityOf(text: string): string | null {
   const value = text.trim();
   if (value === '') {
@@ -132,10 +122,7 @@ export function formatName(format: Options['format'], t: T): string {
   }
 }
 
-/**
- * Whether a reset's field gets the focus back once its write settles: only while nothing has it or
- * it's still where the request left it.
- */
+/** Whether a reset's field gets the focus back once its write settles: only while nothing has it or it's still where the request left it */
 export function shouldRefocus(asked: unknown, active: unknown): boolean {
   return active === null || active === undefined || active === asked;
 }
