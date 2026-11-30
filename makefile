@@ -497,6 +497,7 @@ grabber: \
 	grabber/yurimoonsub \
 	grabber/yurionline \
 	grabber/yurionair \
+	grabber/zenko \
 	grabber/zinmanga \
 	grabber/html
 
@@ -1189,6 +1190,10 @@ grabber/turkcemanga:
 	go run . https://turkcemanga.com/manga/the-lady-with-a-mask/ 50
 grabber/yurionair:
 	go run . https://yurionair.top/manga/adachi-to-shimamura/ 46
+
+# its open api (the one the site's own reader uses): title, flat chapter list, pages
+grabber/zenko:
+	go run . https://zenko.online/titles/1225 1
 
 # plain HTTP, chapters from a paginated JSON api, images in data-src
 grabber/zinmanga:
