@@ -183,7 +183,7 @@ function JobRow({ row, packAs, title, style }: { row: LibraryRow; packAs: PackAs
           <span className="job-status">{head}</span>
         </div>
         {rest !== '' && <span className="job-reason">{capitalised(rest)}</span>}
-        {row.state === 'downloading' && (
+        {row.state === 'downloading' ? (
           <div
             className="bar"
             role="progressbar"
@@ -194,6 +194,9 @@ function JobRow({ row, packAs, title, style }: { row: LibraryRow; packAs: PackAs
           >
             <span style={{ transform: `scaleX(${row.fraction})` }} />
           </div>
+        ) : (
+          // keeps the bar's room, so the line doesn't jump when a download starts or ends
+          rest === '' && <div className="bar bar-idle" aria-hidden="true" />
         )}
       </div>
     </div>

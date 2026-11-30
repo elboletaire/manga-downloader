@@ -1850,6 +1850,10 @@ fieldset[aria-disabled='true'] .check {
   height: 6px;
 }
 
+.bar.bar-idle {
+  visibility: hidden;
+}
+
 .bar > span {
   position: absolute;
   inset: 0;
