@@ -433,3 +433,29 @@ export function probeReason(entry: Pick<LibraryEntry, 'probeError' | 'probeError
 
   return say(t, entry.probeErrorMsg, entry.probeError);
 }
+
+/**
+ * The language the Series screen's add is checked under: the one the window's own add ended with for this
+ * series (remembered under its key), else the one addLanguageOf works out. undefined when the window can't
+ * tell, and then the URL alone decides (see seriesInLibrary).
+ */
+export function checkedLanguage(
+  remembered: { key: string; language: string } | null,
+  key: string,
+  computed: string | undefined,
+): string | undefined {
+  return remembered !== null && remembered.key === key ? remembered.language : computed;
+}
+
+/** Whether the library holds the series at url, under language; without a language, under the URL alone */
+export function seriesInLibrary(
+  entries: Pick<LibraryEntry, 'url' | 'values'>[],
+  url: string,
+  language: string | undefined,
+): boolean {
+  if (language === undefined) {
+    return entries.some((e) => e.url === url);
+  }
+
+  return inLibrary(entries, url, language);
+}

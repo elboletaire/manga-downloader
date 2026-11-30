@@ -153,7 +153,7 @@
     "advancedSet_one": "{{count}}件をこの作品で設定",
     "advancedSet_other": "{{count}}件をこの作品で設定",
     "alsoSet": "ファイルにも設定あり: {{keys}}。アプリからは操作できないため、そのまま残します。",
-    "browserVisibleNote": "browser-visible はシリーズには使われないため、「すべて既定に戻す」でファイルから削除されます。",
+    "browserVisibleNote": "シリーズには browser-visible を設定できません（更新全体に適用されるため）。すべて既定に戻すと、ファイルから削除されます。",
     "advancedSet": "・{{count}}件をこの作品で設定"
   },
   "row": {

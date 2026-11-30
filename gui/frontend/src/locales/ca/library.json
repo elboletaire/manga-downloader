@@ -153,7 +153,7 @@
     "advancedSet_one": "{{count}} fixada aquí",
     "advancedSet_other": "{{count}} fixades aquí",
     "alsoSet": "També al fitxer: {{keys}}. L'app no hi té control, així que les manté tal com són.",
-    "browserVisibleNote": "browser-visible no s'usa en una sèrie, així que Restableix-ho tot l'elimina del fitxer.",
+    "browserVisibleNote": "Una sèrie no pot fixar browser-visible (s'aplica a tota l'actualització), així que Restableix-ho tot el treu del fitxer.",
     "advancedSet": "· {{count}} fixades aquí"
   },
   "row": {

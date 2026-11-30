@@ -801,6 +801,20 @@ export function finishProbe(library: Library, id: number, url: string): Library 
   );
 }
 
+/** The entry with id, given the title and count a lookup or a listing found for its URL; it's no longer being looked up */
+export function withTitleOf(library: Library, id: number, found: { title: string; chapters: number }): Library {
+  const at = library.entries.findIndex((e) => e.id === id);
+  if (at === -1) {
+    return library;
+  }
+  const next: LibraryEntry = { ...library.entries[at], probing: false, title: found.title, chapters: found.chapters };
+
+  return withEntries(
+    library,
+    library.entries.map((e, i) => (i === at ? next : e)),
+  );
+}
+
 export function removeSeries(library: Library, id: number): Library {
   const at = positionOf(library, id);
 

@@ -195,3 +195,8 @@ export function formatNumber(n: number): string {
 
   return String(Math.round(n * 100) / 100);
 }
+
+/** The key of the message a refusal carries, when the window translates it; undefined for a plain error */
+export function refusalKey(e: unknown): string | undefined {
+  return parseMessage(errorText(e))?.key;
+}

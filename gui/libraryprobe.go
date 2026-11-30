@@ -345,8 +345,9 @@ func keyOf(dto LibraryDTO, id int) (library.CacheKey, bool) {
 	return library.CacheKey{}, false
 }
 
-// ownScanlator is the scanlator an entry added with a loaded one runs with: the filter, or "all"
-// when only the library's default has one, so the entry doesn't inherit it. "" and "all" select the same releases.
+// ownScanlator is the scanlator an entry added with a loaded one runs with: the filter, or
+// "all" when only the library's default has one, so the entry doesn't inherit it. "" and
+// "all" select the same releases.
 func ownScanlator(loaded, def string) string {
 	switch {
 	case loaded != "":
@@ -358,8 +359,9 @@ func ownScanlator(loaded, def string) string {
 	return ""
 }
 
-// listedLanguage is the language every chapter of a listing names: that one, "all" when they name
-// several, and "" when one names none, as some sites' language filter leaves such chapters out (PizzaReader).
+// listedLanguage is the language every chapter of a listing names: that one, "all" when they
+// name several, and "" when one names none. Some language filters drop such chapters
+// (PizzaReader's), so the listing says nothing about them.
 func listedLanguage(chapters grabber.Filterables) string {
 	lang := ""
 	for _, chap := range chapters {
@@ -378,9 +380,9 @@ func listedLanguage(chapters grabber.Filterables) string {
 	return lang
 }
 
-// languageFor is the language an entry added from a listing loaded with loaded takes under the default def,
-// and whether the listing's count may be kept for it. "" and "all" differ on some sites, so a language is
-// taken from the listing only when every chapter names it and a set default needs one; otherwise the probe counts.
+// languageFor is the language an entry added from a listing loaded with loaded takes under the
+// default def, and whether its count is kept. With nothing loaded, the listing's language is
+// taken only when every chapter names one and a default is set; otherwise the probe counts.
 func languageFor(loaded, listed, def string) (lang string, keep bool) {
 	switch {
 	case loaded == def, loaded != "":

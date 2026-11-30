@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type R
 import { LibraryActivity } from './LibraryActivity';
 import { LibraryBar } from './LibraryBar';
 import { LibraryDefaults } from './LibraryDefaults';
-import { endedWithoutRun, LibraryDock, retryBlocker, startLocked, type UpdateStart } from './LibraryDock';
+import { LibraryDock, retryBlocker, startLocked, type UpdateStart } from './LibraryDock';
 import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
 import { ActivityIcon, SlidersIcon, Spinner } from './icons';
@@ -69,7 +69,8 @@ interface Props {
   /** Stops the update from starting its next series */
   onCancel: () => void;
   /** Retries the series whose ids are given, attended */
-  onRetry: (ids: number[]) => void;
+  /** Starts an attended retry; resolves false when the start was refused */
+  onRetry: (ids: number[]) => Promise<boolean>;
   /** Opens the folder the defaults write to */
   onOpenFolder: () => void;
   /** An update is being started (see UpdateStart): the dock's button stays locked until its run shows */
@@ -115,8 +116,10 @@ export function LibraryView({
   // a run that starts shows its Activity, where its progress is listed (and its summary after it)
   const wasRunning = useRef(false);
   // a Retry that starts a run takes its focus with it (the summary or the row unmounts): the dock's Cancel gets it
-  // (the ids of the Retry that was pressed, as its data-retry says them; null when none is waiting)
+  // once the run shows (the Retry's data-retry key, as the Retry pressed carries it; null when none is waiting)
   const retrying = useRef<string | null>(null);
+  // a refused Retry puts the focus back on the Retry that was pressed, once it's drawn again
+  const [refused, setRefused] = useState<string | null>(null);
   useEffect(() => {
     if (state.running && !wasRunning.current) setTab('activity');
     wasRunning.current = state.running;
@@ -125,20 +128,19 @@ export function LibraryView({
       document.querySelector<HTMLButtonElement>('.dock.running .danger-outline')?.focus();
     }
   }, [state.running]);
-  // a refused Retry starts no run: the flag is cleared, so a later run started by mouse leaves focus alone,
-  // and focus returns to the Retry that was pressed (its button unmounted while the start was in flight)
-  const lastStart = useRef(updateStart);
   useEffect(() => {
-    const ended = endedWithoutRun(lastStart.current, updateStart, state.running);
-    lastStart.current = updateStart;
-    if (!ended || retrying.current === null) return;
-    const key = retrying.current;
-    retrying.current = null;
-    document.querySelector<HTMLButtonElement>(`[data-retry="${key}"]`)?.focus();
-  }, [updateStart, state.running]);
+    if (refused === null) return;
+    setRefused(null);
+    document.querySelector<HTMLButtonElement>(`[data-retry="${refused}"]`)?.focus();
+  }, [refused]);
   const retry = (ids: number[]) => {
-    retrying.current = ids.join(',');
-    onRetry(ids);
+    const key = ids.join(',');
+    retrying.current = key;
+    void onRetry(ids).then((started) => {
+      if (started) return;
+      retrying.current = null;
+      setRefused(key);
+    });
   };
   const retryWhy = retryBlocker(seriesBusy, t);
   const [open, setOpen] = useState<number[]>(initialOpen);

@@ -153,7 +153,7 @@
     "advancedSet_one": "{{count}} set here",
     "advancedSet_other": "{{count}} set here",
     "alsoSet": "Also set in the file: {{keys}}. The app has no control for them, so it keeps them as they are.",
-    "browserVisibleNote": "browser-visible isn't used on a series, so Reset all removes it from the file.",
+    "browserVisibleNote": "A series can't set browser-visible (it applies to the whole update), so Reset all removes it from the file.",
     "advancedSet": "· {{count}} set here"
   },
   "row": {

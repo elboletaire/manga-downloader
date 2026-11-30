@@ -6,7 +6,6 @@ import { I18nProvider } from './i18n/react';
 import {
   askStart,
   destinationText,
-  endedWithoutRun,
   LibraryDock,
   libraryBlocker,
   pushedStart,
@@ -168,14 +167,5 @@ describe('a Retry beside the dock', () => {
   it('is refused for the same Series load or download as the update', () => {
     expect(retryBlocker(true, en)).toBe(en('library.dock.whyBusy'));
     expect(retryBlocker(false, en)).toBe('');
-  });
-
-  it('is over, without a run, when the start goes back to idle while nothing runs', () => {
-    expect(endedWithoutRun('asking', 'idle', false)).toBe(true);
-    expect(endedWithoutRun('sent', 'idle', false)).toBe(true);
-    // the run showing is the start's normal end; a start still in flight, or none, is not over
-    expect(endedWithoutRun('asking', 'idle', true)).toBe(false);
-    expect(endedWithoutRun('asking', 'sent', false)).toBe(false);
-    expect(endedWithoutRun('idle', 'idle', false)).toBe(false);
   });
 });

@@ -102,6 +102,7 @@ import {
   clearOptionsOf,
   finishProbe,
   isLibraryScenario,
+  withTitleOf,
   LIBRARY_SCENARIOS,
   listedLanguageOf,
   mockLibrary,
@@ -539,9 +540,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     setTimeout(() => {
       if (lib.error !== null) return;
       setLibrary(finishProbe(lib, id, probed));
+      const found = lib.entries.find((e) => e.id === id);
+      if (found !== undefined && found.title !== '') titles.set(found.url, { title: found.title, chapters: found.chapters });
       push();
     }, PROBE_MS);
   };
+  // the title and count a URL was found with, so adding it again needs no lookup (the backend keys its cache by URL and language)
+  const titles = new Map<string, { title: string; chapters: number }>();
   // the library after a write, with the lookup of the series with id started when it's being looked up
   const probeIfChecking = (library: Library, id: number): Library => {
     const entry = library.entries.find((e) => e.id === id);
@@ -1505,7 +1510,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     },
     // a read sets the file's baseline again: the notice and the tags go
     async reloadLibrary() {
-      // a read also forgets the lookups that failed: the reload looks the series up again
+      // a reload forgets the lookups that failed, as the backend does; it doesn't look the series up again
       setLibrary({
         ...lib,
         notice: null,
@@ -1523,8 +1528,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async openLibraryFolder() {},
     // the series writes change the mock's library, with the backend's refusals
     async addLibraryEntry(url) {
-      const library = changeLibrary((library) => addSeries(library, url));
-      return probeIfChecking(library, library.entries[library.entries.length - 1].id);
+      const cached = titles.get(url.trim());
+      const library = changeLibrary((library) => {
+        const next = addSeries(library, url);
+        const id = next.entries[next.entries.length - 1].id;
+        return cached === undefined ? next : withTitleOf(next, id, cached);
+      });
+      return cached === undefined ? probeIfChecking(library, library.entries[library.entries.length - 1].id) : library;
     },
     async setLibraryEntryURL(id, url) {
       const before = lib.entries.find((e) => e.id === id)?.url;
@@ -1536,8 +1546,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       if (!loaded || loading) throw reject('errors.loadFirst');
       const listed = listedLanguageOf(chapters.map((c) => c.language));
       const language = addLanguageOf(applied.language, listed, lib.defaults.values.language) ?? '';
+      const found = { title, chapters: chapters.length };
+      titles.set(url.trim(), found);
       return changeLibrary((library) =>
-        addLoadedSeries(library, url, { title, chapters: chapters.length, language, scanlator: applied.scanlator }),
+        addLoadedSeries(library, url, { ...found, language, scanlator: applied.scanlator }),
       );
     },
     async removeLibraryEntry(id) {

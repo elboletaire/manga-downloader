@@ -254,11 +254,12 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   };
   // a click asks for the update once; the call's outcome and the library's pushes move it on (see UpdateStart).
   // A retry (ids, attended) starts the same way, so the dock's lock covers it too
-  const startUpdate = (ids: number[] = [], attended = false) => {
-    if (starting.current) return;
+  // resolves whether the run was started: a refused start says so here, not through the lock's state
+  const startUpdate = (ids: number[] = [], attended = false): Promise<boolean> => {
+    if (starting.current) return Promise.resolve(false);
     starting.current = true;
     setUpdateStart(askStart);
-    api.updateLibrary(ids, attended).then(
+    return api.updateLibrary(ids, attended).then(
       () => {
         starting.current = false;
         setUpdateStart(sentStart);
@@ -268,11 +269,13 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           (s) => setUpdateStart((start) => pushedStart(start, s.library.running)),
           () => undefined,
         );
+        return true;
       },
       (e: unknown) => {
         starting.current = false;
         setUpdateStart(refusedStart);
         libraryFailed(errorMessage(e, t));
+        return false;
       },
     );
   };

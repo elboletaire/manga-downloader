@@ -153,7 +153,7 @@
     "advancedSet_one": "{{count}} fijada aquí",
     "advancedSet_other": "{{count}} fijadas aquí",
     "alsoSet": "También en el archivo: {{keys}}. La app no tiene control para ellas, así que las mantiene tal cual.",
-    "browserVisibleNote": "browser-visible no se usa en una serie, así que Restablecer todo la quita del archivo.",
+    "browserVisibleNote": "Una serie no puede fijar browser-visible (se aplica a toda la actualización), así que Restablecer todo lo quita del archivo.",
     "advancedSet": "· {{count}} fijadas aquí"
   },
   "row": {

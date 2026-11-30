@@ -3,14 +3,14 @@
 // arrows move, Space toggles, Shift extends, as in a native list box.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { errorMessage, formatNumber } from './format';
+import { errorMessage, formatNumber, refusalKey } from './format';
 import { say } from './i18n';
 import type { T as Translator } from './i18n';
 import { T, useI18n } from './i18n/react';
 import { AlertIcon, ChevronIcon, LibraryIcon, LinkIcon, LockIcon, RefreshIcon } from './icons';
 import { Mascot } from './Mascot';
 import { extendsSpan, moveActive, pickable, spanIndices } from './listKeys';
-import { addLanguageOf, inLibrary, lockedAttrs, unlessLocked } from './library';
+import { addLanguageOf, checkedLanguage, lockedAttrs, seriesInLibrary, unlessLocked } from './library';
 import { hostOf, isBusy } from './run';
 import type { Chapter, Library, State } from './types';
 import { useVirtualList } from './virtual';
@@ -48,7 +48,7 @@ interface Props {
   /** The library as the window has read it, null until the Library view has been opened */
   library: Library | null;
   /** Adds the loaded series to the library; rejects with the backend's refusal */
-  onAddToLibrary: () => Promise<unknown>;
+  onAddToLibrary: () => Promise<Library>;
   onReload: () => void;
   onError: (message: string) => void;
 }
@@ -128,6 +128,15 @@ function FailedState({ state, onRetry }: { state: State; onRetry: () => void }) 
         <RefreshIcon /> {t('chapters.failed.retry')}
       </button>
     </section>
+  );
+}
+
+/** A refusal of the add, on its own line under the series: not the download's error, so it has no prefix of its own */
+export function AddFailure({ text }: { text: string }) {
+  return (
+    <p className="error-text add-error" role="alert">
+      {text}
+    </p>
   );
 }
 
@@ -262,19 +271,36 @@ function ChapterList({
 
   const fail = (e: unknown) => onError(errorMessage(e, t));
 
-  // the add is refused for a series the library holds under this URL and language, or the one this window just added
-  const [added, setAdded] = useState('');
+  // the series this window's add put in the library, with the language the entry runs with
+  const [added, setAdded] = useState<{ key: string; language: string } | null>(null);
+  // a refusal other than a duplicate, shown beside the button for the series it was made for
+  const [addError, setAddError] = useState<{ key: string; text: string } | null>(null);
   const [adding, setAdding] = useState(false);
   const addInFlight = useRef(false);
   const addKey = `${state.url}\n${state.loadedLanguage}`;
   const addLang = library === null ? undefined : addLanguageOf(state.loadedLanguage, undefined, library.defaults.values.language);
-  const inList = added === addKey || (library !== null && addLang !== undefined && inLibrary(library.entries, state.url, addLang));
+  const inList = library !== null && seriesInLibrary(library.entries, state.url, checkedLanguage(added, addKey, addLang));
+  // once the library no longer holds the series (removed in the Library view), the add is forgotten
+  useEffect(() => {
+    if (added !== null && added.key === addKey && library !== null && !inList) setAdded(null);
+  }, [added, addKey, library, inList]);
+  const addMessage = addError?.key === addKey ? addError.text : '';
   const addToLibrary = () => {
     if (addInFlight.current) return;
     addInFlight.current = true;
     setAdding(true);
+    setAddError(null);
     onAddToLibrary()
-      .then(() => setAdded(addKey), fail)
+      .then(
+        (lib) => {
+          const entry = [...lib.entries].reverse().find((e) => e.url === state.url);
+          if (entry !== undefined) setAdded({ key: addKey, language: entry.values.language });
+        },
+        (e: unknown) => {
+          // a series the library already has isn't an error: the button says so once the library is read again
+          if (refusalKey(e) !== 'errors.libraryDuplicate') setAddError({ key: addKey, text: errorMessage(e, t) });
+        },
+      )
       .finally(() => {
         addInFlight.current = false;
         setAdding(false);
@@ -469,8 +495,14 @@ function ChapterList({
             {state.loading && <span className="reloading">{t('chapters.reloading')}</span>}
           </p>
         </div>
-        <AddToLibrary inLibrary={inList} locked={isBusy(state) || adding} added={added === addKey} onAdd={addToLibrary} />
+        <AddToLibrary
+          inLibrary={inList}
+          locked={isBusy(state) || adding}
+          added={added?.key === addKey && inList}
+          onAdd={addToLibrary}
+        />
       </div>
+      {addMessage !== '' && <AddFailure text={addMessage} />}
 
       <div className="list-toolbar">
         <label className="master" title={all ? t('chapters.selectNone') : t('chapters.selectAll')}>

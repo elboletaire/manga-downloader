@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   errorMessage,
+  refusalKey,
   formatNumber,
   jobFraction,
   jobShortStatus,
@@ -246,5 +247,12 @@ describe('translated helpers', () => {
     };
     expect(jobShortStatus(job, ca, 'ca')).toBe('Empaquetant · 75\u00a0%');
     expect(jobStatus({ ...job, state: 'failed', reason: '404' }, ca)).toBe('fallit: 404');
+  });
+});
+
+describe('refusalKey', () => {
+  it('reads the key of a refusal the window translates, and nothing from a plain error', () => {
+    expect(refusalKey(JSON.stringify({ key: 'errors.libraryDuplicate', text: 'x' }))).toBe('errors.libraryDuplicate');
+    expect(refusalKey(new Error('boom'))).toBeUndefined();
   });
 });

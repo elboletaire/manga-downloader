@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CATALOG, createT } from './i18n';
 import { I18nProvider } from './i18n/react';
-import { AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, partsCount } from './ChapterPanel';
+import { AddFailure, AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, partsCount } from './ChapterPanel';
 import { createMockApi } from './mock';
 import type { Library, State } from './types';
 
@@ -106,7 +106,7 @@ describe('ChapterPanel of a parts run', () => {
         onRange: async () => 0,
         onVolumes: noop,
         library: null,
-        onAddToLibrary: noop,
+        onAddToLibrary: () => new Promise<never>(() => {}),
         onReload: () => {},
         onError: () => {},
       }),
@@ -143,7 +143,7 @@ describe('ChapterPanel with a Volumes box of no', () => {
           onRange: async () => 0,
           onVolumes: noop,
           library: null,
-          onAddToLibrary: noop,
+          onAddToLibrary: () => new Promise<never>(() => {}),
           onReload: () => {},
           onError: () => {},
         }),
@@ -203,7 +203,7 @@ describe('the Add to library button', () => {
         onRange: async () => 0,
         onVolumes: async () => {},
         library,
-        onAddToLibrary: async () => {},
+        onAddToLibrary: () => new Promise<never>(() => {}),
         onReload: () => {},
         onError: () => {},
       }),
@@ -267,5 +267,13 @@ describe('the Add to library button', () => {
     const live = (html: string) => html.match(/<span class="sr-only" aria-live="polite">([^<]*)<\/span>/)?.[1];
     expect(live(add())).toBe('');
     expect(live(add({ inLibrary: true, added: true }))).toBe(createT('en')('library.add.added'));
+  });
+});
+
+describe('the add refusal line', () => {
+  it('is an alert with the refusal itself, not the download error prefix', () => {
+    const html = renderToStaticMarkup(createElement(AddFailure, { text: 'library is busy' }));
+    expect(html).toBe('<p class="error-text add-error" role="alert">library is busy</p>');
+    expect(html).not.toContain("Can't download");
   });
 });

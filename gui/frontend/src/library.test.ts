@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { createT } from './i18n';
 import {
   addLanguageOf,
+  checkedLanguage,
   inLibrary,
+  seriesInLibrary,
   keepOpen,
   probeReason,
   joinSentences,
@@ -573,5 +575,24 @@ describe('probeReason', () => {
 
   it('shows the text as it is when there is no message', () => {
     expect(probeReason({ probeError: 'boom', probeErrorMsg: undefined }, createT('en'))).toBe('boom');
+  });
+});
+
+describe('checkedLanguage and seriesInLibrary', () => {
+  const entries = [
+    { url: 'https://a.test/x', values: { language: 'en' } },
+  ] as Parameters<typeof seriesInLibrary>[0];
+
+  it('checks under the language the window last added the series with, for that series only', () => {
+    expect(checkedLanguage({ key: 'k', language: 'es' }, 'k', 'en')).toBe('es');
+    expect(checkedLanguage({ key: 'other', language: 'es' }, 'k', 'en')).toBe('en');
+    expect(checkedLanguage(null, 'k', undefined)).toBeUndefined();
+  });
+
+  it('decides from the library: under the language, or under the URL alone when the language is unknown', () => {
+    expect(seriesInLibrary(entries, 'https://a.test/x', 'en')).toBe(true);
+    expect(seriesInLibrary(entries, 'https://a.test/x', 'fr')).toBe(false);
+    expect(seriesInLibrary(entries, 'https://a.test/x', undefined)).toBe(true);
+    expect(seriesInLibrary([], 'https://a.test/x', undefined)).toBe(false);
   });
 });

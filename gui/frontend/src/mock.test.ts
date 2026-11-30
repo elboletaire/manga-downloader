@@ -1481,3 +1481,22 @@ describe('the mock library: lookups and the Series screen add', () => {
     expect(await keyOf(api.addLoadedToLibrary())).toBe('errors.loadFirst');
   });
 });
+
+describe('the mock library: a title it already found', () => {
+  it('gives a URL added again its title and count at once, without a lookup', async () => {
+    vi.useFakeTimers();
+    try {
+      const api = createMockApi('loaded');
+      const { url } = await api.state();
+      const loaded = await api.addLoadedToLibrary();
+      const id = loaded.entries[loaded.entries.length - 1].id;
+      await api.removeLibraryEntry(id);
+      const again = await api.addLibraryEntry(url);
+      const row = again.entries[again.entries.length - 1];
+      expect(row.probing).toBe(false);
+      expect(row.title).toBe('One Piece');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

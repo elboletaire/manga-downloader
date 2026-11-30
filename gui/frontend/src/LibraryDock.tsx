@@ -36,11 +36,6 @@ export function pushedStart(start: UpdateStart, running: boolean): UpdateStart {
   return running || start === 'sent' ? 'idle' : start;
 }
 
-/** The start went back to idle with no run showing: it was refused (or its run ended before any push saw it) */
-export function endedWithoutRun(prev: UpdateStart, next: UpdateStart, running: boolean): boolean {
-  return prev !== 'idle' && next === 'idle' && !running;
-}
-
 /** Whether the update button is locked: a run goes on, or a start is in flight */
 export function startLocked(start: UpdateStart, running: boolean): boolean {
   return running || start !== 'idle';
