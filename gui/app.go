@@ -381,12 +381,10 @@ type ChapterDTO struct {
 	Linked bool `json:"linked,omitempty"`
 }
 
-// LogDTO is one line of the log. Msg is set when the window translates the
-// line; Text stays the English text (for copying the log).
+// LogDTO is one line of the log, in English
 type LogDTO struct {
-	Level string   `json:"level"`
-	Text  string   `json:"text"`
-	Msg   *Message `json:"msg,omitempty"`
+	Level string `json:"level"`
+	Text  string `json:"text"`
 }
 
 // State returns the window's state
@@ -497,7 +495,7 @@ func (a *App) Log() []LogDTO {
 	}
 	out := make([]LogDTO, 0, len(lines))
 	for _, l := range lines {
-		out = append(out, LogDTO{Level: logLevelName(l.Level), Text: l.Text, Msg: l.Msg})
+		out = append(out, LogDTO{Level: logLevelName(l.Level), Text: l.Text})
 	}
 
 	return out
@@ -660,7 +658,7 @@ func (a *App) save() {
 	a.saveMu.Lock()
 	defer a.saveMu.Unlock()
 	if err := saveOptions(a.prefsPath, optionsOf(a.ctrl.Settings()), a.ctrl.Prefs()); err != nil {
-		a.ctrl.addMsg(LogWarn, msg("log.saveFailed", map[string]any{"reason": err.Error()}))
+		a.ctrl.addLog(LogWarn, "could not save the options: "+err.Error())
 	}
 }
 
@@ -774,7 +772,7 @@ func (a *App) Update() error {
 		return a.failUpdate(uiErr("errors.updateWaitDownload", nil, nil))
 	}
 
-	a.ctrl.addMsg(LogInfo, msg("log.downloadingUpdate", map[string]any{"version": u.Latest}))
+	a.ctrl.addLog(LogInfo, "Downloading the update "+u.Latest+"…")
 	path, err := a.fetch(a.updateCtx, u.Installer, u.Sums)
 	if err != nil {
 		return a.failUpdate(uiErr("errors.updateDownload", map[string]any{"reason": err.Error()}, err))
@@ -802,14 +800,9 @@ func (a *App) Update() error {
 	return nil
 }
 
-// failUpdate logs an update error in the window's language and returns it
+// failUpdate logs an update error in English and returns it
 func (a *App) failUpdate(err error) error {
-	var ue *uiError
-	if errors.As(err, &ue) {
-		a.ctrl.addMsg(LogError, ue.Message)
-	} else {
-		a.ctrl.addLog(LogError, err.Error())
-	}
+	a.ctrl.addLog(LogError, err.Error())
 
 	return err
 }

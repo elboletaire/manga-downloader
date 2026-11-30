@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -62,14 +63,14 @@ func loadLinked(t *testing.T, linkedID string, lockLinked bool) *App {
 	return a
 }
 
-// lastLog returns the key of the last log line's message
+// linkedMissingText is the log line for a link whose release isn't in the list
+const linkedMissingText = "The link's volume isn't in this list (another language, or locked?), so nothing is selected"
+
+// lastLog returns the text and level of the last log line
 func lastLog(c *Controller) (string, LogLevel) {
 	log := c.Log()
 	last := log[len(log)-1]
-	if last.Msg == nil {
-		return last.Text, last.Level
-	}
-	return last.Msg.Key, last.Level
+	return last.Text, last.Level
 }
 
 // TestLoadSelectsTheLinkedRelease is #465: a volume link lands on what it
@@ -84,11 +85,8 @@ func TestLoadSelectsTheLinkedRelease(t *testing.T) {
 	if got := c.SelectedIndices(); !slices.Equal(got, []int{1}) {
 		t.Errorf("selected %v, want only the linked chapter", got)
 	}
-	if key, level := lastLog(c); key != "log.linked" || level != LogInfo {
-		t.Errorf("last log = %q (%v), want log.linked", key, level)
-	}
-	if text := c.Log()[len(c.Log())-1].Text; text != "Selected Chapter 2, the one the link names" {
-		t.Errorf("log text = %q", text)
+	if text, level := lastLog(c); text != "Selected Chapter 2, the one the link names" || level != LogInfo {
+		t.Errorf("last log = %q (%v), want the selected-release line", text, level)
 	}
 	var flagged []int
 	for _, row := range a.Chapters() {
@@ -116,8 +114,8 @@ func TestLoadLinkedReleaseMissing(t *testing.T) {
 	if !c.Loaded() || c.Linked() != -1 || len(c.SelectedIndices()) != 0 {
 		t.Errorf("loaded %v, linked %d, selected %v", c.Loaded(), c.Linked(), c.SelectedIndices())
 	}
-	if key, level := lastLog(c); key != "log.linkedMissing" || level != LogWarn {
-		t.Errorf("last log = %q (%v), want the log.linkedMissing warning", key, level)
+	if text, level := lastLog(c); text != linkedMissingText || level != LogWarn {
+		t.Errorf("last log = %q (%v), want the missing-release warning", text, level)
 	}
 }
 
@@ -128,8 +126,8 @@ func TestLoadLinkedReleaseLocked(t *testing.T) {
 	if c.Linked() != -1 || len(c.SelectedIndices()) != 0 {
 		t.Errorf("linked %d, selected %v, want nothing", c.Linked(), c.SelectedIndices())
 	}
-	if key, level := lastLog(c); key != "log.linkedMissing" || level != LogWarn {
-		t.Errorf("last log = %q (%v), want the log.linkedMissing warning", key, level)
+	if text, level := lastLog(c); text != linkedMissingText || level != LogWarn {
+		t.Errorf("last log = %q (%v), want the missing-release warning", text, level)
 	}
 	for _, row := range a.Chapters() {
 		if row.Linked {
@@ -144,7 +142,7 @@ func TestLoadSeriesLinkSelectsNothing(t *testing.T) {
 	if c.Linked() != -1 || len(c.SelectedIndices()) != 0 {
 		t.Errorf("linked %d, selected %v, want nothing", c.Linked(), c.SelectedIndices())
 	}
-	if key, _ := lastLog(c); key != "log.loaded" {
-		t.Errorf("last log = %q, want log.loaded alone", key)
+	if text, _ := lastLog(c); !strings.HasPrefix(text, "Loaded ") {
+		t.Errorf("last log = %q, want the Loaded line alone", text)
 	}
 }

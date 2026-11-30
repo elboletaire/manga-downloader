@@ -109,8 +109,8 @@ describe('say', () => {
   const es = createT('es');
 
   it('translates a message with its args', () => {
-    const msg = { key: 'log.loaded', args: { title: 'Naruto', count: 2 }, text: 'Loaded Naruto: 2 chapters' };
-    expect(say(es, msg, 'Loaded Naruto: 2 chapters')).toBe('Se ha cargado Naruto: 2 capítulos');
+    const msg = { key: 'job.reason.exists', args: { name: 'a.cbz' }, text: 'a.cbz already exists' };
+    expect(say(es, msg, 'a.cbz already exists')).toBe('a.cbz ya existe');
   });
 
   it('falls back to the message text for a key the catalog lacks', () => {

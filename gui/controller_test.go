@@ -1117,30 +1117,28 @@ func TestClearLogKeepsLaterLines(t *testing.T) {
 	}
 }
 
-// a line the window translates carries its message; Text is the English it
-// would have had before
-func TestLogLinesCarryTheirMessage(t *testing.T) {
+// log lines are English, whatever the window shows
+func TestLogLinesAreEnglish(t *testing.T) {
 	ch := &grabber.Chapter{Title: "Chapter 5", Number: 5, Language: "en", PagesCount: 1}
 	boom := errors.New("boom")
 	cases := []struct {
 		name string
 		log  func(c *Controller)
-		key  string
 		text func(c *Controller) string
 	}{
 		{"cancel", func(c *Controller) {
 			c.cancel = func() {}
 			c.Cancel()
-		}, "log.cancelling", func(*Controller) string {
+		}, func(*Controller) string {
 			return "Cancelling: chapters already downloading will finish, no new ones start"
 		}},
-		{"error downloading", func(c *Controller) { events{c, c.cur}.DownloadFailed(ch, boom) }, "log.errorDownload", func(c *Controller) string {
+		{"error downloading", func(c *Controller) { events{c, c.cur}.DownloadFailed(ch, boom) }, func(c *Controller) string {
 			return "error downloading " + c.cur.releaseLabel(ch) + ": boom"
 		}},
-		{"skipping", func(c *Controller) { events{c, c.cur}.Skipped(ch) }, "log.skipping", func(c *Controller) string {
+		{"skipping", func(c *Controller) { events{c, c.cur}.Skipped(ch) }, func(c *Controller) string {
 			return "skipping " + c.cur.releaseLabel(ch) + ": every page is excluded by --skip-pages"
 		}},
-		{"fallback", func(c *Controller) { c.addMsg(LogInfo, fallbackMessage("group", "Beta", "Alpha")) }, "log.groupFallbackValue", func(*Controller) string {
+		{"fallback", func(c *Controller) { c.addLog(LogInfo, fallbackLine("group", "Beta", "Alpha")) }, func(*Controller) string {
 			return `scanlation group "Beta" isn't in this series, loading "Alpha" instead`
 		}},
 	}
@@ -1152,32 +1150,26 @@ func TestLogLinesCarryTheirMessage(t *testing.T) {
 			c.cur.failedC = map[*grabber.Chapter]bool{}
 			tt.log(c)
 			log := c.Log()
-			last := log[len(log)-1]
-			if last.Msg == nil || last.Msg.Key != tt.key {
-				t.Fatalf("message = %+v, want key %q", last.Msg, tt.key)
-			}
-			if want := tt.text(c); last.Text != want || last.Msg.Text != want {
-				t.Errorf("Text = %q, Msg.Text = %q, want %q", last.Text, last.Msg.Text, want)
+			if last, want := log[len(log)-1].Text, tt.text(c); last != want {
+				t.Errorf("Text = %q, want %q", last, want)
 			}
 		})
 	}
 }
 
-// the download's start and the load's count are plural in English, one or several
-func TestDownloadingLogIsPlural(t *testing.T) {
+// the chapter count is plural in English, except for exactly one
+func TestChaptersTextIsPlural(t *testing.T) {
 	cases := []struct {
-		key  string
 		n    int
 		want string
 	}{
-		{"log.downloading", 1, "Downloading 1 chapter of X"},
-		{"log.downloading", 3, "Downloading 3 chapters of X"},
-		{"log.loaded", 1, "Loaded X: 1 chapter"},
-		{"log.loaded", 0, "Loaded X: 0 chapters"},
+		{1, "1 chapter"},
+		{3, "3 chapters"},
+		{0, "0 chapters"},
 	}
-	for _, c := range cases {
-		if got := msg(c.key, map[string]any{"count": c.n, "title": "X"}).Text; got != c.want {
-			t.Errorf("%s with %d: Text = %q, want %q", c.key, c.n, got, c.want)
+	for _, tt := range cases {
+		if got := chaptersText(tt.n); got != tt.want {
+			t.Errorf("chaptersText(%d) = %q, want %q", tt.n, got, tt.want)
 		}
 	}
 }

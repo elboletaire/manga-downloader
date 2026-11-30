@@ -175,11 +175,7 @@ describe('StatusBar translations', () => {
 
 describe('LogDrawer messages', () => {
   const log: LogLine[] = [
-    {
-      level: 'info',
-      text: 'Loaded Naruto: 2 chapters',
-      msg: { key: 'log.loaded', args: { title: 'Naruto', count: 2 }, text: 'Loaded Naruto: 2 chapters' },
-    },
+    { level: 'info', text: 'Loaded Naruto: 2 chapters' },
     { level: 'warn', text: 'site check: timed out' },
   ];
 
@@ -196,7 +192,6 @@ describe('LogDrawer messages', () => {
     const html = drawer();
     expect(html).toContain('Loaded Naruto: 2 chapters');
     expect(html).toContain('site check: timed out');
-    expect(html).not.toContain('Se ha cargado');
     expect(html).toContain('<h2>Registro</h2>');
   });
 
