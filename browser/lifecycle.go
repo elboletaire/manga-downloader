@@ -72,9 +72,9 @@ func init() {
 // called (the app quitting, or the CLI interrupted)
 var ErrClosed = errors.New("the browser was closed before the page finished loading")
 
-// ErrNeedsPerson is returned when a page shows a puzzle only a person can solve
-// during an unattended run, which fails the load rather than wait for them
-var ErrNeedsPerson = errors.New("the page needs a person to solve its puzzle, and this run is unattended")
+// ErrNeedsPerson is returned when an unattended run's load needs a person to
+// solve a puzzle, which fails it rather than wait for them
+var ErrNeedsPerson = errors.New("needs a person to solve a puzzle, and this run is unattended")
 
 // goneError is returned when the browser went away mid-load: its window was
 // closed, or it crashed
@@ -90,9 +90,9 @@ func SetVisible(v bool) {
 	visible.Store(v)
 }
 
-// SetUnattended marks a run nobody watches (a scheduled library update): a
-// check that needs a person fails its load with ErrNeedsPerson instead of
-// waiting, so the rest of the run goes on.
+// SetUnattended marks a run nobody watches (a scheduled library update), so
+// the rest of the run goes on: a puzzle fails its load at once, and a load in a
+// visible window waits at most unattendedTimeout. Both fail with ErrNeedsPerson.
 func SetUnattended(on bool) {
 	unattended.Store(on)
 }
@@ -252,16 +252,20 @@ func runPage(abort context.Context, pageURL string, timeout time.Duration, escal
 		notice.Warn("%s didn't load in a headless browser (probably a Cloudflare check).", host)
 		notice.Warn("Opening a visible browser window to pass the check: solve it there if asked...")
 		if err = goVisible(abort, host); err == nil {
-			err = retryStatus(abort, host, func() error { return attempt(host, pageURL, visibleLimit(), abort, op) })
+			err = retryStatus(abort, host, func() error { return attempt(host, pageURL, visibleTimeout, abort, op) })
 		}
 	}
 	if err != nil {
 		if inst != nil && !errors.Is(err, ErrClosed) {
 			notice.Info("Closing the browser after the failure, so the next try starts a fresh one.")
 		}
+		headed := inst != nil && inst.headed
 		teardown()
 
 		if errors.As(err, &ce) {
+			if headed && unattended.Load() {
+				return fmt.Errorf("%w: %w: the challenge may not have been solved in time", ErrNeedsPerson, err)
+			}
 			return fmt.Errorf("%w: the challenge may not have been solved in time", err)
 		}
 		return err
@@ -331,8 +335,11 @@ func attempt(host, pageURL string, timeout time.Duration, abort context.Context,
 	if timeout <= 0 {
 		timeout = headlessProbeTimeout
 		if b.headed {
-			timeout = visibleLimit()
+			timeout = visibleTimeout
 		}
+	}
+	if b.headed {
+		timeout = capVisible(timeout)
 	}
 
 	ctx, cancel := context.WithCancel(b.ctx)

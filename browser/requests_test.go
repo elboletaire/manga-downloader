@@ -3,6 +3,7 @@
 package browser
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"regexp"
@@ -151,5 +152,26 @@ func TestUnattendedPuzzleFailsAtOnce(t *testing.T) {
 	}
 	if attentions != 0 {
 		t.Errorf("an unattended puzzle called for attention %d times", attentions)
+	}
+}
+
+func TestUnattendedPuzzleEndsTheLoadWithoutEscalating(t *testing.T) {
+	f, _ := withFake(t)
+	SetUnattended(true)
+	t.Cleanup(func() { SetUnattended(false) })
+
+	calls := 0
+	err := run(func(_ context.Context, h hooks) error {
+		calls++
+		return onPuzzle(h, "https://www.example.com/series/1")
+	})
+	if !errors.Is(err, ErrNeedsPerson) {
+		t.Errorf("got %v, want ErrNeedsPerson", err)
+	}
+	if calls != 1 {
+		t.Errorf("the load ran %d times, want it failed at once", calls)
+	}
+	if launched, _ := f.counts(); launched != 1 {
+		t.Errorf("launched %d browsers, want no visible window for a puzzle", launched)
 	}
 }

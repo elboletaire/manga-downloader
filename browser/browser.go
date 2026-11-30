@@ -73,16 +73,16 @@ const (
 // need solving by hand. A var for the tests, guarded by mu.
 var visibleTimeout = 5 * time.Minute
 
-// unattendedTimeout replaces visibleTimeout in an unattended run, where no one
-// is there to solve a check the window waits for. A var for the tests.
+// unattendedTimeout caps a load in a visible window in an unattended run, where
+// no one is there to solve a check it waits for. A var for the tests.
 var unattendedTimeout = time.Minute
 
-// visibleLimit is how long a load in a visible window may wait, see SetUnattended
-func visibleLimit() time.Duration {
-	if unattended.Load() {
+// capVisible bounds the timeout of a load in a visible window, see SetUnattended
+func capVisible(timeout time.Duration) time.Duration {
+	if unattended.Load() && timeout > unattendedTimeout {
 		return unattendedTimeout
 	}
-	return visibleTimeout
+	return timeout
 }
 
 // StatusError is a page answered with 429 or 5xx, as rate limiters send.
@@ -309,7 +309,7 @@ func GetReaderHTML(seriesURL, tabSelector, paginationSelector, linkSelector, img
 
 	t := timeout
 	if t <= 0 {
-		t = visibleLimit()
+		t = visibleTimeout
 	}
 	var html string
 	err := runPage(abort, seriesURL, t, false, func(ctx context.Context, h hooks) error {

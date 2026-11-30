@@ -612,52 +612,80 @@ func TestRetryStatus(t *testing.T) {
 	}
 }
 
-// waitsForTimeout runs a load in a visible window with no timeout of its own
-// and returns how long it ran before its timeout cancelled it
-func waitsForTimeout(t *testing.T) time.Duration {
+// waitsForTimeout runs a load with no timeout of its own (timeout 0), or the
+// given one, in a visible window when headed, and returns how long it ran
+// before the timeout cancelled it, with the load's error
+func waitsForTimeout(t *testing.T, headed bool, timeout time.Duration) (time.Duration, error) {
 	t.Helper()
+	SetVisible(headed)
 	abort := lock()
 	defer mu.Unlock()
 	began := time.Now()
-	err := runPage(abort, "https://www.example.com/series/1", 0, false, func(ctx context.Context, _ hooks) error {
+	err := runPage(abort, "https://www.example.com/series/1", timeout, false, func(ctx context.Context, _ hooks) error {
 		<-ctx.Done()
 		return &challengeError{url: "https://www.example.com/series/1", selector: "#list"}
 	})
-	if err == nil {
-		t.Fatal("the load in the window succeeded, want its timeout to end it")
-	}
-	return time.Since(began)
+	return time.Since(began), err
 }
 
-func TestUnattendedCapsVisibleTimeout(t *testing.T) {
-	_, _ = withFake(t)
+// shortenTimeouts sets visibleTimeout and unattendedTimeout for one test, and
+// restores them, and the unattended switch, when it ends
+func shortenTimeouts(t *testing.T, visible, unattendedCap time.Duration) {
+	t.Helper()
 	prevVisible, prevUnattended := visibleTimeout, unattendedTimeout
-	visibleTimeout, unattendedTimeout = 10*time.Second, 50*time.Millisecond
+	visibleTimeout, unattendedTimeout = visible, unattendedCap
 	t.Cleanup(func() {
 		visibleTimeout, unattendedTimeout = prevVisible, prevUnattended
 		SetUnattended(false)
 	})
-	SetUnattended(true)
-	SetVisible(true)
+}
 
-	if took := waitsForTimeout(t); took >= visibleTimeout {
+func TestUnattendedCapsVisibleTimeout(t *testing.T) {
+	_, _ = withFake(t)
+	shortenTimeouts(t, 10*time.Second, 50*time.Millisecond)
+	SetUnattended(true)
+
+	took, _ := waitsForTimeout(t, true, 0)
+	if took >= visibleTimeout {
 		t.Errorf("an unattended visible load ran %s, want it capped at %s", took, unattendedTimeout)
+	}
+}
+
+func TestUnattendedLeavesHeadlessLoadsAlone(t *testing.T) {
+	_, _ = withFake(t)
+	shortenTimeouts(t, 10*time.Second, 20*time.Millisecond)
+	SetUnattended(true)
+
+	took, _ := waitsForTimeout(t, false, 200*time.Millisecond)
+	if took < 150*time.Millisecond {
+		t.Errorf("an unattended headless load ran %s, want its own 200ms timeout", took)
 	}
 }
 
 func TestAttendedKeepsVisibleTimeout(t *testing.T) {
 	_, _ = withFake(t)
-	prevVisible, prevUnattended := visibleTimeout, unattendedTimeout
-	visibleTimeout, unattendedTimeout = 150*time.Millisecond, 10*time.Second
-	t.Cleanup(func() {
-		visibleTimeout, unattendedTimeout = prevVisible, prevUnattended
-		SetUnattended(false)
-	})
-	SetUnattended(false)
-	SetVisible(true)
+	shortenTimeouts(t, 150*time.Millisecond, 10*time.Second)
 
-	took := waitsForTimeout(t)
+	took, err := waitsForTimeout(t, true, 0)
 	if took < visibleTimeout || took >= unattendedTimeout {
 		t.Errorf("an attended visible load ran %s, want it to end at %s", took, visibleTimeout)
+	}
+	if errors.Is(err, ErrNeedsPerson) {
+		t.Errorf("an attended visible timeout matched ErrNeedsPerson: %v", err)
+	}
+}
+
+func TestUnattendedVisibleTimeoutNeedsPerson(t *testing.T) {
+	_, _ = withFake(t)
+	shortenTimeouts(t, 10*time.Second, 50*time.Millisecond)
+	SetUnattended(true)
+
+	_, err := waitsForTimeout(t, true, 0)
+	if !errors.Is(err, ErrNeedsPerson) {
+		t.Errorf("got %v, want ErrNeedsPerson", err)
+	}
+	var ce *challengeError
+	if !errors.As(err, &ce) {
+		t.Errorf("got %v, want the challenge error kept in the chain", err)
 	}
 }
