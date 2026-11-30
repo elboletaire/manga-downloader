@@ -40,13 +40,9 @@ export type LibraryWrites = Pick<LibraryData, 'addEntry' | 'setEntryURL' | 'remo
 export type DefaultWrites = Pick<LibraryData, 'setDefault' | 'clearDefault' | 'chooseFolder'>;
 
 /**
- * The library while the Library view is open. The first opening reads it. Each
- * later opening, each window focus and each return to a visible page checks the
- * file (checkLibrary reads it again when it changed), at most once per burst:
- * a check the gate holds runs once at the end of its wait. No check runs while a
- * write is pending, and a check's result is dropped when a write started after
- * the check did, so an older library never overwrites the write's. Each opening
- * takes the run and its log again. Pushes are subscribed while it's open.
+ * The library while the Library view is open: read on the first opening, checked
+ * on each later opening, focus and return to the page, never during a write (a
+ * check that overlaps one is dropped). Pushes are subscribed while it's open.
  */
 export function useLibrary(api: Api, open: boolean): LibraryData {
   const [library, setLibrary] = useState<Library | null>(null);

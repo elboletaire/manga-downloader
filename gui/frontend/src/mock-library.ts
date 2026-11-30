@@ -1,8 +1,7 @@
 // The mock's library scenarios: a series.yaml as the backend reads it, in the
 // states the Library view shows. Its text is the file the backend writes: the
 // CLI's flag names and value spellings (MOCK_KEYS), only the defaults the file
-// sets and each series' own options. A chapters default has no volumes key, and
-// a series that packs chapters writes volumes: no.
+// sets and each series' own options.
 
 import { createT, type Vars } from './i18n';
 import { jpegQualityOf, packAsOfVolumes, valueText } from './libraryOptions';
@@ -122,15 +121,20 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
   };
 }
 
-/** A value as the file spells it: a string that would read as another type, or holds a special character, is quoted */
+/**
+ * A value as the file spells it, as the writer does: a word YAML 1.1 reads as a boolean (no, on) or a
+ * number is double-quoted, other text that needs quotes is single-quoted with its quotes doubled, and
+ * the rest is plain
+ */
 function scalar(value: string | number | boolean): string {
   if (typeof value !== 'string') {
     return String(value);
   }
+  if (value === '' || /^(y|yes|on|n|no|off|true|false|null|~)$/i.test(value) || /^[+-]?[\d.]+$/.test(value)) {
+    return JSON.stringify(value);
+  }
 
-  return /^$|^[\s!&*\[\]{}|>%@`'"#,-]|: |\s#|^(no|yes|on|off|true|false|null|~)$|^[+-]?[\d.]+$/i.test(value)
-    ? JSON.stringify(value)
-    : value;
+  return /^[\s!&*\[\]{}|>%@`'"#,]|^[-?:](\s|$)|: |\s#|\s$/.test(value) ? `'${value.replace(/'/g, "''")}'` : value;
 }
 
 /**
@@ -146,7 +150,7 @@ function lineOf(field: keyof Options, value: Options[keyof Options], volumes: st
   if (field === 'packAs') {
     if (value === 'parts') return 'volumes: parts';
     if (value === 'volumes') return `volumes: ${scalar(volumes || 'auto')}`;
-    return value === 'chapters' && series ? 'volumes: no' : null;
+    return value === 'chapters' && series ? `volumes: ${scalar('no')}` : null;
   }
 
   return `${key.name}: ${scalar(value as string | number | boolean)}`;
@@ -178,12 +182,16 @@ function fileOf(
   lines.push(entries.length === 0 ? 'series: []' : 'series:');
   const numbered = entries.map((e) => {
     const line = lines.length + 1;
-    lines.push(`  - url: ${e.url}`);
-    for (const field of e.own) {
-      const written = lineOf(field as keyof Options, e.values[field as keyof Options], e.volumes, true);
-      if (written !== null) lines.push(`    ${written}`);
+    // a series with no options of its own is a bare URL, as the writer keeps it
+    const options = [
+      ...e.own.map((field) => lineOf(field as keyof Options, e.values[field as keyof Options], e.volumes, true)),
+      ...e.extra.map((extra) => `${extra.key}: ${extra.value}`),
+    ].filter((written): written is string => written !== null);
+    if (options.length === 0) {
+      lines.push(`  - ${scalar(e.url)}`);
+    } else {
+      lines.push(`  - url: ${scalar(e.url)}`, ...options.map((written) => `    ${written}`));
     }
-    for (const extra of e.extra) lines.push(`    ${extra.key}: ${extra.value}`);
     return { ...e, line };
   });
   return { text: lines.join('\n'), entries: numbered };

@@ -952,7 +952,7 @@ describe('the mock library writes', () => {
     expect(added.host).toBe('mangadex.org');
     expect(added.title).toBe('');
     expect(added.invalid).toBeNull();
-    expect(library.text).toContain('  - url: https://mangadex.org/title/abc/new-series');
+    expect(library.text).toContain('  - https://mangadex.org/title/abc/new-series');
     expect(pushed).toHaveBeenCalledTimes(1);
     expect((await api.state()).library.count).toBe(7);
   });
@@ -1091,7 +1091,16 @@ describe('the mock library writes', () => {
     expect(epub.text).toContain('    format: epub');
     expect(epub.text).toContain('    volumes: auto');
     const quoted = await api.setLibraryDefault('filename-template', '{{.Series}} {{.Number}}');
-    expect(quoted.text).toContain('  filename-template: "{{.Series}} {{.Number}}"');
+    expect(quoted.text).toContain("  filename-template: '{{.Series}} {{.Number}}'");
+  });
+
+  it('prints a series with no options as a bare URL, and quotes each value as the writer does', async () => {
+    const bare = await createMockApi('library').addLibraryEntry('https://mangadex.org/title/abc');
+    expect(bare.text.split('\n').at(-1)).toBe('  - https://mangadex.org/title/abc');
+    const language = await createMockApi('library').setLibraryDefault('language', 'no');
+    expect(language.text).toContain('  language: "no"');
+    const template = await createMockApi('library').setLibraryDefault('filename-template', "'q' {{.Title}}");
+    expect(template.text).toContain("  filename-template: '''q'' {{.Title}}'");
   });
 
   it('gives the library keys of the defaults form, with the built-in values', async () => {
