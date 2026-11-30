@@ -1380,11 +1380,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         .split(',')
         .map((p) => p.trim())
         .filter(Boolean)) {
-        const [a, b] = part.split('-').map(Number);
+        const [lo, rest] = part.split('-');
+        const a = Number(lo);
         if (Number.isNaN(a)) {
           throw `invalid range: ${part}`;
         }
-        const hi = b ?? a;
+        // an open end ("1000-") runs to the last chapter
+        const hi = rest === undefined ? a : rest.trim() === '' ? Infinity : Number(rest);
         for (const c of chapters) {
           if (c.number >= a && c.number <= hi && !c.locked) {
             matched.push(c.index);

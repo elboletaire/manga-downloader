@@ -283,3 +283,68 @@ describe('the Files on disk section', () => {
     expect(list(null, 'denied')).not.toContain(en('library.files.loading'));
   });
 });
+
+describe('the chapter range of the own options panel', () => {
+  it('puts the Chapters field first, with Skip pages beside it and not across the row', async () => {
+    const { library, keys } = await fixture();
+    const markup = panel(library, keys, titled(library, 'Black Clover'));
+    const chapters = markup.indexOf('data-field="chapters"');
+    const skip = markup.indexOf('data-field="skipPages"');
+    expect(chapters).toBeGreaterThan(-1);
+    expect(chapters).toBeLessThan(skip);
+    expect(skip).toBeLessThan(markup.indexOf('data-field="language"'));
+    expect(markup).toContain('class="ofield own" data-field="chapters"');
+    expect(markup).toContain('class="ofield own" data-field="skipPages"');
+    expect(markup).toContain(en('options.skipPages.hint', { first: '2', last: '-1' }));
+  });
+
+  it('shows Set here with a reset to every chapter while the series sets a range', async () => {
+    const { library, keys } = await fixture();
+    const markup = panel(library, keys, titled(library, 'Black Clover'));
+    expect(markup).toContain(en('library.own.setHere'));
+    expect(markup).toContain(`aria-label="${en('library.own.chaptersReset')}"`);
+    expect(markup).toContain(`title="${en('library.own.chaptersResetTitle')}"`);
+    expect(markup).toContain(`value="1000-"`);
+  });
+
+  it('says this series only, with no reset, while the series sets no range', async () => {
+    const { library, keys } = await fixture();
+    const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
+    expect(markup).toContain(`class="inherit-tag">${en('library.own.thisSeriesOnly')}`);
+    expect(markup).not.toContain(`aria-label="${en('library.own.chaptersReset')}"`);
+  });
+
+  it('keeps Reset all on for a series whose only own option is its range', async () => {
+    const { library, keys } = await fixture();
+    const frieren = { ...titled(library, "Frieren: Beyond Journey's End"), own: ['chapters'], chapterRange: '1-10' };
+    const markup = panel(library, keys, frieren);
+    const button = markup.slice(markup.lastIndexOf('<button', markup.indexOf(en('library.own.resetAll'))), markup.indexOf(en('library.own.resetAll')));
+    expect(button).not.toContain('aria-disabled="true"');
+  });
+
+  it('says where nothing is listed yet when the range starts above the latest chapter', async () => {
+    const { library, keys } = await fixture();
+    const black = titled(library, 'Black Clover');
+    expect(black.latest).toBe(381);
+    const markup = panel(library, keys, black);
+    expect(markup).toContain(en('library.own.chaptersNoneYet', { from: 1000, latest: 381 }));
+  });
+
+  it('shows no nothing-yet hint while the range starts at or below the latest, or nothing is listed', async () => {
+    const { library, keys } = await fixture();
+    const black = titled(library, 'Black Clover');
+    expect(panel(library, keys, { ...black, chapterRange: '300-' })).not.toContain(en('library.own.chaptersNoneYet', { from: 300, latest: 381 }));
+    expect(panel(library, keys, { ...black, chapterRange: '300-' })).not.toContain('nothing listed');
+    const frieren = titled(library, "Frieren: Beyond Journey's End");
+    expect(panel(library, keys, { ...frieren, own: ['chapters'], chapterRange: '1000-', latest: 0 })).not.toContain(
+      en('library.own.chaptersNoneYet', { from: 1000, latest: 0 }),
+    );
+  });
+
+  it('adds the volumes range hint to the Volumes box only while the series has a chapter range', async () => {
+    const { library, keys } = await fixture();
+    const berserk = titled(library, 'Berserk');
+    expect(panel(library, keys, berserk)).not.toContain(en('library.own.volumesRangeHint'));
+    expect(panel(library, keys, { ...berserk, chapterRange: '1-10' })).toContain(en('library.own.volumesRangeHint'));
+  });
+});

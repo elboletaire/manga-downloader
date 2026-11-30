@@ -139,3 +139,25 @@ export function formatName(format: Options['format'], t: T): string {
 export function shouldRefocus(asked: unknown, active: unknown): boolean {
   return active === null || active === undefined || active === asked;
 }
+
+/** The lowest chapter a range starts at, over its parts ("12,1-10" is 1); null when a part has no start or the text is empty */
+export function chaptersFirst(text: string): number | null {
+  const begins = text.split(',').map((part) => /^\s*(\d+(?:\.\d+)?)/.exec(part)?.[1]);
+  if (begins.some((begin) => begin === undefined)) {
+    return null;
+  }
+
+  return Math.min(...begins.map(Number));
+}
+
+/** A range as the row words it: "from" for an open range that starts at a chapter ("1000-"), else the range itself */
+export type ChaptersSummary = { kind: 'from'; number: string } | { kind: 'only'; range: string };
+
+export function chaptersSummary(text: string): ChaptersSummary {
+  const from = /^\s*(\d+(?:\.\d+)?)-\s*$/.exec(text);
+  if (from !== null) {
+    return { kind: 'from', number: from[1] };
+  }
+
+  return { kind: 'only', range: text.trim() };
+}

@@ -58,7 +58,9 @@
     "optionsTitle": "{{name}}: 個別オプション",
     "optionsLabel": "{{name}}の個別オプション（{{count}}）",
     "updated": "{{when}}に更新",
-    "notUpdatedYet": "まだ更新していません"
+    "notUpdatedYet": "まだ更新していません",
+    "chaptersFrom": "第{{number}}話から",
+    "chaptersOnly": "話: {{range}}"
   },
   "changed": {
     "text": "<strong>series.yamlがディスク上で変更</strong>されたため、読み直しました: {{changes}}。",
@@ -151,6 +153,13 @@
     "volumesLabel": "巻",
     "volumesPlaceholder": "auto: サイトの巻",
     "volumesHint": "この作品だけ: 巻を話の範囲で指定します（例: <code>1-7/8-16</code>）。",
+    "chaptersLabel": "話",
+    "chaptersPlaceholder": "すべての話",
+    "chaptersHint": "例: <code>1000-</code>（第1000話以降）、<code>1-10,12</code>。空欄はすべての話。",
+    "chaptersReset": "話: すべての話をダウンロード",
+    "chaptersResetTitle": "すべての話をダウンロード",
+    "chaptersNoneYet": "第{{from}}話以降はまだありません（最新は第{{latest}}話）。",
+    "volumesRangeHint": "範囲より前から始まる巻には、範囲内の話だけが入ります。",
     "advancedSet_one": "{{count}}件をこの作品で設定",
     "advancedSet_other": "{{count}}件をこの作品で設定",
     "alsoSet": "ファイルにも設定あり: {{keys}}。アプリからは操作できないため、そのまま残します。",

@@ -18,6 +18,8 @@ import { RefreshIcon } from './icons';
 import { lockedAttrs, seriesName, unlessLocked } from './library';
 import { CountField, TEMPLATE_TOKENS } from './OptionsPanel';
 import {
+  chaptersFirst,
+  chaptersSummary,
   entryTextWrite,
   entryVolumesValue,
   formatName,
@@ -53,6 +55,7 @@ interface Props {
  * which the panel has no folder control for). browserVisible has no control here, but Go clears it.
  */
 const CLEARABLE: string[] = [
+  'chapters',
   'language',
   'scanlator',
   'format',
@@ -85,7 +88,7 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
   const locked = frozen || writing || keys.length === 0;
   const defaults = library.defaults.values;
 
-  const own = (field: keyof Options | 'volumes'): boolean => entry.own.includes(field);
+  const own = (field: keyof Options | 'volumes' | 'chapters'): boolean => entry.own.includes(field);
   const shown = <F extends keyof Options>(field: F) => inForce(entry, defaults, field);
   const format = shown('format');
   const packAs = shown('packAs') as LibraryPackAs;
@@ -157,6 +160,13 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
     return write(() => request(field, w.clear ? null : w.value));
   };
 
+  /** The chapters box: an empty box clears the series' own range, so every chapter is downloaded */
+  const putChapters = (text: string): Promise<void> => {
+    const w = entryTextWrite(text);
+
+    return write(() => (w.clear ? writes.clearOption(entry.id, 'chapters') : writes.setOption(entry.id, 'chapters', w.value)));
+  };
+
   /** The volumes box: an empty box is the site's own volumes (auto), which keeps the series packing volumes */
   const putVolumes = (text: string): Promise<void> => {
     const ranges = text.trim();
@@ -190,9 +200,16 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
 
   /**
    * An option's tag and reset, on its label's line: Set here with a reset to the default when the series
-   * sets it, else the default's tag.
+   * sets it, else the default's tag. resetText names a reset whose default has no value, as the chapters' does.
    */
-  const slotOf = (isOwn: boolean, label: string, value: string, tag: string, onReset: () => void): ReactNode =>
+  const slotOf = (
+    isOwn: boolean,
+    label: string,
+    value: string,
+    tag: string,
+    onReset: () => void,
+    resetText?: { aria: string; title: string },
+  ): ReactNode =>
     isOwn ? (
       <>
         <span className="own-tag">{t('library.own.setHere')}</span>
@@ -200,8 +217,8 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
           type="button"
           className="btn ghost small icon-only reset"
           {...lockedAttrs(locked)}
-          aria-label={t('library.own.reset', { name: label, value })}
-          title={t('library.own.resetTitle', { value })}
+          aria-label={resetText?.aria ?? t('library.own.reset', { name: label, value })}
+          title={resetText?.title ?? t('library.own.resetTitle', { value })}
           onClick={unlessLocked(locked, onReset)}
         >
           <RefreshIcon size={13} />
@@ -213,6 +230,11 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
 
   /** The reset of a field: its flag cleared, and the field refocused */
   const resetOf = (field: keyof Options) => () => act(() => request(field, null), [field]);
+  const resetChapters = () => act(() => writes.clearOption(entry.id, 'chapters'), ['chapters']);
+
+  // the range's lowest start against the cache's latest chapter: nothing listed yet from there
+  const chaptersFrom = chaptersFirst(entry.chapterRange);
+  const noneYet = chaptersFrom !== null && entry.latest > 0 && entry.latest < chaptersFrom;
 
   const advancedOwn = [
     'convertImages',
@@ -239,6 +261,48 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
     >
       <p className="hint">{t('library.own.hint')}</p>
       <div className="own-grid">
+        <div className={ofieldClass(own('chapters'))} data-field="chapters">
+          <TextField
+            label={t('library.own.chaptersLabel')}
+            value={own('chapters') ? entry.chapterRange : ''}
+            placeholder={t('library.own.chaptersPlaceholder')}
+            mono
+            locked={locked}
+            hint={
+              <>
+                <T k="library.own.chaptersHint" />
+                {noneYet && <> {t('library.own.chaptersNoneYet', { from: chaptersFrom, latest: entry.latest })}</>}
+              </>
+            }
+            note={slotOf(own('chapters'), t('library.own.chaptersLabel'), '', t('library.own.thisSeriesOnly'), resetChapters, {
+              aria: t('library.own.chaptersReset'),
+              title: t('library.own.chaptersResetTitle'),
+            })}
+            onCommit={putChapters}
+            onError={onError}
+          />
+        </div>
+
+        <div className={ofieldClass(own('skipPages'))} data-field="skipPages">
+          <TextField
+            label={t('options.skipPages.label')}
+            value={own('skipPages') ? String(entry.values.skipPages) : ''}
+            placeholder={defaults.skipPages || t('library.own.none')}
+            mono
+            locked={locked}
+            hint={t('options.skipPages.hint', { first: '2', last: '-1' })}
+            note={slotOf(
+              own('skipPages'),
+              t('options.skipPages.label'),
+              defaults.skipPages || t('library.own.none'),
+              t('library.own.libraryDefault'),
+              resetOf('skipPages'),
+            )}
+            onCommit={(value) => putText('skipPages', value)}
+            onError={onError}
+          />
+        </div>
+
         <div className={ofieldClass(own('language'))} data-field="language">
           <TextField
             label={t('library.defaults.language')}
@@ -355,7 +419,12 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
               placeholder={inheritedRanges || t('library.own.volumesPlaceholder')}
               mono
               locked={locked}
-              hint={<T k="library.own.volumesHint" />}
+              hint={
+                <>
+                  <T k="library.own.volumesHint" />
+                  {entry.chapterRange !== '' && <> {t('library.own.volumesRangeHint')}</>}
+                </>
+              }
               note={slotOf(
                 ownRanges,
                 t('library.own.volumesLabel'),
@@ -369,24 +438,6 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
           </div>
         )}
 
-        <div className={ofieldClass(own('skipPages'), true)} data-field="skipPages">
-          <TextField
-            label={t('options.skipPages.label')}
-            value={own('skipPages') ? String(entry.values.skipPages) : ''}
-            placeholder={defaults.skipPages || t('library.own.none')}
-            mono
-            locked={locked}
-            note={slotOf(
-              own('skipPages'),
-              t('options.skipPages.label'),
-              defaults.skipPages || t('library.own.none'),
-              t('library.own.libraryDefault'),
-              resetOf('skipPages'),
-            )}
-            onCommit={(value) => putText('skipPages', value)}
-            onError={onError}
-          />
-        </div>
       </div>
 
       <details className="advanced own-adv" open={advancedOwn > 0 || undefined}>

@@ -54,6 +54,32 @@ function row(overrides: Partial<EntryProps> & { entry: Entry }): string {
   return wrap(createElement(LibraryEntry, props));
 }
 
+it('words a series chapter range in its row, after the host, with the whole text in title', async () => {
+  const library = await createMockApi('library-options').library();
+  const blackClover = library.entries.find((e) => e.title === 'Black Clover')!;
+  expect(row({ entry: blackClover })).toContain('<span class="rest chapters" title="from ch. 1000">· from ch. 1000</span>');
+
+  const frieren = library.entries.find((e) => e.title.startsWith('Frieren'))!;
+  const only = row({ entry: { ...frieren, chapterRange: '1-10,12' } });
+  expect(only).toContain('<span class="rest chapters" title="ch. 1-10,12">· ch. 1-10,12</span>');
+  // the host still comes before the range
+  expect(only.indexOf('class="host"')).toBeLessThan(only.indexOf('class="rest chapters"'));
+});
+
+it('words the range after the host for a series with no title yet', async () => {
+  const library = await createMockApi('library-options').library();
+  const untitled = { ...library.entries.find((e) => e.title.startsWith('Frieren'))!, title: '', chapterRange: '1000-' };
+  const markup = row({ entry: untitled });
+  expect(markup).toContain('title="from ch. 1000"');
+  expect(markup.indexOf('class="host"')).toBeLessThan(markup.indexOf('class="rest chapters"'));
+});
+
+it('shows no chapter range for a series that has none', async () => {
+  const library = await createMockApi('library-options').library();
+  const frieren = library.entries.find((e) => e.title.startsWith('Frieren'))!;
+  expect(row({ entry: frieren })).not.toContain('rest chapters');
+});
+
 it('names the series and its own count in the toggle', async () => {
   const library = await createMockApi('library-options').library();
   const berserk = library.entries.find((e) => e.title === 'Berserk')!;

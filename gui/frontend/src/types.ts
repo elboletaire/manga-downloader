@@ -284,6 +284,8 @@ export interface LibraryEntry {
   line: number;
   title: string;
   chapters: number;
+  /** The series' own chapter range (its chapters key), "" for every chapter */
+  chapterRange: string;
   /** RFC 3339, "" when the cache has none */
   updated: string;
   /** The cache is read under values.language */

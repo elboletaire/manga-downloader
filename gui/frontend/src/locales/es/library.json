@@ -58,7 +58,9 @@
     "optionsTitle": "{{name}}: opciones propias",
     "optionsLabel": "Opciones propias de {{name}} ({{count}})",
     "updated": "actualizada {{when}}",
-    "notUpdatedYet": "sin actualizar"
+    "notUpdatedYet": "sin actualizar",
+    "chaptersFrom": "desde el cap. {{number}}",
+    "chaptersOnly": "cap. {{range}}"
   },
   "changed": {
     "text": "<strong>series.yaml ha cambiado en el disco</strong> y se ha vuelto a leer: {{changes}}.",
@@ -151,6 +153,13 @@
     "volumesLabel": "Volúmenes",
     "volumesPlaceholder": "auto: los volúmenes del sitio",
     "volumesHint": "Solo esta serie: sus volúmenes como rangos de capítulos, p. ej. <code>1-7/8-16</code>.",
+    "chaptersLabel": "Capítulos",
+    "chaptersPlaceholder": "Todos los capítulos",
+    "chaptersHint": "p. ej. <code>1000-</code> (del 1000 en adelante) o <code>1-10,12</code>. Vacío: todos los capítulos.",
+    "chaptersReset": "Capítulos: descargar todos los capítulos",
+    "chaptersResetTitle": "Descargar todos los capítulos",
+    "chaptersNoneYet": "Aún no hay nada a partir del capítulo {{from}} (el último es el {{latest}}).",
+    "volumesRangeHint": "Un volumen que empieza antes del rango solo incluye sus capítulos del rango.",
     "advancedSet_one": "{{count}} definida aquí",
     "advancedSet_other": "{{count}} definidas aquí",
     "alsoSet": "También definido en el archivo: {{keys}}. La app no tiene un control para ello, así que lo deja tal cual.",

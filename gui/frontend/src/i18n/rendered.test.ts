@@ -56,7 +56,9 @@ const englishLeaks = Object.values(CATALOG.en ?? {})
 const BRAND = 'Manga Downloader';
 const untranslated = (html: string) => {
   const attributes = [...html.matchAll(/\s(?:aria-label|title|placeholder|alt)="([^"]*)"/g)].map((m) => m[1]);
-  let text = [html.replace(/<[^>]*>/g, ' '), ...attributes]
+  // the YAML drawer shows the library file as it is, keys included, so its text is not window copy
+  const copy = html.replace(/<pre class="[^"]*yaml-lines"[\s\S]*?<\/pre>/g, ' ');
+  let text = [copy.replace(/<[^>]*>/g, ' '), ...attributes]
     .join(' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')

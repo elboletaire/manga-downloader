@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { useI18n } from './i18n/react';
+import { chaptersSummary } from './libraryOptions';
 import {
   CheckIcon,
   ChevronIcon,
@@ -171,6 +172,11 @@ export function LibraryEntry({
   const lookupFailed = row === null ? probeReason(entry, t) : '';
   const invalid = entry.invalid !== null;
   // inside the title line, so it shrinks first and the title and host keep their room
+  // the series' own chapter range, worded as the row shows it; its whole text goes in title
+  const range = entry.chapterRange === '' ? null : chaptersSummary(entry.chapterRange);
+  const rangeText =
+    range === null ? '' : range.kind === 'from' ? t('library.entry.chaptersFrom', { number: range.number }) : t('library.entry.chaptersOnly', { range: range.range });
+  const rangeSpan = rangeText === '' ? null : <span className="rest chapters" title={rangeText}>· {rangeText}</span>;
   const failedSpan =
     failed === '' ? null : (
       <span className="st st-failed" title={failed}>
@@ -242,11 +248,15 @@ export function LibraryEntry({
     what = (
       <span className="entry-what">
         {meta.title === undefined ? (
-          <span className="host">{meta.host}</span>
+          <>
+            <span className="host">{meta.host}</span>
+            {rangeSpan}
+          </>
         ) : (
           <>
             <span className="entry-title">{meta.title}</span>
             <span className="host">{meta.host}</span>
+            {rangeSpan}
             {meta.chapters !== undefined && (
               <span className="rest count">· {t('count.chapter', { count: meta.chapters })}</span>
             )}

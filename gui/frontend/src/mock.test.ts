@@ -38,6 +38,14 @@ describe('createMockApi', () => {
     expect(await api.selectRange('1164')).toBe(0); // ch 1164 is not in the newest 30
   });
 
+  it('reads an open end ("1165-") as every chapter from it on', async () => {
+    const api = createMockApi({ chapters: 30 });
+    await api.load('https://example.com/series/a');
+
+    expect(await api.selectRange('1165-')).toBe(30);
+    expect(await api.selectRange('1190-')).toBe(5);
+  });
+
   it('rejects an empty selection and an empty URL', async () => {
     const api = createMockApi('loaded');
     await api.setAll(false);
@@ -848,7 +856,7 @@ describe('mock messages', () => {
 
 describe('the mock library', () => {
   const ENTRY_KEYS = [
-    'chapters', 'existing', 'fileTag', 'files', 'host', 'id', 'invalid', 'last', 'lastSaved', 'latest',
+    'chapterRange', 'chapters', 'existing', 'fileTag', 'files', 'host', 'id', 'invalid', 'last', 'lastSaved', 'latest',
     'line', 'locked', 'own', 'probeError', 'probing', 'title', 'updated', 'url', 'values', 'volumes',
   ];
   const OPTION_KEYS = [
@@ -973,6 +981,37 @@ describe('the mock library writes', () => {
       key: 'url',
       editable: true,
     });
+  });
+
+  it('sets, clears and refuses a series chapter range, and clearing all clears it too', async () => {
+    const api = createMockApi('library-options');
+    const entries = (await api.library()).entries;
+    const frieren = entries.find((e) => e.title.startsWith('Frieren'))!;
+    const blackClover = entries.find((e) => e.title === 'Black Clover')!;
+    expect(blackClover.chapterRange).toBe('1000-');
+
+    const set = await api.setLibraryOption(frieren.id, 'chapters', '1-10,12');
+    const framed = set.entries.find((e) => e.id === frieren.id)!;
+    expect(framed.chapterRange).toBe('1-10,12');
+    expect(framed.own).toContain('chapters');
+    expect(set.text).toContain('chapters: 1-10,12');
+
+    await expect(api.setLibraryOption(frieren.id, 'chapters', 'abc')).rejects.toThrow(
+      'invalid chapters "abc": write them like 1-10,12 or 1000-',
+    );
+
+    const cleared = await api.clearLibraryOption(frieren.id, 'chapters');
+    const back = cleared.entries.find((e) => e.id === frieren.id)!;
+    expect(back.chapterRange).toBe('');
+    expect(back.own).not.toContain('chapters');
+
+    const all = await api.clearLibraryOptions(blackClover.id);
+    expect(all.entries.find((e) => e.id === blackClover.id)!.chapterRange).toBe('');
+  });
+
+  it('refuses to set a chapter range in the defaults', async () => {
+    const api = createMockApi('library-options');
+    await expect(api.setLibraryDefault('chapters', '1-10')).rejects.toThrow("can't be set in defaults");
   });
 
   it('refuses a URL the library already has', async () => {

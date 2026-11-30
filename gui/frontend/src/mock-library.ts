@@ -55,6 +55,8 @@ interface Seed {
   own?: Partial<Options>;
   /** The series' own volume ranges, which it sets with its own packAs spec */
   volumes?: string;
+  /** The series' own chapter range, as its chapters key writes it; "" or unset for every chapter */
+  chapterRange?: string;
   last?: LibraryResult;
   /** the files the last update found, and the highest chapter it listed */
   existing?: number;
@@ -135,6 +137,7 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
     line: 0,
     title: seed.title,
     chapters: seed.chapters,
+    chapterRange: seed.chapterRange ?? '',
     updated: seed.title === '' ? '' : UPDATED,
     last: seed.last ?? null,
     files: seed.last ? seed.last.saved + (seed.existing ?? 0) : null,
@@ -144,7 +147,7 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
     lastSaved: seed.lastSaved ?? '',
     values: { ...defaults, ...own },
     volumes: ranges,
-    own: [...Object.keys(own), ...(ranges === '' ? [] : ['volumes'])],
+    own: [...Object.keys(own), ...(ranges === '' ? [] : ['volumes']), ...(seed.chapterRange ? ['chapters'] : [])],
     invalid: seed.invalid ?? null,
     probing: seed.probing ?? false,
     probeError: '',
@@ -219,7 +222,9 @@ function fileOf(
     const line = lines.length + 1;
     // a series with no options of its own is a bare URL, as the writer keeps it
     const options = [
-      ...e.own.map((field) => lineOf(field as keyof Options, e.values[field as keyof Options], e.volumes, true)),
+      ...e.own.map((field) =>
+      field === 'chapters' ? `chapters: ${scalar(e.chapterRange)}` : lineOf(field as keyof Options, e.values[field as keyof Options], e.volumes, true),
+    ),
     ].filter((written): written is string => written !== null);
     // a series holds a map once it has been written to, even when its options are cleared: the writer keeps the map
     if (options.length === 0 && !(e as MockEntry).mapped) {
@@ -362,7 +367,8 @@ export function mockLibrary(scenario: LibraryScenario, baseline: Options): Libra
           SERIES.op,
           { ...SERIES.bk, volumes: '1-7/8-16' },
           SERIES.or,
-          SERIES.bc,
+          // a range from a chapter the cache hasn't listed yet: the row says so, and the field's hint too
+          { ...SERIES.bc, chapterRange: '1000-' },
           { ...SERIES.nm, own: { packAs: 'chapters' } },
           SERIES.fr,
         ],
@@ -397,7 +403,7 @@ export function mockLibraryFiles(library: Library, id: number, now: number): Lib
 }
 
 /** The settings a library file holds that have a control, as the backend names them: the flag, the field it shows as, its type */
-const MOCK_KEYS: { name: string; field: keyof Options; type: string; defaultsOnly?: boolean }[] = [
+const MOCK_KEYS: { name: string; field: string; type: string; defaultsOnly?: boolean; entryOnly?: boolean }[] = [
   { name: 'output-dir', field: 'outputDir', type: 'string' },
   { name: 'format', field: 'format', type: 'string' },
   { name: 'reading-direction', field: 'readingDirection', type: 'string' },
@@ -414,6 +420,8 @@ const MOCK_KEYS: { name: string; field: keyof Options; type: string; defaultsOnl
   { name: 'series-folder', field: 'seriesFolder', type: 'bool' },
   { name: 'filename-template', field: 'filenameTemplate', type: 'string' },
   { name: 'browser-visible', field: 'browserVisible', type: 'bool', defaultsOnly: true },
+  // a series' own range, which the file never holds in its defaults
+  { name: 'chapters', field: 'chapters', type: 'string', entryOnly: true },
 ];
 
 /** The keys a library file can hold, with the built-in value each one stands for (the mock's baseline) */
@@ -422,7 +430,7 @@ export function mockLibraryKeys(baseline: Options): LibraryKey[] {
     name: k.name,
     field: k.field,
     type: k.type,
-    default: k.name === 'volumes' ? '' : valueText(baseline[k.field]),
+    default: k.name === 'volumes' || k.entryOnly ? '' : valueText(baseline[k.field as keyof Options]),
     defaultsOnly: k.defaultsOnly ?? false,
   }));
 }
@@ -442,6 +450,11 @@ function fieldValue(field: keyof Options, value: string): Options[keyof Options]
     default:
       return value;
   }
+}
+
+/** Whether a chapter range is comma-separated numbers, each with an optional end ("1000-" is open) */
+function chaptersOk(value: string): boolean {
+  return value.split(',').every((part) => /^\s*\d+(\.\d+)?(\s*-\s*(\d+(\.\d+)?)?)?\s*$/.test(part));
 }
 
 /** Whether a value is a whole number from min to max */
@@ -476,6 +489,8 @@ function refusalOf(key: string, value: string): string | null {
       return countOf(value, 0, 3) ? null : 'retry must be a whole number from 0 to 3';
     case 'filename-template':
       return value.split('{{').length !== value.split('}}').length ? "filename-template isn't a valid template" : null;
+    case 'chapters':
+      return value.trim() === '' || chaptersOk(value) ? null : `invalid chapters "${value}": write them like 1-10,12 or 1000-`;
     default:
       return null;
   }
@@ -490,6 +505,9 @@ function applyDefault(library: Library, key: string, value: string | null, basel
   if (!known) {
     throw new Error(`unknown setting ${key}`);
   }
+  if (known.entryOnly) {
+    throw new Error(`${key} can't be set in defaults: it applies to one series, so set it on the series`);
+  }
   if (value !== null && value !== '') {
     const refusal = refusalOf(key, value);
     if (refusal !== null) {
@@ -498,7 +516,7 @@ function applyDefault(library: Library, key: string, value: string | null, basel
   }
   const builtin = mockLibraryKeys(baseline).find((k) => k.name === key)?.default ?? '';
   const clear = value === null || (key !== 'output-dir' && value === builtin);
-  const field = known.field;
+  const field = known.field as keyof Options;
   // a key set again keeps its place in the file; a cleared one leaves it
   const own = clear
     ? library.defaults.own.filter((name) => name !== field)
@@ -592,6 +610,7 @@ function entryFor(id: number, url: string, defaults: Options): LibraryEntry {
     line: 0,
     title: '',
     chapters: 0,
+    chapterRange: '',
     updated: '',
     last: null,
     files: null,
@@ -649,7 +668,7 @@ function positionOf(library: Library, id: number): number {
 }
 
 /** The settings a series may clear or set empty: the ones whose built-in value is "" (as the backend's emptyByDefault) */
-const EMPTY_OK = ['language', 'scanlator', 'skip-pages', 'volumes', 'output-dir'];
+const EMPTY_OK = ['language', 'scanlator', 'skip-pages', 'volumes', 'output-dir', 'chapters'];
 
 /** Whether a volumes value names chapter ranges, rather than the spellings for the whole series (auto, parts) or for one file per chapter (no) */
 function isRanges(value: string): boolean {
@@ -679,7 +698,20 @@ export function setOptionOf(library: Library, id: number, key: string, value: st
     throw new Error(refusal);
   }
   const entry = library.entries[at];
-  const field = known.field;
+  // a range is the series' own chapters key, not one of its option values: an empty one clears it
+  if (key === 'chapters') {
+    if (value.trim() === '') {
+      return clearOptionOf(library, id, key);
+    }
+    const own = entry.own.includes('chapters') ? [...entry.own] : [...entry.own, 'chapters'];
+    const next: MockEntry = { ...entry, chapterRange: value.trim(), own, mapped: true };
+
+    return withEntries(
+      library,
+      library.entries.map((e, i) => (i === at ? relookup(entry, next) : e)),
+    );
+  }
+  const field = known.field as keyof Options;
   const values: Options = { ...entry.values };
   // an option already set keeps its place in the file, as the writer sets it in place
   const own = [...entry.own];
@@ -723,6 +755,7 @@ export function clearOptionOf(library: Library, id: number, key: string): Librar
 
   const next: MockEntry = {
     ...resolveEntry({ ...entry, own }, library.defaults.values, library.defaults.volumes),
+    chapterRange: known.field === 'chapters' ? '' : entry.chapterRange,
     mapped: cleared || (entry as MockEntry).mapped,
   };
 
@@ -752,6 +785,7 @@ export function clearOptionsOf(library: Library, id: number): Library {
 
   const next: MockEntry = {
     ...resolveEntry({ ...entry, own }, library.defaults.values, library.defaults.volumes),
+    chapterRange: '',
     mapped: cleared || (entry as MockEntry).mapped,
   };
 

@@ -58,7 +58,9 @@
     "optionsTitle": "{{name}}: opcions pròpies",
     "optionsLabel": "Opcions pròpies de {{name}} ({{count}})",
     "updated": "actualitzada {{when}}",
-    "notUpdatedYet": "sense actualitzar"
+    "notUpdatedYet": "sense actualitzar",
+    "chaptersFrom": "des del cap. {{number}}",
+    "chaptersOnly": "cap. {{range}}"
   },
   "changed": {
     "text": "<strong>series.yaml ha canviat al disc</strong> i s'ha tornat a llegir: {{changes}}.",
@@ -151,6 +153,13 @@
     "volumesLabel": "Volums",
     "volumesPlaceholder": "auto: els volums del lloc",
     "volumesHint": "Només aquesta sèrie: els seus volums com a rangs de capítols, p. ex. <code>1-7/8-16</code>.",
+    "chaptersLabel": "Capítols",
+    "chaptersPlaceholder": "Tots els capítols",
+    "chaptersHint": "p. ex. <code>1000-</code> (del 1000 en endavant) o <code>1-10,12</code>. Buit: tots els capítols.",
+    "chaptersReset": "Capítols: descarrega tots els capítols",
+    "chaptersResetTitle": "Descarrega tots els capítols",
+    "chaptersNoneYet": "Encara no hi ha res a partir del capítol {{from}} (el darrer és el {{latest}}).",
+    "volumesRangeHint": "Un volum que comença abans del rang només inclou els seus capítols del rang.",
     "advancedSet_one": "{{count}} definida aquí",
     "advancedSet_other": "{{count}} definides aquí",
     "alsoSet": "També definit al fitxer: {{keys}}. L'app no hi té cap control, així que ho deixa tal com està.",

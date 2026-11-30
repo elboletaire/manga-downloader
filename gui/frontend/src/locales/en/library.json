@@ -58,7 +58,9 @@
     "optionsTitle": "{{name}}: own options",
     "optionsLabel": "Own options of {{name}} ({{count}})",
     "updated": "updated {{when}}",
-    "notUpdatedYet": "not updated yet"
+    "notUpdatedYet": "not updated yet",
+    "chaptersFrom": "from ch. {{number}}",
+    "chaptersOnly": "ch. {{range}}"
   },
   "changed": {
     "text": "<strong>series.yaml changed on disk</strong> and was read again: {{changes}}.",
@@ -151,6 +153,13 @@
     "volumesLabel": "Volumes",
     "volumesPlaceholder": "auto: the site's own volumes",
     "volumesHint": "This series only: its volumes as chapter ranges, e.g. <code>1-7/8-16</code>.",
+    "chaptersLabel": "Chapters",
+    "chaptersPlaceholder": "All chapters",
+    "chaptersHint": "e.g. <code>1000-</code> (1000 and up) or <code>1-10,12</code>. Empty: every chapter.",
+    "chaptersReset": "Chapters: download every chapter",
+    "chaptersResetTitle": "Download every chapter",
+    "chaptersNoneYet": "Nothing listed from chapter {{from}} yet (latest is {{latest}}).",
+    "volumesRangeHint": "A volume that starts before the range holds only its chapters from the range.",
     "advancedSet_one": "{{count}} set here",
     "advancedSet_other": "{{count}} set here",
     "alsoSet": "Also set in the file: {{keys}}. The app has no control for it, so it keeps it as it is.",

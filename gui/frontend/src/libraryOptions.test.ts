@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chaptersFirst,
+  chaptersSummary,
   countWriteOf,
   defaultWrite,
   entryTextWrite,
@@ -203,5 +205,28 @@ describe('a count box', () => {
     expect(countWriteOf('2.5', 1, 5, true)).toBeNull();
     expect(countWriteOf('x', 1, 5, true)).toBeNull();
     expect(countWriteOf('4', 0, 3, true)).toBeNull();
+  });
+});
+
+describe('a series chapter range', () => {
+  it('starts at its lowest begin, over its parts', () => {
+    expect(chaptersFirst('1000-')).toBe(1000);
+    expect(chaptersFirst('1-10,12')).toBe(1);
+    expect(chaptersFirst('12,1-10')).toBe(1);
+    expect(chaptersFirst('1.5-3')).toBe(1.5);
+  });
+
+  it('has no start when it is empty or a part has none', () => {
+    expect(chaptersFirst('')).toBeNull();
+    expect(chaptersFirst('  ')).toBeNull();
+    expect(chaptersFirst('-5')).toBeNull();
+    expect(chaptersFirst('1-10,abc')).toBeNull();
+  });
+
+  it('words an open range as from its chapter, and any other as the range', () => {
+    expect(chaptersSummary('1000-')).toEqual({ kind: 'from', number: '1000' });
+    expect(chaptersSummary(' 12.5-  ')).toEqual({ kind: 'from', number: '12.5' });
+    expect(chaptersSummary('1-10,12')).toEqual({ kind: 'only', range: '1-10,12' });
+    expect(chaptersSummary(' 1-10 ')).toEqual({ kind: 'only', range: '1-10' });
   });
 });
