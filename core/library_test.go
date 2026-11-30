@@ -117,6 +117,8 @@ func (r *libRecorder) SeriesDone(i int, res SeriesResult) {
 	}
 }
 
+func (r *libRecorder) SeriesProgress(int, int, int) {}
+
 // cancelOnStart cancels the run when the first chapter starts downloading
 type cancelOnStart struct {
 	NoEvents
@@ -558,5 +560,104 @@ func TestUpdateLibraryWithoutEvents(t *testing.T) {
 				t.Errorf("got %+v, want 1 series saved", results)
 			}
 		})
+	}
+}
+
+// progressRecorder keeps the SeriesProgress calls of a series, as (done, total)
+type progressRecorder struct {
+	NoLibraryEvents
+	mu    sync.Mutex
+	calls [][2]int
+}
+
+func (p *progressRecorder) SeriesProgress(_, done, total int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.calls = append(p.calls, [2]int{done, total})
+}
+
+// the plan settles at the first fetch, with the chapters on disk already left
+// out, and each chapter's end or drop after it moves the progress once
+func TestLibraryCountsPlanSettlesAtFirstFetch(t *testing.T) {
+	rec := &progressRecorder{}
+	c := &libraryCounts{Events: NoEvents{}, ctx: context.Background(), r: &SeriesResult{}, progress: rec, total: 4}
+	ch := func(n float64) *grabber.Chapter { return &grabber.Chapter{Number: n} }
+
+	c.Exists(ch(3), "three") // on disk before the first fetch: not reported yet
+	c.Fetching(ch(1))
+	c.Packed(ch(1), "one", nil)
+	c.Fetching(ch(2))
+	c.Exists(ch(2), "two") // found after its fetch: out of the total, not done
+	c.Fetching(ch(4))
+	c.FetchFailed(ch(4), errors.New("fetch failed"))
+
+	want := [][2]int{{0, 3}, {1, 3}, {1, 2}, {2, 2}}
+	if !reflect.DeepEqual(rec.calls, want) {
+		t.Errorf("progress = %v, want %v", rec.calls, want)
+	}
+}
+
+// chapters already on disk leave the total, and a failed fetch ends like any other
+func TestUpdateSeriesProgressLeavesExistingOut(t *testing.T) {
+	dir := t.TempDir()
+	first := newFakeSite(t, fakeChapter{number: 1, pages: 1}, fakeChapter{number: 2, pages: 1})
+	all := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		fakeChapter{number: 2, pages: 1},
+		fakeChapter{number: 3, pages: 1},
+		fakeChapter{number: 4, pages: 1, failFetch: map[int]bool{1: true}},
+	)
+	useSites(t, map[string]libSite{
+		"https://example.com/first": {fakeSite: first},
+		"https://example.com/all":   {fakeSite: all},
+	})
+	if r := UpdateSeries(context.Background(), libraryEntry("https://example.com/first", dir), 0, 1, &libRecorder{}); !r.OK() || r.Saved != 2 {
+		t.Fatalf("first run: %+v, want 2 saved", r)
+	}
+
+	rec := &progressRecorder{}
+	entry := libraryEntry("https://example.com/all", dir)
+	entry.Settings.MaxConcurrency.Chapters = 1
+	r := UpdateSeries(context.Background(), entry, 0, 1, rec)
+	if r.Existing != 2 || r.Saved != 1 || r.Failed != 1 {
+		t.Fatalf("got %+v, want 2 existing, 1 saved and 1 failed", r)
+	}
+	// chapters 3 and 4 are left: the first fetch settles 2, then each ends
+	if want := [][2]int{{0, 2}, {1, 2}, {2, 2}}; !reflect.DeepEqual(rec.calls, want) {
+		t.Errorf("progress = %v, want %v", rec.calls, want)
+	}
+}
+
+// a volume already on disk leaves its chapters out of the total, as its
+// VolumePacked with ErrExists says
+func TestUpdateSeriesProgressLeavesExistingVolumeOut(t *testing.T) {
+	dir := t.TempDir()
+	first := newFakeSite(t, fakeChapter{number: 1, pages: 1, volume: 1}, fakeChapter{number: 2, pages: 1, volume: 1})
+	all := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1, volume: 1},
+		fakeChapter{number: 2, pages: 1, volume: 1},
+		fakeChapter{number: 3, pages: 1, volume: 2},
+		fakeChapter{number: 4, pages: 1, volume: 2},
+	)
+	useSites(t, map[string]libSite{
+		"https://example.com/first": {fakeSite: first},
+		"https://example.com/all":   {fakeSite: all},
+	})
+	entry := libraryEntry("https://example.com/first", dir)
+	entry.Settings.Volumes = "auto"
+	if r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{}); !r.OK() || r.Saved != 1 {
+		t.Fatalf("first run: %+v, want the volume saved", r)
+	}
+
+	rec := &progressRecorder{}
+	entry = libraryEntry("https://example.com/all", dir)
+	entry.Settings.Volumes = "auto"
+	r := UpdateSeries(context.Background(), entry, 0, 1, rec)
+	if r.Existing != 1 || r.Saved != 1 || !r.OK() {
+		t.Fatalf("got %+v, want volume 1 existing and volume 2 saved", r)
+	}
+	// volume 2's two chapters are left: each ends once, and the first settles at 2
+	if want := [][2]int{{0, 2}, {1, 2}, {2, 2}}; !reflect.DeepEqual(rec.calls, want) {
+		t.Errorf("progress = %v, want %v", rec.calls, want)
 	}
 }

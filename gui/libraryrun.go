@@ -60,11 +60,13 @@ type libraryRowState struct {
 	// rs is the series' own progress, nil until its listing opened
 	rs       *runState
 	fraction float64
-	saved    int
-	failed   int
-	existing int
-	locked   int
-	reason   string
+	// done and total are the series' chapters ended and left to download, from SeriesProgress
+	done, total int
+	saved       int
+	failed      int
+	existing    int
+	locked      int
+	reason      string
 	// reasonMsg is reason as a message the window translates, nil when none
 	reasonMsg   *Message
 	needsPerson bool
@@ -612,6 +614,15 @@ func (e libEvents) SeriesOpened(i int, s *core.Series, open, locked grabber.Filt
 	c.emit()
 
 	return events{c: c, r: rs}
+}
+
+// SeriesProgress stores how many of the series' chapters left to download have ended
+func (e libEvents) SeriesProgress(i, done, total int) {
+	c := e.c
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	row := e.run.rows[i]
+	row.done, row.total = done, total
 }
 
 // SeriesDone sets the row's outcome and records the series in the cache, as the

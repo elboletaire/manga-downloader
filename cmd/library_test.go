@@ -292,6 +292,24 @@ func TestLibrarySeriesDoneReportsErrorsAndWarnings(t *testing.T) {
 	}
 }
 
+// the plan line comes once the chapters to download are known, then a mark
+// each time the progress moves
+func TestLibraryProgressPrintsThePlanAndMarks(t *testing.T) {
+	buf := plainLibraryOutput(t)
+	rep := oneSeriesReport(t, "https://example.com/a")
+	rep.SeriesStart(0, 1, rep.entries[0])
+	open := grabber.Filterables{&grabber.Chapter{Number: 1}, &grabber.Chapter{Number: 2}, &grabber.Chapter{Number: 3}}
+	rep.SeriesOpened(0, &core.Series{Title: "Title"}, open, nil)
+	rep.SeriesProgress(0, 0, 2)
+	rep.SeriesProgress(0, 1, 2)
+	rep.SeriesProgress(0, 1, 1)
+
+	want := "[1/1] https://example.com/a\nTitle\n2 of 3 chapters to download\n1/2 chapters done\n1/1 chapters done\n"
+	if out := buf.String(); out != want {
+		t.Errorf("output = %q, want %q", out, want)
+	}
+}
+
 func TestLibraryFromFlagsCountsOnlyTypedOutputDir(t *testing.T) {
 	outputDir := func(args ...string) (string, bool) {
 		var s grabber.Settings

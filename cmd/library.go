@@ -94,6 +94,10 @@ type libraryRow struct {
 	Title string
 	Entry *library.EntryError
 	Res   *core.SeriesResult
+	// listed is the chapters the listing opened, and planned is set once the
+	// plan line is printed
+	listed  int
+	planned bool
 }
 
 // failed reports whether the row counts against the run's exit code
@@ -249,6 +253,7 @@ func (r *libraryReport) SeriesStart(i, _ int, e core.LibraryEntry) {
 
 func (r *libraryReport) SeriesOpened(i int, s *core.Series, open, locked grabber.Filterables) core.Events {
 	r.rows[r.at[i]].Title = s.Title
+	r.rows[r.at[i]].listed = len(open)
 	color.New(color.Bold).Fprintln(color.Output, s.Title)
 	pinned := r.entries[i]
 	if pinned.Title != "" && s.Title != pinned.Title {
@@ -265,6 +270,18 @@ func (r *libraryReport) SeriesOpened(i int, s *core.Series, open, locked grabber
 	}
 
 	return plainEvents{showLang: core.HasDuplicateChapterNumbers(open), showGroup: core.HasGroupDuplicates(open)}
+}
+
+// SeriesProgress prints how many chapters the series downloads once that's
+// known, then a mark after each change
+func (r *libraryReport) SeriesProgress(i, done, total int) {
+	row := &r.rows[r.at[i]]
+	if !row.planned {
+		row.planned = true
+		fmt.Fprintf(color.Output, "%d of %d chapters to download\n", total, row.listed)
+		return
+	}
+	dim("%d/%d chapters done", done, total)
 }
 
 func (r *libraryReport) SeriesDone(i int, res core.SeriesResult) {

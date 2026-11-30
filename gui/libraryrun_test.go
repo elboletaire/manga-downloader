@@ -413,6 +413,17 @@ func TestLibraryRowProgressNeverGoesBack(t *testing.T) {
 	}
 }
 
+// SeriesProgress stores the chapters ended and left to download on the row
+func TestLibraryProgressIsStoredOnTheRow(t *testing.T) {
+	c := NewController(&grabber.Settings{}, nil)
+	run := &libraryRun{rows: []*libraryRowState{{id: 1, state: libDownloading}}}
+	c.libRun = run
+	libEvents{c: c, run: run}.SeriesProgress(0, 12, 40)
+	if row := run.rows[0]; row.done != 12 || row.total != 40 {
+		t.Errorf("row has done %d, total %d; want 12 and 40", row.done, row.total)
+	}
+}
+
 func TestLibraryRunRecoversFromAPanic(t *testing.T) {
 	c, _, dir := newTestController(t, false, nil)
 	server := libraryServer(t)

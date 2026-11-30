@@ -64,6 +64,10 @@ type LibraryEvents interface {
 	SeriesOpened(i int, s *Series, open, locked grabber.Filterables) Events
 	// SeriesDone is called once for every SeriesStart, also when the series failed
 	SeriesDone(i int, r SeriesResult)
+	// SeriesProgress reports how many of the series' chapters left to download
+	// have ended (done) out of those still to download (total). It's called from
+	// the first fetch on, after each change, in order.
+	SeriesProgress(i, done, total int)
 }
 
 // NoLibraryEvents ignores every library event. Embed it to implement only the events you need.
@@ -74,6 +78,7 @@ func (NoLibraryEvents) SeriesOpened(int, *Series, grabber.Filterables, grabber.F
 	return nil
 }
 func (NoLibraryEvents) SeriesDone(int, SeriesResult) {}
+func (NoLibraryEvents) SeriesProgress(int, int, int) {}
 
 // UpdateLibrary updates the entries one after another, past any that fail, and
 // returns the results so far once ctx is cancelled. It never prompts; the
@@ -163,7 +168,7 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 		return r
 	}
 
-	counts := &libraryCounts{Events: events, ctx: ctx, r: &r}
+	counts := &libraryCounts{Events: events, ctx: ctx, r: &r, progress: ev, index: i, total: len(open)}
 	name, err := series.Download(ctx, open, skip, rng.String(), counts)
 	switch {
 	case errors.Is(err, ErrExists):
@@ -178,12 +183,56 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 
 // libraryCounts forwards every event to the series' Events and counts the
 // outcome of its chapters and volumes into r. Chapters download concurrently,
-// so the counts are locked.
+// so the counts are locked, and so is the progress reported to the library.
 type libraryCounts struct {
 	Events
 	ctx context.Context
 	mu  sync.Mutex
 	r   *SeriesResult
+	// progress gets the SeriesProgress of series index
+	progress LibraryEvents
+	index    int
+	// done counts the chapters that ended, total the chapters still to download
+	done, total int
+	// settled is set by the first fetch: every pre-fetch Exists comes before it
+	settled bool
+}
+
+// update applies a change to the progress and reports it
+func (c *libraryCounts) update(change func()) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	change()
+	c.report()
+}
+
+// report sends the progress once the plan has settled. Callers hold mu.
+func (c *libraryCounts) report() {
+	if c.settled {
+		c.progress.SeriesProgress(c.index, c.done, c.total)
+	}
+}
+
+// ended counts a chapter as done, however it ended
+func (c *libraryCounts) ended() {
+	c.update(func() { c.done++ })
+}
+
+// dropped takes n chapters out of the total: they're on disk, so nothing downloads them
+func (c *libraryCounts) dropped(n int) {
+	c.update(func() { c.total -= n })
+}
+
+// Fetching settles the plan before the series' own Fetching, so the plan line
+// comes before the fetch's line
+func (c *libraryCounts) Fetching(listed grabber.Filterable) {
+	c.mu.Lock()
+	if !c.settled {
+		c.settled = true
+		c.report()
+	}
+	c.mu.Unlock()
+	c.Events.Fetching(listed)
 }
 
 func (c *libraryCounts) inc(n *int) {
@@ -203,6 +252,7 @@ func (c *libraryCounts) cancelled(err error) bool {
 // only guards a Download that does.
 func (c *libraryCounts) FetchFailed(listed grabber.Filterable, err error) {
 	c.Events.FetchFailed(listed, err)
+	c.ended()
 	switch {
 	case errors.Is(err, ErrLocked):
 		c.inc(&c.r.Locked)
@@ -215,18 +265,22 @@ func (c *libraryCounts) FetchFailed(listed grabber.Filterable, err error) {
 func (c *libraryCounts) Skipped(ch *grabber.Chapter) {
 	c.Events.Skipped(ch)
 	c.inc(&c.r.Skipped)
+	c.ended()
 }
 
-// Exists counts a chapter whose file is already in the output directory
+// Exists counts a chapter whose file is already in the output directory. It's
+// also a chapter left out of the total, whether it's found before the fetch or after.
 func (c *libraryCounts) Exists(listed grabber.Filterable, name string) {
 	c.Events.Exists(listed, name)
 	c.inc(&c.r.Existing)
+	c.dropped(1)
 }
 
 // FilenameFailed counts a chapter whose file name couldn't be built
 func (c *libraryCounts) FilenameFailed(ch *grabber.Chapter, err error) {
 	c.Events.FilenameFailed(ch, err)
 	c.inc(&c.r.Failed)
+	c.ended()
 }
 
 // DownloadFailed counts a chapter whose download failed or had no pages, unless
@@ -236,6 +290,13 @@ func (c *libraryCounts) DownloadFailed(ch *grabber.Chapter, err error) {
 	if !c.cancelled(err) {
 		c.inc(&c.r.Failed)
 	}
+	c.ended()
+}
+
+// Downloaded counts a volume's chapter as done, its file being packed later
+func (c *libraryCounts) Downloaded(ch *grabber.Chapter) {
+	c.Events.Downloaded(ch)
+	c.ended()
 }
 
 // Packed counts a chapter's file as saved, or as failed when it wasn't written
@@ -243,9 +304,10 @@ func (c *libraryCounts) Packed(ch *grabber.Chapter, name string, err error) {
 	c.Events.Packed(ch, name, err)
 	if err != nil {
 		c.inc(&c.r.Failed)
-		return
+	} else {
+		c.inc(&c.r.Saved)
 	}
-	c.inc(&c.r.Saved)
+	c.ended()
 }
 
 // VolumePacked counts a volume's file as saved or existing, and a packing error
@@ -257,6 +319,7 @@ func (c *libraryCounts) VolumePacked(v *Volume, name string, err error) {
 		c.inc(&c.r.Saved)
 	case errors.Is(err, ErrExists):
 		c.inc(&c.r.Existing)
+		c.dropped(len(v.Chapters))
 	case errors.Is(err, ErrEmptyVolume), errors.Is(err, ErrSkippedVolume), c.cancelled(err):
 	default:
 		c.inc(&c.r.Failed)
