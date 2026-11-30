@@ -384,7 +384,7 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 
 	// done before the first fetch, so every Exists event precedes the first
 	// Fetching and a consumer can count the chapters left to download; a
-	// volume's chapters are skipped only with their volume, see above
+	// volume's chapters are skipped only with their volume (the volume pre-check above)
 	if skipExisting && !bundle {
 		chapters = chapters.Filter(func(chap grabber.Filterable) bool {
 			if volumeOf[chap] != nil {
