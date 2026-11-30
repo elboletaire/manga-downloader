@@ -15,15 +15,19 @@ import (
 )
 
 // libSite lists a fakeSite's chapters, which the fake leaves out. locked marks
-// listed chapters by number, and linked (when set) is the number of the
-// release the site's URL names.
+// listed chapters by number, linked (when set) is the number of the release the
+// site's URL names, and onList runs when the listing is fetched.
 type libSite struct {
 	*fakeSite
 	locked map[float64]bool
 	linked float64
+	onList func()
 }
 
 func (f libSite) FetchChapters() (grabber.Filterables, []error) {
+	if f.onList != nil {
+		f.onList()
+	}
 	chapters := listed(f.fakeSite)
 	for _, c := range chapters {
 		ch := c.(*grabber.Chapter)
@@ -40,8 +44,9 @@ func (f libSite) LinkedID() string {
 	return fmt.Sprintf("r%g", f.linked)
 }
 
-// useSites makes identify serve sites by URL, the way Identify finds them,
-// and restores it after the test. A URL with no site is not recognised.
+// useSites makes identify serve sites by URL, the way Identify finds them
+// (settings normalised, the site bound to them), and restores it after the
+// test. A URL with no site is not recognised.
 func useSites(t *testing.T, sites map[string]libSite) {
 	t.Helper()
 	saved := identify
@@ -51,6 +56,7 @@ func useSites(t *testing.T, sites map[string]libSite) {
 		if !ok {
 			return nil, []error{errors.New("no site answers " + url)}
 		}
+		s.Normalize()
 		site.SetSettings(s)
 		return site, nil
 	}
@@ -69,12 +75,14 @@ func libraryEntry(url, dir string) LibraryEntry {
 	}}
 }
 
-// libRecorder keeps the series events in order and can cancel a run after
-// the series it names is done
+// libRecorder keeps the series events in order. It can cancel a run after the
+// series it names is done, and hand a series the Events in per.
 type libRecorder struct {
 	mu        sync.Mutex
 	events    []string
 	afterDone func(i int)
+	per       Events
+	locked    int
 }
 
 func (r *libRecorder) add(format string, a ...any) {
@@ -85,9 +93,10 @@ func (r *libRecorder) add(format string, a ...any) {
 
 func (r *libRecorder) SeriesStart(i, _ int, _ LibraryEntry) { r.add("start %d", i) }
 
-func (r *libRecorder) SeriesOpened(i int, _ *Series, chapters int) Events {
-	r.add("opened %d %d", i, chapters)
-	return nil
+func (r *libRecorder) SeriesOpened(i int, _ *Series, open, locked grabber.Filterables) Events {
+	r.add("opened %d %d", i, len(open))
+	r.locked = len(locked)
+	return r.per
 }
 
 func (r *libRecorder) SeriesDone(i int, res SeriesResult) {
@@ -96,6 +105,14 @@ func (r *libRecorder) SeriesDone(i int, res SeriesResult) {
 		r.afterDone(i)
 	}
 }
+
+// cancelOnStart cancels the run when the first chapter starts downloading
+type cancelOnStart struct {
+	NoEvents
+	cancel context.CancelFunc
+}
+
+func (e cancelOnStart) Started(*grabber.Chapter) { e.cancel() }
 
 func TestUpdateLibraryContinuesAfterAFailure(t *testing.T) {
 	a := newFakeSite(t, fakeChapter{number: 1, pages: 1}, fakeChapter{number: 2, pages: 1})
@@ -114,8 +131,8 @@ func TestUpdateLibraryContinuesAfterAFailure(t *testing.T) {
 	if len(results) != 3 {
 		t.Fatalf("got %d results, want 3", len(results))
 	}
-	if results[0].Err == nil || results[0].OK() {
-		t.Errorf("unknown site: %+v, want an error", results[0])
+	if !errors.Is(results[0].Err, ErrSiteNotRecognised) || results[0].OK() {
+		t.Errorf("unknown site: %+v, want ErrSiteNotRecognised", results[0])
 	}
 	if !results[1].OK() || results[1].Saved != 2 || results[1].Dir == "" {
 		t.Errorf("first series: %+v, want 2 saved", results[1])
@@ -144,11 +161,64 @@ func TestUpdateSeriesCountsChapterFailures(t *testing.T) {
 	}
 }
 
+// a volume whose chapters all fail counts each chapter once, not the volume
+// again, while the volume after it still packs
+func TestUpdateSeriesCountsFailedVolume(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1, volume: 1, fail: map[int]bool{0: true}},
+		fakeChapter{number: 2, pages: 1, volume: 1, fail: map[int]bool{0: true}},
+		fakeChapter{number: 3, pages: 1, volume: 2},
+		fakeChapter{number: 4, pages: 1, volume: 2},
+	)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	entry := libraryEntry("https://example.com/s", t.TempDir())
+	entry.Settings.Volumes = "auto"
+
+	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if r.Err != nil || r.Saved != 1 || r.Failed != 2 {
+		t.Errorf("got %+v, want 1 volume saved and 2 failed chapters", r)
+	}
+}
+
+// --skip-pages that empties a chapter counts it as skipped, not failed
+func TestUpdateSeriesCountsSkippedChapters(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 2},
+		fakeChapter{number: 2, pages: 3},
+	)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	entry := libraryEntry("https://example.com/s", t.TempDir())
+	entry.Settings.SkipPages = "1-2"
+
+	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if !r.OK() || r.Skipped != 1 || r.Saved != 1 {
+		t.Errorf("got %+v, want OK with 1 skipped and 1 saved", r)
+	}
+}
+
+// a volume --skip-pages empties counts its chapters as skipped and the volume
+// as nothing: ErrSkippedVolume is not a failure
+func TestUpdateSeriesCountsSkippedVolume(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 2, volume: 1},
+		fakeChapter{number: 2, pages: 2, volume: 1},
+		fakeChapter{number: 3, pages: 3, volume: 2},
+	)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	entry := libraryEntry("https://example.com/s", t.TempDir())
+	entry.Settings.Volumes = "auto"
+	entry.Settings.SkipPages = "1-2"
+
+	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if !r.OK() || r.Skipped != 2 || r.Saved != 1 {
+		t.Errorf("got %+v, want OK with 2 skipped chapters and 1 volume saved", r)
+	}
+}
+
 func TestUpdateSeriesSecondRunFindsEverythingExisting(t *testing.T) {
 	site := newFakeSite(t, fakeChapter{number: 1, pages: 1}, fakeChapter{number: 2, pages: 1})
 	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
 	entry := libraryEntry("https://example.com/s", t.TempDir())
-	entry.Settings.SkipExisting = true
 
 	first := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
 	if !first.OK() || first.Saved != 2 {
@@ -158,6 +228,24 @@ func TestUpdateSeriesSecondRunFindsEverythingExisting(t *testing.T) {
 	second := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
 	if !second.OK() || second.Saved != 0 || second.Existing != 2 {
 		t.Errorf("second run: %+v, want 0 saved and 2 existing", second)
+	}
+}
+
+// a bundle is one file: saved on the first run, existing on the second
+func TestUpdateSeriesBundle(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1}, fakeChapter{number: 2, pages: 1})
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	entry := libraryEntry("https://example.com/s", t.TempDir())
+	entry.Settings.Bundle = true
+
+	first := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if !first.OK() || first.Saved != 1 {
+		t.Fatalf("first run: %+v, want the bundle saved", first)
+	}
+
+	second := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if !second.OK() || second.Saved != 0 || second.Existing != 1 {
+		t.Errorf("second run: %+v, want the bundle existing", second)
 	}
 }
 
@@ -178,6 +266,27 @@ func TestUpdateSeriesLeavesLockedOut(t *testing.T) {
 	}
 }
 
+// a series whose every chapter is locked is OK, with nothing downloaded
+func TestUpdateSeriesAllLocked(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		fakeChapter{number: 2, pages: 1},
+	)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site, locked: map[float64]bool{1: true, 2: true}}})
+	rec := &libRecorder{}
+
+	r := UpdateSeries(context.Background(), libraryEntry("https://example.com/s", t.TempDir()), 0, 1, rec)
+	if !r.OK() || r.Locked != 2 || r.Saved != 0 {
+		t.Errorf("got %+v, want OK with 2 locked", r)
+	}
+	if want := []string{"start 0", "opened 0 0", "done 0 true"}; !reflect.DeepEqual(rec.events, want) {
+		t.Errorf("events = %q, want %q", rec.events, want)
+	}
+	if rec.locked != 2 || site.fetches != 0 {
+		t.Errorf("SeriesOpened got %d locked, and %d fetches were made; want 2 and 0", rec.locked, site.fetches)
+	}
+}
+
 func TestUpdateSeriesNoChaptersIsAFailure(t *testing.T) {
 	site := newFakeSite(t)
 	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
@@ -189,6 +298,23 @@ func TestUpdateSeriesNoChaptersIsAFailure(t *testing.T) {
 	}
 	if want := []string{"start 0", "done 0 false"}; !reflect.DeepEqual(rec.events, want) {
 		t.Errorf("events = %q, want %q", rec.events, want)
+	}
+}
+
+// the site's own test errors come back with the result when the site is found
+func TestUpdateSeriesKeepsSiteWarnings(t *testing.T) {
+	site := libSite{fakeSite: newFakeSite(t, fakeChapter{number: 1, pages: 1})}
+	saved := identify
+	t.Cleanup(func() { identify = saved })
+	identify = func(_ string, s *grabber.Settings) (grabber.Site, []error) {
+		s.Normalize()
+		site.SetSettings(s)
+		return site, []error{errors.New("a grabber is down")}
+	}
+
+	r := UpdateSeries(context.Background(), libraryEntry("https://example.com/s", t.TempDir()), 0, 1, &libRecorder{})
+	if !r.OK() || len(r.Warnings) != 1 {
+		t.Errorf("got %+v, want OK with the one warning", r)
 	}
 }
 
@@ -216,6 +342,48 @@ func TestUpdateLibraryStopsWhenCancelled(t *testing.T) {
 	}
 }
 
+// a cancellation while the series is identified and opened ends it before
+// SeriesOpened, with the context's error as its error
+func TestUpdateSeriesCancelledWhileOpening(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site, onList: cancel}})
+	rec := &libRecorder{}
+
+	r := UpdateSeries(ctx, libraryEntry("https://example.com/s", t.TempDir()), 0, 1, rec)
+	if !errors.Is(r.Err, context.Canceled) || r.Failed != 0 {
+		t.Errorf("got %+v, want the context's error and no failures", r)
+	}
+	if want := []string{"start 0", "done 0 false"}; !reflect.DeepEqual(rec.events, want) {
+		t.Errorf("events = %q, want %q", rec.events, want)
+	}
+}
+
+// a cancellation while chapters download ends the series with the context's
+// error and no failed chapter or volume, whether or not they are in volumes
+func TestUpdateSeriesCancelledMidDownload(t *testing.T) {
+	for _, volumes := range []string{"", "auto"} {
+		t.Run("volumes="+volumes, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			site := newFakeSite(t,
+				fakeChapter{number: 1, pages: 2, volume: 1},
+				fakeChapter{number: 2, pages: 2, volume: 1},
+			)
+			useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+			entry := libraryEntry("https://example.com/s", t.TempDir())
+			entry.Settings.Volumes = volumes
+			rec := &libRecorder{per: cancelOnStart{cancel: cancel}}
+
+			r := UpdateSeries(ctx, entry, 0, 1, rec)
+			if !errors.Is(r.Err, context.Canceled) || r.Failed != 0 {
+				t.Errorf("got %+v, want the context's error and no failures", r)
+			}
+		})
+	}
+}
+
 func TestUpdateSeriesIgnoresLinkedVolume(t *testing.T) {
 	site := newFakeSite(t,
 		fakeChapter{number: 1, pages: 1},
@@ -229,6 +397,21 @@ func TestUpdateSeriesIgnoresLinkedVolume(t *testing.T) {
 	r := UpdateSeries(context.Background(), libraryEntry("https://example.com/s", dir), 0, 1, &libRecorder{})
 	if !r.OK() || r.Saved != 3 {
 		t.Errorf("got %+v, want all 3 chapters saved", r)
+	}
+}
+
+// the Events SeriesOpened returns hear the series' downloads
+func TestUpdateSeriesForwardsToSeriesEvents(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	per := &recorder{}
+
+	r := UpdateSeries(context.Background(), libraryEntry("https://example.com/s", t.TempDir()), 0, 1, &libRecorder{per: per})
+	if !r.OK() || r.Saved != 1 {
+		t.Errorf("got %+v, want 1 saved", r)
+	}
+	if per.count("started 1") != 1 || per.count("packed 1") != 1 {
+		t.Errorf("the series' events got %q, want its start and pack", per.events)
 	}
 }
 
@@ -255,5 +438,20 @@ func TestUpdateLibraryEventOrder(t *testing.T) {
 	}
 	if !reflect.DeepEqual(rec.events, want) {
 		t.Errorf("events = %q, want %q", rec.events, want)
+	}
+}
+
+// a nil or no-op LibraryEvents is fine: the run still updates every series
+func TestUpdateLibraryWithoutEvents(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	for name, ev := range map[string]LibraryEvents{"nil": nil, "NoLibraryEvents": NoLibraryEvents{}} {
+		t.Run(name, func(t *testing.T) {
+			entries := []LibraryEntry{libraryEntry("https://example.com/s", t.TempDir())}
+			results := UpdateLibrary(context.Background(), entries, ev)
+			if len(results) != 1 || !results[0].OK() || results[0].Saved != 1 {
+				t.Errorf("got %+v, want 1 series saved", results)
+			}
+		})
 	}
 }

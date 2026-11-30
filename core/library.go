@@ -14,8 +14,8 @@ import (
 // identify is Identify, a variable so the tests can serve their own sites
 var identify = Identify
 
-// errSiteNotRecognised is the error of an entry whose URL no grabber matches
-var errSiteNotRecognised = errors.New("site not recognised")
+// ErrSiteNotRecognised is the error of an entry whose URL no grabber matches
+var ErrSiteNotRecognised = errors.New("site not recognised")
 
 // LibraryEntry is a series a library keeps up to date: its URL and the
 // settings it downloads with, already resolved from the library file
@@ -24,11 +24,14 @@ type LibraryEntry struct {
 	Settings grabber.Settings
 }
 
-// SeriesResult is how one library entry went. Err is set when the series
-// couldn't be identified, opened or downloaded; the counts are its chapters
-// and volumes, as the events of its download reported them.
+// SeriesResult is how one library entry went. Err is set when the entry failed
+// as a whole: invalid settings, an unrecognised or unopenable site, an empty
+// listing, or a download error. Saved and Existing count files (a volume is
+// one file), while Failed counts chapters and the volumes whose packing failed,
+// so the units are mixed. Warnings are the site's non-fatal test errors.
 type SeriesResult struct {
 	URL, Title, Dir string
+	Warnings        []error
 	// Saved are the files written, Existing the ones already in the output
 	// directory, Skipped the chapters --skip-pages emptied, Locked the chapters
 	// the listing marks as locked and Failed the chapters and volumes that failed
@@ -45,18 +48,26 @@ func (r SeriesResult) OK() bool { return r.Err == nil && r.Failed == 0 }
 type LibraryEvents interface {
 	// SeriesStart is called before anything is fetched for the entry
 	SeriesStart(i, n int, e LibraryEntry)
-	// SeriesOpened is called once the series' listing opened, with the series
-	// and the number of chapters its download takes (locked ones left out).
+	// SeriesOpened is called once the series' listing opened, with the chapters
+	// the download takes (open) and the ones the listing marks as locked (locked).
 	// It returns the Events the download reports through, nil for none.
-	SeriesOpened(i int, s *Series, chapters int) Events
+	SeriesOpened(i int, s *Series, open, locked grabber.Filterables) Events
 	// SeriesDone is called once for every SeriesStart, also when the series failed
 	SeriesDone(i int, r SeriesResult)
 }
 
-// UpdateLibrary updates each entry's series, one after another, carrying on
-// past a series that fails. It checks ctx before each series and returns the
-// results so far when it's cancelled. It never prompts, and the caller holds
-// whatever the sites need (the browser, say).
+// NoLibraryEvents ignores every library event. Embed it to implement only the events you need.
+type NoLibraryEvents struct{}
+
+func (NoLibraryEvents) SeriesStart(int, int, LibraryEntry) {}
+func (NoLibraryEvents) SeriesOpened(int, *Series, grabber.Filterables, grabber.Filterables) Events {
+	return nil
+}
+func (NoLibraryEvents) SeriesDone(int, SeriesResult) {}
+
+// UpdateLibrary updates the entries one after another, past any that fail, and
+// returns the results so far once ctx is cancelled. It never prompts; the
+// caller holds the browser.
 func UpdateLibrary(ctx context.Context, entries []LibraryEntry, ev LibraryEvents) []SeriesResult {
 	results := make([]SeriesResult, 0, len(entries))
 	for i, e := range entries {
@@ -68,17 +79,22 @@ func UpdateLibrary(ctx context.Context, entries []LibraryEntry, ev LibraryEvents
 	return results
 }
 
-// UpdateSeries updates one library entry as the CLI downloads a series, whole:
-// it identifies and opens the series, leaves its locked chapters out and
-// downloads the rest. A link to one chapter or volume is ignored, as a library
-// entry always means the whole series.
+// UpdateSeries updates one entry as the CLI downloads a series: whole, with its
+// locked chapters left out. A link to one chapter or volume still means the
+// whole series, as a library entry is always a series.
 func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvents) (r SeriesResult) {
+	if ev == nil {
+		ev = NoLibraryEvents{}
+	}
 	r.URL = e.URL
 	ev.SeriesStart(i, n, e)
 	defer func() { ev.SeriesDone(i, r) }()
 
-	// the entry's own copy: Validate and Identify normalise the settings
+	// the entry's own copy: Validate and Identify normalise the settings. A
+	// library run always skips the files it already has, as without that every
+	// run would rewrite the library as " v2" copies.
 	settings := e.Settings
+	settings.SkipExisting = true
 	skip, err := Validate(&settings)
 	if err != nil {
 		r.Err = err
@@ -86,15 +102,22 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 	}
 	site, errs := identify(e.URL, &settings)
 	if site == nil {
-		r.Err = errors.Join(append([]error{errSiteNotRecognised}, errs...)...)
+		r.Err = errors.Join(append([]error{ErrSiteNotRecognised}, errs...)...)
 		return r
 	}
+	r.Warnings = errs
 	series, err := Open(site, &settings)
 	if err != nil {
 		r.Err = err
 		return r
 	}
 	r.Title, r.Dir = series.Title, series.Dir()
+	// Open and Identify take no context, so a cancellation during them ends here
+	if err := ctx.Err(); err != nil {
+		r.Err = err
+		return r
+	}
+	// Open already returns NoChaptersError for an empty listing; this guards AllChaptersRange
 	if len(series.Chapters) == 0 {
 		r.Err = &NoChaptersError{Language: settings.Language, Scanlator: settings.Scanlator}
 		return r
@@ -106,7 +129,7 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 	open, locked := SplitLocked(chapters)
 	r.Locked = len(locked)
 
-	events := ev.SeriesOpened(i, series, len(open))
+	events := ev.SeriesOpened(i, series, open, locked)
 	if events == nil {
 		events = NoEvents{}
 	}
@@ -114,7 +137,7 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 		return r
 	}
 
-	counts := &libraryCounts{Events: events, r: &r}
+	counts := &libraryCounts{Events: events, ctx: ctx, r: &r}
 	name, err := series.Download(ctx, open, skip, rng.String(), counts)
 	switch {
 	case errors.Is(err, ErrExists):
@@ -132,8 +155,9 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 // so the counts are locked.
 type libraryCounts struct {
 	Events
-	mu sync.Mutex
-	r  *SeriesResult
+	ctx context.Context
+	mu  sync.Mutex
+	r   *SeriesResult
 }
 
 func (c *libraryCounts) inc(n *int) {
@@ -142,15 +166,23 @@ func (c *libraryCounts) inc(n *int) {
 	*n++
 }
 
-// FetchFailed counts a chapter that couldn't be fetched, except a locked one,
-// which the listing marked and which is counted as locked
+// cancelled reports whether err is the run's own cancellation, which the
+// series reports as its error rather than as a failed chapter
+func (c *libraryCounts) cancelled(err error) bool {
+	return c.ctx.Err() != nil && errors.Is(err, c.ctx.Err())
+}
+
+// FetchFailed counts a chapter that couldn't be fetched. A locked one is counted
+// as locked; Download never gets one, as SplitLocked leaves them out, so that branch
+// only guards a Download that does.
 func (c *libraryCounts) FetchFailed(listed grabber.Filterable, err error) {
 	c.Events.FetchFailed(listed, err)
-	if errors.Is(err, ErrLocked) {
+	switch {
+	case errors.Is(err, ErrLocked):
 		c.inc(&c.r.Locked)
-		return
+	case !c.cancelled(err):
+		c.inc(&c.r.Failed)
 	}
-	c.inc(&c.r.Failed)
 }
 
 // Skipped counts a chapter whose pages --skip-pages excluded
@@ -171,10 +203,13 @@ func (c *libraryCounts) FilenameFailed(ch *grabber.Chapter, err error) {
 	c.inc(&c.r.Failed)
 }
 
-// DownloadFailed counts a chapter whose download failed or had no pages
+// DownloadFailed counts a chapter whose download failed or had no pages, unless
+// the run was cancelled under it
 func (c *libraryCounts) DownloadFailed(ch *grabber.Chapter, err error) {
 	c.Events.DownloadFailed(ch, err)
-	c.inc(&c.r.Failed)
+	if !c.cancelled(err) {
+		c.inc(&c.r.Failed)
+	}
 }
 
 // Packed counts a chapter's file as saved, or as failed when it wasn't written
@@ -187,9 +222,10 @@ func (c *libraryCounts) Packed(ch *grabber.Chapter, name string, err error) {
 	c.inc(&c.r.Saved)
 }
 
-// VolumePacked counts a volume's file as saved, or as already there, failed
-// when its packing errored. A volume --skip-pages emptied is not counted here:
-// its chapters were already counted as skipped.
+// VolumePacked counts a volume's file as saved, or as existing, and a packing
+// error as failed. ErrEmptyVolume and ErrSkippedVolume count nothing, as the
+// chapters that caused them were already counted as failed or skipped, and
+// neither does a volume the run's cancellation left unpacked.
 func (c *libraryCounts) VolumePacked(v *Volume, name string, err error) {
 	c.Events.VolumePacked(v, name, err)
 	switch {
@@ -197,7 +233,7 @@ func (c *libraryCounts) VolumePacked(v *Volume, name string, err error) {
 		c.inc(&c.r.Saved)
 	case errors.Is(err, ErrExists):
 		c.inc(&c.r.Existing)
-	case errors.Is(err, ErrSkippedVolume):
+	case errors.Is(err, ErrEmptyVolume), errors.Is(err, ErrSkippedVolume), c.cancelled(err):
 	default:
 		c.inc(&c.r.Failed)
 	}
