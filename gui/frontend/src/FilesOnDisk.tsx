@@ -1,12 +1,14 @@
 // A series' folder as a collapsible section under its own options: the files the
 // series has on disk, newest first. It's read when opened and again when a library
-// update ends, so it never lists a folder nobody looked at.
+// update ends, so it never lists a folder nobody looked at (see filesReducer).
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
+import type { Api } from './api';
+import { filesReducer, initialFiles, needsRead } from './filesState';
 import { errorMessage } from './format';
 import { useI18n } from './i18n/react';
+import { FolderIcon } from './icons';
 import { fileSizeText, updatedAgo } from './library';
-import type { Api } from './api';
 import type { LibraryEntry, LibraryFiles } from './types';
 
 /** The two calls the section makes */
@@ -46,9 +48,12 @@ export function FilesList({
   if (view.shared) {
     return <p className="hint">{t('library.files.shared')}</p>;
   }
+  if (!view.known) {
+    return <p className="hint">{t('library.files.notDownloaded')}</p>;
+  }
 
   return (
-    <>
+    <div className="files-body">
       <div className="files-head">
         <button type="button" className="btn small ghost" onClick={onOpenFolder}>
           {t('library.files.openFolder')}
@@ -60,70 +65,69 @@ export function FilesList({
         <ul className="files-list">
           {view.files.map((f) => (
             <li key={f.name}>
-              <span className="file-name">{f.name}</span>
-              <span className="file-size">{f.isDir || f.size === undefined ? '' : fileSizeText(f.size, lang)}</span>
+              <span className="file-name">
+                {f.isDir && <FolderIcon size={13} />}
+                {f.name}
+              </span>
+              <span className="file-size">{f.isDir ? '' : fileSizeText(f.size, lang)}</span>
               <time dateTime={f.modTime}>{updatedAgo(f.modTime, now, lang)}</time>
             </li>
           ))}
         </ul>
       )}
       {view.more > 0 && <p className="hint">{t('library.files.more', { count: view.more })}</p>}
-    </>
+    </div>
   );
 }
 
 export function FilesOnDisk({ entry, updating, files, onError }: Props) {
   const { t } = useI18n();
-  const [view, setView] = useState<LibraryFiles | null>(null);
-  const [failure, setFailure] = useState('');
-  const [opened, setOpened] = useState(false);
-  // each read gets a number, so an answer to an older one is dropped
-  const reads = useRef(0);
-  const wasUpdating = useRef(updating);
+  const [state, dispatch] = useReducer(filesReducer, initialFiles);
+  // the read last started: StrictMode runs an effect twice, and that must not ask twice
+  const started = useRef(0);
+  // set when this section's Open folder was refused, so only that refusal is cleared
+  const refused = useRef(false);
 
-  const load = useCallback(() => {
-    const read = ++reads.current;
-    files.libraryFiles(entry.id).then(
-      (next) => {
-        if (read !== reads.current) return;
-        setView(next);
-        setFailure('');
-      },
-      (e: unknown) => {
-        if (read === reads.current) setFailure(errorMessage(e, t));
-      },
-    );
-  }, [files, entry.id, t]);
-
-  // a run that ended leaves the list stale: it's read again now when open, else on the next opening
   useEffect(() => {
-    if (wasUpdating.current && !updating) {
-      setView(null);
-      if (opened) load();
-    }
-    wasUpdating.current = updating;
-  }, [updating, opened, load]);
+    dispatch({ type: 'updating', updating });
+  }, [updating]);
+
+  useEffect(() => {
+    if (!needsRead(state)) return;
+    const read = state.asked + 1;
+    if (started.current === read) return;
+    started.current = read;
+    dispatch({ type: 'ask' });
+    files.libraryFiles(entry.id).then(
+      (view) => dispatch({ type: 'loaded', read, view }),
+      (e: unknown) => dispatch({ type: 'failed', read, error: errorMessage(e, t) }),
+    );
+  }, [state, files, entry.id, t]);
 
   const openFolder = () => {
     files.openLibrarySeriesFolder(entry.id).then(
-      () => onError(''),
-      (e: unknown) => onError(errorMessage(e, t)),
+      () => {
+        if (refused.current) {
+          refused.current = false;
+          onError('');
+        }
+      },
+      (e: unknown) => {
+        refused.current = true;
+        onError(errorMessage(e, t));
+      },
     );
   };
 
   return (
     <details
       className="advanced own-adv files-on-disk"
-      onToggle={(e) => {
-        const isOpen = e.currentTarget.open;
-        setOpened(isOpen);
-        if (isOpen && view === null) load();
-      }}
+      onToggle={(e) => dispatch({ type: 'open', open: e.currentTarget.open })}
     >
       <summary>
         <h3>{t('library.files.title')}</h3>
       </summary>
-      <FilesList view={view} failure={failure} now={Date.now()} onOpenFolder={openFolder} />
+      <FilesList view={state.view} failure={state.failure} now={Date.now()} onOpenFolder={openFolder} />
     </details>
   );
 }

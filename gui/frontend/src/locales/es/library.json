@@ -166,6 +166,7 @@
     "more_one": "y {{count}} más",
     "more_other": "y {{count}} más",
     "shared": "Activa Carpetas por serie para ver los archivos de cada serie",
+    "notDownloaded": "Todavía no se ha descargado",
     "openFolder": "Abrir carpeta",
     "loadFailed": "No se puede leer la carpeta: {{error}}"
   },

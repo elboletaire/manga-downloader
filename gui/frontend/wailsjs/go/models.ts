@@ -451,7 +451,7 @@ export namespace main {
 	
 	export class LibraryFileDTO {
 	    name: string;
-	    size?: number;
+	    size: number;
 	    modTime: string;
 	    isDir: boolean;
 	
@@ -472,6 +472,7 @@ export namespace main {
 	    files: LibraryFileDTO[];
 	    more: number;
 	    shared: boolean;
+	    known: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new LibraryFilesDTO(source);
@@ -482,6 +483,7 @@ export namespace main {
 	        this.files = this.convertValues(source["files"], LibraryFileDTO);
 	        this.more = source["more"];
 	        this.shared = source["shared"];
+	        this.known = source["known"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

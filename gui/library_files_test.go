@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/elboletaire/manga-downloader/library"
+	"github.com/elboletaire/manga-downloader/packer"
 )
 
 // libraryFilesApp returns an app whose library has one series, of the given
@@ -70,8 +71,8 @@ func TestLibraryFilesListsNewestFirstWithoutHidden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Shared || got.More != 0 || len(got.Files) != 3 {
-		t.Fatalf("LibraryFiles = %+v, want 3 files, none more, not shared", got)
+	if got.Shared || !got.Known || got.More != 0 || len(got.Files) != 3 {
+		t.Fatalf("LibraryFiles = %+v, want 3 files, none more, not shared, known", got)
 	}
 	want := []LibraryFileDTO{
 		{Name: "Chapter 2", ModTime: got.Files[0].ModTime, IsDir: true},
@@ -168,11 +169,36 @@ func TestLibraryFilesUnknownFolderListsNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Shared || len(got.Files) != 0 {
-		t.Errorf("LibraryFiles = %+v, want no files: a series never downloaded has no folder", got)
+	if got.Shared || got.Known || len(got.Files) != 0 {
+		t.Errorf("LibraryFiles = %+v, want no files and not known: a series never downloaded has no folder", got)
 	}
-	if err := a.OpenLibrarySeriesFolder(id); uiKey(err) != "errors.libraryNoFolder" {
-		t.Errorf("OpenLibrarySeriesFolder error %v, want errors.libraryNoFolder", err)
+	if err := a.OpenLibrarySeriesFolder(id); uiKey(err) != "errors.librarySeriesNoFolder" {
+		t.Errorf("OpenLibrarySeriesFolder error %v, want errors.librarySeriesNoFolder", err)
+	}
+}
+
+// a title the library can't pin is named as it is on disk, and a pin the cache
+// can't use falls back to the site's title, as the download names its folder
+func TestLibraryFilesNamesTheFolderAsTheDownloadDoes(t *testing.T) {
+	out := t.TempDir()
+	a, id := libraryFilesApp(t, out, "")
+	dir := filepath.Join(out, packer.SeriesDirname("Site Name"))
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	touch(t, dir, "site.cbz", 1, time.Now())
+	cache := library.LoadCache(library.CachePath(a.ctrl.lib.path))
+	cache.Set("https://a.example/1", "", library.CacheEntry{Title: "a/b", SiteTitle: "Site Name"})
+	if err := cache.Save(library.CachePath(a.ctrl.lib.path)); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := a.LibraryFiles(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Known || len(got.Files) != 1 || got.Files[0].Name != "site.cbz" {
+		t.Errorf("LibraryFiles = %+v, want the site-titled folder's file, known", got)
 	}
 }
 

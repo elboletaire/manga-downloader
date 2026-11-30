@@ -24,6 +24,7 @@
   "noChapterDownloaded": "no chapter could be downloaded",
   "libraryMissing": "the series.yaml at {{path}} doesn't exist",
   "libraryNoFolder": "the library names no folder yet",
+  "librarySeriesNoFolder": "this series has no folder of its own yet",
   "libraryNoConfig": "the library needs a config folder, and this system has none",
   "libraryUnreadable": "series.yaml can't be read, so nothing in the library can change until it parses",
   "libraryNoURL": "enter a URL first",

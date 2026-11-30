@@ -3101,15 +3101,26 @@ a.version:hover {
   margin-top: 12px;
 }
 
+.files-on-disk > :not(summary) {
+  /* the fields' column: their 2px border and 9px padding */
+  padding-left: 11px;
+}
+
 .files-head {
   display: flex;
   justify-content: flex-end;
   margin-top: 10px;
 }
 
+/* the button's text ends where the list's dates do, not inside its 10px padding */
+.files-head .btn {
+  margin-right: -10px;
+}
+
 .files-list {
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 4px 12px;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
@@ -3117,15 +3128,18 @@ a.version:hover {
 }
 
 .files-list li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 12px;
-  align-items: baseline;
+  display: contents;
 }
 
 .files-list .file-name {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.files-list .file-name svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--text-2);
 }
 
 .files-list .file-size,

@@ -345,10 +345,10 @@ export interface LibraryKey {
   defaultsOnly: boolean;
 }
 
-/** A file or folder in a series' folder; size is absent for a folder */
+/** A file or folder in a series' folder; a folder's size is 0 and isn't shown */
 export interface LibraryFile {
   name: string;
-  size?: number;
+  size: number;
   /** RFC 3339 */
   modTime: string;
   isDir: boolean;
@@ -360,6 +360,8 @@ export interface LibraryFiles {
   /** The files past the cap that aren't listed */
   more: number;
   shared: boolean;
+  /** The series has a folder of its own: false for one never downloaded, which has no folder to open */
+  known: boolean;
 }
 
 /** A library update row's state, as the backend names it */

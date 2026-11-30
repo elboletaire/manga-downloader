@@ -376,28 +376,28 @@ export function mockLibrary(scenario: LibraryScenario, baseline: Options): Libra
 
 /**
  * The files a series' folder holds in the mock, newest first. A series with series folders off gets the
- * shared flag and no files; one never downloaded (no title yet) an empty list, as the backend has no folder for it.
+ * shared flag and no files; one never downloaded (no title yet) has no folder, so known is false.
  */
 export function mockLibraryFiles(library: Library, id: number, now: number): LibraryFiles {
   const entry = library.entries.find((e) => e.id === id);
   if (entry === undefined) {
-    return { files: [], more: 0, shared: false };
+    return { files: [], more: 0, shared: false, known: false };
   }
   if (!entry.values.seriesFolder) {
-    return { files: [], more: 0, shared: true };
+    return { files: [], more: 0, shared: true, known: false };
   }
   if (entry.title === '') {
-    return { files: [], more: 0, shared: false };
+    return { files: [], more: 0, shared: false, known: false };
   }
   const at = (hours: number): string => new Date(now - hours * 3_600_000).toISOString();
   const files: LibraryFile[] = [
     { name: 'Chapter 012.cbz', size: 48_213_504, modTime: at(2), isDir: false },
     { name: 'Chapter 011.cbz', size: 51_002_880, modTime: at(26), isDir: false },
     { name: 'Chapter 010.cbz', size: 49_811_968, modTime: at(170), isDir: false },
-    { name: 'cover', modTime: at(170), isDir: true },
+    { name: 'cover', size: 0, modTime: at(170), isDir: true },
   ];
 
-  return { files, more: 0, shared: false };
+  return { files, more: 0, shared: false, known: true };
 }
 
 /** The settings a library file holds that have a control, as the backend names them: the flag, the field it shows as, its type */

@@ -166,6 +166,7 @@
     "more_one": "i {{count}} més",
     "more_other": "i {{count}} més",
     "shared": "Activa Carpetes per sèrie per veure els fitxers de cada sèrie",
+    "notDownloaded": "Encara no s'ha descarregat",
     "openFolder": "Obre la carpeta",
     "loadFailed": "No es pot llegir la carpeta: {{error}}"
   },

@@ -736,23 +736,31 @@ func SeriesDir(settings *grabber.Settings, title, folder string) (dir string, kn
 	return filepath.Join(settings.OutputDir, name), true
 }
 
-// seriesName is the series folder's name: the pinned folder if usable, else the
-// title's SeriesDirname if the title is usable, else false.
+// seriesName is the series folder's name: the pinned folder if usable, else
+// the title's SeriesDirname, unknown only when the title has no name (Untitled).
 func seriesName(title, folder string) (string, bool) {
 	if usableFolder(folder) {
 		return folder, true
 	}
-	if usableTitle(title) {
-		return packer.SeriesDirname(title), true
-	}
+	name := packer.SeriesDirname(title)
 
-	return "", false
+	return name, name != packer.SeriesDirname("")
 }
 
 // usableFolder reports whether a pinned folder is one SeriesDirname makes, a
 // single path element, so a tampered cache can't leave the output directory.
 func usableFolder(name string) bool {
 	return name != "" && name == packer.SeriesDirname(name)
+}
+
+// PinnedTitle is the title a library names a series with: its pinned title when
+// usable, else the site's.
+func PinnedTitle(pinned, site string) string {
+	if usableTitle(pinned) {
+		return pinned
+	}
+
+	return site
 }
 
 // usableTitle reports whether a pinned title can name files: not empty, not only

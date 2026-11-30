@@ -192,12 +192,7 @@ describe('the own options panel', () => {
 
 describe('the Files on disk section', () => {
   const now = Date.parse('2026-11-30T12:00:00Z');
-  const file = (name: string, size: number | undefined, isDir = false) => ({
-    name,
-    size,
-    modTime: '2026-11-30T10:00:00Z',
-    isDir,
-  });
+  const file = (name: string, size: number, isDir = false) => ({ name, size, modTime: '2026-11-30T10:00:00Z', isDir });
   const list = (view: LibraryFiles | null, failure = ''): string =>
     renderToStaticMarkup(
       createElement(
@@ -223,34 +218,46 @@ describe('the Files on disk section', () => {
     expect(reads).toBe(0);
   });
 
-  it('lists the files newest first, with sizes for files only and the cap line', () => {
+  it('lists the files newest first, a folder with a marker and no size, and the cap line', () => {
     const markup = list({
-      files: [file('Chapter 012.cbz', 48_213_504), file('cover', undefined, true), file('Chapter 011.cbz', 51_002_880)],
+      files: [file('Chapter 012.cbz', 48_213_504), file('cover', 0, true), file('Chapter 011.cbz', 51_002_880)],
       more: 3,
       shared: false,
+      known: true,
     });
     expect(markup.indexOf('Chapter 012.cbz')).toBeLessThan(markup.indexOf('cover'));
     expect(markup).toContain('48.2 MB');
+    expect(markup).toContain('<svg');
     expect(markup).toContain(en('library.files.more', { count: 3 }));
     expect(markup).toContain(en('library.files.openFolder'));
   });
 
+  it('shows a zero-byte file as 0 bytes, not as a missing size', () => {
+    expect(list({ files: [file('empty.cbz', 0)], more: 0, shared: false, known: true })).toContain('0 byte');
+  });
+
   it('says there are no files yet when the folder lists none', () => {
-    const markup = list({ files: [], more: 0, shared: false });
+    const markup = list({ files: [], more: 0, shared: false, known: true });
     expect(markup).toContain(en('library.files.empty'));
     expect(markup).not.toContain('files-list');
   });
 
   it('shows the Series folders hint instead of a list, and no open button, when they are off', () => {
-    const markup = list({ files: [], more: 0, shared: true });
+    const markup = list({ files: [], more: 0, shared: true, known: false });
     // the markup escapes the apostrophe
     expect(markup).toContain(en('library.files.shared').replace("'", '&#x27;'));
     expect(markup).not.toContain('files-list');
     expect(markup).not.toContain(en('library.files.openFolder'));
   });
 
+  it('says a series never downloaded has no folder yet, with no open button', () => {
+    const markup = list({ files: [], more: 0, shared: false, known: false });
+    expect(markup).toContain(en('library.files.notDownloaded'));
+    expect(markup).not.toContain(en('library.files.openFolder'));
+  });
+
   it('offers the open button beside the list, and says it is reading while the folder is read', () => {
-    expect(list({ files: [file('a.cbz', 1)], more: 0, shared: false })).toMatch(
+    expect(list({ files: [file('a.cbz', 1)], more: 0, shared: false, known: true })).toMatch(
       new RegExp(`<button[^>]*>${en('library.files.openFolder')}</button>`),
     );
     const loading = list(null);

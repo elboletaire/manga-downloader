@@ -143,9 +143,7 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 	// a usable pinned title names the files and folder; the site's one is kept aside
 	series.folder = e.Folder
 	series.SiteTitle = series.Title
-	if usableTitle(e.Title) {
-		series.Title = e.Title
-	}
+	series.Title = PinnedTitle(e.Title, series.SiteTitle)
 	r.SiteTitle = series.SiteTitle
 	r.Title, r.Dir, r.Folder = series.Title, series.Dir(), series.Folder()
 	// Open and Identify take no context, so a cancellation during them ends here

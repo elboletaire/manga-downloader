@@ -166,6 +166,7 @@
     "more_one": "ほか{{count}}件",
     "more_other": "ほか{{count}}件",
     "shared": "「シリーズごとのフォルダー」をオンにすると、各作品のファイルが表示されます",
+    "notDownloaded": "まだダウンロードしていません",
     "openFolder": "フォルダーを開く",
     "loadFailed": "フォルダーを読み込めません: {{error}}"
   },

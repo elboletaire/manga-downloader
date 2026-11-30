@@ -428,10 +428,7 @@ func (l *libraryState) seriesDir(id int) (grabber.Settings, string, bool, error)
 	}
 	var title, folder string
 	if c, ok := cache.Get(row.Res.Entry.URL, row.lang); ok {
-		title, folder = c.Title, c.Folder
-		if title == "" {
-			title = c.SiteTitle
-		}
+		title, folder = core.PinnedTitle(c.Title, c.SiteTitle), c.Folder
 	}
 	dir, known := core.SeriesDir(&row.values, title, folder)
 
@@ -916,17 +913,19 @@ const libraryFilesCap = 200
 // folder, which has no size to show.
 type LibraryFileDTO struct {
 	Name    string `json:"name"`
-	Size    int64  `json:"size,omitempty"`
+	Size    int64  `json:"size"`
 	ModTime string `json:"modTime"`
 	IsDir   bool   `json:"isDir"`
 }
 
 // LibraryFilesDTO is what a series' folder holds, newest first. Shared is set when
-// series folders are off: the files are then the output directory's, so none are listed.
+// series folders are off: the files are then the output directory's, so none are
+// listed. Known is false for a series with no folder yet (never downloaded).
 type LibraryFilesDTO struct {
 	Files  []LibraryFileDTO `json:"files"`
 	More   int              `json:"more"`
 	Shared bool             `json:"shared"`
+	Known  bool             `json:"known"`
 }
 
 // LibraryFiles lists the files in the folder of the library series with id, hidden
@@ -942,7 +941,8 @@ func (a *App) LibraryFiles(id int) (LibraryFilesDTO, error) {
 		out.Shared = true
 		return out, nil
 	}
-	if !known || settings.OutputDir == "" {
+	out.Known = known && settings.OutputDir != ""
+	if !out.Known {
 		return out, nil
 	}
 	entries, err := os.ReadDir(dir)
@@ -983,15 +983,15 @@ func (a *App) LibraryFiles(id int) (LibraryFilesDTO, error) {
 }
 
 // OpenLibrarySeriesFolder opens the folder of the library series with id in the
-// system's file manager. It's refused when that folder isn't known (series folders
-// off, or a series never downloaded), so the window shows the button only with a folder.
+// system's file manager. It's refused when the series has no folder of its own yet
+// or series folders are off; the window hides the button then.
 func (a *App) OpenLibrarySeriesFolder(id int) error {
 	settings, dir, known, err := a.ctrl.lib.seriesDir(id)
 	if err != nil {
 		return err
 	}
 	if !known || settings.OutputDir == "" {
-		return uiErr("errors.libraryNoFolder", nil, nil)
+		return uiErr("errors.librarySeriesNoFolder", nil, nil)
 	}
 	abs, err := folderPath(dir)
 	if err != nil {

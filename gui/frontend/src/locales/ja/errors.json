@@ -24,6 +24,7 @@
   "noChapterDownloaded": "どの話もダウンロードできませんでした",
   "libraryMissing": "{{path}} のseries.yamlがありません",
   "libraryNoFolder": "ライブラリにはまだフォルダーが指定されていません",
+  "librarySeriesNoFolder": "この作品にはまだ専用のフォルダーがありません",
   "libraryNoConfig": "ライブラリには設定フォルダーが必要ですが、このシステムにはありません",
   "libraryUnreadable": "series.yamlを読めないため、解析できるようになるまでライブラリは変更できません",
   "libraryNoURL": "先にURLを入力してください",

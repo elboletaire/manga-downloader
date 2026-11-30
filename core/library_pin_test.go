@@ -232,6 +232,7 @@ func TestSeriesDir(t *testing.T) {
 		{"no series folders", off, "Real Name", "Pinned Name", out, false},
 		{"no usable title or pin", on, "", "", out, false},
 		{"only dots as a title", on, "..", "", out, false},
+		{"a title with a slash is named as it is written to disk", on, "Fate/Zero", "", filepath.Join(out, packer.SeriesDirname("Fate/Zero")), true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -240,5 +241,18 @@ func TestSeriesDir(t *testing.T) {
 				t.Errorf("SeriesDir(%q, %q) = %q, %v; want %q, %v", tt.title, tt.folder, dir, known, tt.dir, tt.known)
 			}
 		})
+	}
+}
+
+// PinnedTitle is the pinned title when it can name files, else the site's
+func TestPinnedTitle(t *testing.T) {
+	for _, tt := range []struct{ pinned, want string }{
+		{"Real Name", "Real Name"},
+		{"", "Site Name"},
+		{"../escape", "Site Name"},
+	} {
+		if got := PinnedTitle(tt.pinned, "Site Name"); got != tt.want {
+			t.Errorf("PinnedTitle(%q) = %q, want %q", tt.pinned, got, tt.want)
+		}
 	}
 }

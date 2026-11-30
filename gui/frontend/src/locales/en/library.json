@@ -166,6 +166,7 @@
     "more_one": "and {{count}} more",
     "more_other": "and {{count}} more",
     "shared": "Turn on Series folders to see each series' files",
+    "notDownloaded": "Not downloaded yet",
     "openFolder": "Open folder",
     "loadFailed": "The folder can't be read: {{error}}"
   },
