@@ -110,14 +110,10 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 	return res, nil
 }
 
-// FetchFile gets an online file returning a new *File with its contents.
-// On failure (the GET itself, a mid-body read, or the optional transform) it
-// retries up to `retries` more times, 1s apart, or after a 429's Retry-After
-// (see retryWait). A URL without a query gets a unique retry= on each retry,
-// so a CDN's cached 404 is skipped. An HTML page is retried too, but a
-// challenge page fails at once. transform, if non-nil, post-processes the
-// downloaded bytes.
-// Cancelling ctx abandons the wait before a retry.
+// FetchFile gets an online file, retrying a failure up to retries more times
+// (see fetchFile and retryWait); a challenge page fails at once. transform, if
+// non-nil, post-processes the bytes. Cancelling ctx abandons the wait before a
+// retry.
 func FetchFile(ctx context.Context, params http.RequestParams, page uint, retries uint8, transform func([]byte) ([]byte, error)) (*File, error) {
 	return fetchFile(ctx, params, page, retries, transform, nil)
 }
@@ -229,7 +225,8 @@ func isChallengePage(data []byte) bool {
 		"cf_chl_",
 		"attention required! | cloudflare",
 		`id="challenge-form"`,
-		"ddos-guard",
+		"<title>ddos-guard",
+		"/.well-known/ddos-guard/js-challenge",
 	} {
 		if bytes.Contains(lower, []byte(marker)) {
 			return true

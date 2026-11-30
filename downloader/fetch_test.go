@@ -583,12 +583,17 @@ func TestFetchFile_ChallengePageNotRetried(t *testing.T) {
 
 func TestIsChallengePage(t *testing.T) {
 	for body, want := range map[string]bool{
-		`<html><head><title>Just a moment...</title></head></html>`:                                                 true,
-		`<html><head><title>Attention Required! | Cloudflare</title></head></html>`:                                 true,
-		`<html><body><script src="/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1"></script></body></html>`: true,
-		`<html><head><title>DDoS-Guard</title></head><body>checking</body></html>`:                                  true,
-		`<html><body>502 Bad Gateway</body></html>`:                                                                 false,
-		`<!doctype html><html><body>not found</body></html>`:                                                        false,
+		`<html><head><title>Just a moment...</title></head></html>`:                                                                                 true,
+		`<html><head><title>Attention Required! | Cloudflare</title></head></html>`:                                                                 true,
+		`<html><body><script src="/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1"></script></body></html>`:                                 true,
+		`<html><head><title>DDoS-Guard</title></head><body>checking</body></html>`:                                                                  true,
+		`<html><body><script>window._cf_chl_opt = {};</script></body></html>`:                                                                       true,
+		`<html><body><form id="challenge-form" action="/"></form></body></html>`:                                                                    true,
+		`<html><body><script src="/.well-known/ddos-guard/js-challenge/index.js"></script></body></html>`:                                           true,
+		`<html><body>502 Bad Gateway</body></html>`:                                                                                                 false,
+		`<!doctype html><html><body>not found</body></html>`:                                                                                        false,
+		`<html><body><h1>404 Not Found</h1><p>Served by Cloudflare</p></body></html>`:                                                               false,
+		`<html><head><title>404 Not Found</title></head><body><script src="/.well-known/ddos-guard/check.js"></script>Page not found</body></html>`: false,
 	} {
 		if got := isChallengePage([]byte(body)); got != want {
 			t.Errorf("isChallengePage(%q) = %v, want %v", body, got, want)
