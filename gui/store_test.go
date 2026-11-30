@@ -275,7 +275,7 @@ func TestLoadOptionsConcurrencyAndRetry(t *testing.T) {
 		warnings               int
 	}{
 		{"missing keys keep the CLI's defaults", `{"format":"raw"}`, 5, 10, 3, 0},
-		{"in range", `{"concurrency":2,"concurrencyPages":4,"retry":3}`, 2, 4, 3, 0},
+		{"in range", `{"concurrency":2,"concurrencyPages":4,"retry":2}`, 2, 4, 2, 0},
 		{"retry 0 disables retrying", `{"retry":0}`, 5, 10, 0, 0},
 		{"at the limits", `{"concurrency":1,"concurrencyPages":1}`, 1, 1, 3, 0},
 		{"out of range falls back", `{"concurrency":0,"concurrencyPages":11,"retry":4}`, 5, 10, 3, 3},

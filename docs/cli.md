@@ -405,9 +405,9 @@ Run `manga-downloader help` to list them in your terminal.
 Some sites cap the concurrency lower, because their image servers refuse
 requests that come too fast; a lower value still applies there. Pages refused
 for coming too fast (a 429) are retried after the wait the server asks for, up
-to a minute. Other failed pages are retried a second apart; a URL without a
-query gets a unique `retry=` one, so a cached error isn't served again. An HTML
-page served instead of an image is retried too, except a bot-check page, which
-fails at once.
+to a minute. Other failed pages are retried a second apart. A URL without a
+query gets a unique `retry=` query on each retry (one with a query is retried
+as is), so a cached error isn't served again. An HTML page served instead of an
+image is retried too, except a bot-check page, which fails at once.
 
 [go template]: https://pkg.go.dev/text/template

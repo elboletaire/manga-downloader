@@ -129,9 +129,9 @@ open it. Files go to your Downloads folder (or your home folder, if there isn't
 one) unless you choose another folder.
 
 By default the app downloads up to five chapters at once, ten pages each, and
-retries a failed page up to three times, the command line's defaults; *Chapters at once*,
-*Pages at once* and *Retries* under *Advanced* change them. Sites whose image
-servers limit the request rate get lower limits on their own.
+retries a failed page up to three times, the command line's defaults;
+*Chapters at once*, *Pages at once* and *Retries* under *Advanced* change them.
+Sites whose image servers limit the request rate get lower limits on their own.
 
 Downloads go through the proxy in `HTTPS_PROXY` or `HTTP_PROXY` when the app is
 started with one set, as on the [command line](cli.md#environment-variables).
