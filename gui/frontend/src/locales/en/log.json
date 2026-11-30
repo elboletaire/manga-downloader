@@ -41,5 +41,9 @@
   "packFailed": "{{label}}: packing: {{reason}}",
   "errorPacking": "error packing {{label}}: {{reason}}",
   "saved": "saved {{name}}",
-  "libraryOutputDir": "series.yaml now names the output folder {{dir}}"
+  "libraryOutputDir": "series.yaml now names the output folder {{dir}}",
+  "librarySeries": "[{{index}}/{{count}}] {{url}}",
+  "libraryDone": "library: {{updated}} updated, {{upToDate}} up to date, {{failed}} failed, {{saved}} new files, {{leftOut}} left out",
+  "libraryCacheFailed": "couldn't save series.cache.json, the run goes on without it: {{reason}}",
+  "libraryPanicked": "the library update stopped unexpectedly: {{reason}}"
 }

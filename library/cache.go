@@ -6,11 +6,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
+
+	"github.com/elboletaire/manga-downloader/core"
 )
 
 // cacheName is the cache's file name, in the folder of the series.yaml it belongs to
@@ -155,6 +159,54 @@ func (c *Cache) Set(url, language string, e CacheEntry) {
 	k := CacheKey{URL: url, Language: language}
 	c.entries[k] = e
 	c.touched[k] = true
+}
+
+// Record stores what a run of the series at url in language did, at time at. The
+// title and folder in use are pinned only when the series opened (SiteTitle is
+// set), so a series that never opened keeps what the cache knew of it. The
+// caller saves the cache.
+func (c *Cache) Record(url, language string, res core.SeriesResult, at time.Time) {
+	e, _ := c.Get(url, language)
+	if res.SiteTitle != "" {
+		// the title in use is the pin itself unless the pin was unusable, which repairs it
+		e.SiteTitle = res.SiteTitle
+		e.Title = res.Title
+		if res.Folder != "" {
+			e.Folder = res.Folder
+		}
+		e.Chapters = res.Chapters
+	}
+	e.Updated = at.UTC().Truncate(time.Second)
+	e.Result = CacheOK
+	if !res.OK() {
+		e.Result = CacheFailed
+	}
+	e.Saved, e.Failed = res.Saved, res.Failed
+	e.Error = cacheError(res)
+	c.Set(url, language, e)
+}
+
+// cacheError is the one-line failure a cache entry keeps: the series' error, or
+// the count of its failed chapters, "" when it had none
+func cacheError(res core.SeriesResult) string {
+	if res.Err != nil {
+		return strings.ReplaceAll(SeriesReason(res.Err), "\n", "; ")
+	}
+	if res.Failed > 0 {
+		return fmt.Sprintf("%d failed", res.Failed)
+	}
+
+	return ""
+}
+
+// SeriesReason is why a series failed, in the words the summary and the cache
+// use: an unrecognised site reads "site not recognised", any other error its text
+func SeriesReason(err error) string {
+	if errors.Is(err, core.ErrSiteNotRecognised) {
+		return "site not recognised"
+	}
+
+	return err.Error()
 }
 
 // Prune drops the entries of every URL not in keep. A URL in keep keeps all its

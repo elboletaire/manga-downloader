@@ -41,5 +41,9 @@
   "packFailed": "{{label}}: 書き出し: {{reason}}",
   "errorPacking": "{{label}}の書き出しエラー: {{reason}}",
   "saved": "{{name}}を保存しました",
-  "libraryOutputDir": "series.yamlに出力先フォルダー {{dir}} を書き込みました"
+  "libraryOutputDir": "series.yamlに出力先フォルダー {{dir}} を書き込みました",
+  "librarySeries": "[{{index}}/{{count}}] {{url}}",
+  "libraryDone": "ライブラリ: 更新 {{updated}}、最新 {{upToDate}}、失敗 {{failed}}、新しいファイル {{saved}}、対象外 {{leftOut}}",
+  "libraryCacheFailed": "series.cache.json を保存できませんでした。キャッシュなしで続行します: {{reason}}",
+  "libraryPanicked": "ライブラリの更新が予期せず停止しました: {{reason}}"
 }

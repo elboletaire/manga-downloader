@@ -64,10 +64,15 @@ type fakeSite struct {
 	// pageGate, when set, holds the pages of chapter pageGated until closed
 	pageGate  chan struct{}
 	pageGated float64
+	// title is the series' title, "Test Series" when empty
+	title string
 }
 
 func (f *fakeSite) Test() (bool, error) { return true, nil }
 func (f *fakeSite) FetchTitle() (string, error) {
+	if f.title != "" {
+		return f.title, nil
+	}
 	return "Test Series", nil
 }
 

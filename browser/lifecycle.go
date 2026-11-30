@@ -98,6 +98,11 @@ func SetUnattended(on bool) {
 	unattended.Store(on)
 }
 
+// Unattended reports the SetUnattended choice in force
+func Unattended() bool {
+	return unattended.Load()
+}
+
 // lock takes mu for a page load and returns the abort context to run it
 // with. The context is read before waiting for mu, so a load queued behind
 // one that Close is ending gets aborted too, instead of starting a new

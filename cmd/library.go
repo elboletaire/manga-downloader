@@ -121,7 +121,7 @@ func (r libraryRow) detail() string {
 	}
 	res := r.Res
 	if res.Err != nil {
-		return seriesReason(res.Err)
+		return library.SeriesReason(res.Err)
 	}
 
 	var parts []string
@@ -160,17 +160,6 @@ func libraryHost(rawURL string) string {
 	}
 
 	return strings.TrimPrefix(u.Hostname(), "www.")
-}
-
-// seriesReason is why a series failed, in the words the summary uses. An error
-// that needs a person keeps its own text, which names the host and, from a
-// timeout, the cause: a timeout only probably means a person is needed.
-func seriesReason(err error) string {
-	if errors.Is(err, core.ErrSiteNotRecognised) {
-		return "site not recognised"
-	}
-
-	return err.Error()
 }
 
 // testErrors are the site's test errors to print for a series: the warnings of
@@ -234,39 +223,8 @@ func (r *libraryReport) remember(i int, res core.SeriesResult) {
 	if r.cache == nil {
 		return
 	}
-	url, language := r.entries[i].URL, r.entries[i].Settings.Language
-	e, _ := r.cache.Get(url, language)
-	if res.SiteTitle != "" {
-		// the title in use is the pin itself unless the pin was unusable, which repairs it
-		e.SiteTitle = res.SiteTitle
-		e.Title = res.Title
-		if res.Folder != "" {
-			e.Folder = res.Folder
-		}
-		e.Chapters = res.Chapters
-	}
-	e.Updated = now().UTC().Truncate(time.Second)
-	e.Result = library.CacheOK
-	if !res.OK() {
-		e.Result = library.CacheFailed
-	}
-	e.Saved, e.Failed = res.Saved, res.Failed
-	e.Error = cacheError(res)
-	r.cache.Set(url, language, e)
+	r.cache.Record(r.entries[i].URL, r.entries[i].Settings.Language, res, now())
 	r.cache.save()
-}
-
-// cacheError is the one-line failure a cache entry keeps: the series' error, or
-// the count of its failed chapters, "" when it had none
-func cacheError(res core.SeriesResult) string {
-	if res.Err != nil {
-		return strings.ReplaceAll(seriesReason(res.Err), "\n", "; ")
-	}
-	if res.Failed > 0 {
-		return fmt.Sprintf("%d failed", res.Failed)
-	}
-
-	return ""
 }
 
 // flush prints the invalid entries before the row upTo, which are not downloaded,
@@ -321,7 +279,7 @@ func (r *libraryReport) SeriesDone(i int, res core.SeriesResult) {
 		}
 	}
 	if res.Err != nil {
-		red("- %s", seriesReason(res.Err))
+		red("- %s", library.SeriesReason(res.Err))
 	}
 }
 

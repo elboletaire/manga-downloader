@@ -30,5 +30,6 @@
   "libraryDuplicate": "{{url}} はすでにライブラリにあります",
   "libraryNoEntry": "その作品はもうライブラリにありません",
   "libraryChangedAgain": "保存中に series.yaml がまた変更されたため、何も書き込みませんでした。もう一度お試しください",
-  "librarySaveFailed": "series.yaml を保存できませんでした: {{reason}}"
+  "librarySaveFailed": "series.yaml を保存できませんでした: {{reason}}",
+  "libraryNothing": "ライブラリで更新できる作品がありません"
 }

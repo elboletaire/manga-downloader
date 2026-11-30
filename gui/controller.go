@@ -295,6 +295,16 @@ type Controller struct {
 	log []LogLine
 	// lib is the library the window shows, read from its own file (see libraryState)
 	lib *libraryState
+	// libRun is the last library update (see libraryRun), nil before the first;
+	// libGen counts the changes to the updates, over all of them
+	libRun *libraryRun
+	libGen uint64
+}
+
+// busyLocked reports whether a load, a download or a library update is going:
+// they exclude each other. Callers hold mu.
+func (c *Controller) busyLocked() bool {
+	return c.loading || c.running || c.lib.updating()
 }
 
 // NewController returns a controller that works on its own copy of settings
@@ -416,6 +426,12 @@ func (c *Controller) appendMsgLocked(level LogLevel, m Message) {
 }
 
 func (c *Controller) appendLineLocked(line LogLine) {
+	// a library update keeps its own log, so its lines stay out of this one (see libraryRun)
+	if c.libRun != nil && c.libRun.running {
+		c.libRun.appendLocked(line)
+		c.libGen++
+		return
+	}
 	c.logGen++
 	c.log = append(c.log, line)
 	if len(c.log) > maxLogLines {
@@ -427,7 +443,7 @@ func (c *Controller) appendLineLocked(line LogLine) {
 // a download runs, so the goroutines reading the settings never see a write.
 func (c *Controller) Configure(fn func(*grabber.Settings)) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return errBusy
 	}
@@ -477,7 +493,7 @@ func (c *Controller) Load(url string) error {
 // its controls before the slow part (FinishLoad) runs on another goroutine.
 func (c *Controller) BeginLoad(url string) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return errBusy
 	}
@@ -491,7 +507,7 @@ func (c *Controller) BeginLoad(url string) error {
 // picked filter as not applied.
 func (c *Controller) ConfigureLoad(fn func(*grabber.Settings), url string) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return errBusy
 	}
@@ -946,7 +962,7 @@ func commonLanguage(chapters grabber.Filterables) string {
 // series loads or a download runs.
 func (c *Controller) Clear() error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return errBusy
 	}
@@ -1158,7 +1174,7 @@ func (c *Controller) selectable(i int) bool {
 // SetSelectedMany is.
 func (c *Controller) SetSelected(i int, on bool) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return errBusy
 	}
@@ -1182,7 +1198,7 @@ func (c *Controller) SetSelected(i int, on bool) error {
 // call. It's refused while a series loads or a download runs, as Configure is.
 func (c *Controller) SetSelectedMany(indices []int, on bool) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return errBusy
 	}
@@ -1205,7 +1221,7 @@ func (c *Controller) SetSelectedMany(indices []int, on bool) error {
 // while a series loads or a download runs.
 func (c *Controller) SetAll(on bool) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return errBusy
 	}
@@ -1223,7 +1239,7 @@ func (c *Controller) SetAll(on bool) error {
 // refused while a series loads or a download runs.
 func (c *Controller) SelectRange(text string) (int, error) {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return 0, errBusy
 	}
@@ -1271,7 +1287,7 @@ func (c *Controller) Volumes() (text, site string, listed int) {
 // that doesn't parse, or a change while a series loads or a run goes, is refused.
 func (c *Controller) SetVolumes(text string) error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return errBusy
 	}
@@ -1365,7 +1381,7 @@ func (c *Controller) ClearLog() {
 // in the background. Validation errors are returned synchronously.
 func (c *Controller) Start() error {
 	c.mu.Lock()
-	if c.loading || c.running {
+	if c.busyLocked() {
 		c.mu.Unlock()
 		return errBusy
 	}
@@ -1587,8 +1603,9 @@ const shutdownWait = 3 * time.Second
 // than once.
 func (c *Controller) Shutdown() {
 	c.Cancel()
+	c.CancelLibrary()
 	deadline := time.Now().Add(shutdownWait)
-	for c.Running() && time.Now().Before(deadline) {
+	for (c.Running() || c.lib.updating()) && time.Now().Before(deadline) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	done := make(chan struct{})

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/elboletaire/manga-downloader/core"
@@ -156,6 +157,8 @@ type LibraryRunDTO struct {
 	Fraction   float64            `json:"fraction"`
 	Rows       []LibraryRowDTO    `json:"rows"`
 	Summary    *LibrarySummaryDTO `json:"summary"`
+	// Log is the update's own log, apart from the Series screen's
+	Log []LogDTO `json:"log"`
 }
 
 // LibraryRowDTO is the progress of one entry of a library update
@@ -203,6 +206,9 @@ type libraryState struct {
 	mu sync.Mutex
 	// path is the series.yaml, "" when there's no config folder, so no library
 	path string
+	// running is set while a library update runs (see updating). Atomic, as the
+	// controller reads it under its own mu, which comes after this one.
+	running atomic.Bool
 	// notify tells the window the view changed; it's called without mu held
 	notify func()
 	// doc is the file as it was last read, nil before the first read
@@ -286,6 +292,11 @@ func (l *libraryState) snapshot() LibraryDTO {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.view
+}
+
+// updating reports whether a library update runs
+func (l *libraryState) updating() bool {
+	return l.running.Load()
 }
 
 // generation counts the changes to the view, so a push can skip an unchanged one
@@ -791,10 +802,9 @@ func (a *App) Library() LibraryDTO {
 	return dto
 }
 
-// LibraryRun returns the library update in progress, or the last one. None is
-// kept yet, so it's the empty value.
+// LibraryRun returns the library update in progress, or the last one
 func (a *App) LibraryRun() LibraryRunDTO {
-	return LibraryRunDTO{Rows: []LibraryRowDTO{}}
+	return a.ctrl.libraryRunDTO()
 }
 
 // LibraryKeys returns the settings a library file can hold

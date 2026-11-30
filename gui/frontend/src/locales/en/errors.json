@@ -30,5 +30,6 @@
   "libraryDuplicate": "{{url}} is already in the library",
   "libraryNoEntry": "that series is no longer in the library",
   "libraryChangedAgain": "series.yaml changed again while it was being saved, so nothing was written. Try again",
-  "librarySaveFailed": "couldn't save series.yaml: {{reason}}"
+  "librarySaveFailed": "couldn't save series.yaml: {{reason}}",
+  "libraryNothing": "no series of the library can be updated"
 }

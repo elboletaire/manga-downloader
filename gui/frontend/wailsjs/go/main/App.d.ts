@@ -6,6 +6,8 @@ export function AddLibraryEntry(arg1:string):Promise<main.LibraryDTO>;
 
 export function Cancel():Promise<void>;
 
+export function CancelLibrary():Promise<void>;
+
 export function Chapters():Promise<Array<main.ChapterDTO>>;
 
 export function CheckLibrary():Promise<main.LibraryDTO>;
@@ -89,5 +91,7 @@ export function Start():Promise<void>;
 export function State():Promise<main.State>;
 
 export function Update():Promise<void>;
+
+export function UpdateLibrary(arg1:Array<number>,arg2:boolean):Promise<void>;
 
 export function Version():Promise<string>;

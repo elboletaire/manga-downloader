@@ -30,5 +30,6 @@
   "libraryDuplicate": "{{url}} ja és a la biblioteca",
   "libraryNoEntry": "aquesta sèrie ja no és a la biblioteca",
   "libraryChangedAgain": "el series.yaml ha canviat de nou mentre es desava, així que no s'ha escrit res. Torna-ho a provar",
-  "librarySaveFailed": "no s'ha pogut desar el series.yaml: {{reason}}"
+  "librarySaveFailed": "no s'ha pogut desar el series.yaml: {{reason}}",
+  "libraryNothing": "cap sèrie de la biblioteca es pot actualitzar"
 }

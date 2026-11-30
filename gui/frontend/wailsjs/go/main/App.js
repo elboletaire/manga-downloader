@@ -10,6 +10,10 @@ export function Cancel() {
   return window['go']['main']['App']['Cancel']();
 }
 
+export function CancelLibrary() {
+  return window['go']['main']['App']['CancelLibrary']();
+}
+
 export function Chapters() {
   return window['go']['main']['App']['Chapters']();
 }
@@ -176,6 +180,10 @@ export function State() {
 
 export function Update() {
   return window['go']['main']['App']['Update']();
+}
+
+export function UpdateLibrary(arg1, arg2) {
+  return window['go']['main']['App']['UpdateLibrary'](arg1, arg2);
 }
 
 export function Version() {

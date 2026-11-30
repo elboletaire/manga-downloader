@@ -132,7 +132,7 @@ func (a *App) launch() {
 // push, because they can be thousands of entries long while the rest of the
 // state is small.
 func (a *App) pump() {
-	var sentSel, sentLog, sentLib uint64
+	var sentSel, sentLog, sentLib, sentLibRun uint64
 	for {
 		select {
 		case <-a.dirty:
@@ -154,6 +154,11 @@ func (a *App) pump() {
 		if g := a.ctrl.lib.generation(); g != sentLib {
 			sentLib = g
 			a.sink.Emit("library", a.ctrl.lib.snapshot())
+		}
+		// a running update is sent at each push, as its progress isn't counted
+		if g, running := a.ctrl.libraryRunGen(); g != sentLibRun || running {
+			sentLibRun = g
+			a.sink.Emit("libraryRun", a.LibraryRun())
 		}
 
 		select {
@@ -402,7 +407,7 @@ func (a *App) State() State {
 		BrowserVisibleAuto: c.BrowserVisibleAuto(),
 
 		FilenameTemplateDefault: packer.FilenameTemplateDefault,
-		Library:                 c.lib.stateDTO(),
+		Library:                 c.libraryStateDTO(),
 	}
 	// a bundle's name is always distinct, and a volume template needs .Volume;
 	// a parts run names its files as chapters

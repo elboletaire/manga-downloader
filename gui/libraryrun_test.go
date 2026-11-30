@@ -1,0 +1,499 @@
+// Copyright (C) 2023-2026 Òscar Casajuana Alonso
+
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/elboletaire/manga-downloader/browser"
+	"github.com/elboletaire/manga-downloader/grabber"
+	"github.com/elboletaire/manga-downloader/library"
+)
+
+// libraryFakes are the fake sites the library tests serve, by URL, each a
+// constructor of the site core.Identify gets for the URL. core.UpdateLibrary
+// identifies through core, which the tests can't replace, so the early grabber
+// below answers for these URLs and declines every other one.
+var libraryFakes sync.Map
+
+func init() {
+	grabber.RegisterEarly(func(g *grabber.Grabber) grabber.Site {
+		if serve, ok := libraryFakes.Load(g.URL); ok {
+			return serve.(func(*grabber.Grabber) grabber.Site)(g)
+		}
+		return libraryMiss{&fakeSite{Grabber: g}}
+	})
+}
+
+// libraryMiss is the early grabber's answer for a URL the tests don't serve
+type libraryMiss struct{ *fakeSite }
+
+func (libraryMiss) Test() (bool, error) { return false, nil }
+
+// panicSite panics while it's identified, as a broken grabber could
+type panicSite struct{ *fakeSite }
+
+func (panicSite) Test() (bool, error) { panic("the site's test panicked") }
+
+// libraryServer serves the pages of the library's fake sites
+func libraryServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/fail") {
+			http.Error(w, "nope", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(pngBytes(r.URL.Path))
+	}))
+	t.Cleanup(server.Close)
+
+	return server
+}
+
+// serveLibrary makes url a fake site serving chapters from server, titled after
+// its URL so two series never share files. The site is returned, so a test can
+// hold its gate or read its entered channel.
+func serveLibrary(t *testing.T, server *httptest.Server, url string, site *fakeSite) *fakeSite {
+	t.Helper()
+	site.server = server
+	site.title = "Series " + url
+	libraryFakes.Store(url, func(g *grabber.Grabber) grabber.Site {
+		cp := *site
+		cp.Grabber = g
+		return &cp
+	})
+	t.Cleanup(func() { libraryFakes.Delete(url) })
+
+	return site
+}
+
+// writeLibraryFile writes the series.yaml of c's library: its output folder is
+// dir, and it lists the series (URLs, or the entry lines as written)
+func writeLibraryFile(t *testing.T, c *Controller, dir string, series ...string) {
+	t.Helper()
+	text := fmt.Sprintf("defaults:\n  output-dir: %q\nseries:\n", filepath.ToSlash(dir))
+	for _, s := range series {
+		text += "  - " + s + "\n"
+	}
+	if err := os.WriteFile(c.lib.path, []byte(text), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// reached waits until the fake site got a chapter's pages, so a test can act
+// while the series is held; a series that never gets there fails the test
+func reached(t *testing.T, site *fakeSite) {
+	t.Helper()
+	select {
+	case <-site.entered:
+	case <-time.After(20 * time.Second):
+		t.Fatal("the series never reached its chapters")
+	}
+}
+
+// waitLibrary polls until the update has finished, and returns its run
+func waitLibrary(t *testing.T, c *Controller) LibraryRunDTO {
+	t.Helper()
+	deadline := time.Now().Add(20 * time.Second)
+	for time.Now().Before(deadline) {
+		if dto := c.libraryRunDTO(); !dto.Running && dto.Summary != nil {
+			return dto
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("library update did not finish")
+	return LibraryRunDTO{}
+}
+
+// readCacheFile returns the series.cache.json next to the library, by URL and language
+func readCacheFile(t *testing.T, c *Controller) map[string]map[string]library.CacheEntry {
+	t.Helper()
+	data, err := os.ReadFile(library.CachePath(c.lib.path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct {
+		Series map[string]map[string]library.CacheEntry `json:"series"`
+	}
+	if err := json.Unmarshal(data, &f); err != nil {
+		t.Fatal(err)
+	}
+
+	return f.Series
+}
+
+// libraryLang is the cache language of the library's first entry
+func libraryLang(c *Controller) string {
+	view, _ := c.lib.refresh(false)
+	return view.Entries[0].Values.Language
+}
+
+// libraryIDsOf returns the window IDs of the library's entries, by URL
+func libraryIDsOf(c *Controller) map[string]int {
+	view, _ := c.lib.refresh(false)
+	return libraryIDs(view)
+}
+
+func TestUpdateLibraryRunsValidEntriesInOrder(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1)})
+	serveLibrary(t, server, "https://library-b.test/two", &fakeSite{chapters: chapters(1, 1)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one", "https://library-b.test/two")
+
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	dto := waitLibrary(t, c)
+
+	ids := libraryIDsOf(c)
+	if len(dto.Rows) != 2 || dto.Rows[0].ID != ids["https://library-a.test/one"] || dto.Rows[1].ID != ids["https://library-b.test/two"] {
+		t.Fatalf("rows = %+v, want both series in file order", dto.Rows)
+	}
+	if dto.Summary.Updated != 2 || dto.Summary.Failed != 0 || dto.Summary.Dir != dir {
+		t.Errorf("summary = %+v, want 2 updated in %s", dto.Summary, dir)
+	}
+	// the run's lines are its own: the Series screen's log has none
+	if len(dto.Log) == 0 {
+		t.Error("the update logged nothing")
+	}
+	for _, line := range c.Log() {
+		if line.Msg != nil && strings.HasPrefix(line.Msg.Key, "log.library") {
+			t.Errorf("library line %q in the Series log", line.Text)
+		}
+	}
+}
+
+func TestUpdateLibrarySkipsInvalidAndCountsThem(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1)})
+	writeLibraryFile(t, c, dir, "ftp://library-bad.test/x", "https://library-a.test/one")
+
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	dto := waitLibrary(t, c)
+
+	if len(dto.Rows) != 1 || dto.Summary.LeftOut != 1 || dto.Summary.Updated != 1 {
+		t.Errorf("rows = %d, summary = %+v, want one run and one left out", len(dto.Rows), dto.Summary)
+	}
+}
+
+func TestUpdateLibraryRefusedWhileASeriesDownloads(t *testing.T) {
+	gate := make(chan struct{})
+	c, site, dir := newTestController(t, false, gate, chapters(1, 1)...)
+	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+	if err := c.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	c.SetAll(true)
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	reached(t, site)
+
+	if err := c.UpdateLibrary(nil, false); err != errBusy {
+		t.Errorf("UpdateLibrary while a series downloads = %v, want errBusy", err)
+	}
+	close(gate)
+	waitFinished(t, c)
+}
+
+func TestUpdateLibraryRefusesASeriesWhileItUpdates(t *testing.T) {
+	gate := make(chan struct{})
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	site := serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1), gate: gate, entered: make(chan struct{}, 16)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	reached(t, site)
+
+	if err := c.Start(); err != errBusy {
+		t.Errorf("Start while the library updates = %v, want errBusy", err)
+	}
+	if err := c.BeginLoad("https://example.com/manga/test"); err != errBusy {
+		t.Errorf("BeginLoad while the library updates = %v, want errBusy", err)
+	}
+	if err := c.Configure(func(*grabber.Settings) {}); err != errBusy {
+		t.Errorf("Configure while the library updates = %v, want errBusy", err)
+	}
+	close(gate)
+	waitLibrary(t, c)
+}
+
+func TestUpdateLibraryIsUnattendedAndResetsIt(t *testing.T) {
+	gate := make(chan struct{})
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	site := serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1), gate: gate, entered: make(chan struct{}, 16)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	reached(t, site)
+	if !browser.Unattended() {
+		t.Error("an update nobody asked to watch is not unattended")
+	}
+	close(gate)
+	waitLibrary(t, c)
+
+	if browser.Unattended() {
+		t.Error("the unattended flag is still set after the update")
+	}
+}
+
+func TestRetryLibraryIsAttended(t *testing.T) {
+	gate := make(chan struct{})
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1)})
+	site := serveLibrary(t, server, "https://library-b.test/two", &fakeSite{chapters: chapters(1, 1), gate: gate, entered: make(chan struct{}, 16)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one", "https://library-b.test/two")
+	id := libraryIDsOf(c)["https://library-b.test/two"]
+
+	if err := c.UpdateLibrary([]int{id}, true); err != nil {
+		t.Fatal(err)
+	}
+	reached(t, site)
+	if browser.Unattended() {
+		t.Error("a retry is unattended, so a person could not pass a check")
+	}
+	close(gate)
+	dto := waitLibrary(t, c)
+
+	if !dto.Attended || len(dto.Rows) != 1 || dto.Rows[0].ID != id {
+		t.Errorf("retry rows = %+v, want only the retried series", dto.Rows)
+	}
+	if browser.Unattended() {
+		t.Error("the unattended flag is not reset after a retry")
+	}
+}
+
+func TestUpdateLibraryWritesTheCacheAfterEachSeries(t *testing.T) {
+	gate := make(chan struct{})
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1)})
+	second := serveLibrary(t, server, "https://library-b.test/two", &fakeSite{chapters: chapters(1, 1), gate: gate, entered: make(chan struct{}, 16)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one", "https://library-b.test/two")
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+
+	// the second series is held, so the first one's entry is what the cache holds now
+	reached(t, second)
+	cache := readCacheFile(t, c)
+	if e, ok := cache["https://library-a.test/one"][""]; !ok || e.Result != library.CacheOK {
+		t.Errorf("cache during the second series = %+v, want the first series saved", cache)
+	}
+	close(gate)
+	waitLibrary(t, c)
+
+	if _, ok := readCacheFile(t, c)["https://library-b.test/two"]; !ok {
+		t.Error("the cache lacks the second series after the run")
+	}
+}
+
+func TestUpdateLibraryPinsTheCachedFolder(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+	// a series the site renamed keeps the title and folder it was first saved under
+	seed := fmt.Sprintf(`{"version":1,"series":{"https://library-a.test/one":{%q:{"title":"Old Name","siteTitle":"Old Name","folder":"Pinned Folder","chapters":1,"result":"ok","saved":1}}}}`, libraryLang(c))
+	if err := os.WriteFile(library.CachePath(c.lib.path), []byte(seed), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	dto := waitLibrary(t, c)
+
+	cbz, _ := filepath.Glob(filepath.Join(dir, "Pinned Folder", "*.cbz"))
+	if dto.Summary.Failed != 0 || len(cbz) == 0 {
+		t.Errorf("summary = %+v, files in the pinned folder = %v", dto.Summary, cbz)
+	}
+}
+
+func TestCancelLibraryStopsBeforeTheNextSeries(t *testing.T) {
+	gate := make(chan struct{})
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	first := serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1), gate: gate, entered: make(chan struct{}, 16)})
+	next := serveLibrary(t, server, "https://library-b.test/two", &fakeSite{chapters: chapters(1, 1), entered: make(chan struct{}, 16)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one", "https://library-b.test/two")
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+
+	reached(t, first)
+	c.CancelLibrary()
+	close(gate)
+	dto := waitLibrary(t, c)
+
+	if len(next.entered) != 0 {
+		t.Error("the next series started after the cancel")
+	}
+	if !dto.Summary.Cancelled || dto.Rows[1].State != libCancelled || dto.Summary.Failed != 0 {
+		t.Errorf("summary = %+v, rows = %+v, want the second series cancelled and nothing failed", dto.Summary, dto.Rows)
+	}
+	if browser.Unattended() {
+		t.Error("the unattended flag is not reset after a cancel")
+	}
+}
+
+func TestLibraryRunLeavesTheSeriesRunAlone(t *testing.T) {
+	c, site, dir := newTestController(t, false, nil, chapters(2, 1)...)
+	if err := c.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	c.SetAll(true)
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitFinished(t, c)
+	jobs := c.Jobs()
+	summary := c.Summary()
+	run := c.cur
+	logLen := len(c.Log())
+	_ = site
+
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	waitLibrary(t, c)
+
+	if c.cur != run || len(c.Jobs()) != len(jobs) || c.Summary().Saved != summary.Saved {
+		t.Errorf("the Series run changed: jobs %d → %d, summary %+v → %+v", len(jobs), len(c.Jobs()), summary, c.Summary())
+	}
+	if len(c.Log()) != logLen {
+		t.Errorf("the Series log grew from %d to %d lines", logLen, len(c.Log()))
+	}
+}
+
+func TestLibraryRowProgressNeverGoesBack(t *testing.T) {
+	c := NewController(&grabber.Settings{}, nil)
+	rs := newRunState()
+	c.libRun = &libraryRun{rows: []*libraryRowState{{id: 1, state: libDownloading, rs: rs}}}
+	rs.jobs = []*Job{{State: JobDone}, {State: JobDownloading}}
+	first := c.libraryRunDTO().Rows[0].Fraction
+	if first != 0.5 {
+		t.Fatalf("fraction = %v, want 0.5 with one of two chapters finished", first)
+	}
+
+	// a chapter that starts later lowers the ratio, which must not show
+	rs.jobs = append(rs.jobs, &Job{State: JobDownloading})
+	if got := c.libraryRunDTO().Rows[0].Fraction; got < first {
+		t.Errorf("fraction went back from %v to %v", first, got)
+	}
+}
+
+func TestLibraryRunRecoversFromAPanic(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	libraryFakes.Store("https://library-a.test/one", func(g *grabber.Grabber) grabber.Site {
+		return panicSite{&fakeSite{Grabber: g, server: server}}
+	})
+	t.Cleanup(func() { libraryFakes.Delete("https://library-a.test/one") })
+	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	dto := waitLibrary(t, c)
+
+	if dto.Running || dto.Summary.Failed != 1 || len(dto.Summary.Failures) != 1 {
+		t.Errorf("after a panic: running %v, summary %+v, want one failed series", dto.Running, dto.Summary)
+	}
+	if browser.Unattended() {
+		t.Error("the unattended flag is not reset after a panic")
+	}
+	if c.lib.updating() {
+		t.Error("the library is still marked as updating after a panic")
+	}
+}
+
+func TestUpdateLibrarySummaryCountsFailures(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1)})
+	serveLibrary(t, server, "https://library-b.test/two", &fakeSite{chapters: []fakeChapter{{number: 1, pages: 1, fail: map[int]bool{0: true}}}})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one", "https://library-b.test/two")
+
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	dto := waitLibrary(t, c)
+
+	ids := libraryIDsOf(c)
+	s := dto.Summary
+	if s.Updated != 1 || s.Failed != 1 || s.Saved != 1 || len(s.FailedIDs) != 1 || s.FailedIDs[0] != ids["https://library-b.test/two"] {
+		t.Errorf("summary = %+v, want one updated, one failed with its ID", s)
+	}
+	if len(s.Failures) != 1 {
+		t.Errorf("failures = %+v, want one", s.Failures)
+	}
+
+	// no slice of the run reaches the window as null
+	raw, err := json.Marshal(dto)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{`"rows":null`, `"log":null`, `"failures":null`, `"failedIDs":null`} {
+		if strings.Contains(string(raw), key) {
+			t.Errorf("the run's JSON has %s", key)
+		}
+	}
+}
+
+func TestUpdateLibraryRefusesAFileWithoutAFolder(t *testing.T) {
+	c, _, _ := newTestController(t, false, nil)
+	if err := os.WriteFile(c.lib.path, []byte("series:\n  - https://library-a.test/one\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := c.UpdateLibrary(nil, false); err == nil {
+		t.Fatal("UpdateLibrary with no output folder = nil, want a refusal")
+	}
+	if c.lib.updating() {
+		t.Error("a refused update is still marked as running")
+	}
+}
+
+func TestUpdateLibraryRunsAgainAfterTheFirst(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1)})
+	writeLibraryFile(t, c, dir, "https://library-a.test/one")
+
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	waitLibrary(t, c)
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	dto := waitLibrary(t, c)
+
+	// the files of the first run are there, so the second one has nothing new
+	if dto.Summary.UpToDate != 1 || dto.Summary.Saved != 0 {
+		t.Errorf("second run summary = %+v, want the series up to date", dto.Summary)
+	}
+}

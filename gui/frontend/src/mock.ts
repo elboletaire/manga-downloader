@@ -1338,8 +1338,11 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return emptyLibrary();
     },
     async libraryRun(): Promise<LibraryRun> {
-      return { running: false, cancelling: false, attended: false, done: 0, total: 0, fraction: 0, rows: [], summary: null };
+      return { running: false, cancelling: false, attended: false, done: 0, total: 0, fraction: 0, rows: [], summary: null, log: [] };
     },
+    // the mock runs no library update yet
+    async updateLibrary() {},
+    async cancelLibrary() {},
     async libraryKeys(): Promise<LibraryKey[]> {
       return [];
     },
@@ -1398,6 +1401,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     onLog: (cb) => logBus.subscribe(cb),
     // nothing pushes the library in the mock
     onLibrary: () => () => {},
+    onLibraryRun: () => () => {},
   };
 
   return api;

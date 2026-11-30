@@ -1,5 +1,11 @@
 {
   "invalid": {
     "notURL": "URLではありません。http://かhttps://で始めてください"
+  },
+  "reason": {
+    "needsPerson": "ブラウザのウィンドウで人がチェックを通す必要があります",
+    "notRecognised": "サイトを認識できません",
+    "failedChapters_one": "{{count}}話が失敗",
+    "failedChapters_other": "{{count}}話が失敗"
   }
 }

@@ -1,5 +1,11 @@
 {
   "invalid": {
     "notURL": "Not a URL: it must start with http:// or https://"
+  },
+  "reason": {
+    "needsPerson": "needs a person to pass a check in the browser window",
+    "notRecognised": "site not recognised",
+    "failedChapters_one": "{{count}} chapter failed",
+    "failedChapters_other": "{{count}} chapters failed"
   }
 }
