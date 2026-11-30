@@ -4,8 +4,11 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
+	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,6 +16,7 @@ import (
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/library"
+	"github.com/elboletaire/manga-downloader/notice"
 )
 
 // probeSite builds a fake site of a probe test, with the Grabber identify gives it
@@ -38,16 +42,28 @@ type probeCalls struct {
 	mu           sync.Mutex
 	urls         []string
 	unattended   []bool
+	visible      []bool
+	noWindow     []bool
 	active, peak int
 }
 
+// begin records an identification and the browser's flags as it starts
 func (p *probeCalls) begin(url string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.urls = append(p.urls, url)
 	p.unattended = append(p.unattended, browser.Unattended())
+	p.visible = append(p.visible, browser.Visible())
+	p.noWindow = append(p.noWindow, browser.NoWindow())
 	p.active++
 	p.peak = max(p.peak, p.active)
+}
+
+// lastNoWindow is the no-window flag as the latest identification saw it
+func (p *probeCalls) lastNoWindow() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.noWindow[len(p.noWindow)-1]
 }
 
 func (p *probeCalls) end() {
@@ -354,8 +370,11 @@ func TestProbeRunsUnattendedAndRestoresTheFlag(t *testing.T) {
 	if len(calls.unattended) != 2 || !calls.unattended[0] || !calls.unattended[1] {
 		t.Errorf("the probes ran attended: %v", calls.unattended)
 	}
-	if browser.Unattended() {
-		t.Error("the unattended flag is still set after the probes, panic included")
+	if !calls.noWindow[0] || !calls.noWindow[1] {
+		t.Errorf("the probes could open a window: no-window = %v", calls.noWindow)
+	}
+	if browser.Unattended() || browser.NoWindow() {
+		t.Error("the unattended or no-window flag is still set after the probes, panic included")
 	}
 	if e := entryOf(t, c, panics); e.ProbeError == "" || e.Probing {
 		t.Errorf("a panicked probe entry = %+v, want its error shown", e)
@@ -551,5 +570,216 @@ func TestAddLoadedToLibraryRefusesADuplicate(t *testing.T) {
 	}
 	if n := len(c.lib.snapshot().Entries); n != 1 {
 		t.Errorf("entries = %d, want 1", n)
+	}
+}
+
+func TestProbeRunsWithoutAWindowAndRestoresTheFlags(t *testing.T) {
+	a, _, _ := newTestApp(t, 0)
+	c := a.ctrl
+	const url = "https://probe.test/visible-default"
+	// the library's defaults ask for a visible window, which a probe never opens
+	text := fmt.Sprintf("defaults:\n  output-dir: %q\n  browser-visible: true\nseries: []\n", filepath.ToSlash(t.TempDir()))
+	if err := os.WriteFile(c.lib.path, []byte(text), 0600); err != nil {
+		t.Fatal(err)
+	}
+	browser.SetVisible(true)
+	t.Cleanup(func() { browser.SetVisible(false) })
+	calls := serveProbes(c, map[string]probeSite{url: fakeProbe("V", 2)}, nil, nil)
+
+	if _, err := a.AddLibraryEntry(url); err != nil {
+		t.Fatal(err)
+	}
+	waitProbes(t, c)
+
+	if calls.visible[0] || !calls.noWindow[0] {
+		t.Errorf("the probe ran visible %v with no-window %v, want neither", calls.visible[0], calls.noWindow[0])
+	}
+	if !browser.Visible() || browser.NoWindow() {
+		t.Errorf("after the probe: visible %v, no-window %v; want the app's visible setting back and no-window off", browser.Visible(), browser.NoWindow())
+	}
+	// a load right after the probe finds the no-window flag off
+	if err := c.Load(url); err != nil {
+		t.Fatal(err)
+	}
+	if calls.lastNoWindow() {
+		t.Error("a load after a probe still ran with no window allowed")
+	}
+}
+
+func TestProbeNoticesGoNowhereButTheSeriesLogStillGets(t *testing.T) {
+	a, _, _ := newTestApp(t, 2)
+	c := a.ctrl
+	const probed = "https://probe.test/notices"
+	if err := a.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the load", func() bool { return !a.State().Loading })
+	if _, err := c.SelectRange("1-2"); err != nil {
+		t.Fatal(err)
+	}
+	gate := make(chan struct{})
+	calls := serveProbes(c, map[string]probeSite{probed: fakeProbe("N", 2)}, nil, gate)
+	if _, err := a.AddLibraryEntry(probed); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the probe", func() bool { return calls.count() == 1 })
+
+	// the probe is held: the download's line and the cancel's still reach the log
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	c.Cancel()
+	notice.Info("a notice of the probe")
+
+	hasKey := func(key string) bool {
+		for _, l := range c.Log() {
+			if l.Msg != nil && l.Msg.Key == key {
+				return true
+			}
+		}
+		return false
+	}
+	if !hasKey("log.downloading") || !hasKey("log.cancelling") {
+		t.Errorf("the Series log misses its own lines during a probe: %+v", c.Log())
+	}
+	for _, l := range c.Log() {
+		if l.Text == "a notice of the probe" {
+			t.Error("a notice raised during a probe reached the Series log")
+		}
+	}
+
+	close(gate)
+	waitProbes(t, c)
+	notice.Info("a notice after the probe")
+	found := false
+	for _, l := range c.Log() {
+		found = found || l.Text == "a notice after the probe"
+	}
+	if !found {
+		t.Error("a notice raised with no probe running was not logged")
+	}
+	waitFinished(t, c)
+}
+
+func TestClearHoldsTheProbesWhileTheBrowserCloses(t *testing.T) {
+	a, _, _ := newTestApp(t, 0)
+	c := a.ctrl
+	const url = "https://probe.test/clearing"
+	release := make(chan struct{})
+	c.closeBrowser = func() { <-release }
+	calls := serveProbes(c, map[string]probeSite{url: fakeProbe("C", 2)}, nil, nil)
+
+	if err := c.Clear(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.AddLibraryEntry(url); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if n := calls.count(); n != 0 {
+		t.Fatalf("%d probes started while the browser closed", n)
+	}
+
+	close(release)
+	waitProbes(t, c)
+	if _, ok := cacheOf(t, c, url, ""); !ok {
+		t.Error("the probe didn't run once the browser had closed")
+	}
+}
+
+func TestProbeRunsAgainOnceWhenTheBrowserCloses(t *testing.T) {
+	a, _, _ := newTestApp(t, 0)
+	c := a.ctrl
+	const once, always = "https://probe.test/closed-once", "https://probe.test/closed-always"
+	var onceTries atomic.Int32
+	closed := func(g *grabber.Grabber) grabber.Site {
+		return titleFailure{&fakeSite{Grabber: g}, browser.ErrClosed}
+	}
+	calls := serveProbes(c, map[string]probeSite{
+		once: func(g *grabber.Grabber) grabber.Site {
+			if onceTries.Add(1) == 1 {
+				return closed(g)
+			}
+			return &fakeSite{Grabber: g, title: "Again", chapters: chapters(2, 1)}
+		},
+		always: closed,
+	}, nil, nil)
+
+	for _, u := range []string{once, always} {
+		if _, err := a.AddLibraryEntry(u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	waitProbes(t, c)
+
+	if e, ok := cacheOf(t, c, once, ""); !ok || e.Title != "Again" {
+		t.Errorf("the probe closed once wasn't tried again: %+v (found %v)", e, ok)
+	}
+	if e := entryOf(t, c, always); e.ProbeError == "" {
+		t.Errorf("a probe closed twice shows no error: %+v", e)
+	}
+	n := 0
+	for _, u := range calls.urls {
+		if u == always {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Errorf("a probe closed twice was identified %d times, want 2 (once more)", n)
+	}
+}
+
+func TestProbeIsNotSavedWhenTheFileDroppedItsEntry(t *testing.T) {
+	a, _, _ := newTestApp(t, 0)
+	c := a.ctrl
+	const url = "https://probe.test/dropped"
+	gate := make(chan struct{})
+	calls := serveProbes(c, map[string]probeSite{url: fakeProbe("D", 2)}, nil, gate)
+
+	if _, err := a.AddLibraryEntry(url); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the probe", func() bool { return calls.count() == 1 })
+	// another process removes the entry while the probe runs
+	if err := os.WriteFile(c.lib.path, []byte("defaults: {}\nseries: []\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	close(gate)
+	waitProbes(t, c)
+
+	if _, ok := cacheOf(t, c, url, ""); ok {
+		t.Error("a probe saved an entry the file no longer names")
+	}
+}
+
+func TestAddLoadedToLibraryWritesAllWhenTheDefaultNamesOne(t *testing.T) {
+	a, _, _ := newTestApp(t, 3)
+	c := a.ctrl
+	const url = "https://probe.test/all"
+	calls := serveProbes(c, map[string]probeSite{url: fakeProbe("All", 3)}, nil, nil)
+	text := fmt.Sprintf("defaults:\n  output-dir: %q\n  language: en\n  scanlator: Team\nseries: []\n", filepath.ToSlash(t.TempDir()))
+	if err := os.WriteFile(c.lib.path, []byte(text), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	// the series is loaded with every language and every group
+	if err := a.Load(url); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the load", func() bool { return !a.State().Loading })
+	if _, err := a.AddLoadedToLibrary(); err != nil {
+		t.Fatal(err)
+	}
+	waitProbes(t, c)
+
+	view := entryOf(t, c, url)
+	if view.Values.Language != "all" || view.Values.Scanlator != "all" {
+		t.Errorf("entry runs with language %q and scanlator %q, want all and all", view.Values.Language, view.Values.Scanlator)
+	}
+	if e, ok := cacheOf(t, c, url, "all"); !ok || e.Chapters != 3 {
+		t.Errorf("cache under all = %+v (found %v), want the loaded count", e, ok)
+	}
+	if n := calls.count(); n != 1 {
+		t.Errorf("%d identifications, want only the load's", n)
 	}
 }

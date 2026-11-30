@@ -35,6 +35,8 @@ type probeJob struct {
 	url      string
 	lang     string
 	settings grabber.Settings
+	// retried is set once a browser closed under the probe made it run again
+	retried bool
 }
 
 // probeFailure is why a probe failed: its text, and its message when the window translates it
@@ -140,8 +142,8 @@ func (c *Controller) nextProbe() *probeJob {
 	defer l.mu.Unlock()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	// a load, a download or an update owns the browser and its unattended flag
-	if c.busyLocked() || l.probes.stopped {
+	// a load, a download, an update or a Clear closing the browser owns it
+	if c.busyLocked() || c.closingBrowser > 0 || l.probes.stopped {
 		l.probes.worker = false
 		return nil
 	}
@@ -162,10 +164,9 @@ func (c *Controller) nextProbe() *probeJob {
 	return nil
 }
 
-// probe identifies the series of job and opens its listing, as a library update
-// does, without downloading anything. The browser is unattended meanwhile, so a
-// check fails at once instead of waiting for a person, and it's released after,
-// panics included.
+// probe identifies job's series and opens its listing, as an update does, without
+// downloading. It opens no window and doesn't wait for a person: a check that needs
+// either fails with browser.ErrNeedsPerson. The browser's flags are restored after.
 func (c *Controller) probe(job *probeJob) (series *core.Series, err error) {
 	defer func() {
 		if p := recover(); p != nil {
@@ -173,9 +174,13 @@ func (c *Controller) probe(job *probeJob) (series *core.Series, err error) {
 		}
 	}()
 	settings := job.settings
-	browser.SetVisible(settings.BrowserVisible)
+	prevVisible := browser.Visible()
+	browser.SetVisible(false)
+	defer browser.SetVisible(prevVisible)
 	browser.SetUnattended(true)
 	defer browser.SetUnattended(false)
+	browser.SetNoWindow(true)
+	defer browser.SetNoWindow(false)
 	release := browser.Hold()
 	defer release()
 
@@ -218,7 +223,17 @@ func (l *libraryState) recordProbeLocked(job *probeJob, series *core.Series, err
 	if !ok || !job.matches(row) {
 		return
 	}
+	// a browser closed under the probe (see Clear) is tried once more
+	if errors.Is(err, browser.ErrClosed) && !job.retried {
+		job.retried = true
+		l.probes.remove(job.id)
+		l.probes.queue = append([]*probeJob{job}, l.probes.queue...)
+		return
+	}
 	if err == nil {
+		if !l.keyOnDisk(job) {
+			return
+		}
 		err = keepLoaded(library.CachePath(l.path), job.url, job.lang, series.Title, chapterCount(series))
 	}
 	if err != nil {
@@ -229,8 +244,31 @@ func (l *libraryState) recordProbeLocked(job *probeJob, series *core.Series, err
 	delete(l.probes.failed, job.id)
 }
 
-// awaitProbe waits for the probe in flight, if any. A load, a download or an update
-// calls it once it has set its busy state, so no probe starts after that.
+// keyOnDisk is whether the series.yaml still names job's entry, under its URL and
+// language. A file that changed since it was read is read again first, so an entry
+// the CLI removed while the probe ran isn't saved back into the cache.
+func (l *libraryState) keyOnDisk(job *probeJob) bool {
+	if l.doc != nil {
+		if changed, err := l.doc.Changed(); err == nil && !changed {
+			return true
+		}
+	}
+	doc, _ := library.LoadDoc(l.path)
+	if doc == nil || doc.File() == nil {
+		return false
+	}
+	f := doc.File()
+	for i, e := range f.Series {
+		if e.URL == job.url && languageOf(f, i) == job.lang {
+			return true
+		}
+	}
+
+	return false
+}
+
+// awaitProbe waits for the probe in flight, if any. A load, a download, an update or
+// a Clear calls it after setting its own state, so no new probe starts meanwhile.
 func (c *Controller) awaitProbe() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -303,16 +341,30 @@ func keyOf(dto LibraryDTO, id int) (library.CacheKey, bool) {
 	return library.CacheKey{}, false
 }
 
-// writeFilters writes the language and scanlator of filters as the own options of
-// the entry at i, each one that is set and differs from the defaults'
+// ownFilter is the value an entry added with a loaded filter runs with: the filter
+// when it's set, "all" when it's not but the library's default is, so the entry
+// doesn't inherit the default, and "" for neither
+func ownFilter(loaded, def string) string {
+	switch {
+	case loaded != "":
+		return loaded
+	case def != "":
+		return grabber.FilterAll
+	}
+
+	return ""
+}
+
+// writeFilters writes the language and scanlator of filters (see ownFilter) as the
+// own options of the entry at i, each one that differs from the defaults
 func writeFilters(d *library.Doc, i int, defaults, filters grabber.Settings) error {
-	if filters.Language != "" && filters.Language != defaults.Language {
-		if err := d.SetEntryOption(i, "language", filters.Language); err != nil {
+	if v := ownFilter(filters.Language, defaults.Language); v != "" && v != defaults.Language {
+		if err := d.SetEntryOption(i, "language", v); err != nil {
 			return err
 		}
 	}
-	if filters.Scanlator != "" && filters.Scanlator != defaults.Scanlator {
-		return d.SetEntryOption(i, "scanlator", filters.Scanlator)
+	if v := ownFilter(filters.Scanlator, defaults.Scanlator); v != "" && v != defaults.Scanlator {
+		return d.SetEntryOption(i, "scanlator", v)
 	}
 
 	return nil
@@ -336,13 +388,14 @@ func (c *Controller) loadedForLibrary() (loadedSeries, bool) {
 }
 
 // recordLoaded keeps the title and count of a loaded listing in the cache for the
-// entry with id, when the entry runs with the filters the listing was made with.
-// Otherwise the entry is left to the probe, as is an entry whose save fails.
+// entry with id, when the entry runs with the filters the listing was made with
+// (see ownFilter). Otherwise, or when the save fails, the probe takes the entry.
 func (l *libraryState) recordLoaded(id int, s loadedSeries) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	row, ok := l.rowByID(id)
-	if !ok || l.path == "" || row.Res.Entry.URL != s.url || row.values.Language != s.language || row.values.Scanlator != s.scanlator {
+	lang, scanlator := ownFilter(s.language, l.defaults.Language), ownFilter(s.scanlator, l.defaults.Scanlator)
+	if !ok || l.path == "" || row.Res.Entry.URL != s.url || row.values.Language != lang || row.values.Scanlator != scanlator {
 		return
 	}
 	_ = keepLoaded(library.CachePath(l.path), s.url, row.lang, s.title, s.chapters)
@@ -385,10 +438,9 @@ func probeFailureOf(err error) (string, *Message) {
 	return err.Error(), messageOf(err)
 }
 
-// AddLoadedToLibrary adds the series the Series screen has loaded to the library, as
-// AddLibraryEntry does, with the language and scanlator it was loaded with as the
-// entry's own options (where they differ from the defaults). Its title and count are
-// those of the loaded listing, so it isn't probed.
+// AddLoadedToLibrary adds the loaded series to the library, as AddLibraryEntry does,
+// with its language and scanlator as the entry's own options (see writeFilters). Its
+// title and count come from the loaded listing, so it isn't probed.
 func (a *App) AddLoadedToLibrary() (LibraryDTO, error) {
 	s, ok := a.ctrl.loadedForLibrary()
 	if !ok {

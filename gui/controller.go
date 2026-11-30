@@ -308,6 +308,9 @@ type Controller struct {
 	// signalled when it ends, and what waits on it (awaitProbe) waits on mu
 	probing   bool
 	probeIdle *sync.Cond
+	// closingBrowser counts the Clears whose browser is still closing: no probe
+	// starts meanwhile (see nextProbe)
+	closingBrowser int
 }
 
 // busyLocked reports whether a load, a download or a library update is going:
@@ -438,6 +441,12 @@ func (c *Controller) addLog(level LogLevel, text string) {
 // library series being worked on, if any
 func (c *Controller) addNotice(level LogLevel, text string) {
 	c.mu.Lock()
+	// the notices of a probe, which core and the browser raise, go nowhere: they're
+	// neither the Series screen's nor an update's
+	if c.probing {
+		c.mu.Unlock()
+		return
+	}
 	c.appendLineLocked(LogLine{Level: level, Text: text})
 	c.mu.Unlock()
 	c.emit()
@@ -459,10 +468,6 @@ func (c *Controller) appendMsgLocked(level LogLevel, m Message) {
 // appendLineLocked adds a line to the log of the library series being worked
 // on, else to the window's log
 func (c *Controller) appendLineLocked(line LogLine) {
-	// a probe's notices go nowhere: they're neither the Series screen's nor an update's
-	if c.probing {
-		return
-	}
 	if c.libSeries != nil {
 		c.appendRunLocked(c.libSeries, line)
 		return
@@ -1030,6 +1035,7 @@ func (c *Controller) Clear() error {
 	// closed in the background, as that can take seconds; added under mu so
 	// a load that starts next is sure to wait for it.
 	c.closing.Add(1)
+	c.closingBrowser++
 	c.mu.Unlock()
 	c.emit()
 	go func() {
@@ -1037,6 +1043,10 @@ func (c *Controller) Clear() error {
 		// a probe in flight keeps its browser until it ends
 		c.awaitProbe()
 		c.closeBrowser()
+		c.mu.Lock()
+		c.closingBrowser--
+		c.mu.Unlock()
+		c.kickProbes()
 	}()
 	return nil
 }

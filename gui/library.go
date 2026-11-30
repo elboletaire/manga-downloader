@@ -111,13 +111,14 @@ type LibraryEntryDTO struct {
 	Last     *LibraryResultDTO `json:"last"`
 	Values   OptionsDTO        `json:"values"`
 	// Volumes is the range text of the entry's volumes, "" for auto, parts or none
-	Volumes    string             `json:"volumes"`
-	Own        []string           `json:"own"`
-	Extra      []SettingDTO       `json:"extra"`
-	Invalid    *LibraryInvalidDTO `json:"invalid"`
-	Probing    bool               `json:"probing"`
-	ProbeError string             `json:"probeError"`
-	// ProbeErrorMsg is ProbeError as a message the window translates, when it has one
+	Volumes string             `json:"volumes"`
+	Own     []string           `json:"own"`
+	Extra   []SettingDTO       `json:"extra"`
+	Invalid *LibraryInvalidDTO `json:"invalid"`
+	Probing bool               `json:"probing"`
+	// ProbeError is the probe's error text. The window shows ProbeErrorMsg, translated,
+	// when it's set, and ProbeError otherwise.
+	ProbeError    string   `json:"probeError"`
 	ProbeErrorMsg *Message `json:"probeErrorMsg,omitempty"`
 	FileTag       string   `json:"fileTag"`
 }
@@ -1165,7 +1166,6 @@ func (l *libraryState) saveLocked(op libraryOp, check libraryCheck) error {
 // AddLibraryEntry adds url as the last series. The URL is saved as typed
 // (trimmed), and one the library has for the same language already is refused.
 // A file that doesn't exist yet also gets the app's download folder as output-dir.
-// The series is probed for its title and count (see queueProbe).
 func (a *App) AddLibraryEntry(url string) (LibraryDTO, error) {
 	dto, id, err := a.addEntry(url, grabber.Settings{})
 	if err != nil {

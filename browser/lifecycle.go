@@ -48,6 +48,9 @@ var (
 	// unattended is the SetUnattended choice. Atomic, like visible.
 	unattended atomic.Bool
 
+	// noWindow is the SetNoWindow choice. Atomic, like unattended.
+	noWindow atomic.Bool
+
 	// mu serializes everything done in the shared browser, and guards inst
 	mu   sync.Mutex
 	inst *instance
@@ -103,6 +106,23 @@ func Unattended() bool {
 	return unattended.Load()
 }
 
+// Visible reports the SetVisible choice in force
+func Visible() bool {
+	return visible.Load()
+}
+
+// NoWindow reports the SetNoWindow choice in force
+func NoWindow() bool {
+	return noWindow.Load()
+}
+
+// SetNoWindow forbids opening a window: no headed browser starts, a challenge
+// that needs one fails with ErrNeedsPerson, and no attention is raised. A
+// window already open is left alone. A background probe sets it.
+func SetNoWindow(on bool) {
+	noWindow.Store(on)
+}
+
 // lock takes mu for a page load and returns the abort context to run it
 // with. The context is read before waiting for mu, so a load queued behind
 // one that Close is ending gets aborted too, instead of starting a new
@@ -140,7 +160,7 @@ func start(abort context.Context, host string) error {
 		teardown()
 	}
 
-	headed := visible.Load() || auto
+	headed := !noWindow.Load() && (visible.Load() || auto)
 	if headed {
 		notice.Info("%s needs a real browser: starting it with a visible window (this can take a few seconds)...", host)
 	} else {
@@ -254,7 +274,7 @@ func runPage(abort context.Context, pageURL string, timeout time.Duration, escal
 
 	err := retryStatus(abort, host, func() error { return attempt(host, pageURL, timeout, abort, op) })
 	var ce *challengeError
-	if errors.As(err, &ce) && escalate && inst != nil && !inst.headed {
+	if errors.As(err, &ce) && escalate && inst != nil && !inst.headed && !noWindow.Load() {
 		notice.Warn("%s didn't load in a headless browser (probably a Cloudflare check).", host)
 		notice.Warn("Opening a visible browser window to pass the check: solve it there if asked...")
 		if err = goVisible(abort, host); err == nil {
@@ -269,6 +289,9 @@ func runPage(abort context.Context, pageURL string, timeout time.Duration, escal
 		teardown()
 
 		if errors.As(err, &ce) {
+			if noWindow.Load() {
+				return fmt.Errorf("%w: %w", ErrNeedsPerson, err)
+			}
 			if headed && unattended.Load() {
 				return fmt.Errorf("%w: %w: the challenge may not have been solved in time", ErrNeedsPerson, err)
 			}

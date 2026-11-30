@@ -63,7 +63,7 @@ func GetPageRequests(pageURL string, w PageWait, timeout time.Duration) (string,
 // attention and gives them the full visible timeout, or fails the load when the
 // run is unattended, since nobody will come to solve it
 func onPuzzle(h hooks, pageURL string) error {
-	if unattended.Load() {
+	if unattended.Load() || noWindow.Load() {
 		return fmt.Errorf("%s: %w", hostOf(pageURL), ErrNeedsPerson)
 	}
 	h.attention()
