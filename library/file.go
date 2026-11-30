@@ -332,11 +332,8 @@ func problem(p pair, seen map[string]bool, entry bool) string {
 	if aliased(k) || aliased(v) {
 		return errAliases
 	}
-	if !knownKey(k.Value) {
-		return fmt.Sprintf("unknown setting %q; the settings are the command line's long flag names", k.Value)
-	}
-	if reason, ok := refused(k.Value, entry); ok {
-		return fmt.Sprintf("%q can't be used in a library: %s", k.Value, reason)
+	if msg := keyProblem(k.Value, entry); msg != "" {
+		return msg
 	}
 	if v.Kind != yaml.ScalarNode {
 		if k.Value == "filename-template" {

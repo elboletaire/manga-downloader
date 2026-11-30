@@ -326,6 +326,19 @@ func knownKey(name string) bool {
 	return isRejected || isDefaultsOnly
 }
 
+// keyProblem returns why key can't be a setting, or "" when it can. entry is
+// true for a key of one series, which refuses more than the defaults do
+func keyProblem(key string, entry bool) string {
+	if !knownKey(key) {
+		return fmt.Sprintf("unknown setting %q; the settings are the command line's long flag names", key)
+	}
+	if reason, ok := refused(key, entry); ok {
+		return fmt.Sprintf("%q can't be used in a library: %s", key, reason)
+	}
+
+	return ""
+}
+
 // refused reports whether key is refused, and why: a key refused everywhere,
 // or one refused on an entry (entry is true there)
 func refused(key string, entry bool) (string, bool) {
