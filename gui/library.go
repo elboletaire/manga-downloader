@@ -99,10 +99,9 @@ type SettingDTO struct {
 	Line  int    `json:"line"`
 }
 
-// LibraryEntryDTO is one series. Values are what it runs with: for a bad setting
-// of its own, the ones that work (Invalid holds the first error). The cache's
-// title and counts are read under Values.language, or, while the defaults don't
-// resolve, under the language the file names for it.
+// LibraryEntryDTO is one series. Values are what it runs with, the working ones where
+// a setting of its own is bad (Invalid holds the first error). Its cached title and
+// counts follow the language it runs with, or the file's while the defaults don't resolve.
 type LibraryEntryDTO struct {
 	ID   int    `json:"id"`
 	URL  string `json:"url"`

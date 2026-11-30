@@ -116,10 +116,9 @@ func NoWindow() bool {
 	return noWindow.Load()
 }
 
-// SetNoWindow forbids opening a window: no headed browser starts, a challenge
-// that needs one fails with ErrNeedsPerson, and no attention is raised. A headed
-// browser already running isn't reused while it's on: a background probe sets it,
-// and never uses a window a person can see.
+// SetNoWindow forbids opening a window: no headed browser starts, a challenge that
+// needs one fails with ErrNeedsPerson. A headed browser already running isn't reused
+// while it's on, so a background probe never uses a window a person can see.
 func SetNoWindow(on bool) {
 	noWindow.Store(on)
 }

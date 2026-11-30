@@ -428,10 +428,9 @@ func (c *Controller) loadedForLibrary() (loadedSeries, bool) {
 	}, true
 }
 
-// recordLoaded keeps the title and count of a loaded listing in the cache for the
-// entry with id, when the entry runs with the language and scanlator the listing was
-// made with (see languageFor), so the count is what an update would make. Otherwise,
-// or when the save fails, the probe takes the entry.
+// recordLoaded keeps a loaded listing's title and count in the cache for the entry
+// with id, when it runs with the listing's language and scanlator (see languageFor),
+// so the count matches an update's. Otherwise, or if the save fails, the probe takes the entry.
 func (l *libraryState) recordLoaded(id int, s loadedSeries) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -489,10 +488,9 @@ func probeFailureOf(err error) (string, *Message) {
 	return err.Error(), messageOf(err)
 }
 
-// AddLoadedToLibrary adds the loaded series to the library, as AddLibraryEntry does,
-// with its language (see languageFor) and scanlator as the entry's own options. Its
-// title and count come from the listing, so it isn't probed, unless the language
-// can't be told from it.
+// AddLoadedToLibrary adds the loaded series as AddLibraryEntry does, with its language
+// (see languageFor) and scanlator as the entry's own options. The listing gives the
+// title and count, so it isn't probed unless the language can't be told from it.
 func (a *App) AddLoadedToLibrary() (LibraryDTO, error) {
 	s, ok := a.ctrl.loadedForLibrary()
 	if !ok {

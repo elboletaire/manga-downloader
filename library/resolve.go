@@ -178,10 +178,9 @@ func (f *File) settingError(err error) error {
 	return &FileError{File: file, Line: sf.setting.Line, Err: cause}
 }
 
-// ResolveSkipping resolves e against the baseline and the file's defaults only,
-// leaving out each of its own settings that fails, so the rest still apply. The
-// typed flags are not applied. It's for showing an invalid entry's other settings,
-// never for running it. It returns the settings and the first failure, nil when none.
+// ResolveSkipping resolves e against the baseline and the file's defaults only, leaving
+// out each of its own settings that fails, so the rest still apply. It shows an invalid
+// entry's other settings, never runs it (no typed flags), and returns the first failure.
 func (f *File) ResolveSkipping(e Entry) (grabber.Settings, *EntryError) {
 	var first *EntryError
 	own := e.Settings
