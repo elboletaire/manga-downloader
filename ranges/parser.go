@@ -21,10 +21,8 @@ type Range struct {
 	End   float64
 }
 
-// rangePart matches a single comma separated part: either one number, or a
-// "begin-end" pair. Both bounds can be negative, so the separator can't be
-// found by splitting on "-" ("-3--1" is a valid part). The end may be empty
-// ("1000-"), which only the open mode accepts.
+// rangePart matches one comma separated part. Bounds can be negative ("-3--1"),
+// so the separator can't be split on "-"; an empty end ("1000-") is open mode only.
 var rangePart = regexp.MustCompile(`^(-?\d+(?:\.\d+)?)(?:(-)(-?\d+(?:\.\d+)?)?)?$`)
 
 // parseMode says which forms parse accepts beyond a single number and "N-M"
@@ -39,21 +37,15 @@ const (
 	relative
 )
 
-// Parse parses a string and returns a slice of ranges, i.e. "1-10,12,15-20".
-// A range can be open-ended, "1000-", meaning 1000 and up.
-//
-// Negative bounds are rejected: Parse filters chapters by their number, where
-// counting from the end means nothing (and where a chapter can legitimately be
-// numbered 0). Use ParseRelative for the ranges that do support them.
+// Parse parses ranges like "1-10,12,1000-" (1000 and up). Negative bounds are
+// refused: chapter numbers can be 0, and counting from the end means nothing.
 func Parse(rnge string) ([]Range, error) {
 	return parse(rnge, open)
 }
 
-// ParseRelative parses the same syntax as Parse, additionally accepting
-// negative bounds, which count from the end of the set the ranges are applied
-// to: -1 is the last element, -2 the second to last, and "-3--1" the last
-// three. Resolve turns them into positions once that size is known. Open ends
-// are refused, as there's no size to run them to.
+// ParseRelative parses Parse's syntax with negative bounds, which count from the
+// end of the set (-1 is the last element). Open ends are refused, as a relative
+// range has no size to run to.
 func ParseRelative(rnge string) ([]Range, error) {
 	return parse(rnge, relative)
 }

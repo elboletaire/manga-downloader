@@ -21,18 +21,9 @@ var volumePrefix = regexp.MustCompile(`(?s)^([^:]*):(.*)$`)
 // integer Volume
 var wholeNumber = regexp.MustCompile(`^\d+$`)
 
-// ParseVolumes parses volume groups separated by slashes, each in Parse's
-// syntax: "1-7/8-16,18" is volume 1 holding chapters 1 to 7, and volume 2
-// holding 8 to 16 plus 18. Volume N is the Nth element of the result.
-//
-// A group can name its volume with an "N:" prefix ("16:112-114"); one
-// without continues from the previous group's number, so "1-7/5:30/31-40" is
-// volumes 1, 5 and 6. An empty group keeps the count going ("1-7//20-30" has
-// no volume 2), while trailing empty groups are dropped. Spaces around "/"
-// and ":" are fine. Neither clashes with Parse, which takes neither. Groups take
-// closed ranges only, so "8-" is refused: a volume has to end somewhere. A volume can't
-// be given twice, and groups can't overlap, as a chapter can only go into one
-// volume; ranges within the same group can.
+// ParseVolumes parses slash separated volume groups in Parse's closed syntax,
+// so "8-" is refused. Volume N is the Nth element of the result; the rules for
+// named and empty groups are in AGENTS.md ("Volumes").
 func ParseVolumes(s string) ([][]Range, error) {
 	segments := strings.Split(s, "/")
 	// trailing empty groups (a final "/") number nothing
