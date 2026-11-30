@@ -920,7 +920,8 @@ type LibraryFileDTO struct {
 
 // LibraryFilesDTO is what a series' folder holds, newest first. Shared is set when
 // series folders are off: the files are then the output directory's, so none are
-// listed. Known is false for a series with no folder yet (never downloaded).
+// listed. Known is false for a series with no folder yet (never downloaded, or a
+// folder the cache names that isn't on disk).
 type LibraryFilesDTO struct {
 	Files  []LibraryFileDTO `json:"files"`
 	More   int              `json:"more"`
@@ -929,7 +930,7 @@ type LibraryFilesDTO struct {
 }
 
 // LibraryFiles lists the files in the folder of the library series with id, hidden
-// ones left out. A folder that isn't there yet is an empty list. It's allowed
+// ones left out. A folder that isn't there yet is not known. It's allowed
 // during a run, as the folder only changes by it.
 func (a *App) LibraryFiles(id int) (LibraryFilesDTO, error) {
 	out := LibraryFilesDTO{Files: []LibraryFileDTO{}}
@@ -947,6 +948,8 @@ func (a *App) LibraryFiles(id int) (LibraryFilesDTO, error) {
 	}
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
+		// the cache names a folder that was never made (or was removed): nothing is downloaded
+		out.Known = false
 		return out, nil
 	}
 	if err != nil {

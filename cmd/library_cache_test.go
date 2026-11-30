@@ -392,3 +392,57 @@ func TestLibraryIgnoredTitlePinIsNoted(t *testing.T) {
 		t.Errorf("output lacks %q:\n%s", want, buf.String())
 	}
 }
+
+func TestLibraryCachePruneKeepsASeriesAddedMidRun(t *testing.T) {
+	plainLibraryOutput(t)
+	fixClock(t)
+	cache, path := cacheAt(t)
+	yaml := filepath.Join(filepath.Dir(path), "series.yaml")
+	cache.file = yaml
+	if err := os.WriteFile(yaml, []byte("series:\n  - https://example.com/a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n")
+
+	// the app adds a series to the file and probes it into the cache while the run goes on
+	update := func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		if err := os.WriteFile(yaml, []byte("series:\n  - https://example.com/a\n  - https://example.com/b\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cache.Set("https://example.com/b", "", library.CacheEntry{Title: "B", Folder: "B"})
+		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Title: "A", SiteTitle: "A", Saved: 1})
+		return nil
+	}
+	updateResolved(context.Background(), resolved, cache, update)
+
+	saved := library.LoadCache(path)
+	if _, ok := saved.Get("https://example.com/b", ""); !ok {
+		t.Error("the prune dropped the entry of a series added during the run")
+	}
+	if _, ok := saved.Get("https://example.com/a", ""); !ok {
+		t.Error("the prune dropped the entry of a series the run updated")
+	}
+}
+
+func TestLibraryCacheSkipsThePruneWhenTheFileCantBeReRead(t *testing.T) {
+	plainLibraryOutput(t)
+	fixClock(t)
+	cache, path := cacheAt(t)
+	// an entry the file doesn't list any more: the prune would drop it
+	cache.Set("https://example.com/old", "", library.CacheEntry{Title: "Old", Folder: "Old"})
+	if err := cache.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	cache = &libraryCache{Cache: library.LoadCache(path), path: path}
+	cache.file = filepath.Join(filepath.Dir(path), "gone.yaml")
+	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n")
+
+	updateResolved(context.Background(), resolved, cache, func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Title: "A", SiteTitle: "A", Saved: 1})
+		return nil
+	})
+
+	if _, ok := library.LoadCache(path).Get("https://example.com/old", ""); !ok {
+		t.Error("the prune ran although series.yaml couldn't be read again")
+	}
+}

@@ -303,26 +303,41 @@ func (r *libraryReport) SeriesDone(i int, res core.SeriesResult) {
 }
 
 // updateResolved updates the valid entries of resolved through update and returns
-// a row per entry of the file. Then the cache drops the keys the file no longer lists.
+// a row per entry of the file. Then the cache drops the keys the file no longer lists,
+// when the file can be read again.
 func updateResolved(ctx context.Context, resolved []library.Resolved, cache *libraryCache, update libraryUpdate) []libraryRow {
 	report := newLibraryReport(resolved, cache)
 	update(ctx, report.entries, report)
 	report.flush(len(resolved))
 	if cache != nil {
-		urls := fileURLs(resolved)
-		// the series added to the file during the run (the app's, say) keep their entries
-		if cache.file != "" {
-			if f, err := library.Load(cache.file); err == nil {
-				for _, e := range f.Series {
-					urls = append(urls, e.URL)
-				}
-			}
+		urls, ok := keptURLs(resolved, cache)
+		// without the re-read the series added mid-run aren't known, so nothing is pruned
+		if ok {
+			cache.Prune(urls)
 		}
-		cache.Prune(urls)
 		cache.save()
 	}
 
 	return report.rows
+}
+
+// keptURLs are the URLs the cache keeps: those the file listed at the start of the
+// run and those it lists now, since a series added during the run (the app's, say)
+// keeps its entry. ok is false when the file can't be read again.
+func keptURLs(resolved []library.Resolved, cache *libraryCache) (urls []string, ok bool) {
+	urls = fileURLs(resolved)
+	if cache.file == "" {
+		return urls, true
+	}
+	f, err := library.Load(cache.file)
+	if err != nil {
+		return nil, false
+	}
+	for _, e := range f.Series {
+		urls = append(urls, e.URL)
+	}
+
+	return urls, true
 }
 
 // fileURLs are the URLs the file lists. A URL keeps the names of all its

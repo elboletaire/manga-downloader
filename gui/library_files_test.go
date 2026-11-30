@@ -111,7 +111,7 @@ func TestLibraryFilesCapsAt200WithMore(t *testing.T) {
 	}
 }
 
-func TestLibraryFilesMissingFolderIsEmpty(t *testing.T) {
+func TestLibraryFilesMissingFolderIsNotKnown(t *testing.T) {
 	out := t.TempDir()
 	a, id := libraryFilesApp(t, out, "")
 	pinTitle(t, a, "Real Name")
@@ -119,8 +119,21 @@ func TestLibraryFilesMissingFolderIsEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LibraryFiles error %v, want none for a missing folder", err)
 	}
-	if got.Shared || got.More != 0 || got.Files == nil || len(got.Files) != 0 {
-		t.Errorf("LibraryFiles = %+v, want an empty list", got)
+	if got.Shared || got.Known || got.More != 0 || got.Files == nil || len(got.Files) != 0 {
+		t.Errorf("LibraryFiles = %+v, want not known and an empty list", got)
+	}
+}
+
+func TestLibraryFilesEmptyFolderIsKnown(t *testing.T) {
+	out := t.TempDir()
+	a, id := libraryFilesApp(t, out, "")
+	pinTitle(t, a, "Real Name")
+	if err := os.Mkdir(filepath.Join(out, "Real Name"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got, err := a.LibraryFiles(id)
+	if err != nil || !got.Known || len(got.Files) != 0 {
+		t.Errorf("LibraryFiles = %+v, %v, want known and empty", got, err)
 	}
 }
 

@@ -174,6 +174,10 @@ or updated (locked chapters and nothing new are fine), and with `1` when a
 series failed, a chapter failed or a series was invalid. Ctrl+C stops the run
 at once, with the usual exit code for an interrupt, and prints no summary.
 
+Under a series' title the run prints "N of M chapters to download" once the series'
+plan is known: N are left after skip-existing, out of the M listed. Each change after that
+prints a "d/t chapters done" mark: d chapters ended, out of the t still to download.
+
 A cron job that updates the library every morning, logging to a file:
 
 ~~~bash

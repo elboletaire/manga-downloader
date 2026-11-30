@@ -255,7 +255,9 @@ Each row shows its state:
 
 - *Waiting*, for a series whose turn hasn't come.
 - *Checking…*, while its listing is read.
-- *Downloading…*, with a progress bar.
+- *Downloading…*, with a progress bar. Once the series' plan is known, it reads
+  *Downloading · 12 of 40 chapters*: the chapters done, out of the ones left to
+  download (files already on disk aren't counted).
 - *Saved N chapters*, or *Saved N volumes* when its *Pack as* is *Volumes*.
 - *Up to date*, when nothing new was saved.
 - *Failed*, with the reason after a dot, such as "1 chapter failed".
