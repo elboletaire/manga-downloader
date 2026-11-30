@@ -272,6 +272,9 @@ problem and were left out. The failed series follow, with their reasons. The
 summary ends with *Open folder* and *Retry N failed*. Before any update, the tab
 says "No update yet." The summary isn't kept across a restart.
 
+While the Library is open, the status bar and its log show the update's own
+lines, such as why a chapter failed. Back on Series they show that screen's log.
+
 The Library tab shows a spinner while an update runs. Afterwards it shows how many
 series failed in the last update, except while the Library is open. The Activity
 tab's summary lists those series.
@@ -308,7 +311,9 @@ file exists.
 - `output-dir`. The first time the Library is read after the app starts, if the
   file names no output folder, the app writes the download folder from your
   Options into the file's `defaults`. Creating the file with its first series
-  does the same. *Browse…* under *Save · for every series* changes it.
+  does the same. *Browse…* under *Save · for every series* changes it. If you
+  delete the key by hand while the app is open, it isn't written back until the
+  next launch.
 - `series.cache.json`, next to the file. It keeps each series' first name and
   folder, its chapter count and the result of its last run. Each save merges what
   is on disk first, so the app and a command-line run can share it. Deleting it is
