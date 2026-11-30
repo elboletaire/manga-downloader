@@ -546,6 +546,8 @@ func (c *Controller) libraryRunDTO() LibraryRunDTO {
 			Existing:    row.existing,
 			Locked:      row.locked,
 			Fraction:    f,
+			Done:        row.done,
+			Total:       row.total,
 			Reason:      row.reason,
 			ReasonMsg:   row.reasonMsg,
 			NeedsPerson: row.needsPerson,
@@ -620,9 +622,10 @@ func (e libEvents) SeriesOpened(i int, s *core.Series, open, locked grabber.Filt
 func (e libEvents) SeriesProgress(i, done, total int) {
 	c := e.c
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	row := e.run.rows[i]
 	row.done, row.total = done, total
+	c.mu.Unlock()
+	c.emit()
 }
 
 // SeriesDone sets the row's outcome and records the series in the cache, as the

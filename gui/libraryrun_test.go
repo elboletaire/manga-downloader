@@ -424,6 +424,17 @@ func TestLibraryProgressIsStoredOnTheRow(t *testing.T) {
 	}
 }
 
+// the window reads a row's done and total from the run's DTO
+func TestLibraryRowDTOCarriesProgress(t *testing.T) {
+	c := NewController(&grabber.Settings{}, nil)
+	run := &libraryRun{rows: []*libraryRowState{{id: 1, state: libDownloading}}}
+	c.libRun = run
+	libEvents{c: c, run: run}.SeriesProgress(0, 12, 40)
+	if row := c.libraryRunDTO().Rows[0]; row.Done != 12 || row.Total != 40 {
+		t.Errorf("row DTO has done %d, total %d; want 12 and 40", row.Done, row.Total)
+	}
+}
+
 func TestLibraryRunRecoversFromAPanic(t *testing.T) {
 	c, _, dir := newTestController(t, false, nil)
 	server := libraryServer(t)

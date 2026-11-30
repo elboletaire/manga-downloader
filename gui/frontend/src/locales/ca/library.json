@@ -160,6 +160,8 @@
     "waiting": "En espera",
     "checking": "Comprovant…",
     "downloading": "Baixant…",
+    "downloadingOf_one": "Baixant · {{done}} de {{total}} capítol",
+    "downloadingOf_other": "Baixant · {{done}} de {{total}} capítols",
     "saved_one": "{{count}} capítol desat",
     "saved_other": "{{count}} capítols desats",
     "savedVolumes_one": "{{count}} volum desat",

@@ -472,6 +472,8 @@ export namespace main {
 	    existing: number;
 	    locked: number;
 	    fraction: number;
+	    done: number;
+	    total: number;
 	    reason: string;
 	    reasonMsg?: Message;
 	    needsPerson: boolean;
@@ -490,6 +492,8 @@ export namespace main {
 	        this.existing = source["existing"];
 	        this.locked = source["locked"];
 	        this.fraction = source["fraction"];
+	        this.done = source["done"];
+	        this.total = source["total"];
 	        this.reason = source["reason"];
 	        this.reasonMsg = this.convertValues(source["reasonMsg"], Message);
 	        this.needsPerson = source["needsPerson"];

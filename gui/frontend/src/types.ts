@@ -349,6 +349,9 @@ export interface LibraryRow {
   existing: number;
   locked: number;
   fraction: number;
+  /** the series' chapters ended and left to download, 0 until the run has planned them */
+  done: number;
+  total: number;
   reason: string;
   reasonMsg?: Message;
   needsPerson: boolean;

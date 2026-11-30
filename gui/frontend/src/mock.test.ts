@@ -1387,6 +1387,13 @@ describe('the mock library update', () => {
     expect(finished.summary).toMatchObject({ updated: 3, upToDate: 2, failed: 1 });
   });
 
+  it('counts the chapters of the series in progress, and none before it is planned', async () => {
+    const rows = (await createMockApi({ scenario: 'library-updating', freeze: true }).libraryRun()).rows;
+    const [clover] = rows.filter((r) => r.state === 'downloading');
+    expect(clover).toMatchObject({ done: 1, total: 2 });
+    expect(rows.filter((r) => r.state === 'queued').every((r) => r.done === 0 && r.total === 0)).toBe(true);
+  });
+
   it('refuses a load or an update while the library updates, saying the library is the reason', async () => {
     const api = createMockApi({ scenario: 'library', freeze: true });
     await api.updateLibrary([], false);

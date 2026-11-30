@@ -346,6 +346,8 @@ function row(over: Partial<LibraryRow>): LibraryRow {
     existing: 0,
     locked: 0,
     fraction: 0,
+    done: 0,
+    total: 0,
     reason: '',
     needsPerson: false,
     ...over,
@@ -382,8 +384,17 @@ describe('the row text of an update', () => {
     expect(rowText(row({ state: 'checking' }), 'chapters', en)).toBe('Checking…');
   });
 
-  it('says a downloading row is downloading, with no count: Go counts the files when the series ends', () => {
+  it('says a downloading row is downloading until the run has planned its chapters', () => {
     expect(rowText(row({ state: 'downloading', saved: 2 }), 'chapters', en)).toBe('Downloading…');
+  });
+
+  it('counts the chapters of a downloading row once planned, in the singular and the plural', () => {
+    expect(rowText(row({ state: 'downloading', done: 12, total: 40 }), 'chapters', en)).toBe(
+      'Downloading · 12 of 40 chapters',
+    );
+    expect(rowText(row({ state: 'downloading', done: 0, total: 1 }), 'chapters', en)).toBe(
+      'Downloading · 0 of 1 chapter',
+    );
   });
 
   it('says what a series saved before it failed or was cancelled, and why', () => {

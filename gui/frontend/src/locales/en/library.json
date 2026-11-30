@@ -160,6 +160,8 @@
     "waiting": "Waiting",
     "checking": "Checking…",
     "downloading": "Downloading…",
+    "downloadingOf_one": "Downloading · {{done}} of {{total}} chapter",
+    "downloadingOf_other": "Downloading · {{done}} of {{total}} chapters",
     "saved_one": "Saved {{count}} chapter",
     "saved_other": "Saved {{count}} chapters",
     "savedVolumes_one": "Saved {{count}} volume",

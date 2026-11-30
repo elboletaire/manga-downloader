@@ -166,10 +166,20 @@ function fractionOf(row: MockRow): number {
   return 1;
 }
 
+/** The chapters a series has ended and has left to download, as the backend counts them from its first fetch on */
+function chaptersOf(row: MockRow): { done: number; total: number } {
+  if (!row.started || row.ticks < CHECK_TICKS) return { done: 0, total: 0 };
+  const ticks = Math.min(row.ticks, row.cutAt ?? row.ticks);
+  const done = Math.max(0, Math.min(row.script.chapters, Math.floor((ticks - CHECK_TICKS) / CHAPTER_TICKS)));
+
+  return { done, total: row.script.chapters };
+}
+
 /** A row as the window reads it: the backend's LibraryRowDTO */
 function rowOf(row: MockRow): LibraryRow {
   const state = stateOf(row);
   const failed = state === 'failed';
+  const { done, total } = chaptersOf(row);
 
   return {
     id: row.id,
@@ -180,6 +190,8 @@ function rowOf(row: MockRow): LibraryRow {
     existing: 0,
     locked: 0,
     fraction: fractionOf(row),
+    done,
+    total,
     reason: failed ? NEEDS_PERSON.text : '',
     ...(failed && { reasonMsg: NEEDS_PERSON }),
     needsPerson: failed,

@@ -160,6 +160,8 @@
     "waiting": "待機中",
     "checking": "確認中…",
     "downloading": "ダウンロード中…",
+    "downloadingOf_one": "ダウンロード中 · {{done}} / {{total}}話",
+    "downloadingOf_other": "ダウンロード中 · {{done}} / {{total}}話",
     "saved_one": "{{count}}話を保存",
     "saved_other": "{{count}}話を保存",
     "savedVolumes_one": "{{count}}巻を保存",

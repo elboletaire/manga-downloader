@@ -160,6 +160,8 @@
     "waiting": "En espera",
     "checking": "Comprobando…",
     "downloading": "Descargando…",
+    "downloadingOf_one": "Descargando · {{done}} de {{total}} capítulo",
+    "downloadingOf_other": "Descargando · {{done}} de {{total}} capítulos",
     "saved_one": "{{count}} capítulo guardado",
     "saved_other": "{{count}} capítulos guardados",
     "savedVolumes_one": "{{count}} volumen guardado",

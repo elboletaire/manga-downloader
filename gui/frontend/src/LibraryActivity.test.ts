@@ -50,7 +50,7 @@ describe('the Activity tab during an update', () => {
     expect(html).toContain(en('library.activity.finished', { done: 3, total: 6 }));
     expect(html).toContain('Saved 1 chapter');
     expect(html).toContain('Up to date');
-    expect(html).toContain(en('library.row.downloading', { saved: '1 saved' }));
+    expect(html).toContain(en('library.row.downloadingOf', { count: 2, done: 1, total: 2 }));
     expect(html).toContain(en('library.activity.waiting', { count: 2 }));
   });
 

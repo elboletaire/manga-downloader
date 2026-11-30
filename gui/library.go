@@ -175,6 +175,8 @@ type LibraryRowDTO struct {
 	Existing    int      `json:"existing"`
 	Locked      int      `json:"locked"`
 	Fraction    float64  `json:"fraction"`
+	Done        int      `json:"done"`
+	Total       int      `json:"total"`
 	Reason      string   `json:"reason"`
 	ReasonMsg   *Message `json:"reasonMsg,omitempty"`
 	NeedsPerson bool     `json:"needsPerson"`

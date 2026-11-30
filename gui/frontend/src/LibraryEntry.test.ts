@@ -236,7 +236,7 @@ describe('a row of an update', () => {
     const all = await entries('library-updating');
     const blackClover = all.find((e) => e.title === 'Black Clover')!;
     const html = row({ entry: blackClover, row: await runRow(blackClover.id, 'library-updating') });
-    expect(html).toContain('Downloading…');
+    expect(html).toContain(en('library.row.downloadingOf', { count: 2, done: 1, total: 2 }));
     expect(html).not.toContain('saved');
     expect(html).toContain('role="progressbar"');
     expect(html).toContain('aria-valuenow="50"');

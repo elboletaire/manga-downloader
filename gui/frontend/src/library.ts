@@ -285,7 +285,10 @@ export function rowStatus(row: LibraryRow, packAs: PackAs, t: T): RowStatus {
     case 'checking':
       return { head: t('library.row.checking'), rest: '' };
     case 'downloading':
-      return { head: t('library.row.downloading'), rest: '' };
+      // the count is known once the run has planned the series; until then it reads as before
+      return row.total > 0
+        ? { head: t('library.row.downloadingOf', { count: row.total, done: row.done, total: row.total }), rest: '' }
+        : { head: t('library.row.downloading'), rest: '' };
     case 'done':
       return { head: savedText(row.saved, packAs, t), rest: '' };
     case 'uptodate':
