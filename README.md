@@ -520,7 +520,7 @@ environment variables.
 | [japscan.foo](https://www.japscan.foo) \* | French; solve a puzzle in the browser window about every second chapter | 2026-11-28 |
 | [jellycomics.online](https://jellycomics.online) | Vietnamese, mostly NSFW, use a series URL | 2026-11-16 |
 | [jestful.net](https://jestful.net) |  | 2026-11-16 |
-| [joilmang.com](https://joilmang.com) \* | Russian | — |
+| [joilmang.com](https://joilmang.com) \* | Russian | 2026-11-29 |
 | [jojolandsmanga.com](https://jojolandsmanga.com) | The JoJoLands | 2026-11-16 |
 | [jujutsukaisenmanga.pro](https://jujutsukaisenmanga.pro) | Jujutsu Kaisen | 2026-11-16 |
 | [kaijuno8chapters.com](https://kaijuno8chapters.com) | English, single series | ❌ failing since 2026-11-02 (checked 2026-11-29) |
