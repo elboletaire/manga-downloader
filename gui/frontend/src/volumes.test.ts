@@ -82,8 +82,15 @@ describe('parseVolumes', () => {
     expect(isSiteVolumes(text)).toBe(false);
   });
 
-  it.each(['true', 'on', 'yes'])('refuses %j and points at auto', (text) => {
+  it.each(['true', 'on', 'yes', 'atuo'])('refuses the word %j and points at auto', (text) => {
     expect(() => parseVolumes(text)).toThrow(`invalid range "${text}" (use "auto" for the site's volumes)`);
+  });
+
+  it.each([
+    ['1-5/5-9', /^volumes 1 and 2 overlap \(1-5 and 5-9\)$/],
+    ['1-x', /^volume 1: invalid range "1-x"$/],
+  ])('leaves the message of %j without the auto hint', (text, message) => {
+    expect(() => parseVolumes(text)).toThrow(message);
   });
 });
 

@@ -2,7 +2,11 @@
 
 package cmd
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/elboletaire/manga-downloader/core"
+)
 
 // --skip-pages takes a negative position as its value, with or without "=",
 // since pflag reads a long flag's argument verbatim (see the flag's comment in options/flags.go)
@@ -62,7 +66,7 @@ func TestSeriesFolderFlag(t *testing.T) {
 	}
 }
 
-// --volumes no parses, Validate then turns it into the empty value
+// --volumes no parses, and Validate turns it into the empty value
 func TestVolumesNoFlag(t *testing.T) {
 	flags := rootCmd.Flags()
 	t.Cleanup(func() {
@@ -75,5 +79,11 @@ func TestVolumesNoFlag(t *testing.T) {
 	}
 	if settings.Volumes != "no" {
 		t.Errorf("--volumes no: Volumes = %q, want no", settings.Volumes)
+	}
+	if _, err := core.Validate(&settings); err != nil {
+		t.Fatalf("Validate with --volumes no: %v", err)
+	}
+	if settings.Volumes != "" {
+		t.Errorf("Validate left Volumes = %q, want the empty value", settings.Volumes)
 	}
 }

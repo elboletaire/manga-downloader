@@ -154,7 +154,8 @@ function ChapterList({
   // the backend only takes a Volumes box that parses, so this is the grouping
   // a run would pack; the site's volumes stand in should it not
   const grouping = useMemo(() => {
-    if (!byVolume) {
+    // "no" is one file per chapter: nothing to group, though the box stays
+    if (!byVolume || isNoVolumes(state.volumes.text)) {
       return null;
     }
     let spec;
@@ -168,13 +169,12 @@ function ChapterList({
   // a parts run merges the chapters sharing a number, group and language
   const parts = useMemo(() => (byParts ? groupParts(chapters) : null), [byParts, chapters]);
   const split = useMemo(() => parts?.filter((g) => g.chapters.length > 1).length ?? 0, [parts]);
-  // "no" in the box is one file per chapter, so the list stays plain
   const rows: GroupedRow[] = useMemo(() => {
-    if (grouping !== null && !isNoVolumes(state.volumes.text)) {
+    if (grouping !== null) {
       return groupedRows(grouping, collapsed, t);
     }
     return parts !== null ? partRows(parts, collapsed, t) : plainRows(chapters);
-  }, [grouping, parts, chapters, collapsed, t, state.volumes.text]);
+  }, [grouping, parts, chapters, collapsed, t]);
   const list = useVirtualList(rows.length, ROW_HEIGHT);
 
   // a new list starts at the top, with nothing active and nothing folded
@@ -460,13 +460,13 @@ function ChapterList({
           {rangeNote.text}
         </p>
       )}
-      {grouping !== null && (
+      {byVolume && (
         <VolumesBar
           text={state.volumes.text}
           site={state.volumes.site}
           listed={state.volumes.listed}
-          volumes={grouping.volumes.length}
-          loose={grouping.loose.length}
+          volumes={grouping?.volumes.length ?? 0}
+          loose={grouping?.loose.length ?? 0}
           disabled={disabled}
           onVolumes={onVolumes}
         />

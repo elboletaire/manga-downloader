@@ -342,6 +342,12 @@ func TestValidateNoVolumes(t *testing.T) {
 		}
 	}
 
+	// bundling refuses a volume spec, not one of the no spellings
+	bundle := &grabber.Settings{Format: packer.FormatCBZ, ConvertImages: grabber.ConvertImagesDefault, JPEGQuality: grabber.JPEGQualityDefault, Volumes: "No", Bundle: true}
+	if _, err := Validate(bundle); err != nil {
+		t.Errorf("Validate(volumes no, bundle) = %v", err)
+	}
+
 	for _, value := range []string{"true", "on", "yes"} {
 		s := &grabber.Settings{Format: packer.FormatCBZ, ConvertImages: grabber.ConvertImagesDefault, JPEGQuality: grabber.JPEGQualityDefault, Volumes: value}
 		_, err := Validate(s)
@@ -352,6 +358,23 @@ func TestValidateNoVolumes(t *testing.T) {
 		if !strings.Contains(err.Error(), `use "auto" for the site's volumes`) {
 			t.Errorf("Validate(volumes %q) = %q, want it to point at auto", value, err)
 		}
+	}
+}
+
+// The auto hint only follows a lone word; a range error keeps its own text
+func TestParseVolumesHint(t *testing.T) {
+	for _, value := range []string{"yes", "atuo"} {
+		if _, err := ParseVolumes(value); err == nil || !strings.Contains(err.Error(), `(use "auto" for the site's volumes)`) {
+			t.Errorf("ParseVolumes(%q) = %v, want the auto hint", value, err)
+		}
+	}
+	for _, value := range []string{"1-x", "1-7/1-9"} {
+		if _, err := ParseVolumes(value); err == nil || strings.Contains(err.Error(), "auto") {
+			t.Errorf("ParseVolumes(%q) = %v, want no auto hint", value, err)
+		}
+	}
+	if _, err := ParseVolumes("1-5/5-9"); err == nil || err.Error() != "volumes 1 and 2 overlap (1-5 and 5-9)" {
+		t.Errorf("ParseVolumes(overlap) = %v", err)
 	}
 }
 

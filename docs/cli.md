@@ -506,7 +506,7 @@ the check.
 | --------------------- | ----- | -------------------------------------------------------------- | -------------- |
 | `--output-dir`        | `-o`  | Folder to write the downloaded files to (created if missing)   | current folder |
 | `--bundle`            | `-b`  | Bundle all chapters into a single file                         | off            |
-| `--volumes`           |       | One file per volume: `no` (per chapter), `auto`, `parts`, `1-7/8-16` | off      |
+| `--volumes`           |       | `no` (one file per chapter), `auto`, `parts`, `1-7/8-16`       | off            |
 | `--format`            | `-f`  | Output format: `cbz`, `cbr`, `raw`, `epub` or `pdf`            | `cbz`          |
 | `--reading-direction` |       | Reading direction for EPUB (page turns) and PDF (two-page spreads): `rtl` or `ltr` | `rtl` |
 | `--filename-template` | `-t`  | Template for the file names                                    | [see File names](#file-names) |

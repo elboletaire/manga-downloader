@@ -121,6 +121,40 @@ describe('ChapterPanel of a parts run', () => {
   });
 });
 
+describe('ChapterPanel with a Volumes box of no', () => {
+  it('keeps the box and shows the list plain, without the volume hint', async () => {
+    const api = createMockApi({ scenario: 'volumes', uiLanguage: 'en' });
+    const base = await api.state();
+    const chapters = await api.chapters();
+    const noop = async () => {};
+    const render = (text: string) =>
+      renderToStaticMarkup(
+        createElement(ChapterPanel, {
+          state: { ...base, options: { ...base.options, packAs: 'volumes' }, volumes: { ...base.volumes, text } },
+          chapters,
+          selected: [],
+          disabled: false,
+          onToggle: noop,
+          onToggleMany: noop,
+          onSetAll: noop,
+          onRange: async () => 0,
+          onVolumes: noop,
+          onReload: () => {},
+          onError: () => {},
+        }),
+      );
+    const t = createT('en');
+    // the hint's keys are markup, so its plain lead-in stands for it
+    const hint = escapeHtml(t('chapters.hint.volume').split(' · ')[0]);
+    const loose = escapeHtml(t('volumes.group.loose'));
+    expect(render('')).toContain(hint);
+    const no = render('No');
+    expect(no).toContain('value="No"');
+    expect(no).not.toContain(hint);
+    expect(no).not.toContain(loose);
+  });
+});
+
 function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 }

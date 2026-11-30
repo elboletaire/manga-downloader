@@ -425,3 +425,32 @@ func TestResolveOutputDirBackslashHomeOnWindows(t *testing.T) {
 		t.Errorf("output-dir = %q (%v), want %q", r.Settings.OutputDir, r.Err, filepath.Join(home, "comics"))
 	}
 }
+
+// volumes no is one file per chapter: an entry's own value wins over the
+// file's auto, and a typed one wins over both
+func TestResolveVolumesNo(t *testing.T) {
+	f := mustParse(t, "defaults:\n  volumes: auto\nseries:\n  - url: https://a.example\n    volumes: \"no\"\n  - https://b.example\n")
+	rs, err := f.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rs) != 2 || rs[0].Err != nil || rs[1].Err != nil {
+		t.Fatalf("resolved %+v, want two entries", rs)
+	}
+	if got := rs[0].Settings.Volumes; got != "" {
+		t.Errorf("entry with volumes no: Volumes = %q, want the empty value", got)
+	}
+	if got := rs[1].Settings.Volumes; got != core.VolumesAuto {
+		t.Errorf("entry without it: Volumes = %q, want auto from the file", got)
+	}
+
+	rs, err = f.Resolve(typed(t, "--volumes", "None"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, r := range rs {
+		if r.Err != nil || r.Settings.Volumes != "" {
+			t.Errorf("entry %d with a typed --volumes None: %+v, want the empty value", i, r)
+		}
+	}
+}

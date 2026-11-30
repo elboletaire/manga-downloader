@@ -202,6 +202,10 @@ type Controller struct {
 	// through, so it's replaced (not mutated) by Load, and mutated by
 	// Configure only while nothing is running
 	settings *grabber.Settings
+	// noVolumesRun is set while a run packs one file per chapter from a Volumes
+	// box of "no": its settings hold the empty value for the download, which
+	// Settings reads as the auto spec Pack as stands for
+	noVolumesRun bool
 
 	url     string
 	series  *core.Series
@@ -418,7 +422,11 @@ func (c *Controller) Configure(fn func(*grabber.Settings)) error {
 func (c *Controller) Settings() grabber.Settings {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return *c.settings
+	s := *c.settings
+	if c.noVolumesRun {
+		s.Volumes = core.VolumesAuto
+	}
+	return s
 }
 
 // Prefs returns a copy of the app-only preferences
@@ -1243,10 +1251,9 @@ func (c *Controller) Volumes() (text, site string, listed int) {
 	return c.volumesText, c.siteVolumes, c.listedVolumes
 }
 
-// SetVolumes sets the Volumes box: chapter ranges, one group per volume
-// ("1-7/8-16", "16:112-114"), "auto" or "" for the site's own, or "no" for one
-// file per chapter. A value that doesn't parse is refused, as is any change
-// while a series loads or a download runs.
+// SetVolumes sets the Volumes box: chapter ranges ("1-7/8-16", "16:112-114"),
+// "auto" or "" for the site's own, or "no" for one file per chapter. A value
+// that doesn't parse, or a change while a series loads or a run goes, is refused.
 func (c *Controller) SetVolumes(text string) error {
 	c.mu.Lock()
 	if c.loading || c.running {
@@ -1270,6 +1277,14 @@ func (c *Controller) SetVolumes(text string) error {
 	c.mu.Unlock()
 	c.emit()
 	return nil
+}
+
+// restoreNoVolumesLocked gives the settings the auto spec back after a "no"
+// box was refused, so Pack as stays Volumes. Callers hold mu.
+func (c *Controller) restoreNoVolumesLocked(noVolumes bool) {
+	if noVolumes {
+		c.settings.Volumes = core.VolumesAuto
+	}
 }
 
 // runVolumes is the --volumes value a run in volume mode packs: the box,
@@ -1354,12 +1369,15 @@ func (c *Controller) Start() error {
 	if volumes && !parts {
 		c.settings.Volumes = c.runVolumes()
 	}
+	// a box of "no" runs with the empty value, which Validate leaves; the
+	// settings get their auto spec back unless the run starts (see run)
+	noVolumes := volumes && !parts && core.IsNoVolumes(c.settings.Volumes)
 	skip, err := core.Validate(c.settings)
 	if err != nil {
+		c.restoreNoVolumesLocked(noVolumes)
 		c.mu.Unlock()
 		return err
 	}
-	// a box of "no" is one file per chapter, which Validate leaves as the empty value
 	volumes = c.settings.Volumes != ""
 
 	var chapters grabber.Filterables
@@ -1373,6 +1391,7 @@ func (c *Controller) Start() error {
 		}
 	}
 	if len(chapters) == 0 {
+		c.restoreNoVolumesLocked(noVolumes)
 		c.mu.Unlock()
 		return uiErr("errors.selectOne", nil, nil)
 	}
@@ -1395,6 +1414,7 @@ func (c *Controller) Start() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	c.cancel = cancel
 	c.running = true
+	c.noVolumesRun = noVolumes
 	c.rng = bundleRange(numbers, selected)
 	c.runinfo = RunInfo{Chapters: len(chapters), Bundle: c.settings.Bundle, Volumes: volumes, Parts: parts, Rows: rows}
 	c.cancelling = false
@@ -1443,6 +1463,11 @@ func (c *Controller) run(ctx context.Context, series *core.Series, settings *gra
 		c.mu.Unlock()
 		c.emit()
 	}()
+	// the download's empty value goes back to the auto spec, however the run ended
+	if c.noVolumesRun {
+		c.noVolumesRun = false
+		c.restoreNoVolumesLocked(true)
+	}
 
 	s := &Summary{
 		Dir:      series.Dir(),
