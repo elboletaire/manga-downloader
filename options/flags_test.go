@@ -29,7 +29,7 @@ func TestFlagsMatchRoot(t *testing.T) {
 		{"language", "l", "", "string"},
 		{"output-dir", "o", "./", "string"},
 		{"reading-direction", "", "rtl", "string"},
-		{"retry", "r", "1", "uint8"},
+		{"retry", "r", "3", "uint8"},
 		{"scanlator", "s", "", "string"},
 		{"skip-existing", "", "false", "bool"},
 		{"series-folder", "", "false", "bool"},
