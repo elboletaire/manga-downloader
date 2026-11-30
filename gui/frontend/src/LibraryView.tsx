@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type R
 import { LibraryActivity } from './LibraryActivity';
 import { LibraryBar } from './LibraryBar';
 import { LibraryDefaults } from './LibraryDefaults';
-import { LibraryDock, startLocked, type UpdateStart } from './LibraryDock';
+import { endedWithoutRun, LibraryDock, retryBlocker, startLocked, type UpdateStart } from './LibraryDock';
 import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
 import { ActivityIcon, SlidersIcon, Spinner } from './icons';
@@ -115,19 +115,32 @@ export function LibraryView({
   // a run that starts shows its Activity, where its progress is listed (and its summary after it)
   const wasRunning = useRef(false);
   // a Retry that starts a run takes its focus with it (the summary or the row unmounts): the dock's Cancel gets it
-  const retrying = useRef(false);
+  // (the ids of the Retry that was pressed, as its data-retry says them; null when none is waiting)
+  const retrying = useRef<string | null>(null);
   useEffect(() => {
     if (state.running && !wasRunning.current) setTab('activity');
     wasRunning.current = state.running;
-    if (state.running && retrying.current) {
-      retrying.current = false;
+    if (state.running && retrying.current !== null) {
+      retrying.current = null;
       document.querySelector<HTMLButtonElement>('.dock.running .danger-outline')?.focus();
     }
   }, [state.running]);
+  // a refused Retry starts no run: the flag is cleared, so a later run started by mouse leaves focus alone,
+  // and focus returns to the Retry that was pressed (its button unmounted while the start was in flight)
+  const lastStart = useRef(updateStart);
+  useEffect(() => {
+    const ended = endedWithoutRun(lastStart.current, updateStart, state.running);
+    lastStart.current = updateStart;
+    if (!ended || retrying.current === null) return;
+    const key = retrying.current;
+    retrying.current = null;
+    document.querySelector<HTMLButtonElement>(`[data-retry="${key}"]`)?.focus();
+  }, [updateStart, state.running]);
   const retry = (ids: number[]) => {
-    retrying.current = true;
+    retrying.current = ids.join(',');
     onRetry(ids);
   };
+  const retryWhy = retryBlocker(seriesBusy, t);
   const [open, setOpen] = useState<number[]>(initialOpen);
   const toggleOwn = (id: number) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   // an id the library no longer holds is dropped, so a series added later under the same id stays closed
@@ -194,6 +207,7 @@ export function LibraryView({
             onError={onError}
             onAnnounce={announce}
             onRetry={retry}
+            retryWhy={retryWhy}
           />
         ) : (
           <section className="panel empty-state">
@@ -244,6 +258,7 @@ export function LibraryView({
                   start={updateStart}
                   onOpenFolder={onOpenFolder}
                   onRetry={retry}
+                  retryWhy={retryWhy}
                 />
               ) : (
                 library !== null && (

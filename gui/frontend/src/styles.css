@@ -2806,7 +2806,7 @@ a.version:hover {
 
 .entry-what .host {
   flex: 0 50 auto;
-  min-width: 0;
+  min-width: 3.5em;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--text-2);
@@ -2814,9 +2814,14 @@ a.version:hover {
 
 .entry-what .rest {
   flex: 0 1000 auto;
-  min-width: 0;
+  min-width: 3em;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* the chapter count stays whole: the host and the time give way before the title does */
+.entry-what .rest.count {
+  flex: none;
 }
 
 .st {
@@ -2875,11 +2880,22 @@ a.version:hover {
   grid-column: 2 / 4;
 }
 
-/* a row's status: the head keeps its words, the reason after it shrinks with an ellipsis, and the title keeps its room */
+/* a row's status: its icon and head never shrink (the .st-lead), the title shrinks to its minimum and the
+   reason after the head takes what is left, both with an ellipsis. The status wrapper is display: contents so
+   the pieces are items of the title's own line and share its room, rather than collapsing inside a parent. */
 .entry-what .st-row {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: visible;
+  display: contents;
+}
+
+.st-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.st svg {
+  flex: none;
 }
 
 .st-head {
@@ -2887,8 +2903,9 @@ a.version:hover {
   white-space: nowrap;
 }
 
-.st-rest {
-  min-width: 0;
+.entry-what .st-rest {
+  flex: 0 3 auto;
+  min-width: 6em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

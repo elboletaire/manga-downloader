@@ -189,6 +189,8 @@
     "sentence_one": "S'ha desat {{count}} fitxer nou a {{dir}}.",
     "sentence_other": "S'han desat {{count}} fitxers nous a {{dir}}.",
     "sentenceNone": "No s'ha desat cap fitxer nou.",
+    "leftOut_one": "{{count}} entrada tenia un problema i se'n va deixar fora.",
+    "leftOut_other": "{{count}} entrades tenien un problema i se'n van deixar fora.",
     "failuresLabel": "Sèries fallides",
     "openFolder": "Obre la carpeta",
     "retryFailed_one": "Reintenta {{count}} fallida",

@@ -17,12 +17,12 @@ async function scene(setup: Parameters<typeof createMockApi>[0]): Promise<{ run:
   return { run: await api.libraryRun(), entries: (await api.library()).entries };
 }
 
-function render(run: LibraryRun | null, entries: LibraryEntry[], start: UpdateStart = 'idle'): string {
+function render(run: LibraryRun | null, entries: LibraryEntry[], start: UpdateStart = 'idle', retryWhy = ''): string {
   return renderToStaticMarkup(
     createElement(
       I18nProvider,
       { pref: 'en', persist: async () => {}, systemLanguages: ['en-US'] },
-      createElement(LibraryActivity, { run, entries, start, onOpenFolder: noop, onRetry: noop }),
+      createElement(LibraryActivity, { run, entries, start, onOpenFolder: noop, onRetry: noop, retryWhy }),
     ),
   );
 }
@@ -78,6 +78,14 @@ describe('the Activity tab after an update', () => {
     expect(html).toContain(en('library.reason.needsPerson'));
     expect(html).toContain(en('library.summary.openFolder'));
     expect(html).toContain(en('library.summary.retryFailed', { count: 1 }));
+  });
+
+  it('locks Retry N failed, with the reason, while a Series load or download runs', async () => {
+    const { run, entries } = await scene('library-finished');
+    const why = en('library.dock.whyBusy');
+    const html = render(run, entries, 'idle', why);
+    expect(html).toMatch(/aria-disabled="true"[^>]*data-retry="[\d,]+"[^>]*title="A download is running/);
+    expect(render(run, entries)).not.toMatch(/aria-disabled="true"[^>]*data-retry/);
   });
 
   it('offers no retry when nothing failed', async () => {

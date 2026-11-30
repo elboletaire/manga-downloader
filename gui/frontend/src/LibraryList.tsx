@@ -62,6 +62,8 @@ interface Props {
   writing: boolean;
   /** Retries the series whose ids are given, attended */
   onRetry: (ids: number[]) => void;
+  /** Why a Retry can't start now (a Series load or download runs), '' when it can */
+  retryWhy?: string;
 }
 
 /** What is being written: a row's id, the add box, or a move */
@@ -103,6 +105,7 @@ export function LibraryList({
   onAnnounce,
   writing: sharedWriting,
   onRetry,
+  retryWhy,
 }: Props) {
   const { t, lang } = useI18n();
   const counts = countsOf(library);
@@ -414,6 +417,7 @@ export function LibraryList({
                   onToggle={() => onToggle(entry.id)}
                   row={rows.get(entry.id) ?? null}
                   onRetry={() => onRetry([entry.id])}
+                  retryWhy={retryWhy}
                   options={
                     open.includes(entry.id) && isEditable(entry) ? (
                       <EntryOptions

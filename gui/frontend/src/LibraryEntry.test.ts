@@ -209,6 +209,21 @@ describe('a row of an update', () => {
     expect(html).toContain(`aria-label="${en('library.row.retryLabel', { name: 'Omniscient Reader' })}"`);
   });
 
+  it('keeps the head and its icon in a block that never shrinks, apart from the reason', async () => {
+    const [omniscient] = (await entries('library-finished')).filter((e) => e.title === 'Omniscient Reader');
+    const html = row({ entry: omniscient, row: await runRow(omniscient.id) });
+    expect(html).toMatch(/<span class="st-lead"><svg[^>]*>.*<\/svg><span class="st-head">Failed<\/span><\/span><span class="st-rest">/);
+  });
+
+  it('locks the Retry, with the reason, while a Series load or download runs', async () => {
+    const [omniscient] = (await entries('library-finished')).filter((e) => e.title === 'Omniscient Reader');
+    const failed = await runRow(omniscient.id);
+    const busy = row({ entry: omniscient, row: failed, retryWhy: en('library.dock.whyBusy') });
+    expect(busy).toMatch(/aria-disabled="true"[^>]*data-retry="\d+"[^>]*title="A download is running/);
+    expect(row({ entry: omniscient, row: failed })).not.toMatch(/data-retry="\d+"[^>]*title=/);
+    expect(row({ entry: omniscient, row: failed })).not.toMatch(/aria-disabled="true"[^>]*data-retry/);
+  });
+
   it('shows a saved series by its count, and an up-to-date one as such', async () => {
     const all = await entries('library-finished');
     const onePiece = all.find((e) => e.title === 'One Piece')!;

@@ -67,6 +67,8 @@ export interface EntryProps {
   row: LibraryRow | null;
   /** Retries the series in an attended update (its failed row's Retry) */
   onRetry: () => void;
+  /** Why a Retry can't start now (a Series load or download runs), '' when it can */
+  retryWhy?: string;
 }
 
 /** A row's state as an icon, beside its words; none while it waits or after a cancel */
@@ -108,6 +110,7 @@ export function LibraryEntry({
   options,
   row,
   onRetry,
+  retryWhy = '',
 }: EntryProps) {
   const { t, lang } = useI18n();
   const now = Date.now();
@@ -205,8 +208,10 @@ export function LibraryEntry({
         {entry.title !== '' ? <span className="entry-title">{entry.title}</span> : <span className="host">{entry.host}</span>}
         {/* the head (the state, or what was saved) never shrinks; the reason after it does, with the whole text in title */}
         <span className={`st st-row ${rowClass(row)}`} title={rowText(row, entry.values.packAs, t)}>
-          <RowIcon state={row.state} />
-          <span className="st-head">{status.head}</span>
+          <span className="st-lead">
+            <RowIcon state={row.state} />
+            <span className="st-head">{status.head}</span>
+          </span>
           {status.rest !== '' && <span className="st-rest">· {status.rest}</span>}
         </span>
       </span>
@@ -221,7 +226,7 @@ export function LibraryEntry({
           <>
             <span className="entry-title">{meta.title}</span>
             <span className="host">{meta.host}</span>
-            {meta.chapters !== undefined && <span className="rest">· {t('count.chapter', { count: meta.chapters })}</span>}
+            {meta.chapters !== undefined && <span className="rest count">· {t('count.chapter', { count: meta.chapters })}</span>}
           </>
         )}
         <span className="rest">· {updatedLine(entry.updated, now, t, lang)}</span>
@@ -247,6 +252,8 @@ export function LibraryEntry({
   // leaves a box must not drop focus to the page, so each handler ignores the event instead
   const off = locked || busy;
   const lock = lockedAttrs(off);
+  // a Retry is also refused while a Series load or download runs: it stays, locked, with the reason
+  const retryOff = off || retryWhy !== '';
 
   return (
     <li
@@ -321,8 +328,10 @@ export function LibraryEntry({
             <button
               type="button"
               className="btn small entry-opts"
-              {...lock}
-              onClick={unlessLocked(off, onRetry)}
+              {...lockedAttrs(retryOff)}
+              data-retry={entry.id}
+              title={retryWhy !== '' ? retryWhy : undefined}
+              onClick={unlessLocked(retryOff, onRetry)}
               aria-label={t('library.row.retryLabel', { name })}
             >
               <RefreshIcon size={13} />

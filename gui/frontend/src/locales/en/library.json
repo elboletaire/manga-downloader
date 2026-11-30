@@ -189,6 +189,8 @@
     "sentence_one": "Saved {{count}} new file to {{dir}}.",
     "sentence_other": "Saved {{count}} new files to {{dir}}.",
     "sentenceNone": "No new files were saved.",
+    "leftOut_one": "{{count}} entry had a problem and was left out.",
+    "leftOut_other": "{{count}} entries had a problem and were left out.",
     "failuresLabel": "Failed series",
     "openFolder": "Open folder",
     "retryFailed_one": "Retry {{count}} failed",

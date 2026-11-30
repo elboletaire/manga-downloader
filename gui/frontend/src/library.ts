@@ -349,7 +349,7 @@ export function sentenceOf(s: LibrarySummary, t: T, lang: string): string {
     return saved;
   }
 
-  return joinSentences(saved, t('library.dock.whyLeftOut', { count: s.leftOut }), lang);
+  return joinSentences(saved, t('library.summary.leftOut', { count: s.leftOut }), lang);
 }
 
 const MINUTE = 60;

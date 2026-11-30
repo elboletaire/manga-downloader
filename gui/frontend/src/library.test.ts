@@ -438,8 +438,18 @@ describe('the summary of an update', () => {
 
   it('says how many entries were left out, after the sentence', () => {
     expect(sentenceOf(summary({ saved: 6, leftOut: 2 }), en, 'en')).toBe(
-      'Saved 6 new files to /Manga. 2 entries have a problem and will be left out.',
+      'Saved 6 new files to /Manga. 2 entries had a problem and were left out.',
     );
+  });
+
+  it('says the left-out entries in the past tense, not the dock\'s future clause, in any language', () => {
+    for (const lang of ['en', 'es', 'ca', 'ja'] as const) {
+      const t = createT(lang);
+      const text = sentenceOf(summary({ saved: 1, leftOut: 2 }), t, lang);
+      expect(text).toContain(t('library.summary.leftOut', { count: 2 }));
+      expect(text).not.toContain(t('library.dock.whyLeftOut', { count: 2 }));
+    }
+    expect(createT('en')('library.summary.leftOut', { count: 1 })).toBe('1 entry had a problem and was left out.');
   });
 });
 

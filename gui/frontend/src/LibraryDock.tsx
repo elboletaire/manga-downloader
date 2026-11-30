@@ -36,6 +36,11 @@ export function pushedStart(start: UpdateStart, running: boolean): UpdateStart {
   return running || start === 'sent' ? 'idle' : start;
 }
 
+/** The start went back to idle with no run showing: it was refused (or its run ended before any push saw it) */
+export function endedWithoutRun(prev: UpdateStart, next: UpdateStart, running: boolean): boolean {
+  return prev !== 'idle' && next === 'idle' && !running;
+}
+
 /** Whether the update button is locked: a run goes on, or a start is in flight */
 export function startLocked(start: UpdateStart, running: boolean): boolean {
   return running || start !== 'idle';
@@ -84,6 +89,11 @@ export function libraryBlocker(
   }
 
   return '';
+}
+
+/** Why a Retry can't start now, or '' when it can: it is refused for the same Series load or download as the dock's button */
+export function retryBlocker(seriesBusy: boolean, t: Translator): string {
+  return seriesBusy ? t('library.dock.whyBusy') : '';
 }
 
 /** Where the update writes, as the dock's first line: the format, and whether each series gets a folder */

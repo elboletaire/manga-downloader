@@ -189,6 +189,8 @@
     "sentence_one": "{{dir}} に新しいファイルを{{count}}件保存しました。",
     "sentence_other": "{{dir}} に新しいファイルを{{count}}件保存しました。",
     "sentenceNone": "新しく保存されたファイルはありません。",
+    "leftOut_one": "問題のある項目が{{count}}件あり、除外されました。",
+    "leftOut_other": "問題のある項目が{{count}}件あり、除外されました。",
     "failuresLabel": "失敗した作品",
     "openFolder": "フォルダを開く",
     "retryFailed_one": "失敗した{{count}}作品を再試行",

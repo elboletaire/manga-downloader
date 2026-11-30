@@ -189,6 +189,8 @@
     "sentence_one": "Se ha guardado {{count}} archivo nuevo en {{dir}}.",
     "sentence_other": "Se han guardado {{count}} archivos nuevos en {{dir}}.",
     "sentenceNone": "No se ha guardado ningún archivo nuevo.",
+    "leftOut_one": "{{count}} entrada tenía un problema y se dejó fuera.",
+    "leftOut_other": "{{count}} entradas tenían un problema y se dejaron fuera.",
     "failuresLabel": "Series fallidas",
     "openFolder": "Abrir carpeta",
     "retryFailed_one": "Reintentar {{count}} fallida",

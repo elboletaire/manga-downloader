@@ -21,6 +21,8 @@ interface Props {
   onOpenFolder: () => void;
   /** Retries the series whose ids are given, attended */
   onRetry: (ids: number[]) => void;
+  /** Why a Retry can't start now (a Series load or download runs), '' when it can */
+  retryWhy?: string;
 }
 
 /** A job line's height: the rows are placed at fixed offsets, as the Series' job list places them */
@@ -37,7 +39,7 @@ const JOB_CLASS: Partial<Record<LibraryRowState, string>> = {
   cancelled: 'job-skipped',
 };
 
-export function LibraryActivity({ run, entries, start, onOpenFolder, onRetry }: Props) {
+export function LibraryActivity({ run, entries, start, onOpenFolder, onRetry, retryWhy = '' }: Props) {
   const { t } = useI18n();
   if (run === null || run.rows.length === 0) {
     return (
@@ -59,7 +61,13 @@ export function LibraryActivity({ run, entries, start, onOpenFolder, onRetry }: 
   return (
     <div className="activity">
       {summary !== null && (
-        <SummaryCard summary={summary} locked={locked} onOpenFolder={onOpenFolder} onRetry={onRetry} />
+        <SummaryCard
+          summary={summary}
+          locked={locked}
+          retryWhy={retryWhy}
+          onOpenFolder={onOpenFolder}
+          onRetry={onRetry}
+        />
       )}
       <section className="jobs-section" aria-label={t('library.activity.label')}>
         <h3 className="jobs-title">
@@ -106,11 +114,13 @@ function titleOf(row: LibraryRow, entry: Entry | undefined): string {
 function SummaryCard({
   summary,
   locked,
+  retryWhy,
   onOpenFolder,
   onRetry,
 }: {
   summary: LibrarySummary;
   locked: boolean;
+  retryWhy: string;
   onOpenFolder: () => void;
   onRetry: (ids: number[]) => void;
 }) {
@@ -145,8 +155,10 @@ function SummaryCard({
           <button
             type="button"
             className="btn small"
-            {...lockedAttrs(locked)}
-            onClick={unlessLocked(locked, () => onRetry(summary.failedIDs))}
+            {...lockedAttrs(locked || retryWhy !== '')}
+            data-retry={summary.failedIDs.join(',')}
+            title={retryWhy !== '' ? retryWhy : undefined}
+            onClick={unlessLocked(locked || retryWhy !== '', () => onRetry(summary.failedIDs))}
           >
             <RefreshIcon size={13} /> {t('library.summary.retryFailed', { count: summary.failedIDs.length })}
           </button>
