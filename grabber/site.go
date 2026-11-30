@@ -241,6 +241,7 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		NewPizzaReaderByMarkup(g),
 		NewMeowingByMarkup(g),
 		NewMangaHub(g),
+		NewGroupLe(g),
 		NewFansubsCat(g),
 		plainHTML,
 		NewTcb(g),
