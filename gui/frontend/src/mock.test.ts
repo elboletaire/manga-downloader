@@ -1070,7 +1070,7 @@ describe('the mock library writes', () => {
     const api = createMockApi('library');
     const merged = await api.setLibraryDefault('volumes', 'parts');
     expect(merged.defaults.values.packAs).toBe('parts');
-    expect(merged.text).toContain('  packAs: parts');
+    expect(merged.text).toContain('  volumes: parts');
     const chapters = await api.setLibraryDefault('volumes', '');
     expect(chapters.defaults.values.packAs).toBe('chapters');
     expect(chapters.defaults.own).not.toContain('packAs');
@@ -1079,7 +1079,19 @@ describe('the mock library writes', () => {
   it('keeps the folder the file names, and writes the folder the picker gives', async () => {
     const library = await createMockApi('library').chooseLibraryFolder('Choose');
     expect(library.outputDir).toBe('/Users/reader/Comics');
-    expect(library.text).toContain('  outputDir: /Users/reader/Comics');
+    expect(library.text).toContain('  output-dir: /Users/reader/Comics');
+  });
+
+  it('prints the flag names and value spellings a series.yaml holds, for the defaults and each series', async () => {
+    const api = createMockApi('library');
+    const epub = await api.setLibraryDefault('format', 'epub');
+    expect(epub.text).toContain('  format: epub');
+    expect(epub.text).not.toContain('outputDir');
+    // Berserk sets its own format and packs volumes: its volumes key is auto, as the file spells it
+    expect(epub.text).toContain('    format: epub');
+    expect(epub.text).toContain('    volumes: auto');
+    const quoted = await api.setLibraryDefault('filename-template', '{{.Series}} {{.Number}}');
+    expect(quoted.text).toContain('  filename-template: "{{.Series}} {{.Number}}"');
   });
 
   it('gives the library keys of the defaults form, with the built-in values', async () => {
@@ -1107,11 +1119,11 @@ describe('the mock library writes', () => {
     expect((await api.setLibraryDefault('skip-pages', '2,-1')).defaults.values.skipPages).toBe('2,-1');
     expect((await api.setLibraryDefault('skip-pages', '3--1')).defaults.values.skipPages).toBe('3--1');
     const quality = await api.setLibraryDefault('jpeg-quality', '80');
-    expect(quality.text).toContain('  jpegQuality: 80');
+    expect(quality.text).toContain('  jpeg-quality: 80');
     // the form clears a blank box with clearLibraryDefault, as the backend does
     const cleared = await api.clearLibraryDefault('jpeg-quality');
     expect(cleared.defaults.own).not.toContain('jpegQuality');
-    expect(cleared.text).not.toContain('jpegQuality:');
+    expect(cleared.text).not.toContain('jpeg-quality:');
   });
 
   it('keeps a volumes range when another default changes, and resets it only when volumes is cleared', async () => {
