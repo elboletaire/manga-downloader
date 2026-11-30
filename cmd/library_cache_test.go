@@ -52,7 +52,7 @@ func fixClock(t *testing.T) time.Time {
 func doneSeries(ev core.LibraryEvents, i int, entries []core.LibraryEntry, res core.SeriesResult) {
 	ev.SeriesStart(i, len(entries), entries[i])
 	if res.SiteTitle != "" {
-		ev.SeriesOpened(i, &core.Series{Title: res.Title, SiteTitle: res.SiteTitle}, nil, nil)
+		ev.SeriesOpened(i, &core.Series{Title: res.Title, SiteTitle: res.SiteTitle}, core.SeriesPlan{})
 	}
 	ev.SeriesDone(i, res)
 }
@@ -210,7 +210,7 @@ func TestLibraryKeepingTheNameLine(t *testing.T) {
 	buf := plainLibraryOutput(t)
 	rep := oneSeriesReport(t, "https://example.com/a")
 	rep.SeriesStart(0, 1, rep.entries[0])
-	rep.SeriesOpened(0, &core.Series{Title: "Old Name", SiteTitle: "New Name"}, nil, nil)
+	rep.SeriesOpened(0, &core.Series{Title: "Old Name", SiteTitle: "New Name"}, core.SeriesPlan{})
 	want := `keeping the name "Old Name" (the site now calls it "New Name")`
 	if !strings.Contains(buf.String(), want) {
 		t.Errorf("output lacks %q:\n%s", want, buf.String())
@@ -219,7 +219,7 @@ func TestLibraryKeepingTheNameLine(t *testing.T) {
 	buf.Reset()
 	rep = oneSeriesReport(t, "https://example.com/a")
 	rep.SeriesStart(0, 1, rep.entries[0])
-	rep.SeriesOpened(0, &core.Series{Title: "Same Name", SiteTitle: "Same Name"}, nil, nil)
+	rep.SeriesOpened(0, &core.Series{Title: "Same Name", SiteTitle: "Same Name"}, core.SeriesPlan{})
 	if strings.Contains(buf.String(), "keeping the name") {
 		t.Errorf("a series with no pin printed the keeping line:\n%s", buf.String())
 	}
@@ -372,7 +372,7 @@ func TestLibraryCacheRepairsAnUnusablePin(t *testing.T) {
 
 	rep := newLibraryReport(resolved, cache)
 	rep.SeriesStart(0, 1, rep.entries[0])
-	rep.SeriesOpened(0, &core.Series{Title: "Site Name", SiteTitle: "Site Name"}, nil, nil)
+	rep.SeriesOpened(0, &core.Series{Title: "Site Name", SiteTitle: "Site Name"}, core.SeriesPlan{})
 	rep.SeriesDone(0, core.SeriesResult{URL: rep.entries[0].URL, Title: "Site Name", SiteTitle: "Site Name", Folder: "Site Name", Chapters: 2})
 
 	e, _ := cache.Get("https://example.com/a", "")
@@ -387,7 +387,7 @@ func TestLibraryIgnoredTitlePinIsNoted(t *testing.T) {
 	cache.Set("https://example.com/a", "", library.CacheEntry{Title: ".."})
 	rep := newLibraryReport(cacheResolved(t, "series:\n  - https://example.com/a\n"), cache)
 	rep.SeriesStart(0, 1, rep.entries[0])
-	rep.SeriesOpened(0, &core.Series{Title: "Site Name", SiteTitle: "Site Name"}, nil, nil)
+	rep.SeriesOpened(0, &core.Series{Title: "Site Name", SiteTitle: "Site Name"}, core.SeriesPlan{})
 	if want := `ignoring the cached title ".."`; !strings.Contains(buf.String(), want) {
 		t.Errorf("output lacks %q:\n%s", want, buf.String())
 	}

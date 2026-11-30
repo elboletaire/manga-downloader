@@ -33,6 +33,15 @@ type LibraryEntry struct {
 	// Folder is the series folder pinned at its first open, used when usable (see
 	// Series.Folder). Empty for none.
 	Folder string
+	// Chapters limits the entry to these chapter numbers, nil for every chapter
+	Chapters []ranges.Range
+}
+
+// SeriesPlan is what a series' listing leaves to download: the chapters to
+// download (Open), the ones the listing marks as locked, and the releases a
+// chapter range can't place (unnumbered ones and volumes), left out.
+type SeriesPlan struct {
+	Open, Locked, Unnumbered grabber.Filterables
 }
 
 // SeriesResult is how one library entry went: Err is set when it failed as a
@@ -64,10 +73,10 @@ func (r SeriesResult) OK() bool { return r.Err == nil && r.Failed == 0 }
 type LibraryEvents interface {
 	// SeriesStart is called before anything is fetched for the entry
 	SeriesStart(i, n int, e LibraryEntry)
-	// SeriesOpened is called once the series' listing opened, with the chapters
-	// the download takes (open) and the ones the listing marks as locked (locked).
-	// It returns the Events the download reports through, nil for none.
-	SeriesOpened(i int, s *Series, open, locked grabber.Filterables) Events
+	// SeriesOpened is called once the series' listing opened, with what the
+	// download takes and leaves out (see SeriesPlan). It returns the Events the
+	// download reports through, nil for none.
+	SeriesOpened(i int, s *Series, p SeriesPlan) Events
 	// SeriesDone is called once for every SeriesStart, also when the series failed
 	SeriesDone(i int, r SeriesResult)
 	// SeriesProgress reports how many of the series' chapters left to download
@@ -80,7 +89,7 @@ type LibraryEvents interface {
 type NoLibraryEvents struct{}
 
 func (NoLibraryEvents) SeriesStart(int, int, LibraryEntry) {}
-func (NoLibraryEvents) SeriesOpened(int, *Series, grabber.Filterables, grabber.Filterables) Events {
+func (NoLibraryEvents) SeriesOpened(int, *Series, SeriesPlan) Events {
 	return nil
 }
 func (NoLibraryEvents) SeriesDone(int, SeriesResult) {}
@@ -157,15 +166,18 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 		return r
 	}
 
-	// the whole series, as the CLI's "all" takes it
-	rng := AllChaptersRange(series.Chapters)
-	chapters := series.Chapters.FilterRanges([]ranges.Range{rng})
-	open, locked := SplitLocked(chapters)
-	r.Locked = len(locked)
-	r.Chapters = len(open) + len(locked)
+	// the whole listing, as the CLI's "all" takes it; the entry's range narrows what's downloaded
+	chapters := series.Chapters.FilterRanges([]ranges.Range{AllChaptersRange(series.Chapters)})
+	r.Chapters = len(chapters)
 	r.Latest = latestOf(chapters)
+	wanted, unnumbered := chapters, grabber.Filterables(nil)
+	if len(e.Chapters) > 0 {
+		wanted, unnumbered = splitByRanges(chapters, e.Chapters)
+	}
+	open, locked := SplitLocked(wanted)
+	r.Locked = len(locked)
 
-	events := ev.SeriesOpened(i, series, open, locked)
+	events := ev.SeriesOpened(i, series, SeriesPlan{Open: open, Locked: locked, Unnumbered: unnumbered})
 	if events == nil {
 		events = NoEvents{}
 	}
@@ -174,7 +186,7 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 	}
 
 	counts := &libraryCounts{Events: events, ctx: ctx, r: &r, progress: ev, index: i, total: len(open)}
-	name, err := series.Download(ctx, open, skip, rng.String(), counts)
+	name, err := series.Download(ctx, open, skip, AllChaptersRange(wanted).String(), counts)
 	// a setting error ends Download before the pass; a ctx error doesn't
 	r.Checked = !errors.As(err, new(*SettingError))
 	switch {
@@ -187,6 +199,30 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 		r.LastSaved = name
 	}
 	return r
+}
+
+// splitByRanges keeps the numbered chapters inside rngs, in listing order, and
+// returns the releases a range can't place (unnumbered ones and volumes) apart
+func splitByRanges(chapters grabber.Filterables, rngs []ranges.Range) (in, unnumbered grabber.Filterables) {
+	for _, c := range chapters {
+		switch {
+		case grabber.Unnumbered(c) || grabber.IsVolume(c):
+			unnumbered = append(unnumbered, c)
+		case inChapterRanges(rngs, c.GetNumber()):
+			in = append(in, c)
+		}
+	}
+	return in, unnumbered
+}
+
+// inChapterRanges reports whether n is in one of rngs, bounds included.
+func inChapterRanges(rngs []ranges.Range, n float64) bool {
+	for _, r := range rngs {
+		if n >= r.Begin && n <= r.End {
+			return true
+		}
+	}
+	return false
 }
 
 // latestOf is the highest chapter number of a listing, 0 for an empty one. A

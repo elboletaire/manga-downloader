@@ -251,9 +251,9 @@ func (r *libraryReport) SeriesStart(i, _ int, e core.LibraryEntry) {
 	fmt.Fprintf(color.Output, "[%d/%d] %s\n", p+1, len(r.rows), e.URL)
 }
 
-func (r *libraryReport) SeriesOpened(i int, s *core.Series, open, locked grabber.Filterables) core.Events {
+func (r *libraryReport) SeriesOpened(i int, s *core.Series, p core.SeriesPlan) core.Events {
 	r.rows[r.at[i]].Title = s.Title
-	r.rows[r.at[i]].listed = len(open)
+	r.rows[r.at[i]].listed = len(p.Open)
 	color.New(color.Bold).Fprintln(color.Output, s.Title)
 	pinned := r.entries[i]
 	if pinned.Title != "" && s.Title != pinned.Title {
@@ -265,11 +265,14 @@ func (r *libraryReport) SeriesOpened(i int, s *core.Series, open, locked grabber
 	if s.SiteTitle != "" && s.SiteTitle != s.Title {
 		dim("keeping the name %q (the site now calls it %q)", s.Title, s.SiteTitle)
 	}
-	if len(locked) > 0 {
-		yellow("%s", core.LockedMessage(locked))
+	if len(p.Locked) > 0 {
+		yellow("%s", core.LockedMessage(p.Locked))
+	}
+	if len(p.Unnumbered) > 0 {
+		yellow("%s", core.UnnumberedMessage(len(p.Unnumbered)))
 	}
 
-	return plainEvents{showLang: core.HasDuplicateChapterNumbers(open), showGroup: core.HasGroupDuplicates(open)}
+	return plainEvents{showLang: core.HasDuplicateChapterNumbers(p.Open), showGroup: core.HasGroupDuplicates(p.Open)}
 }
 
 // SeriesProgress prints how many chapters the series downloads once that's

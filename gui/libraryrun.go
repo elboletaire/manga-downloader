@@ -596,21 +596,24 @@ func (e libEvents) SeriesStart(i, n int, entry core.LibraryEntry) {
 
 // SeriesOpened marks the row downloading and gives the series a progress of its
 // own: the run's events go to it, and the Series screen's run is left alone
-func (e libEvents) SeriesOpened(i int, s *core.Series, open, locked grabber.Filterables) core.Events {
+func (e libEvents) SeriesOpened(i int, s *core.Series, p core.SeriesPlan) core.Events {
 	c := e.c
 	c.mu.Lock()
 	row := e.run.rows[i]
 	row.title = s.Title
 	row.state = libDownloading
 	rs := newRunState()
-	rs.planned = len(open)
+	rs.planned = len(p.Open)
 	rs.dupFlags = dupFlags{
-		hasDuplicates:      core.HasDuplicateChapterNumbers(open),
-		hasGroupDuplicates: core.HasGroupDuplicates(open),
+		hasDuplicates:      core.HasDuplicateChapterNumbers(p.Open),
+		hasGroupDuplicates: core.HasGroupDuplicates(p.Open),
 	}
 	row.rs = rs
-	if len(locked) > 0 {
-		c.appendRunLocked(e.run, LogLine{Level: LogWarn, Text: core.LockedMessage(locked)})
+	if len(p.Locked) > 0 {
+		c.appendRunLocked(e.run, LogLine{Level: LogWarn, Text: core.LockedMessage(p.Locked)})
+	}
+	if len(p.Unnumbered) > 0 {
+		c.appendRunLocked(e.run, LogLine{Level: LogWarn, Text: core.UnnumberedMessage(len(p.Unnumbered))})
 	}
 	c.mu.Unlock()
 	c.emit()

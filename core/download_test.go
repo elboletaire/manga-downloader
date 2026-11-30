@@ -145,6 +145,9 @@ type fakeChapter struct {
 	limited map[int]bool
 	// volume is the volume the listing gives the chapter, 0 for none
 	volume int
+	// unnumbered and volumeRelease make the listing give the release that label
+	// style: one without a chapter number, or a whole volume served as one
+	unnumbered, volumeRelease bool
 	// part and group tell the chapter's release apart from its parts and
 	// other releases: the part it's split into, and the group that made it
 	part  string
@@ -296,7 +299,14 @@ func newSeries(t *testing.T, site *fakeSite, bundle bool) (*Series, string) {
 func listed(site *fakeSite) grabber.Filterables {
 	var out grabber.Filterables
 	for _, c := range site.chapters {
-		chapter := &grabber.Chapter{Title: c.title, Number: c.number, Volume: c.volume, Label: grabber.Label{Style: grabber.LabelNumbered, Part: c.part}}
+		style := grabber.LabelNumbered
+		switch {
+		case c.unnumbered:
+			style = grabber.LabelUnnumbered
+		case c.volumeRelease:
+			style = grabber.LabelVolume
+		}
+		chapter := &grabber.Chapter{Title: c.title, Number: c.number, Volume: c.volume, Label: grabber.Label{Style: style, Part: c.part}}
 		chapter.SetGroups(c.group)
 		out = append(out, chapter)
 	}

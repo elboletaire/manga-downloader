@@ -170,7 +170,7 @@ func TestLibrarySkipsABadEntryAndRunsTheRest(t *testing.T) {
 		for i, e := range entries {
 			got = append(got, e.URL)
 			ev.SeriesStart(i, len(entries), e)
-			ev.SeriesOpened(i, &core.Series{Title: "Title"}, nil, nil)
+			ev.SeriesOpened(i, &core.Series{Title: "Title"}, core.SeriesPlan{})
 			ev.SeriesDone(i, core.SeriesResult{URL: e.URL, Title: "Title", Saved: 1})
 		}
 		return nil
@@ -216,7 +216,7 @@ func TestLibraryRefusesANonURLEntryAndCachesNothingOfIt(t *testing.T) {
 		for i, e := range entries {
 			got = append(got, e.URL)
 			ev.SeriesStart(i, len(entries), e)
-			ev.SeriesOpened(i, &core.Series{Title: "Title"}, nil, nil)
+			ev.SeriesOpened(i, &core.Series{Title: "Title"}, core.SeriesPlan{})
 			ev.SeriesDone(i, core.SeriesResult{URL: e.URL, Title: "Title", Saved: 1})
 		}
 		return nil
@@ -299,7 +299,7 @@ func TestLibraryProgressPrintsThePlanAndMarks(t *testing.T) {
 	rep := oneSeriesReport(t, "https://example.com/a")
 	rep.SeriesStart(0, 1, rep.entries[0])
 	open := grabber.Filterables{&grabber.Chapter{Number: 1}, &grabber.Chapter{Number: 2}, &grabber.Chapter{Number: 3}}
-	rep.SeriesOpened(0, &core.Series{Title: "Title"}, open, nil)
+	rep.SeriesOpened(0, &core.Series{Title: "Title"}, core.SeriesPlan{Open: open})
 	rep.SeriesProgress(0, 0, 2)
 	rep.SeriesProgress(0, 1, 2)
 	rep.SeriesProgress(0, 1, 1)
@@ -307,6 +307,19 @@ func TestLibraryProgressPrintsThePlanAndMarks(t *testing.T) {
 	want := "[1/1] https://example.com/a\nTitle\n2 of 3 chapters to download\n1/2 chapters done\n1/1 chapters done\n"
 	if out := buf.String(); out != want {
 		t.Errorf("output = %q, want %q", out, want)
+	}
+}
+
+// releases a chapter range leaves out are said after the locked chapters
+func TestLibraryOpenedPrintsUnnumberedReleases(t *testing.T) {
+	buf := plainLibraryOutput(t)
+	rep := oneSeriesReport(t, "https://example.com/a")
+	rep.SeriesStart(0, 1, rep.entries[0])
+	unnumbered := grabber.Filterables{&grabber.Chapter{Number: 4}}
+	rep.SeriesOpened(0, &core.Series{Title: "Title"}, core.SeriesPlan{Unnumbered: unnumbered})
+
+	if out := buf.String(); !strings.Contains(out, "1 release without a chapter number left out\n") {
+		t.Errorf("output = %q, want the unnumbered line", out)
 	}
 }
 

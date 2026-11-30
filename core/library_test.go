@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
+	"github.com/elboletaire/manga-downloader/ranges"
 )
 
 // libSite lists a fakeSite's chapters, which the fake leaves out. locked marks
@@ -96,7 +98,8 @@ type libRecorder struct {
 	events    []string
 	afterDone func(i int)
 	per       Events
-	locked    int
+	plan      SeriesPlan
+	total     int
 }
 
 func (r *libRecorder) add(format string, a ...any) {
@@ -107,9 +110,9 @@ func (r *libRecorder) add(format string, a ...any) {
 
 func (r *libRecorder) SeriesStart(i, _ int, _ LibraryEntry) { r.add("start %d", i) }
 
-func (r *libRecorder) SeriesOpened(i int, _ *Series, open, locked grabber.Filterables) Events {
-	r.add("opened %d %d", i, len(open))
-	r.locked = len(locked)
+func (r *libRecorder) SeriesOpened(i int, _ *Series, p SeriesPlan) Events {
+	r.add("opened %d %d", i, len(p.Open))
+	r.plan = p
 	return r.per
 }
 
@@ -120,7 +123,11 @@ func (r *libRecorder) SeriesDone(i int, res SeriesResult) {
 	}
 }
 
-func (r *libRecorder) SeriesProgress(int, int, int) {}
+func (r *libRecorder) SeriesProgress(_, _, total int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.total = total
+}
 
 // cancelOnStart cancels the run when the first chapter starts downloading
 type cancelOnStart struct {
@@ -335,8 +342,8 @@ func TestUpdateSeriesAllLocked(t *testing.T) {
 	if want := []string{"start 0", "opened 0 0", "done 0 true"}; !reflect.DeepEqual(rec.events, want) {
 		t.Errorf("events = %q, want %q", rec.events, want)
 	}
-	if rec.locked != 2 || site.fetches != 0 {
-		t.Errorf("SeriesOpened got %d locked, and %d fetches were made; want 2 and 0", rec.locked, site.fetches)
+	if len(rec.plan.Locked) != 2 || site.fetches != 0 {
+		t.Errorf("SeriesOpened got %d locked, and %d fetches were made; want 2 and 0", len(rec.plan.Locked), site.fetches)
 	}
 }
 
@@ -732,5 +739,146 @@ func TestUpdateSeriesUncheckedBeforeTheExistingPass(t *testing.T) {
 	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
 	if r.Err == nil || r.SiteTitle == "" || r.Checked {
 		t.Errorf("got %+v, want an opened series with an error and Checked false", r)
+	}
+}
+
+// chaptersFrom builds one fake chapter per number from first to last
+func chaptersFrom(first, last int) []fakeChapter {
+	var out []fakeChapter
+	for n := first; n <= last; n++ {
+		out = append(out, fakeChapter{number: float64(n), pages: 1})
+	}
+	return out
+}
+
+// numbersOf lists the chapter numbers of a plan's releases, in order
+func numbersOf(chapters grabber.Filterables) []float64 {
+	var out []float64
+	for _, c := range chapters {
+		out = append(out, c.GetNumber())
+	}
+	return out
+}
+
+// a range keeps the chapters from its first number on, locked ones left out
+// of the download but counted, and the latest is the listing's
+func TestUpdateSeriesRangeLimitsTheDownload(t *testing.T) {
+	site := newFakeSite(t, chaptersFrom(990, 1010)...)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site, locked: map[float64]bool{1003: true}}})
+	entry := libraryEntry("https://example.com/s", t.TempDir())
+	entry.Chapters = []ranges.Range{{Begin: 1000, End: math.Inf(1)}}
+	rec := &libRecorder{}
+
+	r := UpdateSeries(context.Background(), entry, 0, 1, rec)
+	want := []float64{1000, 1001, 1002, 1004, 1005, 1006, 1007, 1008, 1009, 1010}
+	if !r.OK() || r.Saved != len(want) || r.Locked != 1 {
+		t.Errorf("got %+v, want OK with %d saved and 1 locked", r, len(want))
+	}
+	if r.Chapters != 21 || r.Latest != 1010 {
+		t.Errorf("Chapters = %d, Latest = %g; want 21 listed and 1010", r.Chapters, r.Latest)
+	}
+	if got := numbersOf(rec.plan.Open); !reflect.DeepEqual(got, want) {
+		t.Errorf("open = %v, want %v", got, want)
+	}
+	if rec.total != len(want) {
+		t.Errorf("SeriesProgress total = %d, want %d", rec.total, len(want))
+	}
+	if site.served[1003] != 0 {
+		t.Errorf("the locked chapter in range was fetched %d times, want 0", site.served[1003])
+	}
+}
+
+// overlapping ranges don't download a chapter twice, and keep the listing's order
+func TestUpdateSeriesOverlappingRangesKeepOrder(t *testing.T) {
+	site := newFakeSite(t, chaptersFrom(1, 12)...)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	entry := libraryEntry("https://example.com/s", t.TempDir())
+	entry.Chapters = []ranges.Range{{Begin: 1, End: 10}, {Begin: 5, End: 12}}
+	rec := &libRecorder{}
+
+	r := UpdateSeries(context.Background(), entry, 0, 1, rec)
+	want := []float64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+	if !r.OK() || r.Saved != len(want) {
+		t.Errorf("got %+v, want %d saved", r, len(want))
+	}
+	if got := numbersOf(rec.plan.Open); !reflect.DeepEqual(got, want) {
+		t.Errorf("open = %v, want %v", got, want)
+	}
+}
+
+// unnumbered releases and volumes are left out of a range, and the plan
+// carries them, while with no range they're downloaded as before
+func TestUpdateSeriesRangeLeavesOutReleasesWithoutANumber(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		fakeChapter{number: 1.5, pages: 1, volumeRelease: true},
+		fakeChapter{number: 2, pages: 1},
+		fakeChapter{number: 2.5, pages: 1, unnumbered: true},
+		fakeChapter{number: 3, pages: 1},
+	)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+
+	entry := libraryEntry("https://example.com/s", t.TempDir())
+	entry.Chapters = []ranges.Range{{Begin: 1, End: 3}}
+	rec := &libRecorder{}
+	r := UpdateSeries(context.Background(), entry, 0, 1, rec)
+	if !r.OK() || r.Saved != 3 {
+		t.Errorf("ranged: got %+v, want 3 saved", r)
+	}
+	if got := numbersOf(rec.plan.Open); !reflect.DeepEqual(got, []float64{1, 2, 3}) {
+		t.Errorf("ranged open = %v, want 1, 2, 3", got)
+	}
+	if got := numbersOf(rec.plan.Unnumbered); !reflect.DeepEqual(got, []float64{1.5, 2.5}) {
+		t.Errorf("ranged unnumbered = %v, want 1.5 and 2.5", got)
+	}
+
+	entry.Chapters = nil
+	rec = &libRecorder{}
+	r = UpdateSeries(context.Background(), entry, 0, 1, rec)
+	if rec.plan.Unnumbered != nil {
+		t.Errorf("no range: unnumbered = %v, want none", numbersOf(rec.plan.Unnumbered))
+	}
+	if len(rec.plan.Open) != 5 {
+		t.Errorf("no range: open = %v, want all 5 releases", numbersOf(rec.plan.Open))
+	}
+}
+
+// a range matching nothing is OK, downloads nothing and leaves the series unchecked
+func TestUpdateSeriesRangeMatchingNothing(t *testing.T) {
+	site := newFakeSite(t, chaptersFrom(1, 3)...)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	entry := libraryEntry("https://example.com/s", t.TempDir())
+	entry.Chapters = []ranges.Range{{Begin: 2000, End: 3000}}
+
+	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if !r.OK() || r.Saved != 0 || r.Checked || r.Chapters != 3 {
+		t.Errorf("got %+v, want OK with nothing saved, unchecked, 3 listed", r)
+	}
+}
+
+// a volume straddling the range's start packs only the chapters in range, and
+// is named after them
+func TestUpdateSeriesRangeVolumePacksItsChaptersInRange(t *testing.T) {
+	var chapters []fakeChapter
+	for n := 998; n <= 1010; n++ {
+		vol := 101
+		if n <= 1005 {
+			vol = 100
+		}
+		chapters = append(chapters, fakeChapter{number: float64(n), pages: 1, volume: vol})
+	}
+	site := newFakeSite(t, chapters...)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	entry := libraryEntry("https://example.com/s", t.TempDir())
+	entry.Settings.Volumes = "auto"
+	entry.Chapters = []ranges.Range{{Begin: 1000, End: math.Inf(1)}}
+
+	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if !r.OK() || r.Saved != 2 {
+		t.Fatalf("got %+v, want 2 volumes saved", r)
+	}
+	files := cbzFiles(t, r.Dir)
+	if len(files) != 2 || !strings.Contains(files[0], "(1000-1005)") || !strings.Contains(files[1], "(1006-1010)") {
+		t.Errorf("files = %q, want the volumes named (1000-1005) and (1006-1010)", files)
 	}
 }
