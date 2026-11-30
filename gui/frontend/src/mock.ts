@@ -1352,6 +1352,37 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async dismissLibraryNotice() {},
     async openLibraryFile() {},
     async openLibraryFolder() {},
+    // the write side changes nothing: the mock keeps no library to change
+    async addLibraryEntry() {
+      return emptyLibrary();
+    },
+    async setLibraryEntryURL() {
+      return emptyLibrary();
+    },
+    async removeLibraryEntry() {
+      return emptyLibrary();
+    },
+    async moveLibraryEntry() {
+      return emptyLibrary();
+    },
+    async setLibraryDefault() {
+      return emptyLibrary();
+    },
+    async clearLibraryDefault() {
+      return emptyLibrary();
+    },
+    async setLibraryOption() {
+      return emptyLibrary();
+    },
+    async clearLibraryOption() {
+      return emptyLibrary();
+    },
+    async clearLibraryOptions() {
+      return emptyLibrary();
+    },
+    async chooseLibraryFolder() {
+      return emptyLibrary();
+    },
     async cancel() {
       if (!running || cancelling) {
         return;

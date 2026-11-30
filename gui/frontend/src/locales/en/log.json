@@ -40,5 +40,6 @@
   "errorDownload": "error downloading {{label}}: {{reason}}",
   "packFailed": "{{label}}: packing: {{reason}}",
   "errorPacking": "error packing {{label}}: {{reason}}",
-  "saved": "saved {{name}}"
+  "saved": "saved {{name}}",
+  "libraryOutputDir": "series.yaml now names the output folder {{dir}}"
 }

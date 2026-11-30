@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -477,22 +478,321 @@ func TestLibraryRebaseKeepsTheAppsOwnWrites(t *testing.T) {
 	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
 	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n")
 	if dto, _ := a.ReloadLibrary(); dto.Notice == nil || dto.Notice.Added != 1 {
-		t.Fatalf("notice %+v before the rebase, want the one added", dto.Notice)
+		t.Fatalf("notice %+v before the write, want the one added", dto.Notice)
 	}
 
-	// what a write made by the app does once it has saved and reread the file
-	a.ctrl.lib.mu.Lock()
-	a.ctrl.lib.rebaseLocked()
-	a.ctrl.lib.mu.Unlock()
-	dto := a.CheckLibrary()
-	if dto.Notice != nil || dto.Entries[1].FileTag != "" {
-		t.Errorf("after the rebase: notice %+v, tag %q; want none", dto.Notice, dto.Entries[1].FileTag)
+	// the app's own write keeps the outside change in the notice and adds no tag
+	dto, err := a.AddLibraryEntry("https://c.example/3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dto.Notice == nil || dto.Notice.Added != 1 || dto.Entries[1].FileTag != "added" || dto.Entries[2].FileTag != "" {
+		t.Errorf("after the write: notice %+v, tags %q, %q; want the outside one only", dto.Notice, dto.Entries[1].FileTag, dto.Entries[2].FileTag)
 	}
 
-	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n")
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n  - https://d.example/4\n")
 	dto = a.CheckLibrary()
-	if dto.Notice == nil || dto.Notice.Added != 1 || dto.Entries[2].FileTag != "added" {
-		t.Errorf("an outside change after the rebase: notice %+v; want one added", dto.Notice)
+	if dto.Notice == nil || dto.Notice.Added != 2 || dto.Entries[3].FileTag != "added" || dto.Entries[2].FileTag != "" {
+		t.Errorf("another outside change: notice %+v; want two added, the new one tagged", dto.Notice)
+	}
+}
+
+// libraryText is the series.yaml as it is on disk
+func libraryText(t *testing.T, a *App) string {
+	t.Helper()
+	raw, err := os.ReadFile(a.ctrl.lib.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(raw)
+}
+
+// uiKey is the message key of err, "" when err isn't a window error
+func uiKey(err error) string {
+	var ue *uiError
+	if errors.As(err, &ue) {
+		return ue.Key
+	}
+
+	return ""
+}
+
+func TestAddLibraryEntryCreatesTheFileWithOutputDir(t *testing.T) {
+	a, _, _ := newTestApp(t, 0)
+	dto, err := a.AddLibraryEntry("  https://a.example/1 ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !dto.Exists || len(dto.Entries) != 1 || dto.Entries[0].URL != "https://a.example/1" {
+		t.Fatalf("library %+v, want the one series, trimmed", dto)
+	}
+	dir := a.ctrl.Settings().OutputDir
+	if dto.OutputDir != dir || !strings.Contains(libraryText(t, a), "output-dir") {
+		t.Errorf("output folder %q, file %q; want %q written in the same save", dto.OutputDir, libraryText(t, a), dir)
+	}
+}
+
+func TestOpeningALibraryWithoutOutputDirWritesIt(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	if strings.Contains(libraryText(t, a), "output-dir") {
+		t.Fatal("the session-start read wrote output-dir")
+	}
+
+	dir := a.ctrl.Settings().OutputDir
+	if dto := a.Library(); dto.OutputDir != dir {
+		t.Errorf("output folder %q, want %q", dto.OutputDir, dir)
+	}
+	if !strings.Contains(libraryText(t, a), "output-dir") {
+		t.Fatalf("file after opening the library: %q, want output-dir", libraryText(t, a))
+	}
+	logged := false
+	for _, l := range a.ctrl.Log() {
+		logged = logged || (l.Msg != nil && l.Msg.Key == "log.libraryOutputDir")
+	}
+	if !logged {
+		t.Error("the write is not logged")
+	}
+
+	before := libraryText(t, a)
+	a.Library()
+	if libraryText(t, a) != before {
+		t.Error("a second look rewrote the file")
+	}
+}
+
+func TestAddLibraryEntryRefusesADuplicate(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	before := libraryText(t, a)
+	if _, err := a.AddLibraryEntry("https://a.example/1"); uiKey(err) != "errors.libraryDuplicate" {
+		t.Errorf("error %v, want errors.libraryDuplicate", err)
+	}
+	if libraryText(t, a) != before {
+		t.Error("a refused add changed the file")
+	}
+
+	// the same URL in another language is another series
+	writeLibrary(t, a, "defaults:\n  language: es\nseries:\n  - url: https://a.example/1\n    language: en\n")
+	if _, err := a.AddLibraryEntry("https://a.example/1"); err != nil {
+		t.Errorf("an add in another language: %v", err)
+	}
+}
+
+func TestSetLibraryOptionRefusesABadValue(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	id := a.CheckLibrary().Entries[0].ID
+	before := libraryText(t, a)
+	if _, err := a.SetLibraryOption(id, "format", "zip"); err == nil {
+		t.Fatal("format zip was accepted")
+	}
+	if libraryText(t, a) != before {
+		t.Errorf("a refused value changed the file to %q", libraryText(t, a))
+	}
+}
+
+func TestSetLibraryOptionRefusesBrowserVisibleOnAnEntry(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	id := a.CheckLibrary().Entries[0].ID
+	before := libraryText(t, a)
+	_, err := a.SetLibraryOption(id, "browser-visible", "true")
+	if err == nil || !strings.Contains(err.Error(), "browser-visible") {
+		t.Errorf("error %v, want the browser-visible refusal", err)
+	}
+	if libraryText(t, a) != before {
+		t.Error("a refused key changed the file")
+	}
+}
+
+func TestLibraryWriteReappliesAfterADiskChange(t *testing.T) {
+	a := newLibraryApp(t, "# mine\nseries:\n  - https://a.example/1\n")
+	// the file changes on disk after the app read it, so the app's save is refused
+	writeLibrary(t, a, "# mine\nseries:\n  - https://a.example/1\n  - https://b.example/2\n")
+
+	dto, err := a.AddLibraryEntry("https://c.example/3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dto.Notice == nil || dto.Notice.Added != 1 {
+		t.Fatalf("notice %+v, want the outside addition", dto.Notice)
+	}
+	if dto.Entries[1].URL != "https://b.example/2" || dto.Entries[1].FileTag != "added" {
+		t.Errorf("the outside series %q tagged %q, want added", dto.Entries[1].URL, dto.Entries[1].FileTag)
+	}
+	if dto.Entries[2].URL != "https://c.example/3" || dto.Entries[2].FileTag != "" {
+		t.Errorf("the app's series %q tagged %q, want no tag", dto.Entries[2].URL, dto.Entries[2].FileTag)
+	}
+	text := libraryText(t, a)
+	for _, want := range []string{"# mine", "https://b.example/2", "https://c.example/3"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("file %q lacks %q", text, want)
+		}
+	}
+}
+
+func TestLibraryWriteRefusedWhenTheFileBroke(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	writeLibrary(t, a, "series: [\n")
+	if _, err := a.AddLibraryEntry("https://b.example/2"); uiKey(err) != "errors.libraryUnreadable" {
+		t.Errorf("error %v, want errors.libraryUnreadable", err)
+	}
+	if libraryText(t, a) != "series: [\n" {
+		t.Errorf("a refused write changed the broken file to %q", libraryText(t, a))
+	}
+}
+
+func TestLibraryReloadTagsAddedAndChanged(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - url: https://b.example/2\n    language: es\n")
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - url: https://b.example/2\n    language: en\n  - https://c.example/3\n")
+
+	dto, err := a.ReloadLibrary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dto.Notice == nil || dto.Notice.Added != 1 || dto.Notice.Changed != 1 {
+		t.Fatalf("notice %+v, want one added and one changed", dto.Notice)
+	}
+	if dto.Entries[0].FileTag != "" || dto.Entries[1].FileTag != "changed" || dto.Entries[2].FileTag != "added" {
+		t.Errorf("tags %q, %q, %q; want none, changed, added", dto.Entries[0].FileTag, dto.Entries[1].FileTag, dto.Entries[2].FileTag)
+	}
+}
+
+func TestLibraryWritesRefusedWhileUpdating(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	id := a.CheckLibrary().Entries[0].ID
+	a.ctrl.lib.mu.Lock()
+	a.ctrl.lib.updating = true
+	a.ctrl.lib.mu.Unlock()
+
+	before := libraryText(t, a)
+	if _, err := a.AddLibraryEntry("https://b.example/2"); err != errBusy {
+		t.Errorf("AddLibraryEntry() = %v, want errBusy", err)
+	}
+	if _, err := a.SetLibraryOption(id, "format", "pdf"); err != errBusy {
+		t.Errorf("SetLibraryOption() = %v, want errBusy", err)
+	}
+	if _, err := a.ChooseLibraryFolder("Pick"); err != errBusy {
+		t.Errorf("ChooseLibraryFolder() = %v, want errBusy", err)
+	}
+	a.Library()
+	if libraryText(t, a) != before {
+		t.Errorf("writes while updating changed the file to %q", libraryText(t, a))
+	}
+}
+
+func TestLibraryBindingsKeepComments(t *testing.T) {
+	a := newLibraryApp(t, "# my library\ndefaults:\n  # the format I like\n  format: epub\nseries:\n  # first one\n  - https://a.example/1\n  - url: https://b.example/2 # trailing\n    language: es\n")
+	ids := libraryIDs(a.CheckLibrary())
+	b := ids["https://b.example/2"]
+
+	steps := map[string]func() (LibraryDTO, error){
+		"SetLibraryDefault":   func() (LibraryDTO, error) { return a.SetLibraryDefault("volumes", "1-3") },
+		"AddLibraryEntry":     func() (LibraryDTO, error) { return a.AddLibraryEntry("https://c.example/3") },
+		"SetLibraryEntryURL":  func() (LibraryDTO, error) { return a.SetLibraryEntryURL(b, "https://b.example/9") },
+		"SetLibraryOption":    func() (LibraryDTO, error) { return a.SetLibraryOption(b, "format", "pdf") },
+		"ClearLibraryOption":  func() (LibraryDTO, error) { return a.ClearLibraryOption(b, "language") },
+		"MoveLibraryEntry":    func() (LibraryDTO, error) { return a.MoveLibraryEntry(b, 0) },
+		"ClearLibraryDefault": func() (LibraryDTO, error) { return a.ClearLibraryDefault("volumes") },
+	}
+	for _, name := range slices.Sorted(maps.Keys(steps)) {
+		dto, err := steps[name]()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if dto.Text != libraryText(t, a) {
+			t.Errorf("%s: the returned text is not the file", name)
+		}
+	}
+
+	text := libraryText(t, a)
+	for _, want := range []string{"# my library", "# the format I like", "# first one", "# trailing", "https://b.example/9"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("file %q lost %q", text, want)
+		}
+	}
+}
+
+func TestSetLibraryDefaultToTheBuiltInDefaultClearsIt(t *testing.T) {
+	a := newLibraryApp(t, "defaults:\n  format: epub\nseries:\n  - https://a.example/1\n")
+	dto, err := a.SetLibraryDefault("format", "cbz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(libraryText(t, a), "format") || slices.Contains(dto.Defaults.Own, "format") {
+		t.Errorf("file %q, own %v; want format cleared", libraryText(t, a), dto.Defaults.Own)
+	}
+}
+
+func TestSetLibraryDefaultFixesABrokenDefault(t *testing.T) {
+	a := newLibraryApp(t, "defaults:\n  format: zip\nseries:\n  - url: https://a.example/1\n    format: zip\n")
+	if dto := a.CheckLibrary(); dto.Error == nil {
+		t.Fatal("the defaults should not resolve before the fix")
+	}
+	dto, err := a.SetLibraryDefault("format", "pdf")
+	if err != nil {
+		t.Fatalf("fixing the default: %v", err)
+	}
+	if dto.Error != nil {
+		t.Errorf("error %+v after the fix", dto.Error)
+	}
+}
+
+func TestClearLibraryOptionsKeepsExtraKeys(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: epub\n    retry: 3\n    language: en\n")
+	id := a.CheckLibrary().Entries[0].ID
+	dto, err := a.ClearLibraryOptions(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := libraryText(t, a)
+	if strings.Contains(text, "format") || strings.Contains(text, "language") || !strings.Contains(text, "retry: 3") {
+		t.Errorf("file %q, want only retry left", text)
+	}
+	if len(dto.Entries[0].Extra) != 1 || dto.Entries[0].Extra[0].Key != "retry" {
+		t.Errorf("extra %+v, want retry", dto.Entries[0].Extra)
+	}
+}
+
+func TestMoveLibraryEntryKeepsIDs(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n")
+	before := libraryIDs(a.CheckLibrary())
+	dto, err := a.MoveLibraryEntry(before["https://a.example/1"], 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dto.Entries[2].URL != "https://a.example/1" || !reflect.DeepEqual(libraryIDs(dto), before) {
+		t.Errorf("entries after the move: %+v; want the first at the end with its ID", dto.Entries)
+	}
+}
+
+func TestAppWriteRaisesNoNoticeOrTags(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	id := a.CheckLibrary().Entries[0].ID
+	dto, err := a.AddLibraryEntry("https://b.example/2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dto, err = a.SetLibraryOption(id, "format", "pdf"); err != nil {
+		t.Fatal(err)
+	}
+	if dto.Notice != nil {
+		t.Errorf("notice %+v after the app's writes", dto.Notice)
+	}
+	for _, e := range dto.Entries {
+		if e.FileTag != "" {
+			t.Errorf("tag %q on %s after the app's writes", e.FileTag, e.URL)
+		}
+	}
+}
+
+func TestSetLibraryEntryURLEmptyRemovesTheEntry(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - https://b.example/2\n")
+	id := a.CheckLibrary().Entries[0].ID
+	dto, err := a.SetLibraryEntryURL(id, "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dto.Entries) != 1 || dto.Entries[0].URL != "https://b.example/2" {
+		t.Errorf("entries %+v, want only the second", dto.Entries)
 	}
 }
 

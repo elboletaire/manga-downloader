@@ -40,5 +40,6 @@
   "errorDownload": "error al descargar {{label}}: {{reason}}",
   "packFailed": "{{label}}: error al empaquetar: {{reason}}",
   "errorPacking": "error al empaquetar {{label}}: {{reason}}",
-  "saved": "guardado {{name}}"
+  "saved": "guardado {{name}}",
+  "libraryOutputDir": "el series.yaml indica ahora la carpeta de salida {{dir}}"
 }

@@ -23,5 +23,11 @@
   "loadChapters": "No se pudo obtener la lista de capítulos: {{reason}}",
   "noChapterDownloaded": "no se pudo descargar ningún capítulo",
   "libraryMissing": "el series.yaml de {{path}} no existe",
-  "libraryNoFolder": "la biblioteca aún no indica ninguna carpeta"
+  "libraryNoFolder": "la biblioteca aún no indica ninguna carpeta",
+  "libraryNoConfig": "la biblioteca necesita una carpeta de configuración, y este sistema no tiene ninguna",
+  "libraryUnreadable": "no se puede leer el series.yaml, así que nada de la biblioteca cambia hasta que sea válido",
+  "libraryNoURL": "escribe primero una URL",
+  "libraryDuplicate": "{{url}} ya está en la biblioteca",
+  "libraryNoEntry": "esa serie ya no está en la biblioteca",
+  "libraryChangedAgain": "el series.yaml cambió de nuevo mientras se guardaba, así que no se escribió nada. Inténtalo de nuevo"
 }

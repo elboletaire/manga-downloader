@@ -70,6 +70,24 @@ export interface Api {
   /** Opens the folder the file's defaults write to */
   openLibraryFolder(): Promise<void>;
 
+  // The library, write side: each change is saved at once and returns the library as it now stands
+  /** Adds url as the last series. A URL the library already has for the same language is refused. */
+  addLibraryEntry(url: string): Promise<Library>;
+  /** Sets the URL of a series; an empty URL removes it */
+  setLibraryEntryURL(id: number, url: string): Promise<Library>;
+  removeLibraryEntry(id: number): Promise<Library>;
+  /** Moves a series so that it ends at position to, a 0-based index */
+  moveLibraryEntry(id: number, to: number): Promise<Library>;
+  /** Sets a default; a value that is the setting's built-in default clears it, except output-dir */
+  setLibraryDefault(key: string, value: string): Promise<Library>;
+  clearLibraryDefault(key: string): Promise<Library>;
+  setLibraryOption(id: number, key: string, value: string): Promise<Library>;
+  clearLibraryOption(id: number, key: string): Promise<Library>;
+  /** Clears the series' own settings the window has a control for; the settings it has none for stay */
+  clearLibraryOptions(id: number): Promise<Library>;
+  /** Picks the defaults' output folder with the native picker; a cancelled picker changes nothing */
+  chooseLibraryFolder(title: string): Promise<Library>;
+
   // Pushes. Each returns a function that stops the callback.
   onState(cb: (s: State) => void): Unsubscribe;
   onChapters(cb: (c: Chapter[]) => void): Unsubscribe;
@@ -151,6 +169,17 @@ export function createWailsApi(): Api {
     dismissLibraryNotice: () => app.DismissLibraryNotice(),
     openLibraryFile: () => app.OpenLibraryFile(),
     openLibraryFolder: () => app.OpenLibraryFolder(),
+
+    addLibraryEntry: (url) => app.AddLibraryEntry(url) as unknown as Promise<Library>,
+    setLibraryEntryURL: (id, url) => app.SetLibraryEntryURL(id, url) as unknown as Promise<Library>,
+    removeLibraryEntry: (id) => app.RemoveLibraryEntry(id) as unknown as Promise<Library>,
+    moveLibraryEntry: (id, to) => app.MoveLibraryEntry(id, to) as unknown as Promise<Library>,
+    setLibraryDefault: (key, value) => app.SetLibraryDefault(key, value) as unknown as Promise<Library>,
+    clearLibraryDefault: (key) => app.ClearLibraryDefault(key) as unknown as Promise<Library>,
+    setLibraryOption: (id, key, value) => app.SetLibraryOption(id, key, value) as unknown as Promise<Library>,
+    clearLibraryOption: (id, key) => app.ClearLibraryOption(id, key) as unknown as Promise<Library>,
+    clearLibraryOptions: (id) => app.ClearLibraryOptions(id) as unknown as Promise<Library>,
+    chooseLibraryFolder: (title) => app.ChooseLibraryFolder(title) as unknown as Promise<Library>,
 
     onState: (cb) => state.subscribe(cb),
     onChapters: (cb) => chapters.subscribe(cb),

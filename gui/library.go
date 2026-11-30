@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -208,6 +209,8 @@ type libraryState struct {
 	doc *library.Doc
 	// ioErr is set when the last read failed, so the next check reads again
 	ioErr bool
+	// updating is set while a library update runs, and refuses every write
+	updating bool
 	// file and rows are the last listing. defaults are the settings its defaults
 	// give; namesFolder says whether they name an output folder (valuesOf checks
 	// the entries).
@@ -299,19 +302,63 @@ func (l *libraryState) stateDTO() LibraryStateDTO {
 	return LibraryStateDTO{Count: len(l.rows)}
 }
 
-// rebaseLocked makes the current listing the baseline, and clears the tags and
-// the notice. Every write the app makes calls it after saving and rereading.
-func (l *libraryState) rebaseLocked() {
+// rebaseLocked makes the listing after an app write the baseline, so the write
+// is no change on disk and has no tag. prev is the listing the write started
+// from: a change on disk that prev already had, and that isn't dismissed, stays
+// in the notice. Every write the app makes calls it after saving and rereading.
+func (l *libraryState) rebaseLocked(prev []libraryRow) {
+	l.base = keptBase(l.base, prev, l.rows)
+	l.tags, l.notice = tagRows(l.base, l.rows)
+}
+
+// keptBase is the baseline after a write, from the baseline base, the listing
+// prev the write started from and the listing rows it left. A change on disk
+// that prev already had stays a change: its entries keep their baseline rows.
+// Everything else takes the rows the write left.
+func keptBase(base, prev, rows []libraryRow) []libraryRow {
+	outside, _ := tagRows(base, prev)
+	inPrev := map[int]bool{}
+	for _, r := range prev {
+		inPrev[r.ID] = true
+	}
+	now := map[int]libraryRow{}
+	for _, r := range rows {
+		now[r.ID] = r
+	}
+
+	var out []libraryRow
+	inBase := map[int]bool{}
+	for _, b := range base {
+		inBase[b.ID] = true
+		switch {
+		case !inPrev[b.ID] || outside[b.ID] == "changed":
+			// removed or changed on disk: still a change against the baseline
+			out = append(out, b)
+		default:
+			if r, ok := now[b.ID]; ok {
+				out = append(out, r)
+			}
+		}
+	}
+	for _, r := range rows {
+		// an entry prev had and the baseline didn't was added on disk, and stays
+		// an addition; one neither had was added by the write
+		if !inBase[r.ID] && !inPrev[r.ID] {
+			out = append(out, r)
+		}
+	}
+
+	return out
+}
+
+// dismissNotice makes the listing the baseline, which hides the notice and
+// clears the entries' tags
+func (l *libraryState) dismissNotice() {
+	l.mu.Lock()
 	if l.hasBase {
 		l.base = l.rows
 	}
 	l.tags, l.notice = map[int]string{}, nil
-}
-
-// dismissNotice hides the notice and clears the entries' tags (see rebaseLocked)
-func (l *libraryState) dismissNotice() {
-	l.mu.Lock()
-	l.rebaseLocked()
 	before := l.view
 	l.view = l.buildLocked()
 	changed := !reflect.DeepEqual(before, l.view)
@@ -728,10 +775,15 @@ func libraryKeys() []LibraryKeyDTO {
 }
 
 // Library returns the library the window shows, as CheckLibrary does: the file
-// is read again when it changed on disk. The output-dir rule (writing output-dir
-// the first time the view opens) is the write side's, and nothing is written here.
+// is read again when it changed on disk. When the window opens a file that
+// names no output-dir, the app's download folder is written into it (see
+// nameOutputDir). The session-start read never writes.
 func (a *App) Library() LibraryDTO {
 	dto, _ := a.ctrl.lib.refresh(false)
+	if dto.Exists && dto.Error == nil && !slices.Contains(dto.Defaults.Own, "outputDir") {
+		return a.nameOutputDir()
+	}
+
 	return dto
 }
 
@@ -802,4 +854,390 @@ func folderPath(dir string) (string, error) {
 	}
 
 	return abs, nil
+}
+
+// libraryOp is a write to the file. It changes d, and finds an entry by its ID in
+// rows, the entries as the window lists them, which are in the file's order
+type libraryOp func(d *library.Doc, rows []libraryRow) error
+
+// libraryDefault is the built-in value of the setting key, and whether key is one
+func libraryDefault(key string) (string, bool) {
+	for _, k := range library.Keys() {
+		if k.Name == key {
+			return k.Default, true
+		}
+	}
+
+	return "", false
+}
+
+// rowIndex is the position in the file of the entry with id
+func rowIndex(rows []libraryRow, id int) (int, error) {
+	for i, r := range rows {
+		if r.ID == id {
+			return i, nil
+		}
+	}
+
+	return 0, uiErr("errors.libraryNoEntry", nil, nil)
+}
+
+// libraryErr is err as the window shows it: an unreadable file is the window's to
+// name, and anything else is the resolver's or the Doc's own reason
+func libraryErr(err error) error {
+	if errors.Is(err, library.ErrUnreadable) {
+		return uiErr("errors.libraryUnreadable", nil, err)
+	}
+
+	return err
+}
+
+// libraryProblems is what a file's resolution reports. file is the file-level
+// reason, "" for none. entries maps each series' reason by its URL, key and
+// reason, so an edit can tell a new problem from one that was there before.
+type libraryProblems struct {
+	file    string
+	entries map[string]string
+}
+
+// problemsOf is what the resolution of f reports (see libraryProblems)
+func problemsOf(f *library.File) libraryProblems {
+	rs, err := f.Resolve(nil)
+	if err != nil {
+		var fe *library.FileError
+		if errors.As(err, &fe) {
+			return libraryProblems{file: fe.Err.Error()}
+		}
+		return libraryProblems{file: err.Error()}
+	}
+
+	p := libraryProblems{entries: map[string]string{}}
+	for _, r := range rs {
+		if r.Err != nil {
+			reason := r.Err.Reason()
+			p.entries[r.Err.URL+"\x00"+r.Err.Key+"\x00"+reason] = reason
+		}
+	}
+
+	return p
+}
+
+// refusedEdit refuses an edit that makes the file, or a series it changes, fail
+// to resolve where it didn't before. entry is set when the edit sets a value on
+// one series. A file whose defaults don't resolve has no series problems to
+// compare, so the edit that fixes them passes; a series value can't be checked
+// until they resolve, so it is refused.
+func refusedEdit(before, after libraryProblems, entry bool) error {
+	if after.file != "" && (after.file != before.file || entry) {
+		return errors.New(after.file)
+	}
+	if after.file != "" || before.file != "" {
+		return nil
+	}
+	for _, key := range slices.Sorted(maps.Keys(after.entries)) {
+		if _, ok := before.entries[key]; !ok {
+			return errors.New(after.entries[key])
+		}
+	}
+
+	return nil
+}
+
+// defaultLanguage is the language a series with no language of its own runs with
+func defaultLanguage(f *library.File) string {
+	s, err := f.DefaultSettings()
+	if err != nil {
+		return ""
+	}
+
+	return s.Language
+}
+
+// isBusy is whether a library update runs, which refuses the writes
+func (l *libraryState) isBusy() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.busy()
+}
+
+// busy is whether a library update runs. Callers hold mu.
+func (l *libraryState) busy() bool {
+	return l.updating
+}
+
+// edit runs op on the file and saves it, for every write the window makes. entry
+// is set when op sets a value on one series (see refusedEdit). It returns the view
+// as it stands after the write, and the error when the write was refused.
+func (l *libraryState) edit(op libraryOp, entry bool) (LibraryDTO, error) {
+	l.mu.Lock()
+	before := l.view
+	err := l.editLocked(op, entry)
+	l.view = l.buildLocked()
+	changed := !reflect.DeepEqual(before, l.view)
+	if changed {
+		l.gen++
+	}
+	view := l.view
+	l.mu.Unlock()
+
+	if changed {
+		l.notify()
+	}
+
+	return view, err
+}
+
+// editLocked saves op. The file is as it was last read, so when the save fails
+// and the file has changed since, it's read again and op runs on what it holds
+// now, once. That covers a change on disk that makes op fail too.
+func (l *libraryState) editLocked(op libraryOp, entry bool) error {
+	if l.path == "" {
+		return uiErr("errors.libraryNoConfig", nil, nil)
+	}
+	if l.busy() {
+		return errBusy
+	}
+
+	err := l.saveLocked(op, entry)
+	if err == nil || !l.changedLocked() {
+		return err
+	}
+	if err := l.readLocked(true); err != nil {
+		return err
+	}
+	err = l.saveLocked(op, entry)
+	if errors.Is(err, library.ErrChangedOnDisk) {
+		return uiErr("errors.libraryChangedAgain", nil, err)
+	}
+
+	return err
+}
+
+// changedLocked is whether the file on disk differs from the one last read.
+// An error reading it counts as unchanged.
+func (l *libraryState) changedLocked() bool {
+	if l.doc == nil {
+		return false
+	}
+	changed, err := l.doc.Changed()
+
+	return err == nil && changed
+}
+
+// saveLocked runs op on a copy of the file as last read, refuses what leaves a
+// new problem, and saves it. Then it reads the file back and rebases the
+// listing on the write, with the listing the write started from as prev.
+func (l *libraryState) saveLocked(op libraryOp, entry bool) error {
+	if l.doc == nil || l.doc.File() == nil {
+		return uiErr("errors.libraryUnreadable", nil, nil)
+	}
+
+	before := problemsOf(l.doc.File())
+	d := l.doc.Clone()
+	prev := l.rows
+	if err := op(d, prev); err != nil {
+		return libraryErr(err)
+	}
+	if err := refusedEdit(before, problemsOf(d.File()), entry); err != nil {
+		return err
+	}
+	if err := d.Save(); err != nil {
+		return libraryErr(err)
+	}
+	if err := l.readLocked(true); err != nil {
+		return err
+	}
+	l.rebaseLocked(prev)
+
+	return nil
+}
+
+// AddLibraryEntry adds url as the last series and returns the library. The URL is
+// saved as typed (trimmed), and a URL the file already has for the same language
+// is refused. A file that doesn't exist yet is created with the app's download
+// folder as its output-dir, in the same save.
+func (a *App) AddLibraryEntry(url string) (LibraryDTO, error) {
+	url = strings.TrimSpace(url)
+	dir := a.libraryFolder()
+
+	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+		if url == "" {
+			return uiErr("errors.libraryNoURL", nil, nil)
+		}
+		lang := defaultLanguage(d.File())
+		for _, r := range rows {
+			if strings.TrimSpace(r.Res.Entry.URL) == url && r.lang == lang {
+				return uiErr("errors.libraryDuplicate", map[string]any{"url": url}, nil)
+			}
+		}
+		if !d.Exists() && dir != "" {
+			if err := d.SetDefault("output-dir", dir); err != nil {
+				return libraryErr(err)
+			}
+		}
+		_, err := d.AddEntry(url)
+
+		return libraryErr(err)
+	}, false)
+}
+
+// SetLibraryEntryURL sets the URL of the series with id. An empty URL removes the
+// series, as RemoveLibraryEntry does.
+func (a *App) SetLibraryEntryURL(id int, url string) (LibraryDTO, error) {
+	url = strings.TrimSpace(url)
+
+	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+		i, err := rowIndex(rows, id)
+		if err != nil {
+			return err
+		}
+		if url == "" {
+			return libraryErr(d.RemoveEntry(i))
+		}
+
+		return libraryErr(d.SetEntryURL(i, url))
+	}, false)
+}
+
+// RemoveLibraryEntry removes the series with id
+func (a *App) RemoveLibraryEntry(id int) (LibraryDTO, error) {
+	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+		i, err := rowIndex(rows, id)
+		if err != nil {
+			return err
+		}
+
+		return libraryErr(d.RemoveEntry(i))
+	}, false)
+}
+
+// MoveLibraryEntry moves the series with id so that it ends at position to, a
+// 0-based index in the list
+func (a *App) MoveLibraryEntry(id, to int) (LibraryDTO, error) {
+	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+		from, err := rowIndex(rows, id)
+		if err != nil {
+			return err
+		}
+
+		return libraryErr(d.MoveEntry(from, to))
+	}, false)
+}
+
+// SetLibraryDefault sets key in the file's defaults. A value that is the setting's
+// built-in default clears the key instead, except for output-dir, which is always
+// written.
+func (a *App) SetLibraryDefault(key, value string) (LibraryDTO, error) {
+	return a.ctrl.lib.edit(func(d *library.Doc, _ []libraryRow) error {
+		if def, ok := libraryDefault(key); ok && key != "output-dir" && value == def {
+			return libraryErr(d.ClearDefault(key))
+		}
+
+		return libraryErr(d.SetDefault(key, value))
+	}, false)
+}
+
+// ClearLibraryDefault removes key from the file's defaults
+func (a *App) ClearLibraryDefault(key string) (LibraryDTO, error) {
+	return a.ctrl.lib.edit(func(d *library.Doc, _ []libraryRow) error {
+		return libraryErr(d.ClearDefault(key))
+	}, false)
+}
+
+// SetLibraryOption sets key to value on the series with id. A value on a series
+// is checked against the file's defaults, so it's refused while they don't resolve.
+func (a *App) SetLibraryOption(id int, key, value string) (LibraryDTO, error) {
+	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+		i, err := rowIndex(rows, id)
+		if err != nil {
+			return err
+		}
+
+		return libraryErr(d.SetEntryOption(i, key, value))
+	}, true)
+}
+
+// ClearLibraryOption removes key from the series with id
+func (a *App) ClearLibraryOption(id int, key string) (LibraryDTO, error) {
+	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+		i, err := rowIndex(rows, id)
+		if err != nil {
+			return err
+		}
+
+		return libraryErr(d.ClearEntryOption(i, key))
+	}, false)
+}
+
+// ClearLibraryOptions removes from the series with id every setting the window
+// has a control for. The settings with none (see libraryExtraKeys) stay as they are.
+func (a *App) ClearLibraryOptions(id int) (LibraryDTO, error) {
+	keys := slices.Sorted(maps.Keys(libraryControls))
+
+	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
+		i, err := rowIndex(rows, id)
+		if err != nil {
+			return err
+		}
+
+		return libraryErr(d.ClearEntryOption(i, keys...))
+	}, false)
+}
+
+// ChooseLibraryFolder asks for the folder with the native picker and writes it as
+// the defaults' output-dir. A cancelled picker changes nothing.
+func (a *App) ChooseLibraryFolder(title string) (LibraryDTO, error) {
+	dto := a.ctrl.lib.snapshot()
+	if a.ctrl.lib.isBusy() {
+		return dto, errBusy
+	}
+	current := dto.OutputDir
+	if current == "" {
+		current = a.ctrl.Settings().OutputDir
+	}
+	dir, err := a.sink.ChooseDirectory(title, existingDir(current))
+	if err != nil || dir == "" {
+		return dto, err
+	}
+
+	return a.SetLibraryDefault("output-dir", dir)
+}
+
+// nameOutputDir writes the app's download folder as the output-dir of the file,
+// for a file that names none, and logs it. It's refused, and nothing is logged,
+// while an update runs.
+func (a *App) nameOutputDir() LibraryDTO {
+	dir := a.libraryFolder()
+	if dir == "" {
+		return a.ctrl.lib.snapshot()
+	}
+
+	named := false
+	dto, err := a.ctrl.lib.edit(func(d *library.Doc, _ []libraryRow) error {
+		if ownsKey(d.File().Defaults, "output-dir") {
+			return nil
+		}
+		named = true
+
+		return libraryErr(d.SetDefault("output-dir", dir))
+	}, false)
+	if err == nil && named {
+		a.ctrl.addMsg(LogInfo, msg("log.libraryOutputDir", map[string]any{"dir": dir}))
+	}
+
+	return dto
+}
+
+// libraryFolder is the app's download folder as an absolute path, "" when it has none
+func (a *App) libraryFolder() string {
+	dir := a.ctrl.Settings().OutputDir
+	if dir == "" {
+		return ""
+	}
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return ""
+	}
+
+	return abs
 }

@@ -40,5 +40,6 @@
   "errorDownload": "{{label}}のダウンロードエラー: {{reason}}",
   "packFailed": "{{label}}: 書き出し: {{reason}}",
   "errorPacking": "{{label}}の書き出しエラー: {{reason}}",
-  "saved": "{{name}}を保存しました"
+  "saved": "{{name}}を保存しました",
+  "libraryOutputDir": "series.yamlに出力先フォルダー {{dir}} を書き込みました"
 }
