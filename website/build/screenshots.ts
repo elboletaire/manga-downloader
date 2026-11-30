@@ -14,3 +14,16 @@ export function localizeScreenshots(html: string, lang: string, exists: (url: st
     return exists(localized) ? localized : url
   })
 }
+
+/**
+ * Removes each `<figure class="shot" data-optional>` whose image isn't in the repo yet: a
+ * screenshot is committed at the retake after its feature lands, and until then the copy
+ * beside it stands alone. `exists` is asked for the English `src`, the one every language
+ * falls back to; a figure that stays loses the marker attribute.
+ */
+export function dropMissingShots(html: string, exists: (url: string) => boolean): string {
+  return html.replace(/[ \t]*<figure class="shot" data-optional>[\s\S]*?<\/figure>\n?/g, (figure) => {
+    const src = figure.match(/<img\s+src="([^"]+)"/)?.[1]
+    return src && exists(src) ? figure.replace(' data-optional', '') : ''
+  })
+}

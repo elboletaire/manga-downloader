@@ -72,7 +72,10 @@ constants near `RELEASE_VERSION` in `mock.ts`.
   and `18-library-finished` open on the Library by themselves (the mock's update
   scenarios), so they take no click; 18 adds `&tab=activity` to show the summary.
   The Library section of `docs/app.md` gets its images when these shots are first
-  taken: add their `<picture>` references there at the same retake.
+  taken: add their `<picture>` references there at the same retake. The website's
+  Library section already references the crops of 15 and 17 (`library-list` and
+  `library-update`, see `website/README.md`) and shows them once their WebPs exist:
+  `SHOTS="15-library 17-library-updating" SHOT_LANG=all tools/screenshots/capture-all.sh --install`.
 
 ## Languages
 

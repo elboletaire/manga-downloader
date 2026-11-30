@@ -1,17 +1,18 @@
 {
   "meta": {
     "title": "manga downloader: descargar manga en CBZ o EPUB",
-    "description_one": "App de escritorio y CLI gratuita para descargar manga de MangaDex y {{count}} sitio más en CBZ, CBR, EPUB o PDF para e-readers. Windows, macOS y Linux.",
-    "description_other": "App de escritorio y CLI gratuita para descargar manga de MangaDex y {{count}} sitios más en CBZ, CBR, EPUB o PDF para e-readers. Windows, macOS y Linux.",
+    "description_one": "App de escritorio y CLI gratis para descargar manga de MangaDex y {{count}} sitio más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS y Linux.",
+    "description_other": "App de escritorio y CLI gratis para descargar manga de MangaDex y {{count}} sitios más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS y Linux.",
     "socialTitle": "manga downloader: capítulos de manga → CBZ y EPUB listos para leer",
-    "socialDescription_one": "Descarga manga de MangaDex y {{count}} sitio más en archivos CBZ, CBR, EPUB o PDF para tu e-reader o tu app de cómics. App de escritorio y CLI, gratis y de código abierto.",
-    "socialDescription_other": "Descarga manga de MangaDex y {{count}} sitios más en archivos CBZ, CBR, EPUB o PDF para tu e-reader o tu app de cómics. App de escritorio y CLI, gratis y de código abierto.",
+    "socialDescription_one": "Descarga manga de MangaDex y {{count}} sitio más en CBZ, CBR, EPUB o PDF para tu e-reader y ten al día tu biblioteca de series. App de escritorio y CLI, gratis y de código abierto.",
+    "socialDescription_other": "Descarga manga de MangaDex y {{count}} sitios más en CBZ, CBR, EPUB o PDF para tu e-reader y ten al día tu biblioteca de series. App de escritorio y CLI, gratis y de código abierto.",
     "imageAlt": "La mascota de manga downloader, un libro abierto con forma de gato, junto al lema «Capítulos de manga → CBZ y EPUB listos para leer».",
-    "jsonLdDescription_one": "Aplicación de escritorio y herramienta de línea de comandos que descarga capítulos de manga de MangaDex y {{count}} sitio más y los empaqueta en archivos CBZ, CBR, EPUB o PDF para e-readers y apps de cómics.",
-    "jsonLdDescription_other": "Aplicación de escritorio y herramienta de línea de comandos que descarga capítulos de manga de MangaDex y {{count}} sitios más y los empaqueta en archivos CBZ, CBR, EPUB o PDF para e-readers y apps de cómics.",
+    "jsonLdDescription_one": "Aplicación de escritorio y herramienta de línea de comandos que descarga capítulos de manga de MangaDex y {{count}} sitio más y los empaqueta en archivos CBZ, CBR, EPUB o PDF para e-readers y apps de cómics. Su biblioteca mantiene al día las series que sigues y descarga solo los capítulos nuevos.",
+    "jsonLdDescription_other": "Aplicación de escritorio y herramienta de línea de comandos que descarga capítulos de manga de MangaDex y {{count}} sitios más y los empaqueta en archivos CBZ, CBR, EPUB o PDF para e-readers y apps de cómics. Su biblioteca mantiene al día las series que sigues y descarga solo los capítulos nuevos.",
     "features": {
       "downloads": "Descarga capítulos de manga de MangaDex y de muchos otros sitios compatibles",
       "packs": "Empaqueta los capítulos en archivos CBZ, CBR, EPUB o PDF para e-readers y apps de cómics",
+      "library": "Mantiene al día una biblioteca de series y descarga solo los capítulos nuevos",
       "apps": "Una app de escritorio y una herramienta de línea de comandos"
     }
   },
@@ -24,6 +25,7 @@
     "brand": "manga downloader, volver arriba",
     "main": "Principal",
     "desktop": "App",
+    "library": "Biblioteca",
     "cli": "CLI",
     "sites": "Sitios",
     "faq": "Preguntas",
@@ -31,8 +33,8 @@
   },
   "hero": {
     "title": "Descarga manga <span class=\"arrow\">→</span> <span class=\"accent\">CBZ y EPUB listos para leer</span>",
-    "lede_one": "manga downloader es una app gratuita y de código abierto que descarga manga de MangaDex y de {{count}} sitio compatible más. Pega un enlace, elige los capítulos y consigue archivos CBZ, CBR, EPUB o PDF limpios para leer sin conexión en tu e-reader o en tu app de cómics favorita.",
-    "lede_other": "manga downloader es una app gratuita y de código abierto que descarga manga de MangaDex y de otros {{count}} sitios compatibles. Pega un enlace, elige los capítulos y consigue archivos CBZ, CBR, EPUB o PDF limpios para leer sin conexión en tu e-reader o en tu app de cómics favorita.",
+    "lede_one": "manga downloader es una app gratuita y de código abierto que descarga manga de MangaDex y de {{count}} sitio compatible más. Pega un enlace, elige los capítulos y consigue archivos CBZ, CBR, EPUB o PDF limpios para leer sin conexión en tu e-reader o en tu app de cómics favorita. Sigue tus series en una biblioteca y una sola actualización descarga todos los capítulos nuevos.",
+    "lede_other": "manga downloader es una app gratuita y de código abierto que descarga manga de MangaDex y de otros {{count}} sitios compatibles. Pega un enlace, elige los capítulos y consigue archivos CBZ, CBR, EPUB o PDF limpios para leer sin conexión en tu e-reader o en tu app de cómics favorita. Sigue tus series en una biblioteca y una sola actualización descarga todos los capítulos nuevos.",
     "downloadLabel": "Descargar la app de escritorio",
     "downloadDetail": "Para Windows, macOS y Linux",
     "otherPlatforms": "Otras plataformas",
@@ -43,6 +45,7 @@
       "sites_other": "{{count}} sitios",
       "formats": "CBZ, CBR, EPUB, PDF o imágenes",
       "ereader": "Para tu e-reader",
+      "library": "Biblioteca siempre al día",
       "apps": "Escritorio + CLI",
       "free": "Libre y gratuito"
     }
@@ -84,6 +87,26 @@
     "bit32": "32 bits",
     "appleSilicon": "Chip de Apple",
     "foot": "Los ejecutables de Windows no están firmados, así que Windows te avisará la primera vez. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>."
+  },
+  "library": {
+    "kicker": "Biblioteca",
+    "newTag": "Novedad",
+    "title": "Sigue tus series y descarga solo lo nuevo",
+    "lede": "Guarda la lista de los mangas que sigues. Un clic, o un comando, revisa todas las series y descarga los capítulos que aún no tienes, cada serie en su propia carpeta.",
+    "followTitle": "Tus series, en una lista",
+    "followText": "Añade una serie pegando su URL, o con <em>Añadir a la biblioteca</em> desde una que tengas cargada. Cada fila muestra cuántos archivos tienes, el último capítulo que lista el sitio y cuándo se actualizó por última vez.",
+    "optionsTitle": "Valores predeterminados, con excepciones",
+    "optionsText": "Elige la carpeta, el formato, el idioma y el empaquetado una sola vez, para toda la biblioteca. Después dale a cualquier serie sus opciones propias (esta en inglés, aquella con un archivo por volumen) y ábrela para ver sus archivos en el disco.",
+    "listAlt": "La lista de la biblioteca en la app: seis series, cada una con su URL, título, sitio y número de capítulos o de archivos, y un enlace a sus opciones propias.",
+    "updateTitle": "Una actualización para todas las series",
+    "updateText": "<em>Actualizar</em> recorre las series una tras otra y guarda solo lo que falta, con el progreso de cada una: <em>Descargando · 12 de 40 capítulos</em>, <em>3 capítulos guardados</em>, <em>Al día</em>. Si una serie falla, las demás siguen, y <em>Reintentar</em> la vuelve a lanzar.",
+    "updateAlt": "El panel Actividad durante una actualización de la biblioteca: One Piece ha guardado un capítulo, Berserk está al día, Omniscient Reader ha fallado y Black Clover descarga 1 de 2 capítulos, con 3 de 6 series terminadas.",
+    "cliTitle": "La misma biblioteca en la línea de comandos",
+    "cliText": "La lista es un archivo de texto <code>series.yaml</code> que comparten la app y la línea de comandos, así que una tarea de cron o un contenedor de Docker pueden tenerla al día mientras duermes.",
+    "cliExample1": "Actualiza todas las series de la lista y descarga solo los capítulos nuevos:",
+    "cliExample2": "Consulta qué tiene la biblioteca, sin descargar nada:",
+    "fileCaption": "<code>series.yaml</code>: los valores predeterminados que usan todas las series y, después, las series, cada una con sus ajustes propios si los necesita.",
+    "more": "La <a href=\"%BASE%docs/app/#library\" hreflang=\"en\">guía de la app</a> y la <a href=\"%BASE%docs/cli/#library\" hreflang=\"en\">guía de la línea de comandos</a> explican todas las opciones (en inglés)."
   },
   "cli": {
     "title": "Un solo binario, sin dependencias",
@@ -222,6 +245,8 @@
     "ereaderA": "Seguramente el sitio sirve imágenes WebP. Vuelve a descargar los capítulos con <code>--convert-images avif,webp</code>. En la app, marca <em>WebP</em> en <em>Convert to JPEG</em>.",
     "unsupportedQ": "Mi sitio no es compatible",
     "unsupportedA": "Pruébalo igualmente: los sitios hechos con las mismas plataformas que los de la lista suelen funcionar. Si no va, <a href=\"{{repo}}/issues\">abre una incidencia</a> o envía una pull request.",
+    "libraryQ": "¿Puede descargar los capítulos nuevos automáticamente?",
+    "libraryA": "Sí. Añade las series que sigues a la <a href=\"#library\">biblioteca</a> y cada actualización descarga solo los capítulos que aún no tienes. Para que sea automático, ejecuta <code>manga-downloader library</code> desde cron, una tarea programada o Docker.",
     "dataQ": "¿La app envía algo?",
     "dataA": "Solo la comprobación de actualizaciones. Pide a nuestro servidor la última versión y envía la app (de escritorio o de línea de comandos), su versión, tu sistema operativo y tu arquitectura. La línea de comandos envía también el idioma de tu sistema. La app de escritorio envía su idioma y, si usa el idioma del sistema, el de tu sistema. Si nuestro servidor no responde, la app pregunta directamente a GitHub. El servidor funciona en Cloudflare, que ve tu IP como cualquier alojamiento web. No la almacenamos: solo guardamos un hash, con una clave que se borra cada mes, para contar los usuarios mensuales. Una vez borrada la clave, ya no podemos relacionar el hash con tu IP, salvo restaurando una copia de seguridad que Cloudflare guarda durante 30 días. La línea de comandos solo comprueba al ejecutar <code>version</code> o <code>--version</code>. Para dejar de comprobarlo, desactiva <em>Buscar actualizaciones al abrir la app</em> en los ajustes de la app, o define <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> para la línea de comandos."
   },

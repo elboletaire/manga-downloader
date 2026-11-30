@@ -47,22 +47,24 @@ pnpm preview   # serve dist/
   API request hits the rate limit. The browser fetches it again to show a newer
   release if one was published since the build.
 - **Brand assets**: copied from the approved brand kit into `src/assets/brand/`
-  and `public/` (favicons, `opengraph.png`). Don't redraw them.
+  and `public/` (favicons). Don't redraw them.
 - **Manuals**: `docs/cli.md` and `docs/app.md` render to English pages at `/docs/cli/`
   and `/docs/app/` (`build/docs.ts`, wired in by the `site-data` plugin). Links between
   them point to the pages, other repo files to GitHub, and the screenshots and demo GIFs
   are copied to `docs/media/` from the checkout, so they match the release built. Their
   titles and descriptions live in `MANUALS`; they're not translated and not in `hreflang`.
 - **Social cards**: each language's `og:image`, `twitter:image` and JSON-LD image
-  point to its own card (`%OG_IMAGE%`, from `ogImage` in `LANG_INFO`). English keeps
-  the brand's `public/opengraph.png`; es, ca and ja are `public/opengraph-<lang>.png`,
-  committed and rendered offline by `build/opengraph.mjs` from the master SVG
+  point to its own card (`%OG_IMAGE%`, from `ogImage` in `LANG_INFO`). English is
+  `public/opengraph.png`; es, ca and ja are `public/opengraph-<lang>.png`. All four are
+  committed and rendered offline by `build/opengraph.mjs` from the brand's master SVG
   (minus its tagline and chips, which the script sets as text from `build/opengraph/card.html`,
-  `chips.json` and each locale's `meta.socialTitle`). Regenerate after changing one with
-  `node build/opengraph.mjs` (default: es ca ja; `--out DIR` to compare, and `en` renders
-  the English card through the same template). It needs Chromium (`CHROME` env var,
-  default `chromium`), and ImageMagick for the 256-colour PNG. Each card's `imageAlt`
-  quotes its tagline, so update that with the locale.
+  `chips.json` and each locale's `meta.socialTitle`), so the English card's chips can differ
+  from the master's. Regenerate after changing one with
+  `node build/opengraph.mjs` (default: en es ca ja; `--out DIR` to compare). It needs Chromium (`CHROME` env var,
+  default `chromium`; on macOS the path of Chrome's binary inside its `.app`), and ImageMagick
+  for the 256-colour PNG. Open every card afterwards: four chips must end before the right
+  edge (the Japanese ones are the widest). Each card's `imageAlt` quotes its tagline, so
+  update that with the locale.
 - **Terminal GIFs**: copied from the repo's `assets/demos/` into the gitignored
   `src/assets/demos/` by the `site-demos` plugin in `vite.config.ts`, so Vite
   fingerprints them like the screenshots. The Pages build checks out the latest
@@ -122,6 +124,17 @@ panel's left edge, so no edge of the list shows in it). The numbers assume the
 | `parts`             | `08-parts-{light,dark}.png`             | `1062x787+117+405`  |
 | `finished-run`      | `05-done-{light,dark}.png`              | `680x787+1203+405`  |
 | `skip-existing`     | `14-skip-existing-{light,dark}.png`     | `680x787+1203+405`  |
+| `library-list`      | `15-library-{light,dark}.png`           | `1062x834+117+358`  |
+| `library-update`    | `17-library-updating-{light,dark}.png`  | `680x834+1203+358`  |
+
+The two Library crops (the list, and the Activity panel during an update) start higher
+than the others, as the Library view has no source bar under its header. Their geometry
+was measured on the app's mock in a browser, before the shots were first taken: check it
+on the real captures at that retake. Their figures in `index.html` are `data-optional`:
+`dropMissingShots` (`build/screenshots.ts`) leaves out a figure whose English WebP isn't
+in `src/assets/screenshots/`, and the section's text then fills the row, so the Library
+section works before and after the retake. Once the WebPs are committed the figures show
+with no other change.
 
 To regenerate from the originals, run it with the captures' folder (made by
 `tools/screenshots/capture-all.sh`, on macOS) and an output folder, from `website/`:

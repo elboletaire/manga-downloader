@@ -397,7 +397,8 @@ code {
   font-weight: 600;
 }
 
-@media (max-width: 960px) {
+/* five section links fit on one line down to here in every language (Japanese is the widest) */
+@media (max-width: 1040px) {
   .nav-optional {
     display: none;
   }
@@ -996,8 +997,22 @@ body:has(.lang-banner:not([hidden])) {
   margin-top: 28px;
 }
 
+/* A showcase whose screenshots aren't taken yet (the build drops a missing figure): the copy
+   of its items shares a row instead of each leaving an empty column. */
+.showcase:not(:has(.shot)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(28px, 6vw, 80px);
+}
+
+.showcase-item:not(:has(.shot)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (max-width: 820px) {
-  .showcase-item {
+  .showcase-item,
+  .showcase:not(:has(.shot)) {
     grid-template-columns: minmax(0, 1fr);
   }
   .showcase-item.is-flipped .showcase-copy {
@@ -1314,6 +1329,27 @@ body:has(.lang-banner:not([hidden])) {
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* a subhead that follows a showcase, with a line of text before its examples */
+.showcase + .subhead {
+  margin-top: clamp(48px, 8vw, 96px);
+  margin-bottom: 10px;
+}
+
+.subhead-lede {
+  max-width: 720px;
+  margin-bottom: 28px;
+  color: var(--muted);
+}
+
+/* a file's contents: no shell prompt, and the card around it gives the corners */
+.code-file pre::before {
+  content: none;
+}
+
+.terminal .code {
+  border-radius: 0;
 }
 
 .more {

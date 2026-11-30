@@ -51,6 +51,7 @@
         "featureList": [
           "{{j:meta.features.downloads}}",
           "{{j:meta.features.packs}}",
+          "{{j:meta.features.library}}",
           "{{j:meta.features.apps}}"
         ],
         %SOFTWARE_VERSION%
@@ -115,6 +116,7 @@
         <nav class="site-nav" aria-label="{{a:nav.main}}">
           <ul>
             <li class="nav-optional"><a href="#desktop">{{t:nav.desktop}}</a></li>
+            <li class="nav-optional"><a href="#library">{{t:nav.library}}</a></li>
             <li class="nav-optional"><a href="#cli">{{t:nav.cli}}</a></li>
             <li class="nav-optional"><a href="#sites">{{t:nav.sites}}</a></li>
             <li class="nav-optional"><a href="#faq">{{t:nav.faq}}</a></li>
@@ -180,8 +182,9 @@
             <li><span class="dot dot-violet" aria-hidden="true"></span>{{t:hero.chips.sites:sites}}</li>
             <li><span class="dot dot-mint" aria-hidden="true"></span>{{t:hero.chips.formats}}</li>
             <li><span class="dot dot-pink" aria-hidden="true"></span>{{t:hero.chips.ereader}}</li>
-            <li><span class="dot dot-ink" aria-hidden="true"></span>{{t:hero.chips.apps}}</li>
-            <li><span class="dot dot-violet" aria-hidden="true"></span>{{t:hero.chips.free}}</li>
+            <li><span class="dot dot-ink" aria-hidden="true"></span>{{t:hero.chips.library}}</li>
+            <li><span class="dot dot-violet" aria-hidden="true"></span>{{t:hero.chips.apps}}</li>
+            <li><span class="dot dot-mint" aria-hidden="true"></span>{{t:hero.chips.free}}</li>
           </ul>
         </div>
       </section>
@@ -385,8 +388,91 @@
         </div>
       </section>
 
-      <!-- 3. Command line -------------------------------------------------->
-      <section class="section section-tint" id="cli" aria-labelledby="cli-title">
+      <!-- 3. Library ------------------------------------------------------->
+      <section class="section section-tint" id="library" aria-labelledby="library-title">
+        <div class="container">
+          <header class="section-head">
+            <div class="kicker-row">
+              <h2 class="kicker" id="library-title">{{t:library.kicker}}</h2>
+              <span class="tag">{{t:library.newTag}}</span>
+            </div>
+            <p class="section-title">{{t:library.title}}</p>
+            <p class="section-lede">{{t:library.lede}}</p>
+          </header>
+
+          <!-- The two figures are optional: the build leaves one out until its WebPs are in
+               src/assets/screenshots (build/screenshots.ts), and the copy then fills the row. -->
+          <div class="showcase">
+            <article class="showcase-item">
+              <div class="showcase-copy">
+                <h3>{{t:library.followTitle}}</h3>
+                <p>{{t:library.followText}}</p>
+                <h3>{{t:library.optionsTitle}}</h3>
+                <p>{{t:library.optionsText}}</p>
+              </div>
+              <figure class="shot" data-optional>
+                <picture>
+                  <source type="image/webp" media="(prefers-color-scheme: dark)" srcset="/src/assets/screenshots/library-list-dark-600.webp 600w, /src/assets/screenshots/library-list-dark-1000.webp 1000w"
+                          sizes="(min-width: 821px) 45vw, 92vw" />
+                  <source type="image/webp" srcset="/src/assets/screenshots/library-list-light-600.webp 600w, /src/assets/screenshots/library-list-light-1000.webp 1000w"
+                          sizes="(min-width: 821px) 45vw, 92vw" />
+                  <img src="/src/assets/screenshots/library-list-light-1000.webp" srcset="/src/assets/screenshots/library-list-light-600.webp 600w, /src/assets/screenshots/library-list-light-1000.webp 1000w"
+                       sizes="(min-width: 821px) 45vw, 92vw" width="1000" height="815" alt="{{a:library.listAlt}}" loading="lazy" />
+                </picture>
+              </figure>
+            </article>
+
+            <article class="showcase-item is-flipped">
+              <div class="showcase-copy">
+                <h3>{{t:library.updateTitle}}</h3>
+                <p>{{t:library.updateText}}</p>
+              </div>
+              <figure class="shot" data-optional>
+                <picture>
+                  <source type="image/webp" media="(prefers-color-scheme: dark)" srcset="/src/assets/screenshots/library-update-dark-600.webp 600w, /src/assets/screenshots/library-update-dark-1000.webp 1000w"
+                          sizes="(min-width: 821px) 45vw, 92vw" />
+                  <source type="image/webp" srcset="/src/assets/screenshots/library-update-light-600.webp 600w, /src/assets/screenshots/library-update-light-1000.webp 1000w"
+                          sizes="(min-width: 821px) 45vw, 92vw" />
+                  <img src="/src/assets/screenshots/library-update-light-1000.webp" srcset="/src/assets/screenshots/library-update-light-600.webp 600w, /src/assets/screenshots/library-update-light-1000.webp 1000w"
+                       sizes="(min-width: 821px) 45vw, 92vw" width="1000" height="1182" alt="{{a:library.updateAlt}}" loading="lazy" />
+                </picture>
+              </figure>
+            </article>
+          </div>
+
+          <h3 class="subhead library-cli">{{t:library.cliTitle}}</h3>
+          <p class="subhead-lede">{{t:library.cliText}}</p>
+          <div class="usage">
+            <ol class="examples">
+              <li>
+                <p>{{t:library.cliExample1}}</p>
+                <div class="code" data-copy><pre><code>manga-downloader library</code></pre></div>
+              </li>
+              <li>
+                <p>{{t:library.cliExample2}}</p>
+                <div class="code" data-copy><pre><code>manga-downloader library status</code></pre></div>
+              </li>
+            </ol>
+            <figure class="terminal file">
+              <div class="code code-file" data-copy><pre><code>defaults:
+  format: epub
+  language: en
+  output-dir: ~/Manga
+
+series:
+  - https://mangaplus.shueisha.co.jp/titles/100020
+  - url: https://toonily.com/serie/omniscient-reader/
+    format: cbz</code></pre></div>
+              <figcaption>{{t:library.fileCaption}}</figcaption>
+            </figure>
+          </div>
+
+          <p class="more">{{t:library.more}}</p>
+        </div>
+      </section>
+
+      <!-- 4. Command line -------------------------------------------------->
+      <section class="section" id="cli" aria-labelledby="cli-title">
         <div class="container">
           <header class="section-head">
             <h2 class="kicker" id="cli-title">{{t:common.commandLine}}</h2>
@@ -493,8 +579,8 @@
         </div>
       </section>
 
-      <!-- 4. Features ------------------------------------------------------>
-      <section class="section" id="features" aria-labelledby="features-title">
+      <!-- 5. Features ------------------------------------------------------>
+      <section class="section section-tint" id="features" aria-labelledby="features-title">
         <div class="container">
           <header class="section-head">
             <h2 class="kicker" id="features-title">{{t:features.kicker}}</h2>
@@ -545,8 +631,8 @@
         </div>
       </section>
 
-      <!-- 5. Supported sites ----------------------------------------------->
-      <section class="section section-tint" id="sites" aria-labelledby="sites-title">
+      <!-- 6. Supported sites ----------------------------------------------->
+      <section class="section" id="sites" aria-labelledby="sites-title">
         <div class="container">
           <header class="section-head">
             <h2 class="kicker" id="sites-title">{{t:sites.kicker}}</h2>
@@ -582,8 +668,8 @@
         </div>
       </section>
 
-      <!-- 6. FAQ ----------------------------------------------------------->
-      <section class="section" id="faq" aria-labelledby="faq-title">
+      <!-- 7. FAQ ----------------------------------------------------------->
+      <section class="section section-tint" id="faq" aria-labelledby="faq-title">
         <div class="container container-narrow">
           <header class="section-head">
             <h2 class="kicker" id="faq-title">{{t:faq.kicker}}</h2>
@@ -625,6 +711,10 @@
             <details id="faq-unsupported">
               <summary><span>{{t:faq.unsupportedQ}}</span></summary>
               <p>{{t:faq.unsupportedA}}</p>
+            </details>
+            <details id="faq-library">
+              <summary><span>{{t:faq.libraryQ}}</span></summary>
+              <p>{{t:faq.libraryA}}</p>
             </details>
             <details id="faq-data">
               <summary><span>{{t:faq.dataQ}}</span></summary>

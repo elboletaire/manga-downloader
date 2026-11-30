@@ -1,17 +1,18 @@
 {
   "meta": {
     "title": "manga downloader：漫画をCBZ・EPUBでダウンロード",
-    "description_one": "無料のデスクトップアプリとCLI。MangaDexほか{{count}}サイトの漫画をCBZ、CBR、EPUB、PDFでダウンロード。Windows、macOS、Linux対応。",
-    "description_other": "無料のデスクトップアプリとCLI。MangaDexほか{{count}}サイトの漫画をCBZ、CBR、EPUB、PDFでダウンロード。Windows、macOS、Linux対応。",
+    "description_one": "無料のデスクトップアプリとCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux対応。",
+    "description_other": "無料のデスクトップアプリとCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux対応。",
     "socialTitle": "manga downloader：漫画のチャプター → 電子書籍リーダー対応のCBZ・EPUB",
-    "socialDescription_one": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーや漫画アプリで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。デスクトップアプリとCLI。無料でオープンソースです。",
-    "socialDescription_other": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーや漫画アプリで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。デスクトップアプリとCLI。無料でオープンソースです。",
+    "socialDescription_one": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリとCLI。無料でオープンソースです。",
+    "socialDescription_other": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリとCLI。無料でオープンソースです。",
     "imageAlt": "manga downloaderのマスコット、猫の形をした開いた本。キャッチコピー「漫画のチャプター → 電子書籍リーダー対応のCBZ・EPUB」と並んでいる。",
-    "jsonLdDescription_one": "MangaDexほか{{count}}サイトの漫画の話をダウンロードし、電子書籍リーダーや漫画アプリ向けのCBZ、CBR、EPUB、PDFファイルにまとめる、デスクトップアプリとコマンドラインツール。",
-    "jsonLdDescription_other": "MangaDexほか{{count}}サイトの漫画の話をダウンロードし、電子書籍リーダーや漫画アプリ向けのCBZ、CBR、EPUB、PDFファイルにまとめる、デスクトップアプリとコマンドラインツール。",
+    "jsonLdDescription_one": "MangaDexほか{{count}}サイトの漫画の話をダウンロードし、電子書籍リーダーや漫画アプリ向けのCBZ、CBR、EPUB、PDFファイルにまとめる、デスクトップアプリとコマンドラインツール。ライブラリに登録した作品は、新しい話だけをダウンロードして最新の状態に保ちます。",
+    "jsonLdDescription_other": "MangaDexほか{{count}}サイトの漫画の話をダウンロードし、電子書籍リーダーや漫画アプリ向けのCBZ、CBR、EPUB、PDFファイルにまとめる、デスクトップアプリとコマンドラインツール。ライブラリに登録した作品は、新しい話だけをダウンロードして最新の状態に保ちます。",
     "features": {
       "downloads": "MangaDexや他の多くの対応サイトから漫画の話をダウンロード",
       "packs": "電子書籍リーダーや漫画アプリ向けに、話をCBZ、CBR、EPUB、PDFファイルにまとめる",
+      "library": "作品をライブラリに登録し、新しい話だけをダウンロードして最新に保つ",
       "apps": "デスクトップアプリとコマンドラインツール"
     }
   },
@@ -24,6 +25,7 @@
     "brand": "manga downloader、ページ上部へ戻る",
     "main": "メイン",
     "desktop": "アプリ",
+    "library": "ライブラリ",
     "cli": "CLI",
     "sites": "対応サイト",
     "faq": "よくある質問",
@@ -31,8 +33,8 @@
   },
   "hero": {
     "title": "漫画をダウンロード <span class=\"arrow\">→</span> <span class=\"accent\">電子書籍リーダー対応のCBZ・EPUB</span>",
-    "lede_one": "manga downloaderは、MangaDexほか{{count}}サイトの漫画をダウンロードできる無料のオープンソースアプリです。リンクを貼り付けて話を選ぶだけで、電子書籍リーダーや漫画アプリでオフライン閲覧できるCBZ、CBR、EPUB、PDFファイルが手に入ります。",
-    "lede_other": "manga downloaderは、MangaDexほか{{count}}サイトの漫画をダウンロードできる無料のオープンソースアプリです。リンクを貼り付けて話を選ぶだけで、電子書籍リーダーや漫画アプリでオフライン閲覧できるCBZ、CBR、EPUB、PDFファイルが手に入ります。",
+    "lede_one": "manga downloaderは、MangaDexほか{{count}}サイトの漫画をダウンロードできる無料のオープンソースアプリです。リンクを貼り付けて話を選ぶだけで、電子書籍リーダーや漫画アプリでオフライン閲覧できるCBZ、CBR、EPUB、PDFファイルが手に入ります。作品をライブラリに登録しておけば、1回の更新で新しい話をまとめて取得できます。",
+    "lede_other": "manga downloaderは、MangaDexほか{{count}}サイトの漫画をダウンロードできる無料のオープンソースアプリです。リンクを貼り付けて話を選ぶだけで、電子書籍リーダーや漫画アプリでオフライン閲覧できるCBZ、CBR、EPUB、PDFファイルが手に入ります。作品をライブラリに登録しておけば、1回の更新で新しい話をまとめて取得できます。",
     "downloadLabel": "デスクトップアプリをダウンロード",
     "downloadDetail": "Windows、macOS、Linux向け",
     "otherPlatforms": "他のプラットフォーム",
@@ -43,6 +45,7 @@
       "sites_other": "{{count}}サイト",
       "formats": "CBZ・CBR・EPUB・PDF・画像",
       "ereader": "電子書籍リーダー対応",
+      "library": "ライブラリで新しい話を取得",
       "apps": "アプリ+CLI",
       "free": "無料・オープンソース"
     }
@@ -84,6 +87,26 @@
     "bit32": "32ビット",
     "appleSilicon": "Appleシリコン",
     "foot": "Windows版のビルドには署名がないため、Windowsでは初回に警告が表示されます。<a href=\"#faq-smartscreen\">回避する方法はこちら</a>。"
+  },
+  "library": {
+    "kicker": "ライブラリ",
+    "newTag": "新機能",
+    "title": "作品を追いかけて、新しい話だけをダウンロード",
+    "lede": "読んでいる漫画を一覧にまとめておけます。ワンクリック、またはコマンド1つですべての作品を確認し、まだ持っていない話だけを、作品ごとのフォルダーにダウンロードします。",
+    "followTitle": "作品をひとつの一覧に",
+    "followText": "URLを貼り付けるか、読み込んだ作品で<em>ライブラリに追加</em>を押すだけで追加できます。各行には、持っているファイル数、サイトに掲載されている最新話、最後に更新した時期が表示されます。",
+    "optionsTitle": "既定の設定と、作品ごとの例外",
+    "optionsText": "フォルダー、形式、言語、まとめ方は、ライブラリ全体に対して一度決めるだけ。そのうえで、作品ごとに個別オプション（この作品は英語で、あの作品は巻ごとに1ファイルで）を設定でき、開けばディスク上のファイルも確認できます。",
+    "listAlt": "アプリのライブラリ一覧：6作品それぞれに、URL、タイトル、サイト、話数またはファイル数、個別オプションへのリンクが表示されている。",
+    "updateTitle": "1回の更新で、すべての作品を",
+    "updateText": "<em>更新</em>を押すと作品を順番に確認し、足りない分だけを保存します。進行状況は作品ごとに表示されます：<em>ダウンロード中 · 12/40話</em>、<em>3話を保存</em>、<em>最新</em>。ある作品が失敗しても他の作品は続行し、<em>再試行</em>でやり直せます。",
+    "updateAlt": "ライブラリ更新中のActivityパネル：One Pieceは1話を保存、Berserkは最新、Omniscient Readerは失敗、Black Cloverは2話中1話をダウンロード中で、6作品中3作品が完了している。",
+    "cliTitle": "コマンドラインでも同じライブラリを",
+    "cliText": "一覧は、アプリとコマンドラインが共有するテキストファイル <code>series.yaml</code> です。cronジョブやDockerコンテナに任せれば、寝ている間に最新の状態になります。",
+    "cliExample1": "一覧のすべての作品を更新し、新しい話だけをダウンロードします：",
+    "cliExample2": "何もダウンロードせずに、ライブラリの中身を確認します：",
+    "fileCaption": "<code>series.yaml</code>：すべての作品に適用される既定の設定と、作品の一覧。必要な作品には個別の設定を書けます。",
+    "more": "すべてのオプションは<a href=\"%BASE%docs/app/#library\" hreflang=\"en\">アプリガイド</a>と<a href=\"%BASE%docs/cli/#library\" hreflang=\"en\">コマンドラインガイド</a>にあります（英語）。"
   },
   "cli": {
     "title": "バイナリ1つ、依存関係なし",
@@ -222,6 +245,8 @@
     "ereaderA": "サイトがWebP画像を配信している可能性があります。<code>--convert-images avif,webp</code> を付けて話をダウンロードし直してください。アプリでは、<em>JPEGに変換</em>の下の<em>WebP</em>にチェックを入れてください。",
     "unsupportedQ": "使いたいサイトに対応していない",
     "unsupportedA": "まずは試してみてください。リストにあるサイトと同じプラットフォームで作られたサイトは、うまく動くことがよくあります。動かなければ、<a href=\"{{repo}}/issues\">issueを作成</a>するか、プルリクエストを送ってください。",
+    "libraryQ": "新しい話を自動でダウンロードできますか？",
+    "libraryA": "はい。追いかけている作品を<a href=\"#library\">ライブラリ</a>に登録すると、更新のたびに、まだ持っていない話だけをダウンロードします。自動化するには、cron、タスクスケジューラ、Dockerなどから <code>manga-downloader library</code> を実行してください。",
     "dataQ": "アプリは何か送信していますか？",
     "dataA": "アップデートの確認だけです。サーバーに最新リリースを問い合わせる際に、アプリの種類（デスクトップかコマンドラインか）とそのバージョン、お使いのOSとアーキテクチャを送信します。コマンドラインは、お使いのシステムの言語も送信します。デスクトップアプリは、アプリの表示言語を送信し、システムの言語に合わせている場合はシステムの言語も送信します。サーバーが応答しない場合は、代わりにGitHubに直接問い合わせます。サーバーはCloudflare上で動いており、ほかのWebホストと同じようにIPアドレスが見えます。IPアドレス自体は保存せず、毎月削除されるキーでソルトを加えたハッシュだけを保存して、1か月あたりの利用者数を数えています。キーが削除された後は、Cloudflareが30日間保持するバックアップから復元しない限り、ハッシュをIPアドレスと結びつけることはできません。コマンドラインは <code>version</code> または <code>--version</code> を実行したときにだけ確認します。確認をやめるには、アプリの設定で<em>起動時にアップデートを確認</em>をオフにするか、コマンドラインでは <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> を設定してください。"
   },
