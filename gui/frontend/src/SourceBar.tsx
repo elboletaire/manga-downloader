@@ -170,7 +170,7 @@ export function SourceBar({
       {/* data-flip marks what glides from the simple view into place (flip.ts) */}
       <div className="source-row">
         <Brand expression={expression} />
-        {nav}
+        {!simple && nav}
         <form
           className="url-form"
           data-flip="form"

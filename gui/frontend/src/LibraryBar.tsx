@@ -4,7 +4,7 @@
 
 import type { ReactNode, Ref } from 'react';
 import { useI18n, T } from './i18n/react';
-import { CheckIcon, ErrorIcon, FileIcon, RefreshIcon } from './icons';
+import { AlertIcon, CheckIcon, ErrorIcon, FileIcon, RefreshIcon } from './icons';
 import { fileStateLabel, fileStateOf, shortPath } from './library';
 import { Brand, SettingsButton } from './SourceBar';
 import type { Library } from './types';
@@ -12,7 +12,11 @@ import type { Library } from './types';
 interface Props {
   /** null until the file has been read */
   library: Library | null;
+  /** Reload waits while the first read runs; a failed read can be retried */
+  reading: boolean;
   running: boolean;
+  /** The last action's failure, translated; '' when none */
+  error: string;
   nav: ReactNode;
   onReload: () => void;
   settingsOpen: boolean;
@@ -20,7 +24,17 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-export function LibraryBar({ library, running, nav, onReload, settingsOpen, settingsRef, onOpenSettings }: Props) {
+export function LibraryBar({
+  library,
+  reading,
+  running,
+  error,
+  nav,
+  onReload,
+  settingsOpen,
+  settingsRef,
+  onOpenSettings,
+}: Props) {
   const { t } = useI18n();
   const path = library?.path ?? '';
   const state = library === null ? null : fileStateOf(library);
@@ -48,7 +62,7 @@ export function LibraryBar({ library, running, nav, onReload, settingsOpen, sett
             type="button"
             className="btn load-btn"
             onClick={onReload}
-            disabled={running || library === null}
+            disabled={running || reading}
             title={t('library.file.reloadTitle')}
           >
             <RefreshIcon /> {t('source.load.reload')}
@@ -62,6 +76,12 @@ export function LibraryBar({ library, running, nav, onReload, settingsOpen, sett
           <T k="library.file.hint" />
         </span>
       </div>
+      {error !== '' && (
+        <div className="banner danger" role="alert">
+          <AlertIcon />
+          <span>{error}</span>
+        </div>
+      )}
     </header>
   );
 }

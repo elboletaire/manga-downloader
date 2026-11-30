@@ -135,7 +135,9 @@ function components({ state, chapters, selected, log, library }: Snapshot): Scre
       name: 'LibraryBar',
       element: createElement(LibraryBar, {
         library,
+        reading: false,
         running: state.library.running,
+        error: '',
         nav,
         onReload: noop,
         settingsOpen: false,
@@ -149,11 +151,13 @@ function components({ state, chapters, selected, log, library }: Snapshot): Scre
         library,
         failure: null,
         state: state.library,
+        error: '',
         nav,
         settingsOpen: false,
         onOpenSettings: noop,
         onReload: noop,
         onDismiss: noop,
+        onOpenFile: noop,
       }),
     },
     {
@@ -164,6 +168,7 @@ function components({ state, chapters, selected, log, library }: Snapshot): Scre
         running: state.library.running,
         onReload: noop,
         onDismiss: noop,
+        onOpenFile: noop,
       }),
     },
     {
@@ -361,11 +366,13 @@ describe('the Library view in each mock scenario', () => {
           library,
           failure: null,
           state: state.library,
+          error: '',
           nav: createElement(ViewSwitch, { section: 'library', library: state.library, onSelect: noop }),
           settingsOpen: false,
           onOpenSettings: noop,
           onReload: noop,
           onDismiss: noop,
+          onOpenFile: noop,
         }),
       ),
     );
@@ -406,11 +413,31 @@ describe('the Library view in each mock scenario', () => {
     expect(html).toContain('Added in the file');
   });
 
-  it('locks the rows and names the line of an unreadable file', async () => {
+  it('locks the rows and names the line of an unreadable file, with Open file beside Reload', async () => {
     const html = await libraryHtml({ scenario: 'library-broken' });
     expect(html).toContain('class="strip bad"');
     expect(html).toContain('line 9: unknown option');
     expect(html).toContain('lib-list locked');
+    expect(html).toContain('>Open file</button>');
+    expect(html).toContain(' Reload</button>');
+  });
+
+  it('keeps the title and the chapters of a row whose last update failed', async () => {
+    const html = await libraryHtml({ scenario: 'library' });
+    expect(html).toContain('<span class="entry-title">Omniscient Reader</span>');
+    expect(html).toContain('<span class="host">toonily.com</span>');
+    expect(html).toContain('class="st st-failed" title="Failed last time: toonily.com');
+  });
+
+  it('gives each URL box a read-only input named after its series', async () => {
+    const html = await libraryHtml({ scenario: 'library' });
+    expect(html).toContain('<input class="url-input" readOnly="" spellCheck="false"');
+    expect(html).toContain('aria-label="URL of Omniscient Reader"');
+  });
+
+  it('announces the own options count to screen readers', async () => {
+    const html = await libraryHtml({ scenario: 'library' });
+    expect(html).toContain('<span class="sr-only">(2)</span>');
   });
 });
 
@@ -425,8 +452,8 @@ describe('the Series view with the view switch', () => {
       ),
     );
     expect(html).toContain('class="view-switch"');
-    expect(html).toContain('id="view-series" aria-selected="true"');
-    expect(html).toContain('id="view-library" aria-selected="false"');
+    expect(html).toContain('data-view="series" aria-selected="true"');
+    expect(html).toContain('data-view="library" aria-selected="false"');
   });
 });
 

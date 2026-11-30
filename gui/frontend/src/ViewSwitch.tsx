@@ -38,15 +38,30 @@ interface Props {
   onSelect: (section: Section) => void;
 }
 
+/**
+ * Moves the focus to the tab of the view just shown, or on the simple start view
+ * (no tabs) to its URL box. A hidden view's controls can't take the focus, so only
+ * the visible one is looked at.
+ */
+export function focusView(section: Section): void {
+  const visible = (el: HTMLElement) => el.offsetParent !== null;
+  const tab = [...document.querySelectorAll<HTMLElement>('.view-switch [role="tab"]')].find(
+    (el) => el.dataset.view === section && visible(el),
+  );
+  if (tab !== undefined) {
+    tab.focus();
+  } else if (section === 'series') {
+    [...document.querySelectorAll<HTMLInputElement>('.source .url-input')].find(visible)?.focus();
+  }
+}
+
 export function ViewSwitch({ section, library, onSelect }: Props) {
   const { t } = useI18n();
   // with two views, the arrow keys move to the other one, as the side tabs do
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    const next = SECTIONS.find((s) => s !== section)!;
-    onSelect(next);
-    document.getElementById(`view-${next}`)?.focus();
+    onSelect(SECTIONS.find((s) => s !== section)!);
   };
 
   return (
@@ -88,7 +103,7 @@ function ViewTab({ id, section, onSelect, onKeyDown, icon, label, badge }: TabPr
     <button
       type="button"
       role="tab"
-      id={`view-${id}`}
+      data-view={id}
       aria-selected={on}
       tabIndex={on ? 0 : -1}
       className={on ? 'on' : undefined}

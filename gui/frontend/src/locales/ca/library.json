@@ -39,7 +39,8 @@
     "failedLast": "Va fallar l'última vegada: {{error}}",
     "failedLastPlain": "Va fallar l'última vegada",
     "tagAdded": "Afegit al fitxer",
-    "tagChanged": "Canviat al fitxer"
+    "tagChanged": "Canviat al fitxer",
+    "urlLabel": "URL de {{name}}"
   },
   "changed": {
     "text": "<strong>series.yaml ha canviat al disc</strong> i s'ha tornat a llegir: {{changes}}.",
@@ -54,7 +55,8 @@
   },
   "broken": {
     "text": "<strong>series.yaml no es pot llegir</strong>, així que la biblioteca es mostra com estava l'última vegada i aquí no es pot canviar.",
-    "line": "línia {{line}}: {{reason}}"
+    "line": "línia {{line}}: {{reason}}",
+    "openFile": "Obre el fitxer"
   },
   "side": {
     "label": "Actualització de la biblioteca",

@@ -29,7 +29,7 @@ import { tally } from './run';
 import type { Options, State } from './types';
 import { useLibrary } from './useLibrary';
 import { useWindow } from './useWindow';
-import { ViewSwitch, type Section } from './ViewSwitch';
+import { focusView, ViewSwitch, type Section } from './ViewSwitch';
 
 type Tab = 'options' | 'activity';
 
@@ -51,10 +51,25 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const [view, setView] = useState<View | null>(null);
   // the Series or the Library screen; session only, the Library opens while an update runs
   const [section, setSection] = useState<Section>('series');
+  // Library mounts on its first opening and stays mounted after it
+  const [libraryOpened, setLibraryOpened] = useState(false);
+  const libraryMounted = libraryOpened || section === 'library';
+  // bumped by each switch the user makes, so the new view's tab takes the focus
+  const [focusRequest, setFocusRequest] = useState(0);
+  const [libraryError, setLibraryError] = useState('');
   if (view === null && state !== null) {
     setView(bootView(state));
     setSection(state.library.running ? 'library' : 'series');
+    setLibraryOpened(state.library.running);
   }
+  const switchTo = (next: Section) => {
+    if (next === 'library') setLibraryOpened(true);
+    setSection(next);
+    setFocusRequest((n) => n + 1);
+  };
+  useLayoutEffect(() => {
+    if (focusRequest > 0) focusView(section);
+  }, [focusRequest]);
   // the library is read while its view is open
   const library = useLibrary(api, section === 'library');
   // the rest of the window fades in while the shared elements glide (styles.css)
@@ -199,28 +214,20 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const failed = state.summary && !state.running ? state.summary.failures.length : counts.failed;
 
   const simple = section === 'series' && view === 'simple';
-  const nav = <ViewSwitch section={section} library={state.library} onSelect={setSection} />;
+  const nav = <ViewSwitch section={section} library={state.library} onSelect={switchTo} />;
+  // a library action's failure stays until the next one succeeds
+  const runLibrary = (action: () => Promise<unknown>) => {
+    action().then(
+      () => setLibraryError(''),
+      (e: unknown) => setLibraryError(errorMessage(e, t)),
+    );
+  };
 
+  // the two views stay mounted, the hidden one with its state: the Series screen
+  // keeps its typed URL, range and scroll; Library mounts on its first opening
   return (
     <div ref={frame} className={`app${simple ? ' simple' : ''}${revealing ? ' revealing' : ''}`}>
-      {section === 'library' && (
-        <LibraryView
-          library={library.library}
-          failure={library.failure}
-          state={state.library}
-          nav={nav}
-          settingsOpen={settingsOpen}
-          settingsRef={gear}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onReload={() => {
-            library.reload().catch(() => undefined);
-          }}
-          onDismiss={() => {
-            library.dismissNotice().catch(() => undefined);
-          }}
-        />
-      )}
-      {section === 'series' && (
+      <div className="view" hidden={section !== 'series'}>
       <SourceBar
         state={state}
         onLoad={load}
@@ -237,7 +244,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         simple={view === 'simple'}
         nav={nav}
         simpleActions={
-          <button type="button" className="btn ghost" onClick={() => setSection('library')}>
+          <button type="button" id="start-library" className="btn ghost" onClick={() => switchTo('library')}>
             <LibraryIcon size={15} />
             <span>
               {state.library.count > 0
@@ -247,9 +254,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           </button>
         }
       />
-      )}
 
-      {section === 'series' && view === 'full' && (
+      {view === 'full' && (
         <main className="workspace">
           <ChapterPanel
             state={state}
@@ -336,6 +342,25 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             />
           </aside>
         </main>
+      )}
+      </div>
+
+      {libraryMounted && (
+        <div className="view" hidden={section !== 'library'}>
+          <LibraryView
+            library={library.library}
+            failure={library.failure}
+            state={state.library}
+            error={libraryError}
+            nav={nav}
+            settingsOpen={settingsOpen}
+            settingsRef={gear}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onReload={() => runLibrary(library.reload)}
+            onDismiss={() => runLibrary(library.dismissNotice)}
+            onOpenFile={() => runLibrary(() => api.openLibraryFile())}
+          />
+        </div>
       )}
 
       {settingsOpen && (

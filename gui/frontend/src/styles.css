@@ -2559,6 +2559,27 @@ a.version:hover {
 
 /* ---------- library ---------- */
 
+/* a hidden view is out of the layout, the focus order and the accessibility tree; its wrapper lays out nothing */
+[hidden] {
+  display: none !important;
+}
+
+.view {
+  display: contents;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
+}
+
 /* the view switch: Series | Library, between the mascot and the box */
 .view-switch {
   display: flex;
@@ -2619,12 +2640,6 @@ a.version:hover {
   color: var(--text-2);
 }
 
-.lib-file .folder-text bdi {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .file-state {
   display: inline-flex;
@@ -2780,6 +2795,27 @@ a.version:hover {
   color: var(--danger);
 }
 
+/* a cached failure takes the room it needs, then ellipsis, so the title beside it keeps its width */
+.st-failed {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.entry-what .st-failed {
+  flex: 0 100 auto;
+}
+
+.st-failed > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-url .url-input[readonly] {
+  color: var(--text);
+}
+
 .st-checking {
   color: var(--accent-text);
 }
@@ -2828,9 +2864,8 @@ a.version:hover {
   font-weight: 700;
 }
 
-/* a locked library reads as before, but its rows can't be changed */
-.lib-list.locked .entry-url,
-.lib-list.locked .entry-meta {
+/* a locked library fades its URL boxes only: the rows' text stays readable */
+.lib-list.locked .entry-url {
   opacity: 0.55;
 }
 
@@ -2856,6 +2891,11 @@ a.version:hover {
 .empty-lib p {
   max-width: 420px;
   color: var(--text-2);
+}
+
+.empty-lib .empty-note {
+  font-size: 12px;
+  color: var(--text-3);
 }
 
 .side-soon {

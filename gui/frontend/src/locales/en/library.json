@@ -39,7 +39,8 @@
     "failedLast": "Failed last time: {{error}}",
     "failedLastPlain": "Failed last time",
     "tagAdded": "Added in the file",
-    "tagChanged": "Changed in the file"
+    "tagChanged": "Changed in the file",
+    "urlLabel": "URL of {{name}}"
   },
   "changed": {
     "text": "<strong>series.yaml changed on disk</strong> and was read again: {{changes}}.",
@@ -54,7 +55,8 @@
   },
   "broken": {
     "text": "<strong>series.yaml can't be read</strong>, so the library is shown as it last was and can't be changed here.",
-    "line": "line {{line}}: {{reason}}"
+    "line": "line {{line}}: {{reason}}",
+    "openFile": "Open file"
   },
   "side": {
     "label": "Library update",

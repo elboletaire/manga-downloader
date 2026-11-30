@@ -48,10 +48,8 @@
 // &locked lists every 50th chapter as locked: the list shows its lock
 // and never selects it, as the backend does.
 //
-// The library scenarios (library-empty, library, library-invalid, library-changed,
-// library-broken; data in mock-library.ts) open the window on the series screen, as
-// any scenario without a running update does: the Library button of the start view, or
-// the Library tab (#view-library), opens the Library view.
+// The library-* scenarios (data in mock-library.ts) open on the series screen: the
+// start view's Library button (#start-library), or the Library tab, shows them.
 
 import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';

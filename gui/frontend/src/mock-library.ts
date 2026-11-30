@@ -1,7 +1,6 @@
-// The mock's library scenarios (?scenario=library…): a series.yaml as the backend
-// reads it, its entries and what the cache knows of them, in the states the
-// Library view shows. The file's text names the options as the window does, not
-// as the file's flags are spelled; nothing reads it yet but the mock.
+// The mock's library scenarios: a series.yaml as the backend reads it, in the
+// states the Library view shows. Its text names options as the window does, not
+// as the file's flags are spelled.
 
 import { createT } from './i18n';
 import type { Library, LibraryEntry, LibraryInvalid, LibraryNotice, LibraryResult, Options } from './types';

@@ -39,7 +39,8 @@
     "failedLast": "Falló la última vez: {{error}}",
     "failedLastPlain": "Falló la última vez",
     "tagAdded": "Añadido en el archivo",
-    "tagChanged": "Cambiado en el archivo"
+    "tagChanged": "Cambiado en el archivo",
+    "urlLabel": "URL de {{name}}"
   },
   "changed": {
     "text": "<strong>series.yaml cambió en el disco</strong> y se volvió a leer: {{changes}}.",
@@ -54,7 +55,8 @@
   },
   "broken": {
     "text": "<strong>series.yaml no se puede leer</strong>, así que la biblioteca se muestra como estaba por última vez y no se puede cambiar aquí.",
-    "line": "línea {{line}}: {{reason}}"
+    "line": "línea {{line}}: {{reason}}",
+    "openFile": "Abrir archivo"
   },
   "side": {
     "label": "Actualización de la biblioteca",

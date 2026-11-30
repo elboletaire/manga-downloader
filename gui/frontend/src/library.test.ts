@@ -85,6 +85,11 @@ describe('shortPath', () => {
     expect(shortPath('C:\\Users\\reader\\AppData\\series.yaml')).toBe('~\\AppData\\series.yaml');
   });
 
+  it('keeps the whole of a long path, so the end with the file name stays', () => {
+    const deep = '/home/reader/manga/library/with/a/very/long/folder/structure/series.yaml';
+    expect(shortPath(deep)).toBe('~/manga/library/with/a/very/long/folder/structure/series.yaml');
+  });
+
   it('leaves other paths as they are', () => {
     expect(shortPath('/srv/manga/series.yaml')).toBe('/srv/manga/series.yaml');
     expect(shortPath('/home/reader')).toBe('~');

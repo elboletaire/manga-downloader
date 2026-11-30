@@ -38,8 +38,9 @@
     "checking": "URLを確認中…",
     "failedLast": "前回は失敗: {{error}}",
     "failedLastPlain": "前回は失敗",
-    "tagAdded": "ファイルで追加",
-    "tagChanged": "ファイルで変更"
+    "tagAdded": "ファイルに追加",
+    "tagChanged": "ファイルで変更",
+    "urlLabel": "{{name}}のURL"
   },
   "changed": {
     "text": "<strong>series.yaml がディスク上で変更</strong>されたため、読み直しました: {{changes}}。",
@@ -54,11 +55,12 @@
   },
   "broken": {
     "text": "<strong>series.yaml を読み込めません</strong>。ライブラリは最後に読めた状態で表示しており、ここでは変更できません。",
-    "line": "{{line}}行目: {{reason}}"
+    "line": "{{line}}行目: {{reason}}",
+    "openFile": "ファイルを開く"
   },
   "side": {
     "label": "ライブラリの更新",
     "defaults": "既定の設定",
-    "soon": "近日公開"
+    "soon": "準備中"
   }
 }

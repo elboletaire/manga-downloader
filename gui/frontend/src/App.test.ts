@@ -77,7 +77,10 @@ describe('App start view', () => {
   it('offers the Library beside Settings in the simple view, with the series count once there are some', async () => {
     const empty = render(await createMockApi('empty').state());
     expect(empty).toContain('class="simple-actions"');
+    expect(empty).toContain('id="start-library"');
     expect(empty).toContain('<span>Library</span>');
+    // the start view has the Library button, not the Series | Library tablist
+    expect(empty).not.toContain('role="tablist"');
     const filled = render(await createMockApi('library').state());
     expect(filled).toContain('<span>Library · 6 series</span>');
   });
@@ -87,6 +90,7 @@ describe('App start view', () => {
     const booted = render({ ...state, library: { ...state.library, running: true } });
     expect(booted).toContain('class="app"');
     expect(booted).toContain('lib-file');
-    expect(booted).not.toContain('class="simple-actions"');
+    // the Series screen is still mounted, hidden behind the Library one
+    expect(booted).toContain('<div class="view" hidden="">');
   });
 });

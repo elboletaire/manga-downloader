@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
 import { errorText } from './format';
 import type { Library, LibraryKey, LibraryRun } from './types';
@@ -17,20 +17,23 @@ export interface LibraryData {
 }
 
 /**
- * The library while the Library view is open. It subscribes to the library's
- * pushes before taking the snapshots, as useWindow does, then looks at the file
- * again (a change on disk shows at once) and again on each window focus.
+ * The library while the Library view is open. The first opening reads it, and
+ * later openings and window focus only look at it (checkLibrary reads the file
+ * again when it changed). Pushes are subscribed while it's open.
  */
 export function useLibrary(api: Api, open: boolean): LibraryData {
   const [library, setLibrary] = useState<Library | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // the update's run: its pushes (libraryRun) subscribe here once the API has them
   const [run, setRun] = useState<LibraryRun | null>(null);
   const [keys, setKeys] = useState<LibraryKey[]>([]);
+  // set by the first successful read, so a failed one is read again on the next opening
+  const read = useRef(false);
 
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    // a push that arrives before the snapshot is newer than it
+    // a push that arrives before the read is newer than it
     let pushed = false;
     const off = api.onLibrary((l) => {
       pushed = true;
@@ -45,18 +48,22 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
       );
     };
 
-    Promise.all([api.library(), api.libraryRun(), api.libraryKeys()])
-      .then(([l, r, k]) => {
-        if (!alive) return;
-        if (!pushed) setLibrary(l);
-        setRun(r);
-        setKeys(k);
-        setFailure(null);
-      })
-      .catch((e: unknown) => {
-        if (alive) setFailure(errorText(e));
-      });
-    check();
+    if (read.current) {
+      check();
+    } else {
+      Promise.all([api.library(), api.libraryRun(), api.libraryKeys()])
+        .then(([l, r, k]) => {
+          if (!alive) return;
+          if (!pushed) setLibrary(l);
+          setRun(r);
+          setKeys(k);
+          setFailure(null);
+          read.current = true;
+        })
+        .catch((e: unknown) => {
+          if (alive) setFailure(errorText(e));
+        });
+    }
     window.addEventListener('focus', check);
 
     return () => {
@@ -68,6 +75,7 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
 
   const reload = async () => {
     setLibrary(await api.reloadLibrary());
+    setFailure(null);
   };
   const dismissNotice = async () => {
     await api.dismissLibraryNotice();

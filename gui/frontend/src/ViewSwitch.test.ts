@@ -28,14 +28,14 @@ describe('ViewSwitch tabs', () => {
 
   it('selects the Series tab on the series view, and only that one is in the tab order', () => {
     const html = render('series');
-    expect(html).toContain('id="view-series" aria-selected="true" tabindex="0"');
-    expect(html).toContain('id="view-library" aria-selected="false" tabindex="-1"');
+    expect(html).toContain('data-view="series" aria-selected="true" tabindex="0"');
+    expect(html).toContain('data-view="library" aria-selected="false" tabindex="-1"');
   });
 
   it('selects the Library tab on the library view', () => {
     const html = render('library');
-    expect(html).toContain('id="view-library" aria-selected="true" tabindex="0"');
-    expect(html).toContain('id="view-series" aria-selected="false" tabindex="-1"');
+    expect(html).toContain('data-view="library" aria-selected="true" tabindex="0"');
+    expect(html).toContain('data-view="series" aria-selected="false" tabindex="-1"');
     expect(html).toContain('class="on"');
   });
 

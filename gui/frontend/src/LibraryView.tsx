@@ -20,24 +20,29 @@ interface Props {
   failure: string | null;
   /** The State's library part: whether an update runs, and its failures */
   state: LibraryState;
+  /** The last action's failure, translated; '' when none */
+  error: string;
   nav: ReactNode;
   settingsOpen: boolean;
   settingsRef?: Ref<HTMLButtonElement>;
   onOpenSettings: () => void;
   onReload: () => void;
   onDismiss: () => void;
+  onOpenFile: () => void;
 }
 
 export function LibraryView({
   library,
   failure,
   state,
+  error,
   nav,
   settingsOpen,
   settingsRef,
   onOpenSettings,
   onReload,
   onDismiss,
+  onOpenFile,
 }: Props) {
   const { t } = useI18n();
   const [tab, setTab] = useState<SideTab>('defaults');
@@ -46,7 +51,9 @@ export function LibraryView({
     <>
       <LibraryBar
         library={library}
+        reading={library === null && failure === null}
         running={state.running}
+        error={error}
         nav={nav}
         onReload={onReload}
         settingsOpen={settingsOpen}
@@ -56,7 +63,13 @@ export function LibraryView({
 
       <main className="workspace">
         {library !== null ? (
-          <LibraryList library={library} running={state.running} onReload={onReload} onDismiss={onDismiss} />
+          <LibraryList
+            library={library}
+            running={state.running}
+            onReload={onReload}
+            onDismiss={onDismiss}
+            onOpenFile={onOpenFile}
+          />
         ) : (
           <section className="panel empty-state">
             {failure !== null ? (
