@@ -936,9 +936,8 @@ func problemsOf(f *library.File) libraryProblems {
 }
 
 // refusedEdit refuses a write whose value is invalid on its own, and an in-place
-// write that gives the file a problem it didn't have or a series one it didn't
-// have. Other problems are left alone, so a write that fixes or moves one is
-// never refused for it.
+// write that gives the file or a series a problem it didn't have. Problems
+// already there are left alone, so a write that fixes or moves one passes.
 func refusedEdit(before, after *library.File, c libraryCheck) error {
 	if c.key != "" {
 		if err := library.CheckSetting(c.key, c.value); err != nil {
