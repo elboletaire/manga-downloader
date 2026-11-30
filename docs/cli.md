@@ -395,7 +395,7 @@ the check.
 | `--skip-existing`     |       | Skip chapters, volumes or bundles already in the output folder | off            |
 | `--concurrency`       | `-c`  | Number of chapters downloaded at once (max 5)                  | 5              |
 | `--concurrency-pages` | `-C`  | Number of pages downloaded at once per chapter (max 10)        | 10             |
-| `--retry`             | `-r`  | Retries per failed page (max 3, `0` disables retrying)         | 1              |
+| `--retry`             | `-r`  | Retries per failed page (max 3, `0` disables retrying)         | 3              |
 | `--browser-visible`   |       | Always show the browser window (rarely needed)                 | off            |
 | `--json`              |       | `list` only: print the listing as JSON on stdout               | off            |
 | `--version`           | `-v`  | Show version information                                       |                |
@@ -405,6 +405,9 @@ Run `manga-downloader help` to list them in your terminal.
 Some sites cap the concurrency lower, because their image servers refuse
 requests that come too fast; a lower value still applies there. Pages refused
 for coming too fast (a 429) are retried after the wait the server asks for, up
-to a minute.
+to a minute. Other failed pages are retried a second apart; a URL without a
+query gets a unique `retry=` one, so a cached error isn't served again. An HTML
+page served instead of an image is retried too, except a bot-check page, which
+fails at once.
 
 [go template]: https://pkg.go.dev/text/template

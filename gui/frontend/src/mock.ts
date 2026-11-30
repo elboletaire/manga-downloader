@@ -260,7 +260,7 @@ function defaultOptions(shot: boolean, epub: boolean): Options {
     jpegQuality: 90,
     concurrency: 5,
     concurrencyPages: 10,
-    retry: 1,
+    retry: 3,
     compress: false,
     skipPages: '',
     skipExisting: false,
