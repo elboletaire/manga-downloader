@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[608 supported sites](#supported-sites)**, from big aggregators to small
+- **[609 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 608 supported sites</b></summary>
+<summary><b>Show all 609 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -954,6 +954,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [yurimoonsub.blogspot.com](https://yurimoonsub.blogspot.com) | Arabic, mostly NSFW | 2026-11-25 |
 | [yurionair.top](https://yurionair.top) | Yuri Verso, Portuguese, yuri, some NSFW | 2026-12-07 |
 | [zenithscans.com](https://zenithscans.com) | Turkish | ❌ failing since 2026-11-23 (checked 2026-11-29) |
+| [zenko.online](https://zenko.online) | Zenko, Ukrainian | — |
 | [zinmanga.net](https://www.zinmanga.net) | ZinManga, English | 2026-12-07 |
 | [zonatmo.org](https://zonatmo.org) | TuMangaOnline, former zonatmo.com | 2026-12-07 |
 
