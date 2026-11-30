@@ -16,8 +16,10 @@ const canMock = import.meta.env.DEV || import.meta.env.VITE_MOCK === '1';
 async function chooseApi(): Promise<Api> {
   const params = new URLSearchParams(window.location.search);
   if (canMock && (window.go === undefined || params.has('mock'))) {
-    const { createMockApi, mockSetupFrom } = await import('./mock');
-    return createMockApi(mockSetupFrom(window.location.search));
+    const { createMockApi, markShot, mockSetupFrom } = await import('./mock');
+    const setup = mockSetupFrom(window.location.search);
+    markShot(setup, document.documentElement);
+    return createMockApi(setup);
   }
   return createWailsApi();
 }

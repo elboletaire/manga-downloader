@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createT, say, type Vars } from './i18n';
-import { createMockApi, mockSetupFrom, scenarioFrom } from './mock';
+import { createMockApi, markShot, mockSetupFrom, scenarioFrom } from './mock';
 import { RUN_TICK_MS } from './mock-library-run';
 import type { LibraryRun, LogLine, State } from './types';
 
@@ -9,6 +9,18 @@ const en = createT('en');
 /** A rejection as the mock gives it: the message's JSON, the way the window's backend sends it */
 const rejected = (key: string, args?: Vars) =>
   JSON.stringify(args === undefined ? { key, text: en(key) } : { key, args, text: en(key, args) });
+
+describe('markShot', () => {
+  it('marks the page with shot, and leaves it unmarked without', () => {
+    const shot = { dataset: {} as DOMStringMap };
+    markShot(mockSetupFrom('?mock&shot'), shot);
+    expect(shot.dataset).toEqual({ shot: '' });
+
+    const plain = { dataset: {} as DOMStringMap };
+    markShot(mockSetupFrom('?mock'), plain);
+    expect(plain.dataset).toEqual({});
+  });
+});
 
 describe('scenarioFrom', () => {
   it('reads the scenario from the query, defaulting to empty', () => {
@@ -313,20 +325,20 @@ describe('createMockApi', () => {
     expect((await createMockApi('done').state()).version).toBe('v0.0.0-mock');
   });
 
-  it('shows v26.0.0 for all scenarios with shot, v26.0.1 as the update', async () => {
+  it('shows v27.0.0 for all scenarios with shot, v27.0.1 as the update', async () => {
     const update = await createMockApi({ scenario: 'update', shot: true }).state();
-    expect(update.version).toBe('v26.0.0');
-    expect(update.update?.latest).toBe('v26.0.1');
+    expect(update.version).toBe('v27.0.0');
+    expect(update.update?.latest).toBe('v27.0.1');
 
     const loaded = await createMockApi({ scenario: 'loaded', shot: true }).state();
-    expect(loaded.version).toBe('v26.0.0');
+    expect(loaded.version).toBe('v27.0.0');
     expect(loaded.update).toBeNull();
   });
 
   it('links the version to its release whenever it reports a release', async () => {
     const tag = (v: string) => `https://github.com/elboletaire/manga-downloader/releases/tag/${v}`;
-    expect((await createMockApi({ scenario: 'loaded', shot: true }).state()).releaseURL).toBe(tag('v26.0.0'));
-    expect((await createMockApi({ scenario: 'update', shot: true }).state()).releaseURL).toBe(tag('v26.0.0'));
+    expect((await createMockApi({ scenario: 'loaded', shot: true }).state()).releaseURL).toBe(tag('v27.0.0'));
+    expect((await createMockApi({ scenario: 'update', shot: true }).state()).releaseURL).toBe(tag('v27.0.0'));
     expect((await createMockApi('update').state()).releaseURL).toBe(tag('v1.12.0'));
     expect((await createMockApi('loaded').state()).releaseURL).toBe('');
   });
@@ -337,7 +349,7 @@ describe('createMockApi', () => {
     expect(shot?.prompt).toBeUndefined();
 
     const prompt = (await createMockApi({ scenario: 'update', shot: true, prompt: true }).state()).update;
-    expect(prompt).toMatchObject({ latest: 'v26.0.1', oneClick: true, prompt: true });
+    expect(prompt).toMatchObject({ latest: 'v27.0.1', oneClick: true, prompt: true });
     expect((await createMockApi({ scenario: 'loaded', prompt: true }).state()).update).toBeNull();
   });
 

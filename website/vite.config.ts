@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import i18next from 'i18next'
 import { defineConfig, type Plugin } from 'vite'
-import { localizeScreenshots } from './build/screenshots.ts'
+import { dropMissingShots, localizeScreenshots } from './build/screenshots.ts'
 import { parseSites, renderSites } from './build/sites.ts'
 import { switcher } from './build/switcher.ts'
 import { themeScript } from './src/theme.ts'
@@ -137,8 +137,9 @@ async function renderPage(html: string, lang: Lang): Promise<string> {
   const softwareLine = version ? `"softwareVersion": ${JSON.stringify(version)},` : ''
 
   // Function replacers, so a "$" in the inserted text is never a replacement pattern.
-  // Translated screenshots where their WebP exists, else the English one.
-  return localizeScreenshots(html, lang, (url) => existsSync(path.join(root, url)))
+  // Translated screenshots where their WebP exists, else the English one; a shot not taken yet is left out.
+  const shotExists = (url: string) => existsSync(path.join(root, url))
+  return localizeScreenshots(dropMissingShots(html, shotExists), lang, shotExists)
     .replace('<!-- theme:init -->', () => themeScript())
     .replace('<!-- fonts:ja -->', () => (lang === 'ja' ? '<link rel="stylesheet" href="/src/japanese-fonts.css" />' : ''))
     .replace('<!-- i18n:alternates -->', () => alternates())

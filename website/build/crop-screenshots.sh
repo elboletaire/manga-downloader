@@ -59,6 +59,9 @@ for theme in light dark; do
   crop volumes "$theme" "07-volumes-$theme.png" 1062x787+117+405 $CARD_RADIUS
   crop parts "$theme" "08-parts-$theme.png" 1062x787+117+405 $CARD_RADIUS
   crop skip-existing "$theme" "14-skip-existing-$theme.png" 680x787+1203+405 $CARD_RADIUS
+  # the Library view has no source bar under its header, so its panels start higher and are taller
+  crop library-list "$theme" "15-library-$theme.png" 1062x834+117+358 $CARD_RADIUS
+  crop library-update "$theme" "17-library-updating-$theme.png" 680x834+1203+358 $CARD_RADIUS
 done
 
 if [ "$made" -eq 0 ] && [ "$ALLOW_EMPTY" -eq 0 ]; then

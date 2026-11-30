@@ -1,17 +1,18 @@
 {
   "meta": {
     "title": "manga downloader: descarregar manga en CBZ o EPUB",
-    "description_one": "App d'escriptori i CLI gratuïta per descarregar manga de MangaDex i {{count}} lloc més en CBZ, CBR, EPUB o PDF per a lectors electrònics. Windows, macOS i Linux.",
-    "description_other": "App d'escriptori i CLI gratuïta per descarregar manga de MangaDex i {{count}} llocs més en CBZ, CBR, EPUB o PDF per a lectors electrònics. Windows, macOS i Linux.",
+    "description_one": "App d'escriptori i CLI gratuïta per descarregar manga de MangaDex i {{count}} lloc més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS i Linux.",
+    "description_other": "App d'escriptori i CLI gratuïta per descarregar manga de MangaDex i {{count}} llocs més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS i Linux.",
     "socialTitle": "manga downloader: capítols de manga → CBZ i EPUB a punt per llegir",
-    "socialDescription_one": "Descarrega manga de MangaDex i {{count}} lloc més en fitxers CBZ, CBR, EPUB o PDF per al teu lector electrònic o la teva aplicació de còmics. Aplicació d'escriptori i CLI, gratuïtes i de codi obert.",
-    "socialDescription_other": "Descarrega manga de MangaDex i {{count}} llocs més en fitxers CBZ, CBR, EPUB o PDF per al teu lector electrònic o la teva aplicació de còmics. Aplicació d'escriptori i CLI, gratuïtes i de codi obert.",
+    "socialDescription_one": "Descarrega manga de MangaDex i {{count}} lloc més en CBZ, CBR, EPUB o PDF per al teu lector electrònic i tingues al dia la biblioteca de sèries. Aplicació d'escriptori i CLI, gratuïtes i de codi obert.",
+    "socialDescription_other": "Descarrega manga de MangaDex i {{count}} llocs més en CBZ, CBR, EPUB o PDF per al teu lector electrònic i tingues al dia la biblioteca de sèries. Aplicació d'escriptori i CLI, gratuïtes i de codi obert.",
     "imageAlt": "La mascota de manga downloader, un llibre obert en forma de gat, al costat del lema «Capítols de manga → CBZ i EPUB a punt per llegir».",
-    "jsonLdDescription_one": "Aplicació d'escriptori i eina de línia d'ordres que descarrega capítols de manga de MangaDex i {{count}} lloc més i els empaqueta en fitxers CBZ, CBR, EPUB o PDF per a lectors electrònics i aplicacions de còmics.",
-    "jsonLdDescription_other": "Aplicació d'escriptori i eina de línia d'ordres que descarrega capítols de manga de MangaDex i {{count}} llocs més i els empaqueta en fitxers CBZ, CBR, EPUB o PDF per a lectors electrònics i aplicacions de còmics.",
+    "jsonLdDescription_one": "Aplicació d'escriptori i eina de línia d'ordres que descarrega capítols de manga de MangaDex i {{count}} lloc més i els empaqueta en fitxers CBZ, CBR, EPUB o PDF per a lectors electrònics i aplicacions de còmics. La biblioteca manté al dia les sèries que segueixes i només en descarrega els capítols nous.",
+    "jsonLdDescription_other": "Aplicació d'escriptori i eina de línia d'ordres que descarrega capítols de manga de MangaDex i {{count}} llocs més i els empaqueta en fitxers CBZ, CBR, EPUB o PDF per a lectors electrònics i aplicacions de còmics. La biblioteca manté al dia les sèries que segueixes i només en descarrega els capítols nous.",
     "features": {
       "downloads": "Descarrega capítols de manga de MangaDex i de molts altres llocs compatibles",
       "packs": "Empaqueta els capítols en fitxers CBZ, CBR, EPUB o PDF per a lectors electrònics i aplicacions de còmics",
+      "library": "Manté al dia una biblioteca de sèries i només en descarrega els capítols nous",
       "apps": "Una aplicació d'escriptori i una eina de línia d'ordres"
     }
   },
@@ -24,6 +25,7 @@
     "brand": "manga downloader, torna a dalt",
     "main": "Principal",
     "desktop": "App",
+    "library": "Biblioteca",
     "cli": "CLI",
     "sites": "Llocs",
     "faq": "Preguntes",
@@ -31,8 +33,8 @@
   },
   "hero": {
     "title": "Descarrega manga <span class=\"arrow\">→</span> <span class=\"accent\">CBZ i EPUB a&nbsp;punt per llegir</span>",
-    "lede_one": "manga downloader és una aplicació gratuïta i de codi obert que descarrega manga de MangaDex i de {{count}} lloc compatible més. Enganxa un enllaç, tria els capítols i aconsegueix fitxers CBZ, CBR, EPUB o PDF nets per llegir sense connexió al teu lector electrònic o a la teva aplicació de còmics preferida.",
-    "lede_other": "manga downloader és una aplicació gratuïta i de codi obert que descarrega manga de MangaDex i de {{count}} llocs compatibles més. Enganxa un enllaç, tria els capítols i aconsegueix fitxers CBZ, CBR, EPUB o PDF nets per llegir sense connexió al teu lector electrònic o a la teva aplicació de còmics preferida.",
+    "lede_one": "manga downloader és una aplicació gratuïta i de codi obert que descarrega manga de MangaDex i de {{count}} lloc compatible més. Enganxa un enllaç, tria els capítols i aconsegueix fitxers CBZ, CBR, EPUB o PDF nets per llegir sense connexió al teu lector electrònic o a la teva aplicació de còmics preferida. Segueix les teves sèries en una biblioteca i una sola actualització descarrega tots els capítols nous.",
+    "lede_other": "manga downloader és una aplicació gratuïta i de codi obert que descarrega manga de MangaDex i de {{count}} llocs compatibles més. Enganxa un enllaç, tria els capítols i aconsegueix fitxers CBZ, CBR, EPUB o PDF nets per llegir sense connexió al teu lector electrònic o a la teva aplicació de còmics preferida. Segueix les teves sèries en una biblioteca i una sola actualització descarrega tots els capítols nous.",
     "downloadLabel": "Descarrega l'aplicació d'escriptori",
     "downloadDetail": "Per a Windows, macOS i Linux",
     "otherPlatforms": "Altres plataformes",
@@ -43,6 +45,7 @@
       "sites_other": "{{count}} llocs",
       "formats": "CBZ, CBR, EPUB, PDF o imatges",
       "ereader": "Per a lectors electrònics",
+      "library": "Biblioteca sempre al dia",
       "apps": "Escriptori + CLI",
       "free": "Lliure i gratuït"
     }
@@ -84,6 +87,26 @@
     "bit32": "32 bits",
     "appleSilicon": "Xip d'Apple",
     "foot": "Els executables del Windows no estan signats, així que el Windows t'avisarà la primera vegada. <a href=\"#faq-smartscreen\">Així pots saltar-te l'avís</a>."
+  },
+  "library": {
+    "kicker": "Biblioteca",
+    "newTag": "Novetat",
+    "title": "Segueix les teves sèries i descarrega només el que és nou",
+    "lede": "Desa la llista dels mangues que segueixes. Un clic, o una ordre, revisa totes les sèries i descarrega els capítols que encara no tens, cada sèrie a la seva carpeta.",
+    "followTitle": "Les teves sèries, en una llista",
+    "followText": "Afegeix una sèrie enganxant-ne l'URL, o amb <em>Afegeix a la biblioteca</em> des d'una que tinguis carregada. Cada fila mostra quants fitxers tens, el darrer capítol que llista el lloc i quan es va actualitzar per última vegada.",
+    "optionsTitle": "Valors per defecte, amb excepcions",
+    "optionsText": "Tria la carpeta, el format, l'idioma i l'empaquetat una sola vegada, per a tota la biblioteca. Després dona a qualsevol sèrie les seves opcions pròpies (aquesta en anglès, aquella amb un fitxer per volum) i obre-la per veure'n els fitxers al disc.",
+    "listAlt": "La llista de la biblioteca a l'aplicació: sis sèries, cadascuna amb l'URL, el títol, el lloc i el nombre de capítols o de fitxers, i un enllaç a les seves opcions pròpies.",
+    "updateTitle": "Una actualització per a totes les sèries",
+    "updateText": "<em>Actualitza</em> recorre les sèries l'una rere l'altra i desa només el que falta, amb el progrés de cadascuna: <em>Descarregant · 12 de 40 capítols</em>, <em>3 capítols desats</em>, <em>Al dia</em>. Si una sèrie falla, les altres continuen, i <em>Reintenta</em> la torna a executar.",
+    "updateAlt": "El tauler Activitat durant una actualització de la biblioteca: One Piece ha desat un capítol, Berserk està al dia, Omniscient Reader ha fallat i Black Clover descarrega 1 de 2 capítols, amb 3 de 6 sèries acabades.",
+    "cliTitle": "La mateixa biblioteca a la línia d'ordres",
+    "cliText": "La llista és un fitxer de text <code>series.yaml</code> que comparteixen l'aplicació i la línia d'ordres, de manera que una tasca de cron o un contenidor de Docker la poden tenir al dia mentre dorms.",
+    "cliExample1": "Actualitza totes les sèries de la llista i descarrega només els capítols nous:",
+    "cliExample2": "Consulta què té la biblioteca, sense descarregar res:",
+    "fileCaption": "<code>series.yaml</code>: els valors per defecte que fan servir totes les sèries i, després, les sèries, cadascuna amb els seus ajustos propis si li calen.",
+    "more": "La <a href=\"%BASE%docs/app/#library\" hreflang=\"en\">guia de l'aplicació</a> i la <a href=\"%BASE%docs/cli/#library\" hreflang=\"en\">guia de la línia d'ordres</a> expliquen totes les opcions (en anglès)."
   },
   "cli": {
     "title": "Un sol binari, sense dependències",
@@ -222,6 +245,8 @@
     "ereaderA": "Segurament el lloc serveix imatges WebP. Torna a descarregar els capítols amb <code>--convert-images avif,webp</code>. A l'aplicació, marca <em>WebP</em> a <em>Convert to JPEG</em>.",
     "unsupportedQ": "El meu lloc no és compatible",
     "unsupportedA": "Prova-ho igualment: els llocs fets amb les mateixes plataformes que els de la llista solen funcionar. Si no va, <a href=\"{{repo}}/issues\">obre una incidència</a> o envia una pull request.",
+    "libraryQ": "Pot descarregar els capítols nous automàticament?",
+    "libraryA": "Sí. Afegeix les sèries que segueixes a la <a href=\"#library\">biblioteca</a> i cada actualització descarrega només els capítols que encara no tens. Perquè sigui automàtic, executa <code>manga-downloader library</code> des de cron, una tasca programada o Docker.",
     "dataQ": "L'app envia alguna cosa?",
     "dataA": "Només la comprovació d'actualitzacions. Demana al nostre servidor l'última versió i envia l'app (d'escriptori o de línia d'ordres), la seva versió, el sistema operatiu i l'arquitectura. La línia d'ordres també envia l'idioma del sistema. L'app d'escriptori hi envia el seu idioma i, si fa servir el del sistema, l'idioma del sistema. Si el nostre servidor no respon, l'app ho pregunta directament a GitHub. El servidor funciona a Cloudflare, que veu la IP com qualsevol allotjament web. No la desem: només en guardem un hash, amb una clau que s'esborra cada mes, per comptar les persones usuàries mensuals. Un cop esborrada la clau, ja no podem relacionar el hash amb la teva IP, tret de restaurar una còpia de seguretat que Cloudflare guarda durant 30 dies. La línia d'ordres només comprova en executar <code>version</code> o <code>--version</code>. Per aturar-ho, desactiva <em>Cerca actualitzacions en obrir l'app</em> als ajustos de l'app, o defineix <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> per a la línia d'ordres."
   },
