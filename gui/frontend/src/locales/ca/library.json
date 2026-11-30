@@ -25,11 +25,12 @@
     "withOwn_other": "{{count}} amb opcions pròpies",
     "cantUpdate_one": "{{count}} no es pot actualitzar",
     "cantUpdate_other": "{{count}} no es poden actualitzar",
-    "foot": "La llista segueix series.yaml: l'aplicació el torna a llegir quan canvia al disc."
+    "foot": "<kbd>Intro</kbd> desa un URL · <kbd>↑</kbd> <kbd>↓</kbd> en un mànec mou la seva sèrie · omplir l'última casella n'afegeix una de nova"
   },
   "empty": {
     "title": "La biblioteca és buida",
-    "note": "La llista es desa a <code>series.yaml</code>, que també llegeix <code>manga-downloader library</code> des de la línia d'ordres."
+    "note": "La llista es desa a <code>series.yaml</code>, que també llegeix <code>manga-downloader library</code> des de la línia d'ordres.",
+    "text": "Afegeix les sèries que segueixes, un URL alhora."
   },
   "entry": {
     "usesDefaults": "Fa servir els valors per defecte",
@@ -40,7 +41,16 @@
     "failedLastPlain": "Va fallar l'última vegada",
     "tagAdded": "Afegit al fitxer",
     "tagChanged": "Canviat al fitxer",
-    "urlLabel": "URL: {{name}}"
+    "urlLabel": "URL: {{name}}",
+    "gripLabel": "Mou {{name}}, {{position}} de {{count}}. Arrossega, o prem fletxa amunt o avall.",
+    "gripTitle": "Arrossega per reordenar, o prem ↑ ↓",
+    "remove": "Treu {{name}} de la biblioteca",
+    "removeTitle": "Treu de la biblioteca",
+    "saving": "Desant…",
+    "clearHint": "Esborra l'URL per treure aquesta sèrie",
+    "fixInFile": "Corregeix-ho al fitxer",
+    "addPlaceholder": "Enganxa l'URL d'una sèrie per afegir-la",
+    "addLabel": "Afegeix una sèrie: el seu URL"
   },
   "changed": {
     "text": "<strong>series.yaml ha canviat al disc</strong> i s'ha tornat a llegir: {{changes}}.",
@@ -62,5 +72,13 @@
     "label": "Actualització de la biblioteca",
     "defaults": "Per defecte",
     "soon": "Properament"
+  },
+  "add": {
+    "refusedLine": "La línia {{line}} no s'ha afegit, ni les següents: {{error}}"
+  },
+  "live": {
+    "moved": "{{name}} mogut a la posició {{position}} de {{count}}",
+    "added": "{{name}} afegida",
+    "removed": "{{name}} treta"
   }
 }

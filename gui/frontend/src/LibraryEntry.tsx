@@ -1,0 +1,314 @@
+// One series of the Library list: its grip, its URL box (editable), its remove
+// button, and the meta line under them. Also the add box, the empty last row
+// that turns a typed URL into a new series. The list owns the writes; a row
+// only decides what its text means and shows the outcome.
+
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { useI18n } from './i18n/react';
+import { ErrorIcon, GripIcon, LinkIcon, PlusIcon, SlidersIcon, Spinner, TrashIcon } from './icons';
+import { failedLastLine, invalidReason, metaOf, seriesName, splitPaste, urlCommit } from './library';
+import type { LibraryEntry as Entry } from './types';
+
+export interface EntryProps {
+  entry: Entry;
+  /** 1-based position and the list's length, for the handle's name */
+  position: number;
+  count: number;
+  /** The library can't be changed: its file has an error, or an update runs */
+  locked: boolean;
+  /** A write is pending somewhere in the list */
+  busy: boolean;
+  /** This row's own write is pending */
+  saving: boolean;
+  /** The row a drag would drop on */
+  dropTarget: boolean;
+  /** Saves the URL (trimmed); resolves with the refusal, '' when saved */
+  onSetURL: (url: string) => Promise<string>;
+  /** Removes the series; resolves with the refusal, '' when removed */
+  onRemove: () => Promise<string>;
+  onGripDown: (e: PointerEvent<HTMLButtonElement>) => void;
+  onGripMove: (e: PointerEvent<HTMLButtonElement>) => void;
+  onGripUp: (e: PointerEvent<HTMLButtonElement>) => void;
+  onGripKey: (e: KeyboardEvent<HTMLButtonElement>) => void;
+}
+
+/** One series: its URL box, the handle and remove beside it, and under them what the cache knows, or why it can't run. */
+export function LibraryEntry({
+  entry,
+  position,
+  count,
+  locked,
+  busy,
+  saving,
+  dropTarget,
+  onSetURL,
+  onRemove,
+  onGripDown,
+  onGripMove,
+  onGripUp,
+  onGripKey,
+}: EntryProps) {
+  const { t } = useI18n();
+  const name = seriesName(entry);
+  const [text, setText] = useState(entry.url);
+  const [failure, setFailure] = useState('');
+  // a same-tick second commit (Enter, then the blur it causes) finds this set
+  const inFlight = useRef(false);
+  useEffect(() => {
+    setText(entry.url);
+  }, [entry.url]);
+
+  const editable = entry.invalid === null || entry.invalid.editable;
+  const inputLocked = locked || !editable;
+  const refuse = (error: string) => {
+    setText(entry.url);
+    setFailure(error);
+  };
+
+  /** Commits the text as the box holds it: a change saves or removes, the same text does nothing */
+  const commit = async () => {
+    if (inputLocked || busy || inFlight.current) return;
+    const change = urlCommit(entry.url, text);
+    if (change.do === 'none') return;
+    inFlight.current = true;
+    setFailure('');
+    const error = change.do === 'remove' ? await onRemove() : await onSetURL(change.url);
+    inFlight.current = false;
+    if (error !== '') refuse(error);
+  };
+
+  const removeNow = async () => {
+    if (locked || busy || inFlight.current) return;
+    inFlight.current = true;
+    setFailure('');
+    const error = await onRemove();
+    inFlight.current = false;
+    if (error !== '') refuse(error);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      void commit();
+    } else if (e.key === 'Escape') {
+      setText(entry.url);
+      setFailure('');
+    }
+  };
+
+  const failed = failedLastLine(entry.last, t);
+  const invalid = entry.invalid !== null;
+  // inside the title line, so it shrinks first and the title and host keep their room
+  const failedSpan =
+    failed === '' ? null : (
+      <span className="st st-failed" title={failed}>
+        <ErrorIcon size={14} />
+        <span>{failed}</span>
+      </span>
+    );
+
+  let what: ReactNode;
+  if (entry.invalid !== null) {
+    what = (
+      <>
+        <span className="st st-invalid">
+          <ErrorIcon size={14} />
+        </span>
+        <span className="entry-what">
+          <span id={`library-why-${entry.id}`}>{invalidReason(entry.invalid, t)}</span>
+          {failedSpan}
+        </span>
+      </>
+    );
+  } else if (entry.probing) {
+    what = (
+      <>
+        <span className="st st-checking">
+          <Spinner size={13} />
+        </span>
+        <span className="entry-what">
+          <span className="host">{entry.host}</span>
+          <span className="rest">· {t('library.entry.checking')}</span>
+        </span>
+      </>
+    );
+  } else {
+    const meta = metaOf(entry);
+    what = (
+      <span className="entry-what">
+        {meta.title === undefined ? (
+          <span className="host">{meta.host}</span>
+        ) : (
+          <>
+            <span className="entry-title">{meta.title}</span>
+            <span className="host">{meta.host}</span>
+            {meta.chapters !== undefined && <span className="rest">· {t('count.chapter', { count: meta.chapters })}</span>}
+          </>
+        )}
+        {failedSpan}
+      </span>
+    );
+  }
+
+  const own = entry.own.length;
+
+  return (
+    <li className={`entry${invalid ? ' invalid' : ''}${dropTarget ? ' drop-target' : ''}`} data-entry={entry.id}>
+      <div className="entry-main">
+        <button
+          type="button"
+          className="grip"
+          disabled={locked}
+          aria-label={t('library.entry.gripLabel', { name, position, count })}
+          title={t('library.entry.gripTitle')}
+          onPointerDown={onGripDown}
+          onPointerMove={onGripMove}
+          onPointerUp={onGripUp}
+          onPointerCancel={onGripUp}
+          onKeyDown={onGripKey}
+        >
+          <GripIcon size={14} />
+        </button>
+        <div className={`url-box entry-url${invalid ? ' invalid' : ''}`}>
+          <LinkIcon size={14} className="url-icon" />
+          <input
+            className="url-input"
+            value={text}
+            readOnly={inputLocked}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder={t('library.entry.clearHint')}
+            aria-busy={saving || undefined}
+            aria-invalid={invalid ? true : undefined}
+            aria-describedby={invalid ? `library-why-${entry.id}` : undefined}
+            aria-label={t('library.entry.urlLabel', { name })}
+            onChange={(e) => {
+              setText(e.target.value);
+              setFailure('');
+            }}
+            onKeyDown={onKeyDown}
+            onBlur={() => void commit()}
+          />
+        </div>
+        <button
+          type="button"
+          className="btn small ghost icon-only entry-del"
+          disabled={locked}
+          onClick={() => void removeNow()}
+          aria-label={t('library.entry.remove', { name })}
+          title={t('library.entry.removeTitle')}
+        >
+          <TrashIcon size={14} />
+        </button>
+        <div className="entry-meta">
+          {what}
+          {entry.invalid !== null && !entry.invalid.editable && (
+            <span className="entry-fix">{t('library.entry.fixInFile')}</span>
+          )}
+          {entry.fileTag !== '' && (
+            <span className="file-tag">
+              {entry.fileTag === 'added' ? t('library.entry.tagAdded') : t('library.entry.tagChanged')}
+            </span>
+          )}
+          {saving && (
+            <span className="entry-saving">
+              <Spinner size={13} /> {t('library.entry.saving')}
+            </span>
+          )}
+          {failure !== '' && <span className="error-text">{failure}</span>}
+          <span className={`entry-opts${own > 0 ? ' own' : ''}`}>
+            <SlidersIcon size={13} />
+            {own > 0 ? (
+              <>
+                <span className="own-count" aria-hidden="true">
+                  {own}
+                </span>
+                <span>{t('library.entry.ownOptions', { count: own })}</span>
+                <span className="sr-only">({own})</span>
+              </>
+            ) : (
+              <span>{t('library.entry.usesDefaults')}</span>
+            )}
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+export interface AddProps {
+  value: string;
+  onChange: (text: string) => void;
+  /** The one box of an empty library: larger, centred under the mascot */
+  big: boolean;
+  locked: boolean;
+  saving: boolean;
+  /** The refusal of the last add, '' when none */
+  error: string;
+  /** Adds the box's text, on Enter or when the box is left */
+  onCommit: () => void;
+  /** Adds each non-empty line of a paste, when the paste has a line break */
+  onPaste: (lines: string[]) => void;
+  inputRef: Ref<HTMLInputElement>;
+}
+
+/** The empty last row: a URL box that adds the series it holds, and keeps the focus for the next one */
+export function AddEntry({ value, onChange, big, locked, saving, error, onCommit, onPaste, inputRef }: AddProps) {
+  const { t } = useI18n();
+  const box = (
+    <div className={`url-box entry-url${big ? ' big' : ''}`}>
+      {big ? <LinkIcon size={14} className="url-icon" /> : <PlusIcon size={14} className="url-icon" />}
+      <input
+        ref={inputRef}
+        className="url-input"
+        value={value}
+        readOnly={locked}
+        spellCheck={false}
+        autoComplete="off"
+        placeholder={t('library.entry.addPlaceholder')}
+        aria-busy={saving || undefined}
+        aria-invalid={error !== '' ? true : undefined}
+        aria-label={t('library.entry.addLabel')}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            onCommit();
+          }
+        }}
+        onBlur={onCommit}
+        onPaste={(e) => {
+          const text = e.clipboardData.getData('text');
+          // one line pastes into the box as usual; a line break adds each line
+          if (!/[\r\n]/.test(text)) return;
+          e.preventDefault();
+          onPaste(splitPaste(text));
+        }}
+      />
+    </div>
+  );
+
+  if (big) {
+    return (
+      <>
+        {box}
+        {error !== '' && <p className="error-text add-error">{error}</p>}
+      </>
+    );
+  }
+
+  return (
+    <li className="entry new">
+      <div className="entry-main">
+        <span />
+        {box}
+        <span />
+      </div>
+      {error !== '' && (
+        <div className="entry-meta">
+          <span className="error-text">{error}</span>
+        </div>
+      )}
+    </li>
+  );
+}

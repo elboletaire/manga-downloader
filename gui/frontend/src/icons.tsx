@@ -123,6 +123,24 @@ export const TrashIcon = icon(
   </>,
 );
 
+export const GripIcon = icon(
+  <>
+    <circle cx="9" cy="6" r="1" />
+    <circle cx="15" cy="6" r="1" />
+    <circle cx="9" cy="12" r="1" />
+    <circle cx="15" cy="12" r="1" />
+    <circle cx="9" cy="18" r="1" />
+    <circle cx="15" cy="18" r="1" />
+  </>,
+);
+
+export const PlusIcon = icon(
+  <>
+    <path d="M12 5v14" />
+    <path d="M5 12h14" />
+  </>,
+);
+
 export const SlidersIcon = icon(
   <>
     <path d="M4 6h10" />

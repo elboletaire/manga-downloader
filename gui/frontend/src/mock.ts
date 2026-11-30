@@ -70,7 +70,16 @@ import type {
 } from './types';
 import { groupChapters, groupParts, listedVolumes, parseVolumes, siteVolumes } from './volumes';
 import { OP_TITLES, OP_TITLES_JA } from './mock-onepiece';
-import { isLibraryScenario, LIBRARY_SCENARIOS, mockLibrary } from './mock-library';
+import {
+  addSeries,
+  isLibraryScenario,
+  LIBRARY_SCENARIOS,
+  mockLibrary,
+  moveSeries,
+  Refusal,
+  removeSeries,
+  setSeriesURL,
+} from './mock-library';
 
 const TEMPLATE_DEFAULT =
   '{{.Series}} {{.Number}} - {{.Title}}{{if .Group}} [{{.Group}}]{{end}}{{if gt .Version 1}} v{{.Version}}{{end}}';
@@ -467,6 +476,23 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   const setLibrary = (next: Library) => {
     lib = next;
     libraryBus.emit(structuredClone(next));
+  };
+  // a series write: refused while the file can't be read, as the backend refuses it; the change is pushed at once
+  const changeLibrary = (change: (library: Library) => Library): Library => {
+    if (lib.error !== null) {
+      throw reject('errors.libraryUnreadable');
+    }
+    try {
+      setLibrary(change(lib));
+    } catch (e) {
+      if (e instanceof Refusal) {
+        throw reject(e.key, e.args);
+      }
+      throw e;
+    }
+    push();
+
+    return structuredClone(lib);
   };
   let url = '';
   let loading = false;
@@ -1373,19 +1399,20 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     },
     async openLibraryFile() {},
     async openLibraryFolder() {},
-    // the write side changes nothing: the mock keeps no library to change
-    async addLibraryEntry() {
-      return emptyLibrary();
+    // the series writes change the mock's library, with the backend's refusals
+    async addLibraryEntry(url) {
+      return changeLibrary((library) => addSeries(library, url));
     },
-    async setLibraryEntryURL() {
-      return emptyLibrary();
+    async setLibraryEntryURL(id, url) {
+      return changeLibrary((library) => setSeriesURL(library, id, url));
     },
-    async removeLibraryEntry() {
-      return emptyLibrary();
+    async removeLibraryEntry(id) {
+      return changeLibrary((library) => removeSeries(library, id));
     },
-    async moveLibraryEntry() {
-      return emptyLibrary();
+    async moveLibraryEntry(id, to) {
+      return changeLibrary((library) => moveSeries(library, id, to));
     },
+    // the defaults and the entries' options are written by their own changes, which still return an empty library
     async setLibraryDefault() {
       return emptyLibrary();
     },

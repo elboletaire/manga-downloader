@@ -7,6 +7,7 @@ import { LibraryBar } from './LibraryBar';
 import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
 import { ActivityIcon, SlidersIcon, Spinner } from './icons';
+import type { LibraryWrites } from './useLibrary';
 import type { Library, LibraryState } from './types';
 import { LibraryBadge } from './ViewSwitch';
 
@@ -31,6 +32,10 @@ interface Props {
   onReload: () => void;
   onDismiss: () => void;
   onOpenFile: () => void;
+  /** The series writes, as the list calls them */
+  writes: LibraryWrites;
+  /** Sets the banner's failure, translated; '' clears it */
+  onError: (text: string) => void;
 }
 
 export function LibraryView({
@@ -46,9 +51,13 @@ export function LibraryView({
   onReload,
   onDismiss,
   onOpenFile,
+  writes,
+  onError,
 }: Props) {
   const { t } = useI18n();
   const [tab, setTab] = useState<SideTab>('defaults');
+  // one polite region for the list's moves, adds and removals
+  const [announcement, setAnnouncement] = useState('');
   // a strip going away takes its focused button with it: focus goes to the file bar's Reload
   const reload = useRef<HTMLButtonElement>(null);
   const strip = library !== null && (library.notice !== null || library.error !== null);
@@ -77,13 +86,19 @@ export function LibraryView({
       />
 
       <main className="workspace">
+        <div className="sr-only" aria-live="polite">
+          {announcement}
+        </div>
         {library !== null ? (
           <LibraryList
             library={library}
             running={state.running}
+            writes={writes}
             onReload={onReload}
             onDismiss={onDismiss}
             onOpenFile={onOpenFile}
+            onError={onError}
+            onAnnounce={setAnnouncement}
           />
         ) : (
           <section className="panel empty-state">

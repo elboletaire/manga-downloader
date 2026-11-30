@@ -4,10 +4,10 @@ import { code } from './lintSource';
 // The window's components and the helpers that word its state, as text: there's
 // no @types/node to read the disk with. The mock and the tests are not read.
 const sources = import.meta.glob(
-  ['../*.tsx', '../{format,run,volumes,filters,browserVisible,convertImages,useWindow,library}.ts'],
+  ['../*.tsx', '../{format,run,volumes,filters,browserVisible,convertImages,useWindow,library,reorder}.ts'],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
-const HELPERS = /\/(format|run|volumes|filters|browserVisible|convertImages|useWindow|library)\.ts$/;
+const HELPERS = /\/(format|run|volumes|filters|browserVisible|convertImages|useWindow|library|reorder)\.ts$/;
 
 // Exact text that may stay in English, each with the reason it isn't translated.
 const ALLOWED: Record<string, string> = {

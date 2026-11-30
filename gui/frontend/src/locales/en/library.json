@@ -25,11 +25,12 @@
     "withOwn_other": "{{count}} with own options",
     "cantUpdate_one": "{{count}} can't be updated",
     "cantUpdate_other": "{{count}} can't be updated",
-    "foot": "The list follows series.yaml: the app reads it again when it changes on disk."
+    "foot": "<kbd>Enter</kbd> saves a URL · <kbd>↑</kbd> <kbd>↓</kbd> on a handle moves its series · filling the last box adds a new one"
   },
   "empty": {
     "title": "Your library is empty",
-    "note": "The list is saved to <code>series.yaml</code>, which the command line's <code>manga-downloader library</code> reads too."
+    "note": "The list is saved to <code>series.yaml</code>, which the command line's <code>manga-downloader library</code> reads too.",
+    "text": "Add the series you follow, one URL at a time."
   },
   "entry": {
     "usesDefaults": "Uses the defaults",
@@ -40,7 +41,16 @@
     "failedLastPlain": "Failed last time",
     "tagAdded": "Added in the file",
     "tagChanged": "Changed in the file",
-    "urlLabel": "URL of {{name}}"
+    "urlLabel": "URL of {{name}}",
+    "gripLabel": "Move {{name}}, {{position}} of {{count}}. Drag, or press Up or Down.",
+    "gripTitle": "Drag to reorder, or press ↑ ↓",
+    "remove": "Remove {{name}} from the library",
+    "removeTitle": "Remove from the library",
+    "saving": "Saving…",
+    "clearHint": "Clear the URL to remove this series",
+    "fixInFile": "Fix it in the file",
+    "addPlaceholder": "Paste a series' URL to add it",
+    "addLabel": "Add a series: its URL"
   },
   "changed": {
     "text": "<strong>series.yaml changed on disk</strong> and was read again: {{changes}}.",
@@ -62,5 +72,13 @@
     "label": "Library update",
     "defaults": "Defaults",
     "soon": "Coming soon"
+  },
+  "add": {
+    "refusedLine": "Line {{line}} was not added, and the lines after it weren't either: {{error}}"
+  },
+  "live": {
+    "moved": "{{name}} moved to {{position}} of {{count}}",
+    "added": "{{name}} added",
+    "removed": "{{name}} removed"
   }
 }

@@ -98,3 +98,39 @@ export function changesText(notice: LibraryNotice, t: T, lang: string): string {
 
   return new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(parts);
 }
+
+/** What committing a URL box does: nothing, remove the series, or save this URL (trimmed) */
+export type UrlCommit = { do: 'none' } | { do: 'remove' } | { do: 'set'; url: string };
+
+/** A box's text against the URL it was saved as: unchanged does nothing, empty removes, anything else is saved */
+export function urlCommit(saved: string, typed: string): UrlCommit {
+  const url = typed.trim();
+  if (url === saved.trim()) {
+    return { do: 'none' };
+  }
+
+  return url === '' ? { do: 'remove' } : { do: 'set', url };
+}
+
+/** The non-empty lines of a paste, trimmed, in order */
+export function splitPaste(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+}
+
+/** A series' name for the words around it: its title, else its host, else its URL */
+export function seriesName(entry: Pick<LibraryEntry, 'title' | 'host' | 'url'>): string {
+  return entry.title || entry.host || entry.url;
+}
+
+/** What the live region says after a series is added */
+export function addedText(t: T, name: string): string {
+  return t('library.live.added', { name });
+}
+
+/** What the live region says after a series is removed */
+export function removedText(t: T, name: string): string {
+  return t('library.live.removed', { name });
+}

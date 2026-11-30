@@ -25,11 +25,12 @@
     "withOwn_other": "{{count}} con opciones propias",
     "cantUpdate_one": "{{count}} no se puede actualizar",
     "cantUpdate_other": "{{count}} no se pueden actualizar",
-    "foot": "La lista sigue a series.yaml: la aplicación lo vuelve a leer cuando cambia en el disco."
+    "foot": "<kbd>Intro</kbd> guarda una URL · <kbd>↑</kbd> <kbd>↓</kbd> en un asa mueve su serie · rellenar la última casilla añade una nueva"
   },
   "empty": {
     "title": "Tu biblioteca está vacía",
-    "note": "La lista se guarda en <code>series.yaml</code>, que también lee <code>manga-downloader library</code> desde la línea de comandos."
+    "note": "La lista se guarda en <code>series.yaml</code>, que también lee <code>manga-downloader library</code> desde la línea de comandos.",
+    "text": "Añade las series que sigues, una URL cada vez."
   },
   "entry": {
     "usesDefaults": "Usa los valores predeterminados",
@@ -40,7 +41,16 @@
     "failedLastPlain": "Falló la última vez",
     "tagAdded": "Añadido en el archivo",
     "tagChanged": "Cambiado en el archivo",
-    "urlLabel": "URL de {{name}}"
+    "urlLabel": "URL de {{name}}",
+    "gripLabel": "Mover {{name}}, {{position}} de {{count}}. Arrastra, o pulsa flecha arriba o abajo.",
+    "gripTitle": "Arrastra para reordenar, o pulsa ↑ ↓",
+    "remove": "Quitar {{name}} de la biblioteca",
+    "removeTitle": "Quitar de la biblioteca",
+    "saving": "Guardando…",
+    "clearHint": "Borra la URL para quitar esta serie",
+    "fixInFile": "Corrígelo en el archivo",
+    "addPlaceholder": "Pega la URL de una serie para añadirla",
+    "addLabel": "Añadir una serie: su URL"
   },
   "changed": {
     "text": "<strong>series.yaml cambió en el disco</strong> y se volvió a leer: {{changes}}.",
@@ -62,5 +72,13 @@
     "label": "Actualización de la biblioteca",
     "defaults": "Predeterminados",
     "soon": "Próximamente"
+  },
+  "add": {
+    "refusedLine": "La línea {{line}} no se añadió, y tampoco las siguientes: {{error}}"
+  },
+  "live": {
+    "moved": "{{name}} movida a la posición {{position}} de {{count}}",
+    "added": "{{name}} añadida",
+    "removed": "{{name}} quitada"
   }
 }

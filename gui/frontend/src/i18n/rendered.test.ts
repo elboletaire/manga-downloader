@@ -9,6 +9,7 @@ import { ChapterPanel } from '../ChapterPanel';
 import { DownloadDock } from '../DownloadDock';
 import { Check, SelectField, Segmented, Switch, TextField } from '../fields';
 import { LibraryBar } from '../LibraryBar';
+import { LibraryEntry } from '../LibraryEntry';
 import { LibraryList } from '../LibraryList';
 import { LibraryView } from '../LibraryView';
 import { LogDrawer, StatusBar } from '../LogPanel';
@@ -18,6 +19,7 @@ import { SettingsDialog } from '../SettingsDialog';
 import { SourceBar } from '../SourceBar';
 import type { Chapter, Library, LogLine, State } from '../types';
 import { UpdateDialog } from '../UpdateDialog';
+import type { LibraryWrites } from '../useLibrary';
 import { ViewSwitch } from '../ViewSwitch';
 import { CATALOG, createT, LANG_INFO, say, type Catalog } from './index';
 import { I18nProvider } from './react';
@@ -111,6 +113,9 @@ async function snapshot(setup: Partial<MockSetup>): Promise<Snapshot> {
 }
 
 const noop = () => undefined;
+// the renders take no change: a write would be a test bug
+const refuse = () => Promise.reject(new Error('the render takes no change'));
+const writes: LibraryWrites = { addEntry: refuse, setEntryURL: refuse, removeEntry: refuse, moveEntry: refuse };
 const later = async () => undefined;
 
 /** A rendered component, with the source file that defines it. */
@@ -158,17 +163,42 @@ function components({ state, chapters, selected, log, library }: Snapshot): Scre
         onReload: noop,
         onDismiss: noop,
         onOpenFile: noop,
+        writes,
+        onError: noop,
       }),
     },
+    // a row needs a series to show: the empty states have none
+    ...library.entries.slice(0, 1).map((entry) => ({
+      file: 'LibraryEntry.tsx',
+      name: 'LibraryEntry',
+      element: createElement(LibraryEntry, {
+        entry,
+        position: 1,
+        count: library.entries.length,
+        locked: false,
+        busy: false,
+        saving: false,
+        dropTarget: false,
+        onSetURL: refuse,
+        onRemove: refuse,
+        onGripDown: noop,
+        onGripMove: noop,
+        onGripUp: noop,
+        onGripKey: noop,
+      }),
+    })),
     {
       file: 'LibraryList.tsx',
       name: 'LibraryList',
       element: createElement(LibraryList, {
         library,
         running: state.library.running,
+        writes,
         onReload: noop,
         onDismiss: noop,
         onOpenFile: noop,
+        onError: noop,
+        onAnnounce: noop,
       }),
     },
     {
@@ -373,6 +403,8 @@ describe('the Library view in each mock scenario', () => {
           onReload: noop,
           onDismiss: noop,
           onOpenFile: noop,
+          writes,
+          onError: noop,
         }),
       ),
     );
@@ -387,7 +419,7 @@ describe('the Library view in each mock scenario', () => {
 
   it('shows the six series, each with its meta line and its defaults or own options', async () => {
     const html = await libraryHtml({ scenario: 'library' });
-    expect(html.match(/class="entry(?: |")/g)).toHaveLength(6);
+    expect(html.match(/data-entry=/g)).toHaveLength(6);
     expect(html).toContain('One Piece');
     expect(html).toContain('Uses the defaults');
     expect(html).toContain('own options');
@@ -429,10 +461,12 @@ describe('the Library view in each mock scenario', () => {
     expect(html).toContain('class="st st-failed" title="Failed last time: toonily.com');
   });
 
-  it('gives each URL box a read-only input named after its series', async () => {
+  it('gives each URL box an editable input named after its series, and the add box last', async () => {
     const html = await libraryHtml({ scenario: 'library' });
-    expect(html).toContain('<input class="url-input" readOnly="" spellCheck="false"');
+    expect(html).toContain('<input class="url-input" spellCheck="false"');
+    expect(html).not.toContain('readOnly=""');
     expect(html).toContain('aria-label="URL of Omniscient Reader"');
+    expect(html).toContain('aria-label="Add a series: its URL"');
   });
 
   it('announces the own options count to screen readers', async () => {

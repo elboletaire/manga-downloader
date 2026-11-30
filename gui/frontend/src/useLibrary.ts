@@ -17,12 +17,21 @@ export interface LibraryData {
   reload: () => Promise<void>;
   /** Hides the notice of what changed on disk and clears the entries' file tags */
   dismissNotice: () => Promise<void>;
+  /** The series writes: each applies the library the backend returns at once, and a refusal rejects with the reason */
+  addEntry: (url: string) => Promise<Library>;
+  setEntryURL: (id: number, url: string) => Promise<Library>;
+  removeEntry: (id: number) => Promise<Library>;
+  moveEntry: (id: number, to: number) => Promise<Library>;
 }
+
+/** The series writes, for the list to call */
+export type LibraryWrites = Pick<LibraryData, 'addEntry' | 'setEntryURL' | 'removeEntry' | 'moveEntry'>;
 
 /**
  * The library while the Library view is open. The first opening reads it, and
  * later openings and window focus only look at it (checkLibrary reads the file
- * again when it changed). Pushes are subscribed while it's open.
+ * again when it changed), and each opening takes the run and its log again.
+ * Pushes are subscribed while it's open.
  */
 export function useLibrary(api: Api, open: boolean): LibraryData {
   const [library, setLibrary] = useState<Library | null>(null);
@@ -63,6 +72,15 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
 
     if (read.current) {
       check();
+      // the run and its log go stale while the view is closed, so each opening takes them again
+      Promise.all([api.libraryRun(), api.libraryLog()]).then(
+        ([r, lines]) => {
+          if (!alive) return;
+          if (!runPushed) setRun(r);
+          if (!logPushed) setLog(lines);
+        },
+        () => undefined,
+      );
     } else {
       Promise.all([api.library(), api.libraryRun(), api.libraryLog(), api.libraryKeys()])
         .then(([l, r, lines, k]) => {
@@ -98,5 +116,24 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
     setLibrary((l) => l && { ...l, notice: null, entries: l.entries.map((e) => ({ ...e, fileTag: '' })) });
   };
 
-  return { library, failure, run, log, keys, reload, dismissNotice };
+  // each write applies the library it returns, so the list doesn't wait for the push
+  const write = (call: Promise<Library>) =>
+    call.then((l) => {
+      setLibrary(l);
+      return l;
+    });
+
+  return {
+    library,
+    failure,
+    run,
+    log,
+    keys,
+    reload,
+    dismissNotice,
+    addEntry: (url) => write(api.addLibraryEntry(url)),
+    setEntryURL: (id, url) => write(api.setLibraryEntryURL(id, url)),
+    removeEntry: (id) => write(api.removeLibraryEntry(id)),
+    moveEntry: (id, to) => write(api.moveLibraryEntry(id, to)),
+  };
 }

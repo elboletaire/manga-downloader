@@ -2,7 +2,8 @@
 // states the Library view shows. Its text names options as the window does, not
 // as the file's flags are spelled.
 
-import { createT } from './i18n';
+import { createT, type Vars } from './i18n';
+import { moveTo } from './reorder';
 import type { Library, LibraryEntry, LibraryInvalid, LibraryNotice, LibraryResult, Options } from './types';
 
 export const LIBRARY_SCENARIOS = [
@@ -24,6 +25,7 @@ const UPDATED = '2026-11-29T08:30:00Z';
 
 const en = createT('en');
 const NOT_URL = { key: 'library.invalid.notURL', text: en('library.invalid.notURL') };
+const NOT_URL_INVALID: LibraryInvalid = { reason: NOT_URL.text, reasonMsg: NOT_URL, key: 'url', editable: true };
 
 /** A series as the file names it: its URL, what the cache knows, its own options and the extra keys */
 interface Seed {
@@ -238,4 +240,132 @@ export function mockLibrary(scenario: LibraryScenario, baseline: Options): Libra
         error: { line: 9, reason: 'unknown option "formt" (did you mean "format"?)' },
       });
   }
+}
+
+/** A change the backend would refuse: the key of its message and the arguments it names */
+export class Refusal extends Error {
+  key: string;
+  args?: Vars;
+
+  constructor(key: string, args?: Vars) {
+    super(key);
+    this.key = key;
+    this.args = args;
+  }
+}
+
+/** The host of an http(s) URL, '' for anything else: the mock's guess at a series' site */
+function hostOf(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return /^https?:$/.test(parsed.protocol) ? parsed.host : '';
+  } catch {
+    return '';
+  }
+}
+
+/** A series the mock doesn't know: its URL's host, no title, and the not-a-URL note when it isn't one */
+function entryFor(id: number, url: string, defaults: Options): LibraryEntry {
+  const host = hostOf(url);
+
+  return {
+    id,
+    url,
+    host,
+    line: 0,
+    title: '',
+    chapters: 0,
+    updated: '',
+    last: null,
+    values: { ...defaults },
+    volumes: '',
+    own: [],
+    extra: [],
+    invalid: host === '' ? NOT_URL_INVALID : null,
+    probing: false,
+    probeError: '',
+    fileTag: '',
+  };
+}
+
+/** A series with a new URL: its own options stay, what the cache knew of the old URL goes */
+function withURL(entry: LibraryEntry, url: string): LibraryEntry {
+  const host = hostOf(url);
+
+  return {
+    ...entry,
+    url,
+    host,
+    title: '',
+    chapters: 0,
+    updated: '',
+    last: null,
+    invalid: host === '' ? NOT_URL_INVALID : null,
+    probing: false,
+  };
+}
+
+/** The file's text and line numbers rebuilt for the entries, as a write leaves them */
+function withEntries(library: Library, entries: LibraryEntry[]): Library {
+  const { text, entries: numbered } = fileOf(library.defaults.values, entries);
+
+  return { ...library, exists: true, rev: 'mock', entries: numbered, text };
+}
+
+/** The position of a series, or the refusal the backend gives for one that is gone */
+function positionOf(library: Library, id: number): number {
+  const at = library.entries.findIndex((e) => e.id === id);
+  if (at === -1) {
+    throw new Refusal('errors.libraryNoEntry');
+  }
+
+  return at;
+}
+
+/** Adds the URL as the last series; a URL the library has is refused */
+export function addSeries(library: Library, url: string): Library {
+  const typed = url.trim();
+  if (typed === '') {
+    throw new Refusal('errors.libraryNoURL');
+  }
+  if (library.entries.some((e) => e.url === typed)) {
+    throw new Refusal('errors.libraryDuplicate', { url: typed });
+  }
+  const id = Math.max(0, ...library.entries.map((e) => e.id)) + 1;
+
+  return withEntries(library, [...library.entries, entryFor(id, typed, library.defaults.values)]);
+}
+
+/** Sets a series' URL; an empty one removes the series, and a URL another series has is refused */
+export function setSeriesURL(library: Library, id: number, url: string): Library {
+  const at = positionOf(library, id);
+  const typed = url.trim();
+  if (typed === '') {
+    return removeSeries(library, id);
+  }
+  if (library.entries[at].url === typed) {
+    return library;
+  }
+  if (library.entries.some((e) => e.id !== id && e.url === typed)) {
+    throw new Refusal('errors.libraryDuplicate', { url: typed });
+  }
+
+  return withEntries(
+    library,
+    library.entries.map((e, i) => (i === at ? withURL(e, typed) : e)),
+  );
+}
+
+export function removeSeries(library: Library, id: number): Library {
+  const at = positionOf(library, id);
+
+  return withEntries(
+    library,
+    library.entries.filter((_, i) => i !== at),
+  );
+}
+
+/** Moves a series so that it ends at position to, clamped to the list as the backend clamps it */
+export function moveSeries(library: Library, id: number, to: number): Library {
+  return withEntries(library, moveTo(library.entries, positionOf(library, id), to));
 }

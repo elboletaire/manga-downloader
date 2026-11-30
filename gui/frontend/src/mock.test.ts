@@ -925,3 +925,119 @@ describe('the mock library', () => {
     expect((await api.checkLibrary()).entries).toHaveLength(7);
   });
 });
+
+describe('the mock library writes', () => {
+  /** A refusal reaches the window as the backend's message, JSON, with its key */
+  async function refusalOf(promise: Promise<unknown>): Promise<string> {
+    const error = await promise.then(
+      () => {
+        throw new Error('expected a refusal');
+      },
+      (e: unknown) => e,
+    );
+    return JSON.parse(error as string).key as string;
+  }
+
+  it('adds a URL as the last series, with its host and no title, and pushes the library', async () => {
+    const api = createMockApi('library');
+    const pushed = vi.fn();
+    api.onLibrary(pushed);
+    const library = await api.addLibraryEntry('https://mangadex.org/title/abc/new-series');
+    expect(library.entries).toHaveLength(7);
+    const added = library.entries[6];
+    expect(added.url).toBe('https://mangadex.org/title/abc/new-series');
+    expect(added.host).toBe('mangadex.org');
+    expect(added.title).toBe('');
+    expect(added.invalid).toBeNull();
+    expect(library.text).toContain('  - url: https://mangadex.org/title/abc/new-series');
+    expect(pushed).toHaveBeenCalledTimes(1);
+    expect((await api.state()).library.count).toBe(7);
+  });
+
+  it('adds the first series to an empty library and creates its file', async () => {
+    const library = await createMockApi('library-empty').addLibraryEntry('https://mangadex.org/title/abc');
+    expect(library.entries).toHaveLength(1);
+    expect(library.exists).toBe(true);
+  });
+
+  it('saves a URL that is not http(s) as typed, and marks it invalid with the reason', async () => {
+    const library = await createMockApi('library').addLibraryEntry('one piece');
+    const added = library.entries[6];
+    expect(added.url).toBe('one piece');
+    expect(added.host).toBe('');
+    expect(added.invalid).toEqual({
+      reason: expect.any(String),
+      reasonMsg: { key: 'library.invalid.notURL', text: expect.any(String) },
+      key: 'url',
+      editable: true,
+    });
+  });
+
+  it('refuses a URL the library already has', async () => {
+    const api = createMockApi('library');
+    const existing = (await api.library()).entries[0].url;
+    expect(await refusalOf(api.addLibraryEntry(existing))).toBe('errors.libraryDuplicate');
+    expect((await api.library()).entries).toHaveLength(6);
+  });
+
+  it('sets a series URL, keeping its own options and dropping what the cache knew of the old one', async () => {
+    const api = createMockApi('library');
+    const bk = (await api.library()).entries.find((e) => e.title === 'Berserk');
+    expect(bk).toBeDefined();
+    const library = await api.setLibraryEntryURL(bk!.id, '  https://mangadex.org/title/other  ');
+    const changed = library.entries.find((e) => e.id === bk!.id);
+    expect(changed?.url).toBe('https://mangadex.org/title/other');
+    expect(changed?.title).toBe('');
+    expect(changed?.own).toEqual(bk!.own);
+    expect(changed?.values.format).toBe('epub');
+  });
+
+  it('removes a series when its URL is set empty', async () => {
+    const api = createMockApi('library');
+    const first = (await api.library()).entries[0];
+    const library = await api.setLibraryEntryURL(first.id, '');
+    expect(library.entries).toHaveLength(5);
+    expect(library.entries.some((e) => e.id === first.id)).toBe(false);
+  });
+
+  it('refuses a URL another series has, and a series that is gone', async () => {
+    const api = createMockApi('library');
+    const [first, second] = (await api.library()).entries;
+    expect(await refusalOf(api.setLibraryEntryURL(second.id, first.url))).toBe('errors.libraryDuplicate');
+    expect(await refusalOf(api.setLibraryEntryURL(99, 'https://mangadex.org/x'))).toBe('errors.libraryNoEntry');
+    expect(await refusalOf(api.removeLibraryEntry(99))).toBe('errors.libraryNoEntry');
+    expect(await refusalOf(api.moveLibraryEntry(99, 0))).toBe('errors.libraryNoEntry');
+  });
+
+  it('removes a series with the button, and pushes the change', async () => {
+    const api = createMockApi('library');
+    const pushed = vi.fn();
+    api.onLibrary(pushed);
+    const last = (await api.library()).entries[5];
+    const library = await api.removeLibraryEntry(last.id);
+    expect(library.entries).toHaveLength(5);
+    expect(pushed).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves a series to a position, clamped to the list', async () => {
+    const api = createMockApi('library');
+    const [first, , , , , last] = (await api.library()).entries;
+    const moved = await api.moveLibraryEntry(first.id, 2);
+    expect(moved.entries.map((e) => e.id)).toEqual([2, 3, 1, 4, 5, 6]);
+    expect(moved.text.indexOf(first.url)).toBeGreaterThan(moved.text.indexOf('series:'));
+    const end = await api.moveLibraryEntry(last.id, 99);
+    expect(end.entries[5].id).toBe(last.id);
+    const top = await api.moveLibraryEntry(last.id, -3);
+    expect(top.entries[0].id).toBe(last.id);
+  });
+
+  it('refuses every write while the file has an error, as the backend does', async () => {
+    const api = createMockApi('library-broken');
+    const [first] = (await api.library()).entries;
+    expect(await refusalOf(api.addLibraryEntry('https://mangadex.org/title/abc'))).toBe('errors.libraryUnreadable');
+    expect(await refusalOf(api.setLibraryEntryURL(first.id, 'https://mangadex.org/x'))).toBe('errors.libraryUnreadable');
+    expect(await refusalOf(api.removeLibraryEntry(first.id))).toBe('errors.libraryUnreadable');
+    expect(await refusalOf(api.moveLibraryEntry(first.id, 1))).toBe('errors.libraryUnreadable');
+    expect((await api.library()).entries).toHaveLength(6);
+  });
+});

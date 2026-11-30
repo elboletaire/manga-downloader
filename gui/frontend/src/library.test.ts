@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createT } from './i18n';
 import {
+  addedText,
   changesText,
   countsOf,
   failedLastLine,
@@ -8,7 +9,11 @@ import {
   fileStateOf,
   invalidReason,
   metaOf,
+  removedText,
+  seriesName,
   shortPath,
+  splitPaste,
+  urlCommit,
 } from './library';
 import { createMockApi } from './mock';
 import type { LibraryEntry } from './types';
@@ -140,5 +145,58 @@ describe('changesText', () => {
 
   it('is empty when nothing changed', () => {
     expect(changesText({ added: 0, changed: 0, removed: 0 }, en, 'en')).toBe('');
+  });
+});
+
+describe('urlCommit', () => {
+  it('does nothing when the text is the URL it was saved as, spaces aside', () => {
+    expect(urlCommit('https://a.example/x', 'https://a.example/x')).toEqual({ do: 'none' });
+    expect(urlCommit('https://a.example/x', '  https://a.example/x ')).toEqual({ do: 'none' });
+  });
+
+  it('removes the series when the text is cleared', () => {
+    expect(urlCommit('https://a.example/x', '')).toEqual({ do: 'remove' });
+    expect(urlCommit('https://a.example/x', '   ')).toEqual({ do: 'remove' });
+  });
+
+  it('saves a changed URL, trimmed', () => {
+    expect(urlCommit('https://a.example/x', ' https://a.example/y ')).toEqual({
+      do: 'set',
+      url: 'https://a.example/y',
+    });
+  });
+
+  it('adds a URL typed into the empty box, and nothing for an empty one', () => {
+    expect(urlCommit('', 'https://a.example/x')).toEqual({ do: 'set', url: 'https://a.example/x' });
+    expect(urlCommit('', '  ')).toEqual({ do: 'none' });
+  });
+});
+
+describe('splitPaste', () => {
+  it('gives each non-empty line, trimmed and in order', () => {
+    expect(splitPaste('https://a.example/x\r\n\n  https://b.example/y  \nhttps://c.example/z')).toEqual([
+      'https://a.example/x',
+      'https://b.example/y',
+      'https://c.example/z',
+    ]);
+  });
+
+  it('gives nothing for a paste of blank lines', () => {
+    expect(splitPaste('\n  \r\n')).toEqual([]);
+  });
+});
+
+describe('seriesName', () => {
+  it('names a series by its title, then its host, then its URL', () => {
+    expect(seriesName({ title: 'One Piece', host: 'a.example', url: 'https://a.example/x' })).toBe('One Piece');
+    expect(seriesName({ title: '', host: 'a.example', url: 'https://a.example/x' })).toBe('a.example');
+    expect(seriesName({ title: '', host: '', url: 'one piece' })).toBe('one piece');
+  });
+});
+
+describe('the live region texts', () => {
+  it('say what was added and removed', () => {
+    expect(addedText(createT('en'), 'One Piece')).toBe('One Piece added');
+    expect(removedText(createT('en'), 'One Piece')).toBe('One Piece removed');
   });
 });

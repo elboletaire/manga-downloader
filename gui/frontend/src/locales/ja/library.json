@@ -25,11 +25,12 @@
     "withOwn_other": "{{count}}件に個別オプション",
     "cantUpdate_one": "{{count}}件は更新できません",
     "cantUpdate_other": "{{count}}件は更新できません",
-    "foot": "一覧は series.yaml に従います。ディスク上で変わると、アプリが読み直します。"
+    "foot": "<kbd>Enter</kbd> で URL を保存 · 取っ手の <kbd>↑</kbd> <kbd>↓</kbd> で作品を移動 · 最後の欄を埋めると新しい欄が増えます"
   },
   "empty": {
     "title": "ライブラリは空です",
-    "note": "一覧は <code>series.yaml</code> に保存されます。コマンドラインの <code>manga-downloader library</code> も同じファイルを読みます。"
+    "note": "一覧は <code>series.yaml</code> に保存されます。コマンドラインの <code>manga-downloader library</code> も同じファイルを読みます。",
+    "text": "フォローしている作品の URL を一つずつ追加してください。"
   },
   "entry": {
     "usesDefaults": "既定の設定を使用",
@@ -40,7 +41,16 @@
     "failedLastPlain": "前回は失敗",
     "tagAdded": "ファイルに追加",
     "tagChanged": "ファイルで変更",
-    "urlLabel": "{{name}}のURL"
+    "urlLabel": "{{name}}のURL",
+    "gripLabel": "{{name}} を移動（{{count}} 件中 {{position}} 番目）。ドラッグするか、↑ ↓ キーを押してください。",
+    "gripTitle": "ドラッグで並べ替え、または ↑ ↓ キー",
+    "remove": "{{name}} をライブラリから削除",
+    "removeTitle": "ライブラリから削除",
+    "saving": "保存中…",
+    "clearHint": "URL を消すとこの作品を削除します",
+    "fixInFile": "ファイルで直してください",
+    "addPlaceholder": "作品の URL を貼り付けて追加",
+    "addLabel": "作品を追加: その URL"
   },
   "changed": {
     "text": "<strong>series.yaml がディスク上で変更</strong>されたため、読み直しました: {{changes}}。",
@@ -62,5 +72,13 @@
     "label": "ライブラリの更新",
     "defaults": "既定の設定",
     "soon": "準備中"
+  },
+  "add": {
+    "refusedLine": "{{line}} 行目は追加されず、それ以降の行も追加されませんでした: {{error}}"
+  },
+  "live": {
+    "moved": "{{name}} を {{count}} 件中 {{position}} 番目に移動しました",
+    "added": "{{name}} を追加しました",
+    "removed": "{{name}} を削除しました"
   }
 }

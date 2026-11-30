@@ -219,13 +219,14 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const simple = section === 'series' && view === 'simple';
   const nav = <ViewSwitch section={section} library={state.library} onSelect={switchTo} />;
   // a library action's failure stays until the next one succeeds
+  const libraryFailed = (text: string) => {
+    setLibraryError(text);
+    if (text !== '') setLibraryErrorCount((n) => n + 1);
+  };
   const runLibrary = (action: () => Promise<unknown>) => {
     action().then(
-      () => setLibraryError(''),
-      (e: unknown) => {
-        setLibraryError(errorMessage(e, t));
-        setLibraryErrorCount((n) => n + 1);
-      },
+      () => libraryFailed(''),
+      (e: unknown) => libraryFailed(errorMessage(e, t)),
     );
   };
 
@@ -366,6 +367,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             onReload={() => runLibrary(library.reload)}
             onDismiss={() => runLibrary(library.dismissNotice)}
             onOpenFile={() => runLibrary(() => api.openLibraryFile())}
+            writes={library}
+            onError={libraryFailed}
           />
         </div>
       )}
