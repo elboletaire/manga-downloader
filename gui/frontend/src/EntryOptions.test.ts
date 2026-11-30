@@ -57,7 +57,7 @@ describe('the own options panel', () => {
   it('lists the keys with no control as also set in the file, and offers no reset for them', async () => {
     const { library, keys } = await fixture();
     const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
-    expect(markup).toContain(en('library.own.alsoSet', { keys: 'retry: 3' }));
+    expect(markup).toContain(en('library.own.alsoSet', { count: 1, keys: 'retry: 3' }));
     expect(count(markup, 'btn ghost small icon-only reset')).toBe(0);
   });
 
@@ -153,7 +153,21 @@ describe('the own options panel', () => {
     const { keys } = await fixture();
     const library = await api.setLibraryOption(titled(await api.library(), 'Omniscient Reader').id, 'output-dir', '/Users/reader/Comics');
     const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
-    expect(markup).toContain(en('library.own.alsoSet', { keys: 'retry: 3, output-dir: /Users/reader/Comics' }));
+    expect(markup).toContain(en('library.own.alsoSet', { count: 2, keys: 'retry: 3, output-dir: /Users/reader/Comics' }));
     expect(markup).toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
+  });
+
+  it('lists an own browser-visible and lets Reset all clear it, as the backend does', async () => {
+    const { library, keys } = await fixture();
+    const base = titled(library, 'Omniscient Reader');
+    const entry: LibraryEntry = { ...base, own: ['browserVisible'], values: { ...base.values, browserVisible: true } };
+    const markup = panel(library, keys, entry);
+    expect(markup).toContain(en('library.own.alsoSet', { count: 2, keys: 'retry: 3, browser-visible: true' }));
+    expect(markup).not.toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
+  });
+
+  it('words also-set for one key and for several', () => {
+    expect(en('library.own.alsoSet', { count: 1, keys: 'retry: 3' })).toContain('for it');
+    expect(en('library.own.alsoSet', { count: 2, keys: 'retry: 3, x: 1' })).toContain('for them');
   });
 });

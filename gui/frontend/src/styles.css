@@ -2971,6 +2971,16 @@ a.version:hover {
   width: 100%;
 }
 
+/* a switch's label keeps to one line; its tag and reset move below it when they don't fit beside it */
+.entry-panel .switch-text .slot-row {
+  flex-wrap: wrap;
+}
+
+.entry-panel .switch-text label {
+  white-space: nowrap;
+  min-width: max-content;
+}
+
 .own-tag {
   flex: none;
   display: inline-flex;

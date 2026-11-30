@@ -40,6 +40,10 @@ var libraryControls = map[string]string{
 	"browser-visible":   "browserVisible",
 }
 
+// panelExcluded are the controlled settings the own-options panel never clears:
+// it has no folder control on a series, so Reset all leaves output-dir in the file.
+var panelExcluded = map[string]bool{"output-dir": true}
+
 // libraryExtraKeys are the settings with no control: the window lists them as
 // the file writes them and keeps them
 var libraryExtraKeys = []string{"retry", "concurrency", "concurrency-pages"}
@@ -1341,12 +1345,12 @@ func (a *App) ClearLibraryOptions(id int) (LibraryDTO, error) {
 	}, libraryCheck{inPlace: true})
 }
 
-// panelKeys are the controlled settings a series' Reset all clears. output-dir is
-// left out: the panel has no folder control on a series, so the file keeps it.
+// panelKeys are the controlled settings a series' Reset all clears: every control
+// but panelExcluded. The frontend's CLEARABLE mirrors it.
 func panelKeys() []string {
 	keys := []string{}
 	for _, key := range slices.Sorted(maps.Keys(libraryControls)) {
-		if key != "output-dir" {
+		if !panelExcluded[key] {
 			keys = append(keys, key)
 		}
 	}

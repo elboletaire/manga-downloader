@@ -24,6 +24,7 @@ import {
   inForce,
   jpegQualityOf,
   keyOf,
+  shouldRefocus,
   valueText,
   type LibraryPackAs,
 } from './libraryOptions';
@@ -44,7 +45,10 @@ interface Props {
   onError: (text: string) => void;
 }
 
-/** The options the panel shows and can clear; output-dir is not one of them, so Reset all keeps it */
+/**
+ * The options Reset all clears: mirrors panelKeys in gui/library.go (every control but output-dir,
+ * which the panel has no folder control for). browserVisible has no control here, but Go clears it.
+ */
 const CLEARABLE: string[] = [
   'language',
   'scanlator',
@@ -57,6 +61,7 @@ const CLEARABLE: string[] = [
   'jpegQuality',
   'filenameTemplate',
   'seriesFolder',
+  'browserVisible',
 ];
 
 /** The class of an option's field: the series' own ones are marked, the wide ones take a row */
@@ -69,7 +74,7 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
   const busy = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
   // the fields to focus once the write they came from settles: a reset takes its button away
-  const refocus = useRef<string[] | null>(null);
+  const refocus = useRef<{ fields: string[]; asked: Element | null } | null>(null);
   const frozen = updating || library.error !== null;
   const locked = frozen || writing || keys.length === 0;
   const defaults = library.defaults.values;
@@ -115,14 +120,19 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
   // runs after each render, so the focus moves once the write has settled and the field is drawn again
   useEffect(() => {
     if (writing || refocus.current === null) return;
-    const fields = refocus.current;
+    const { fields, asked } = refocus.current;
     refocus.current = null;
-    focusFirst(fields);
+    // the focus may have moved on while the write ran: only a spot the request left it in gets it back
+    const active = document.activeElement === document.body ? null : document.activeElement;
+    if (shouldRefocus(asked, active, active !== null && (panel.current?.contains(active) ?? false))) {
+      focusFirst(fields);
+    }
   });
 
   /** Runs a control's write: a refusal goes to the banner, and the control shows the file's value again */
   const act = (run: () => Promise<unknown>, refocusOn?: string[]) => {
-    refocus.current = refocusOn ?? null;
+    const active = document.activeElement;
+    refocus.current = refocusOn ? { fields: refocusOn, asked: active === document.body ? null : active } : null;
     write(run).catch((e: unknown) => onError(errorMessage(e, t)));
   };
 
@@ -201,10 +211,11 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
   const advancedOwn = ['convertImages', 'compress', 'jpegQuality', 'filenameTemplate', 'seriesFolder'].filter((name) =>
     own(name as keyof Options),
   ).length;
-  // what the panel can't set is listed as the file has it: the keys with no control, and output-dir
+  // what the panel can't set is listed as the file has it: the keys with no control, output-dir and browser-visible
   const kept = [
     ...entry.extra.map((x) => ({ key: x.key, value: x.value })),
     ...(own('outputDir') ? [{ key: 'output-dir', value: entry.values.outputDir }] : []),
+    ...(own('browserVisible') ? [{ key: 'browser-visible', value: String(entry.values.browserVisible) }] : []),
   ];
   const clearable = entry.own.some((name) => CLEARABLE.includes(name));
   const hintOf = format === 'epub' ? avifEpubHint(t) : format === 'pdf' ? convertPdfHint(t) : t('options.pages.convertHint');
@@ -495,7 +506,7 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
         <p className="hint">
           {kept.length > 0 && (
             <span className="also-set">
-              {t('library.own.alsoSet', { keys: kept.map((x) => `${x.key}: ${x.value}`).join(', ') })}
+              {t('library.own.alsoSet', { count: kept.length, keys: kept.map((x) => `${x.key}: ${x.value}`).join(', ') })}
             </span>
           )}
         </p>
