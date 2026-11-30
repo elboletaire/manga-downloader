@@ -197,7 +197,8 @@
       "slow image host": "画像サーバーが遅い",
       "French scantrad": "フランス語の翻訳グループ",
       "Guya instance": "Guyaのインスタンス",
-      "rotating wNN subdomain": "wNNのサブドメインが切り替わる"
+      "rotating wNN subdomain": "wNNのサブドメインが切り替わる",
+      "works against downloaders and may break without warning": "ダウンローダー対策があり予告なく動かなくなる場合があります"
     }
   },
   "faq": {

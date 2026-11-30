@@ -239,6 +239,7 @@ grabber: \
 	grabber/desirescans \
 	grabber/diamondfansub \
 	grabber/divascans \
+	grabber/doujindesu \
 	grabber/doujinxh \
 	grabber/dragonballmangaa \
 	grabber/dragonballsupermanga \
@@ -2262,6 +2263,9 @@ grabber/comici:
 grabber/datgarscanlation:
 	go run . https://datgarscanlation.blogspot.com/2022/04/tonikaku-kawaii.html 160
 
+grabber/doujindesu:
+	go run . https://doujin.desu.xxx/manga/the-wicked-shaman 1
+
 grabber/doujinxh:
 	go run . https://doujinx-h.com/doujin/doraemon-bbm/ 1
 
@@ -2453,6 +2457,8 @@ SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)
+# actively fights downloaders (hourly key + honeypots); excluded from automated smoke rotation during trial
+SMOKE_EXCLUDE += doujindesu
 
 # every target of the grabber and grabber/html aggregates, read from this file
 # so a new site is one line there, minus SMOKE_EXCLUDE

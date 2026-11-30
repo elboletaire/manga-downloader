@@ -34,7 +34,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[592 supported sites](#supported-sites)**, from big aggregators to small
+- **[593 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -324,7 +324,7 @@ environment variables.
 ## Supported sites
 
 <details>
-<summary><b>Show all 592 supported sites</b></summary>
+<summary><b>Show all 593 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -431,6 +431,7 @@ environment variables.
 | [dojing.net](https://dojing.net) | Indonesian, mostly NSFW | 2026-11-30 |
 | [doodmanga.com](https://www.doodmanga.com) | Thai | 2026-11-30 |
 | [doujin-lc.net](https://doujin-lc.net) | Thai, mostly NSFW | 2026-11-23 |
+| [doujin.desu.xxx](https://doujin.desu.xxx) | Indonesian, mostly NSFW, works against downloaders and may break without warning | 2026-11-29 |
 | [doujin69.com](https://doujin69.com) | Thai, mostly NSFW | 2026-11-23 |
 | [doujindistrict.com](https://doujindistrict.com) | English, mostly NSFW | 2026-11-23 |
 | [doujinmoon.com](https://doujinmoon.com) | Thai, mostly NSFW | 2026-11-30 |
