@@ -1,0 +1,46 @@
+{
+  "blocker": {
+    "loading": "Зачекайте, доки серія відкриється.",
+    "notLoaded": "Відкрийте серію, щоб вибрати її розділи.",
+    "stale": "Фільтри змінилися: спершу оновіть серію.",
+    "noChapters": "Виберіть принаймні один розділ.",
+    "noVolumes": "Сайт не вказує томів: введіть їх як діапазони розділів, напр. {{example}}."
+  },
+  "label": {
+    "download": "Завантажити",
+    "chapters": "Завантажити {{chapters}}",
+    "bundle": "Завантажити {{chapters}} одним файлом",
+    "volumes": "Завантажити {{volumes}} ({{chapters}})",
+    "volumesAndChapters": "Завантажити {{volumes}} і {{chapters}}",
+    "partsMerged": "Завантажити {{chapters}} цілими"
+  },
+  "dest": {
+    "cbzFiles": "Файли CBZ",
+    "cbzPerVolume": "CBZ на кожен том",
+    "cbzBundle": "Один CBZ",
+    "cbrFiles": "Файли CBR",
+    "cbrPerVolume": "CBR на кожен том",
+    "cbrBundle": "Один CBR",
+    "epubFiles": "Файли EPUB",
+    "epubPerVolume": "EPUB на кожен том",
+    "epubBundle": "Один EPUB",
+    "pdfFiles": "Файли PDF",
+    "pdfPerVolume": "PDF на кожен том",
+    "pdfBundle": "Один PDF",
+    "rawFiles": "Папки із зображеннями",
+    "rawPerVolume": "Папка на кожен том",
+    "rawBundle": "Одна папка із зображеннями",
+    "files": "Файли"
+  },
+  "where": "{{what}} у <dir>{{dir}}</dir>",
+  "progress": {
+    "label": "Загальний прогрес",
+    "chapters": "Готово розділів: {{done}} з {{total}}",
+    "files": "Готово файлів: {{done}} з {{total}}",
+    "bundle": "Створення пакета",
+    "finishing": "Завершення поточних розділів",
+    "cancelHint": "Розділи, що вже завантажуються, буде завершено; нові не почнуться."
+  },
+  "cancelling": "Скасування…",
+  "failed": "Не вдалося завантажити: {{error}}"
+}
