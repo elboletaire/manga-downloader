@@ -128,9 +128,10 @@ on macOS, `%AppData%` on Windows), so they're still there the next time you
 open it. Files go to your Downloads folder (or your home folder, if there isn't
 one) unless you choose another folder.
 
-The app downloads up to five chapters at once, ten pages each, and retries a
-failed page once, the command line's defaults; there's no setting for them.
-Sites whose image servers limit the request rate get lower limits on their own.
+By default the app downloads up to five chapters at once, ten pages each, and
+retries a failed page once, the command line's defaults; *Chapters at once*,
+*Pages at once* and *Retries* under *Advanced* change them. Sites whose image
+servers limit the request rate get lower limits on their own.
 
 Downloads go through the proxy in `HTTPS_PROXY` or `HTTP_PROXY` when the app is
 started with one set, as on the [command line](cli.md#environment-variables).
