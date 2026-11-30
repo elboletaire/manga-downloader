@@ -1,14 +1,17 @@
 // The Library view: its header (LibraryBar), then the workspace with the list of
-// series on the left and the side panel on the right. The side panel's tabs,
-// Defaults and Activity, are placeholders until their changes land.
+// series on the left and the side panel on the right: the Defaults tab, and the
+// dock under it with Update library. The Activity tab is a placeholder until its
+// change lands.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { LibraryBar } from './LibraryBar';
+import { LibraryDefaults } from './LibraryDefaults';
+import { LibraryDock } from './LibraryDock';
 import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
 import { ActivityIcon, SlidersIcon, Spinner } from './icons';
-import type { LibraryWrites } from './useLibrary';
-import type { Library, LibraryState } from './types';
+import type { DefaultWrites, LibraryWrites } from './useLibrary';
+import type { Library, LibraryKey, LibraryState } from './types';
 import { LibraryBadge } from './ViewSwitch';
 
 type SideTab = 'defaults' | 'activity';
@@ -32,8 +35,14 @@ interface Props {
   onReload: () => void;
   onDismiss: () => void;
   onOpenFile: () => void;
-  /** The series writes, as the list calls them */
-  writes: LibraryWrites;
+  /** The series writes, as the list calls them, and the defaults' writes */
+  writes: LibraryWrites & DefaultWrites;
+  /** The keys a library file can hold, for the defaults' flags */
+  keys: LibraryKey[];
+  /** A Series download runs or loads: an update waits for it */
+  seriesBusy: boolean;
+  /** Runs an update of every series, unattended */
+  onUpdate: () => void;
   /** Sets the banner's failure, translated; '' clears it */
   onError: (text: string) => void;
 }
@@ -52,6 +61,9 @@ export function LibraryView({
   onDismiss,
   onOpenFile,
   writes,
+  keys,
+  seriesBusy,
+  onUpdate,
   onError,
 }: Props) {
   const { t } = useI18n();
@@ -144,9 +156,22 @@ export function LibraryView({
               tabIndex={0}
               hidden={tab !== id}
             >
-              <p className="muted side-soon">{t('library.side.soon')}</p>
+              {id === 'defaults' && library !== null ? (
+                <LibraryDefaults
+                  library={library}
+                  keys={keys}
+                  updating={state.running}
+                  writes={writes}
+                  onError={onError}
+                />
+              ) : (
+                <p className="muted side-soon">{t('library.side.soon')}</p>
+              )}
             </div>
           ))}
+          {library !== null && (
+            <LibraryDock library={library} running={state.running} seriesBusy={seriesBusy} onUpdate={onUpdate} />
+          )}
         </aside>
       </main>
     </>

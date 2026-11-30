@@ -1366,7 +1366,8 @@ code,
   box-shadow: var(--ring);
 }
 
-.input:disabled {
+.input:disabled,
+.input[aria-disabled='true'] {
   color: var(--text-3);
   background-color: var(--sunken);
 }
@@ -1507,7 +1508,8 @@ select.input {
   outline-offset: 1px;
 }
 
-fieldset:disabled .segmented label {
+fieldset:disabled .segmented label,
+fieldset[aria-disabled='true'] .segmented label {
   cursor: default;
   opacity: 0.55;
 }
@@ -1563,7 +1565,8 @@ fieldset:disabled .segmented label {
   transform: translateX(14px);
 }
 
-.switch:disabled {
+.switch:disabled,
+.switch[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
 }
@@ -1597,7 +1600,8 @@ fieldset:disabled .segmented label {
   color: var(--accent-text);
 }
 
-fieldset:disabled .check {
+fieldset:disabled .check,
+fieldset[aria-disabled='true'] .check {
   opacity: 0.55;
   cursor: default;
 }
@@ -2043,11 +2047,12 @@ fieldset:disabled .check {
   box-shadow: var(--shadow-sm);
 }
 
-.btn.primary:hover:not(:disabled) {
+.btn.primary:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--accent-hover);
 }
 
-.btn.primary:disabled {
+.btn.primary:disabled,
+.btn.primary[aria-disabled='true'] {
   opacity: 1;
   background: var(--sunken);
   color: var(--text-3);
@@ -2628,6 +2633,26 @@ a.version:hover {
 /* the library file where the URL box is */
 .lib-file {
   cursor: default;
+}
+
+/* a field's label with a note on its line, such as how many series set the option themselves */
+.label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+
+.label-row > label {
+  flex: 1;
+  min-width: 0;
+}
+
+.others-own {
+  flex: none;
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 550;
 }
 
 /* width 0 keeps the long path out of the header's min-content width: it takes the room left over, and the title has the rest */

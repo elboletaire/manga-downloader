@@ -83,5 +83,35 @@
     "added": "{{name}} を追加しました",
     "removed": "{{name}} を削除しました",
     "addedCount": "{{count}} 件の作品を追加しました"
+  },
+  "defaults": {
+    "saveTitle": "保存 · すべての作品に共通",
+    "filterTitle": "絞り込み",
+    "language": "言語",
+    "scanlator": "翻訳グループ",
+    "siteDefault": "サイトの既定",
+    "skipExistingHint": "ライブラリの更新では常に有効です。フォルダにまだない話だけをダウンロードします。",
+    "packHintVolumes": "サイトの巻ごとに1ファイル。作品ごとに独自の範囲を設定できます。",
+    "othersOwn_one": "{{count}}件の作品が個別に設定",
+    "othersOwn_other": "{{count}}件の作品が個別に設定",
+    "lockedUpdating": "ライブラリの更新中は設定をロックしています。",
+    "lockedUnreadable": "series.yaml を読み込めるまで設定はロックされています。",
+    "folderDialogTitle": "ライブラリの保存先フォルダを選択"
+  },
+  "dock": {
+    "update_one": "{{count}}作品を更新",
+    "update_other": "{{count}}作品を更新",
+    "updateEmpty": "ライブラリを更新",
+    "destFiles": "{{format}}ファイルを <dir>{{dir}}</dir> に保存、作品ごとにフォルダ",
+    "destRaw": "画像フォルダを <dir>{{dir}}</dir> に保存、作品ごとにフォルダ",
+    "destFlat": "{{format}}ファイルを <dir>{{dir}}</dir> に保存",
+    "destRawFlat": "画像フォルダを <dir>{{dir}}</dir> に保存",
+    "whyLocked": "series.yaml を直すとライブラリを更新できます。",
+    "whyEmpty": "作品を追加するとライブラリを更新できます。",
+    "whyNone": "更新できる項目がありません。",
+    "whyLeftOut_one": "問題のある項目が{{count}}件あり、除外されます。",
+    "whyLeftOut_other": "問題のある項目が{{count}}件あり、除外されます。",
+    "whyBusy": "ダウンロード中です。完了するとライブラリを更新できます。",
+    "whyRunning": "ライブラリを更新中です。"
   }
 }

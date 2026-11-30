@@ -9,6 +9,8 @@ import { ChapterPanel } from '../ChapterPanel';
 import { DownloadDock } from '../DownloadDock';
 import { Check, SelectField, Segmented, Switch, TextField } from '../fields';
 import { LibraryBar } from '../LibraryBar';
+import { LibraryDefaults } from '../LibraryDefaults';
+import { LibraryDock } from '../LibraryDock';
 import { LibraryEntry } from '../LibraryEntry';
 import { LibraryList } from '../LibraryList';
 import { LibraryView } from '../LibraryView';
@@ -19,7 +21,7 @@ import { SettingsDialog } from '../SettingsDialog';
 import { SourceBar } from '../SourceBar';
 import type { Chapter, Library, LogLine, State } from '../types';
 import { UpdateDialog } from '../UpdateDialog';
-import type { LibraryWrites } from '../useLibrary';
+import type { DefaultWrites, LibraryWrites } from '../useLibrary';
 import { ViewSwitch } from '../ViewSwitch';
 import { CATALOG, createT, LANG_INFO, say, type Catalog } from './index';
 import { I18nProvider } from './react';
@@ -115,7 +117,15 @@ async function snapshot(setup: Partial<MockSetup>): Promise<Snapshot> {
 const noop = () => undefined;
 // the renders take no change: a write would be a test bug
 const refuse = () => Promise.reject(new Error('the render takes no change'));
-const writes: LibraryWrites = { addEntry: refuse, setEntryURL: refuse, removeEntry: refuse, moveEntry: refuse };
+const writes: LibraryWrites & DefaultWrites = {
+  addEntry: refuse,
+  setEntryURL: refuse,
+  removeEntry: refuse,
+  moveEntry: refuse,
+  setDefault: refuse,
+  clearDefault: refuse,
+  chooseFolder: refuse,
+};
 const later = async () => undefined;
 
 /** A rendered component, with the source file that defines it. */
@@ -164,8 +174,21 @@ function components({ state, chapters, selected, log, library }: Snapshot): Scre
         onDismiss: noop,
         onOpenFile: noop,
         writes,
+        keys: [],
+        seriesBusy: false,
+        onUpdate: noop,
         onError: noop,
       }),
+    },
+    {
+      file: 'LibraryDefaults.tsx',
+      name: 'LibraryDefaults',
+      element: createElement(LibraryDefaults, { library, keys: [], updating: false, writes, onError: noop }),
+    },
+    {
+      file: 'LibraryDock.tsx',
+      name: 'LibraryDock',
+      element: createElement(LibraryDock, { library, running: false, seriesBusy: false, onUpdate: noop }),
     },
     // a row needs a series to show: the empty states have none
     ...library.entries.slice(0, 1).map((entry) => ({
@@ -406,6 +429,9 @@ describe('the Library view in each mock scenario', () => {
           onDismiss: noop,
           onOpenFile: noop,
           writes,
+          keys: [],
+          seriesBusy: false,
+          onUpdate: noop,
           onError: noop,
         }),
       ),

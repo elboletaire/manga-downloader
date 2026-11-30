@@ -83,5 +83,35 @@
     "added": "{{name}} añadida",
     "removed": "{{name}} quitada",
     "addedCount": "{{count}} series añadidas"
+  },
+  "defaults": {
+    "saveTitle": "Guardar · para cada serie",
+    "filterTitle": "Filtro",
+    "language": "Idioma",
+    "scanlator": "Grupo",
+    "siteDefault": "Predeterminado del sitio",
+    "skipExistingHint": "Siempre activo en una actualización de la biblioteca: solo se descarga lo que aún no está en la carpeta.",
+    "packHintVolumes": "Un archivo por volumen, con los volúmenes del propio sitio. Una serie puede definir sus rangos en sus opciones.",
+    "othersOwn_one": "{{count}} serie con valor propio",
+    "othersOwn_other": "{{count}} series con valor propio",
+    "lockedUpdating": "Las opciones están bloqueadas mientras la biblioteca se actualiza.",
+    "lockedUnreadable": "Las opciones están bloqueadas hasta que se pueda leer series.yaml.",
+    "folderDialogTitle": "Elige la carpeta donde se guarda la biblioteca"
+  },
+  "dock": {
+    "update_one": "Actualizar {{count}} serie",
+    "update_other": "Actualizar {{count}} series",
+    "updateEmpty": "Actualizar biblioteca",
+    "destFiles": "Archivos {{format}} en <dir>{{dir}}</dir>, una carpeta por serie",
+    "destRaw": "Carpetas de imágenes en <dir>{{dir}}</dir>, una carpeta por serie",
+    "destFlat": "Archivos {{format}} en <dir>{{dir}}</dir>",
+    "destRawFlat": "Carpetas de imágenes en <dir>{{dir}}</dir>",
+    "whyLocked": "Corrige series.yaml para actualizar la biblioteca.",
+    "whyEmpty": "Añade una serie para actualizar la biblioteca.",
+    "whyNone": "Ninguna de las entradas se puede actualizar.",
+    "whyLeftOut_one": "{{count}} entrada tiene un problema y se dejará fuera.",
+    "whyLeftOut_other": "{{count}} entradas tienen un problema y se dejarán fuera.",
+    "whyBusy": "Hay una descarga en curso. La biblioteca se actualizará cuando termine.",
+    "whyRunning": "La biblioteca se está actualizando."
   }
 }

@@ -3,8 +3,9 @@
 // as the file's flags are spelled.
 
 import { createT, type Vars } from './i18n';
+import { packAsOfVolumes, valueText } from './libraryOptions';
 import { moveTo } from './reorder';
-import type { Library, LibraryEntry, LibraryInvalid, LibraryNotice, LibraryResult, Options } from './types';
+import type { Library, LibraryEntry, LibraryInvalid, LibraryKey, LibraryNotice, LibraryResult, Options } from './types';
 
 export const LIBRARY_SCENARIOS = [
   'library-empty',
@@ -120,11 +121,12 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
 }
 
 /** The file's text, and each entry's line in it, as the backend would number them */
-function fileOf(defaults: Options, entries: LibraryEntry[]): { text: string; entries: LibraryEntry[] } {
+function fileOf(defaults: Options, own: string[], entries: LibraryEntry[]): { text: string; entries: LibraryEntry[] } {
   const lines = ['# Manga Downloader library. Read by the app and by `manga-downloader library`.', 'defaults:'];
-  // a folder nobody has named yet is not written
-  for (const [key, value] of Object.entries(defaults)) {
-    if (key !== 'outputDir' || value !== '') lines.push(`  ${key}: ${value}`);
+  // the file holds only the defaults the user set: no built-in value, and no folder nobody has named
+  for (const key of own) {
+    const value = defaults[key as keyof Options];
+    if (key !== 'outputDir' || value !== '') lines.push(`  ${key}: ${String(value)}`);
   }
   lines.push(entries.length === 0 ? 'series: []' : 'series:');
   const numbered = entries.map((e) => {
@@ -149,7 +151,7 @@ function libraryOf(opts: {
   const defaults = defaultsOf(opts.baseline, opts.named);
   const built = opts.seeds.map((seed, i) => entryOf(i + 1, seed, defaults));
   const entries = built.map((e) => ({ ...e, fileTag: opts.tags?.[e.id] ?? '' }));
-  const { text, entries: numbered } = fileOf(defaults, entries);
+  const { text, entries: numbered } = fileOf(defaults, opts.named ? ['outputDir', 'language'] : [], entries);
 
   return {
     path: FILE,
@@ -250,6 +252,103 @@ export function mockLibrary(scenario: LibraryScenario, baseline: Options): Libra
   }
 }
 
+/** The settings a library file holds that have a control, as the backend names them: the flag, the field it shows as, its type */
+const MOCK_KEYS: { name: string; field: keyof Options; type: string; defaultsOnly?: boolean }[] = [
+  { name: 'output-dir', field: 'outputDir', type: 'string' },
+  { name: 'format', field: 'format', type: 'string' },
+  { name: 'reading-direction', field: 'readingDirection', type: 'string' },
+  { name: 'volumes', field: 'packAs', type: 'string' },
+  { name: 'language', field: 'language', type: 'string' },
+  { name: 'scanlator', field: 'scanlator', type: 'string' },
+  { name: 'convert-images', field: 'convertImages', type: 'string' },
+  { name: 'jpeg-quality', field: 'jpegQuality', type: 'int' },
+  { name: 'compress', field: 'compress', type: 'bool' },
+  { name: 'skip-pages', field: 'skipPages', type: 'string' },
+  { name: 'series-folder', field: 'seriesFolder', type: 'bool' },
+  { name: 'filename-template', field: 'filenameTemplate', type: 'string' },
+  { name: 'browser-visible', field: 'browserVisible', type: 'bool', defaultsOnly: true },
+];
+
+/** The keys a library file can hold, with the built-in value each one stands for (the mock's baseline) */
+export function mockLibraryKeys(baseline: Options): LibraryKey[] {
+  return MOCK_KEYS.map((k) => ({
+    name: k.name,
+    field: k.field,
+    type: k.type,
+    default: k.name === 'volumes' ? '' : valueText(baseline[k.field]),
+    defaultsOnly: k.defaultsOnly ?? false,
+  }));
+}
+
+/** What a value of a setting is as its field holds it */
+function fieldValue(field: keyof Options, value: string): Options[keyof Options] {
+  switch (field) {
+    case 'compress':
+    case 'seriesFolder':
+    case 'browserVisible':
+      return value === 'true';
+    case 'jpegQuality':
+      return Number(value);
+    default:
+      return value;
+  }
+}
+
+/**
+ * The library with a default set (value) or removed (null), as the backend writes it: a built-in
+ * value clears the key, except output-dir. The rows take the new defaults, keeping their own options.
+ */
+function applyDefault(library: Library, key: string, value: string | null, baseline: Options): Library {
+  const known = MOCK_KEYS.find((k) => k.name === key);
+  if (!known) {
+    throw new Error(`unknown setting ${key}`);
+  }
+  const builtin = mockLibraryKeys(baseline).find((k) => k.name === key)?.default ?? '';
+  const clear = value === null || (key !== 'output-dir' && value === builtin);
+  const field = known.field;
+  const own = library.defaults.own.filter((name) => name !== field);
+  let volumes = library.defaults.volumes;
+  let values: Options;
+  if (clear) {
+    values = { ...library.defaults.values, [field]: baseline[field] } as Options;
+    volumes = '';
+  } else if (key === 'volumes') {
+    values = { ...library.defaults.values, packAs: packAsOfVolumes(value) };
+    volumes = packAsOfVolumes(value) === 'volumes' && value !== 'auto' ? value : '';
+    own.push(field);
+  } else {
+    values = { ...library.defaults.values, [field]: fieldValue(field, value) } as Options;
+    own.push(field);
+  }
+
+  // a row keeps the options it sets itself, and takes every other one from the defaults
+  const entries = library.entries.map((e) => ({
+    ...e,
+    values: { ...values, ...Object.fromEntries(e.own.map((name) => [name, e.values[name as keyof Options]])) } as Options,
+  }));
+  const { text, entries: numbered } = fileOf(values, own, entries);
+
+  return {
+    ...library,
+    exists: true,
+    rev: 'mock',
+    defaults: { values, volumes, own, extra: library.defaults.extra },
+    outputDir: values.outputDir,
+    entries: numbered,
+    text,
+  };
+}
+
+/** Sets a default, as the backend's SetLibraryDefault does, against the mock's built-in values */
+export function setDefaultOf(library: Library, key: string, value: string, baseline: Options): Library {
+  return applyDefault(library, key, value, baseline);
+}
+
+/** Removes a default, as the backend's ClearLibraryDefault does */
+export function clearDefaultOf(library: Library, key: string, baseline: Options): Library {
+  return applyDefault(library, key, null, baseline);
+}
+
 /** A change the backend would refuse: the key of its message and the arguments it names */
 export class Refusal extends Error {
   key: string;
@@ -315,7 +414,7 @@ function withURL(entry: LibraryEntry, url: string): LibraryEntry {
 
 /** The file's text and line numbers rebuilt for the entries, as a write leaves them */
 function withEntries(library: Library, entries: LibraryEntry[]): Library {
-  const { text, entries: numbered } = fileOf(library.defaults.values, entries);
+  const { text, entries: numbered } = fileOf(library.defaults.values, library.defaults.own, entries);
 
   return { ...library, exists: true, rev: 'mock', entries: numbered, text };
 }

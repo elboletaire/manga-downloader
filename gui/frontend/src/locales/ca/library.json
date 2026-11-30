@@ -83,5 +83,35 @@
     "added": "{{name}} afegida",
     "removed": "{{name}} treta",
     "addedCount": "{{count}} sèries afegides"
+  },
+  "defaults": {
+    "saveTitle": "Desa · per a totes les sèries",
+    "filterTitle": "Filtre",
+    "language": "Idioma",
+    "scanlator": "Grup",
+    "siteDefault": "Predeterminat del lloc",
+    "skipExistingHint": "Sempre activat en una actualització de la biblioteca: només es baixa el que encara no és a la carpeta.",
+    "packHintVolumes": "Un fitxer per volum, amb els volums del mateix lloc. Una sèrie pot definir els seus rangs a les seves opcions.",
+    "othersOwn_one": "{{count}} sèrie amb valor propi",
+    "othersOwn_other": "{{count}} sèries amb valor propi",
+    "lockedUpdating": "Les opcions estan bloquejades mentre la biblioteca s'actualitza.",
+    "lockedUnreadable": "Les opcions estan bloquejades fins que es pugui llegir series.yaml.",
+    "folderDialogTitle": "Tria la carpeta on es desa la biblioteca"
+  },
+  "dock": {
+    "update_one": "Actualitza {{count}} sèrie",
+    "update_other": "Actualitza {{count}} sèries",
+    "updateEmpty": "Actualitza la biblioteca",
+    "destFiles": "Fitxers {{format}} a <dir>{{dir}}</dir>, una carpeta per sèrie",
+    "destRaw": "Carpetes d'imatges a <dir>{{dir}}</dir>, una carpeta per sèrie",
+    "destFlat": "Fitxers {{format}} a <dir>{{dir}}</dir>",
+    "destRawFlat": "Carpetes d'imatges a <dir>{{dir}}</dir>",
+    "whyLocked": "Corregeix series.yaml per actualitzar la biblioteca.",
+    "whyEmpty": "Afegeix una sèrie per actualitzar la biblioteca.",
+    "whyNone": "Cap de les entrades no es pot actualitzar.",
+    "whyLeftOut_one": "{{count}} entrada té un problema i se'n deixarà fora.",
+    "whyLeftOut_other": "{{count}} entrades tenen un problema i se'n deixaran fora.",
+    "whyBusy": "Hi ha una baixada en curs. La biblioteca s'actualitzarà quan acabi.",
+    "whyRunning": "La biblioteca s'està actualitzant."
   }
 }

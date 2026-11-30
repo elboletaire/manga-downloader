@@ -83,5 +83,35 @@
     "added": "{{name}} added",
     "removed": "{{name}} removed",
     "addedCount": "{{count}} series added"
+  },
+  "defaults": {
+    "saveTitle": "Save · for every series",
+    "filterTitle": "Filter",
+    "language": "Language",
+    "scanlator": "Scanlator",
+    "siteDefault": "Site default",
+    "skipExistingHint": "Always on in a library update: only what isn't in the folder yet is downloaded.",
+    "packHintVolumes": "One file per volume, from the site's own volumes. A series can set its ranges in its own options.",
+    "othersOwn_one": "{{count}} series sets its own",
+    "othersOwn_other": "{{count}} series set their own",
+    "lockedUpdating": "Options are locked while the library updates.",
+    "lockedUnreadable": "Options are locked until series.yaml can be read.",
+    "folderDialogTitle": "Choose the folder the library saves to"
+  },
+  "dock": {
+    "update_one": "Update {{count}} series",
+    "update_other": "Update {{count}} series",
+    "updateEmpty": "Update library",
+    "destFiles": "{{format}} files in <dir>{{dir}}</dir>, a folder per series",
+    "destRaw": "Image folders in <dir>{{dir}}</dir>, a folder per series",
+    "destFlat": "{{format}} files in <dir>{{dir}}</dir>",
+    "destRawFlat": "Image folders in <dir>{{dir}}</dir>",
+    "whyLocked": "Fix series.yaml to update the library.",
+    "whyEmpty": "Add a series to update the library.",
+    "whyNone": "None of the entries can be updated.",
+    "whyLeftOut_one": "{{count}} entry has a problem and will be left out.",
+    "whyLeftOut_other": "{{count}} entries have a problem and will be left out.",
+    "whyBusy": "A download is running. The library updates once it has finished.",
+    "whyRunning": "The library is updating."
   }
 }

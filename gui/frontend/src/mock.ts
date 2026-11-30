@@ -72,12 +72,15 @@ import { groupChapters, groupParts, listedVolumes, parseVolumes, siteVolumes } f
 import { OP_TITLES, OP_TITLES_JA } from './mock-onepiece';
 import {
   addSeries,
+  clearDefaultOf,
   isLibraryScenario,
   LIBRARY_SCENARIOS,
   mockLibrary,
+  mockLibraryKeys,
   moveSeries,
   Refusal,
   removeSeries,
+  setDefaultOf,
   setSeriesURL,
 } from './mock-library';
 
@@ -1384,7 +1387,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return [];
     },
     async libraryKeys(): Promise<LibraryKey[]> {
-      return [];
+      return mockLibraryKeys(LIBRARY_BASELINE);
     },
     // a read sets the file's baseline again: the notice and the tags go
     async reloadLibrary() {
@@ -1416,13 +1419,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async moveLibraryEntry(id, to) {
       return changeLibrary((library) => moveSeries(library, id, to));
     },
-    // the defaults and the entries' options are written by their own changes, which still return an empty library
-    async setLibraryDefault() {
-      return emptyLibrary();
+    async setLibraryDefault(key, value) {
+      return changeLibrary((library) => setDefaultOf(library, key, value, LIBRARY_BASELINE));
     },
-    async clearLibraryDefault() {
-      return emptyLibrary();
+    async clearLibraryDefault(key) {
+      return changeLibrary((library) => clearDefaultOf(library, key, LIBRARY_BASELINE));
     },
+    // the entries' own options are written by their own changes, which still return an empty library
     async setLibraryOption() {
       return emptyLibrary();
     },
@@ -1432,8 +1435,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async clearLibraryOptions() {
       return emptyLibrary();
     },
+    // the mock's picker always answers with another folder, so the write is visible
     async chooseLibraryFolder() {
-      return emptyLibrary();
+      return changeLibrary((library) => setDefaultOf(library, 'output-dir', '/Users/reader/Comics', LIBRARY_BASELINE));
     },
     async cancel() {
       if (!running || cancelling) {

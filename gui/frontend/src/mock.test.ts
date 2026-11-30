@@ -1040,4 +1040,49 @@ describe('the mock library writes', () => {
     expect(await refusalOf(api.moveLibraryEntry(first.id, 1))).toBe('errors.libraryUnreadable');
     expect((await api.library()).entries).toHaveLength(6);
   });
+  it('applies a default to the rows and the YAML text, and a built-in value clears its line', async () => {
+    const api = createMockApi('library');
+    const pushed = vi.fn();
+    api.onLibrary(pushed);
+    const first = await api.library();
+    // "Berserk" sets its own format, so the default leaves its row alone
+    const berserk = first.entries.find((e) => e.title === 'Berserk');
+    expect(berserk?.values.format).toBe('epub');
+    const epub = await api.setLibraryDefault('format', 'pdf');
+    expect(epub.defaults.values.format).toBe('pdf');
+    expect(epub.text).toContain('  format: pdf');
+    expect(epub.entries.find((e) => e.title === 'One Piece')?.values.format).toBe('pdf');
+    expect(epub.entries.find((e) => e.title === 'Berserk')?.values.format).toBe('epub');
+    expect(epub.defaults.own).toContain('format');
+    expect(pushed).toHaveBeenCalledTimes(1);
+    // the built-in value clears the key again, so the file names no format at all
+    const cbz = await api.clearLibraryDefault('format');
+    expect(cbz.defaults.values.format).toBe('cbz');
+    expect(cbz.defaults.own).not.toContain('format');
+    // the defaults' lines are indented two spaces; an entry's own option is four
+    expect(cbz.text).not.toContain('\n  format:');
+  });
+
+  it('writes Pack as as the volumes setting, and clears it for chapters', async () => {
+    const api = createMockApi('library');
+    const merged = await api.setLibraryDefault('volumes', 'parts');
+    expect(merged.defaults.values.packAs).toBe('parts');
+    expect(merged.text).toContain('  packAs: parts');
+    const chapters = await api.setLibraryDefault('volumes', '');
+    expect(chapters.defaults.values.packAs).toBe('chapters');
+    expect(chapters.defaults.own).not.toContain('packAs');
+  });
+
+  it('keeps the folder the file names, and writes the folder the picker gives', async () => {
+    const library = await createMockApi('library').chooseLibraryFolder('Choose');
+    expect(library.outputDir).toBe('/Users/reader/Comics');
+    expect(library.text).toContain('  outputDir: /Users/reader/Comics');
+  });
+
+  it('gives the library keys of the defaults form, with the built-in values', async () => {
+    const keys = await createMockApi('library').libraryKeys();
+    const format = keys.find((k) => k.name === 'format');
+    expect(format).toMatchObject({ field: 'format', default: 'cbz' });
+    expect(keys.find((k) => k.name === 'browser-visible')?.defaultsOnly).toBe(true);
+  });
 });

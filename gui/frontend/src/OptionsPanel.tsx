@@ -21,7 +21,7 @@ export function packHints(t: Translator): Record<PackAs, string> {
 }
 
 /** The template's tokens, passed as values so they stay as written */
-const TEMPLATE_TOKENS = {
+export const TEMPLATE_TOKENS = {
   series: '{{.Series}}',
   number: '{{.Number}}',
   title: '{{.Title}}',
