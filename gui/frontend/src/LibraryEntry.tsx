@@ -78,7 +78,7 @@ export function RowIcon({ state }: { state: LibraryRowState }) {
   switch (state) {
     case 'checking':
     case 'downloading':
-      return <Spinner size={13} />;
+      return <Spinner size={14} />;
     case 'done':
       return <CheckIcon size={14} />;
     case 'uptodate':
