@@ -524,6 +524,25 @@ func TestFetchFile_RetryFlaky5xx(t *testing.T) {
 	}
 }
 
+func TestFetchFile_RetryFlakyHTMLPage(t *testing.T) {
+	withFastRetryDelay(t)
+
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if requests++; requests <= 2 {
+			w.Write([]byte("<!DOCTYPE html><html></html>"))
+			return
+		}
+		w.Write([]byte("ok"))
+	}))
+	defer server.Close()
+
+	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 1, nil, nil, true)
+	if err != nil || string(file.Data) != "ok" || requests != 3 {
+		t.Fatalf("expected success on the 3rd request, got %v after %d", err, requests)
+	}
+}
+
 func TestFetchFile_5xxWithoutOptInKeepsPlainRetry(t *testing.T) {
 	withFastRetryDelay(t)
 

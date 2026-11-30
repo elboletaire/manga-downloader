@@ -511,6 +511,41 @@ func TestTcbFetchChapterSinglePageFetchesOnce(t *testing.T) {
 	}
 }
 
+// kaliscan renders each page-break twice, the same image in a row; a page
+// the site repeats later is kept, as only consecutive duplicates are doubles.
+func TestTcbFetchChapterDoubledPageBreaks(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/manga/x/ch-1/", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<div class="reading-content">
+<div class="page-break"><img id="image-0" data-src="
+	/img/00.jpg" class="wp-manga-chapter-img"></div>
+<div class="page-break"><img id="image-1" data-src="
+	/img/00.jpg" class="wp-manga-chapter-img"></div>
+<div class="page-break"><img id="image-2" data-src="/img/01.jpg"></div>
+<div class="page-break"><img id="image-3" data-src="/img/01.jpg"></div>
+<div class="page-break"><img id="image-4" data-src="/img/02.jpg"></div>
+<div class="page-break"><img id="image-5" data-src="/img/01.jpg"></div>
+</div>`)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	tcb := NewTcb(&Grabber{URL: srv.URL + "/manga/x/", Settings: &Settings{}})
+	chapter, err := tcb.FetchChapter(&TcbChapter{Chapter{Title: "ch-1", Number: 1}, srv.URL + "/manga/x/ch-1/"})
+	if err != nil {
+		t.Fatalf("FetchChapter() error: %s", err)
+	}
+	want := []string{"/img/00.jpg", "/img/01.jpg", "/img/02.jpg", "/img/01.jpg"}
+	if len(chapter.Pages) != len(want) {
+		t.Fatalf("got %d pages, want %d: %+v", len(chapter.Pages), len(want), chapter.Pages)
+	}
+	for i, p := range chapter.Pages {
+		if p.URL != srv.URL+want[i] {
+			t.Errorf("page %d = %q, want %q", i, p.URL, srv.URL+want[i])
+		}
+	}
+}
+
 // a trailing " - 💦" marks a members-only chapter: locked, and not part of the title
 func TestTcbFetchChaptersLockedMarker(t *testing.T) {
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(`<ul>

@@ -1447,6 +1447,9 @@ func TestRetryFlakyOptIn(t *testing.T) {
 	for url, want := range map[string]bool{
 		"https://mangazin.org/manga/x/":     true,
 		"https://www.mangazin.org/manga/x/": true,
+		"https://manhwaonline.org/manga/x/": true,
+		"https://toongod.cc/webtoon/x/":     true,
+		"https://manhuaplus.top/manga/x/":   true,
 		"https://example.com/manga/x/":      false,
 	} {
 		if got := (&Grabber{URL: url}).retryFlaky(); got != want {

@@ -605,9 +605,16 @@ func (t Tcb) readerPageImages(f Filterable, pageNum int, pageDoc *goquery.Docume
 			notice.Warn("page %d of %s has an image with no URL to fetch from", pageNum+1, ChapterLabel(f))
 			return
 		}
-		if !isThemeImage(u) {
-			pages = append(pages, t.readerImage(pageNum, u))
+		if isThemeImage(u) {
+			return
 		}
+		// kaliscan's page-break markup repeats each image in a row; a page
+		// the site repeats later is still a page of its own.
+		page := t.readerImage(pageNum, u)
+		if n := len(pages); n > 0 && pages[n-1].URL == page.URL {
+			return
+		}
+		pages = append(pages, page)
 	})
 	return pages
 }
