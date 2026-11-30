@@ -6,13 +6,18 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // docFixture is a series.yaml as a person writes it: comments, keys out of
@@ -222,8 +227,10 @@ func TestDocQuotesValuesThatWouldChangeType(t *testing.T) {
 	}
 
 	d, _ = docAt(t, "series:\n  - https://a.example/x\n")
-	if err := d.SetEntryOption(0, "language", ""); !errors.Is(err, ErrNoValue) {
-		t.Errorf("empty value error = %v, want ErrNoValue", err)
+	for _, key := range []string{"format", "jpeg-quality", "output-dir", "compress"} {
+		if err := d.SetEntryOption(0, key, ""); !errors.Is(err, ErrNoValue) {
+			t.Errorf("%s: empty value error = %v, want ErrNoValue", key, err)
+		}
 	}
 
 	// an int-typed setting keeps its value too
@@ -776,4 +783,435 @@ func TestDocKeepsCommentsBeforeAnEmptyDocumentMarker(t *testing.T) {
 	d, _ := docAt(t, "# a\n---\n# b\n")
 	mustDo(t, d.SetDefault("format", "epub"))
 	wantText(t, d, "# a\n# b\ndefaults:\n  format: epub\n")
+}
+
+func TestDocEmptyValueOverridesATextDefault(t *testing.T) {
+	// skip-pages has no "none" spelling, so "" is how an entry drops a default
+	d, _ := docAt(t, "defaults:\n  skip-pages: 2\n  language: es\nseries:\n  - https://a.example/x\n")
+	for _, key := range []string{"skip-pages", "language", "scanlator", "volumes"} {
+		mustDo(t, d.SetEntryOption(0, key, ""))
+	}
+	mustDo(t, d.SetDefault("scanlator", ""))
+	want := "defaults:\n  skip-pages: 2\n  language: es\n  scanlator: \"\"\nseries:\n  - url: https://a.example/x\n    skip-pages: \"\"\n    language: \"\"\n    scanlator: \"\"\n    volumes: \"\"\n"
+	wantText(t, d, want)
+	for _, s := range d.File().Series[0].Settings {
+		if s.Value != "" {
+			t.Errorf("%s reads back as %q", s.Key, s.Value)
+		}
+	}
+}
+
+func TestDocKeepsMarkerLineComments(t *testing.T) {
+	for _, c := range []struct{ name, text, want string }{
+		{"null marker", "~ # nothing yet\n", "# nothing yet\ndefaults:\n  format: epub\n"},
+		{"document marker", "--- # library\n", "# library\ndefaults:\n  format: epub\n"},
+		{"crlf comments", "# a\r\n# b\r\n", "# a\n# b\ndefaults:\n  format: epub\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, _ := docAt(t, c.text)
+			mustDo(t, d.SetDefault("format", "epub"))
+			wantText(t, d, c.want)
+			mustDo(t, d.SetDefault("language", "en"))
+			wantText(t, d, strings.Replace(c.want, "epub\n", "epub\n  language: en\n", 1))
+		})
+	}
+}
+
+func TestDocAppendedOptionKeepsTrailingCommentTrailing(t *testing.T) {
+	d, _ := docAt(t, "series:\n  - url: https://a/1\n    format: epub\n    # language: es\n  - https://b/2\n")
+	mustDo(t, d.SetEntryOption(0, "volumes", "auto"))
+	wantText(t, d, "series:\n  - url: https://a/1\n    format: epub\n    volumes: auto\n    # language: es\n  - https://b/2\n")
+
+	d, _ = docAt(t, "defaults:\n  format: epub\n  # language: es\n")
+	mustDo(t, d.SetDefault("jpeg-quality", "80"))
+	wantText(t, d, "defaults:\n  format: epub\n  jpeg-quality: 80\n  # language: es\n")
+}
+
+func TestDocBlankLineAfterACommentAttachesItToTheNextItem(t *testing.T) {
+	// yaml.v3's own attachment: a comment, then a blank line, then an item is that
+	// item's foot comment, so it is written below b, even before any edit
+	d, _ := docAt(t, "series:\n  - url: https://a/1\n  # paused a\n\n  - https://b/2\n  - https://c/3\n")
+	mustDo(t, d.MoveEntry(0, 2))
+	wantText(t, d, "series:\n  - https://b/2\n  # paused a\n\n  - https://c/3\n  - url: https://a/1\n")
+}
+
+// commentsIn returns the comment of every line of text that has one, in order
+func commentsIn(text string) []string {
+	var out []string
+	for _, line := range strings.Split(text, "\n") {
+		if i := strings.Index(line, "#"); i >= 0 {
+			out = append(out, strings.TrimSpace(line[i:]))
+		}
+	}
+
+	return out
+}
+
+// unindentComments drops the indent of the lines that are only a comment
+func unindentComments(text string) string {
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		if t := strings.TrimLeft(line, " "); strings.HasPrefix(t, "#") {
+			lines[i] = t
+		}
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+// lineOf is the index of the first line of text that contains s, or -1
+func lineOf(text, s string) int {
+	for i, line := range strings.Split(text, "\n") {
+		if strings.Contains(line, s) {
+			return i
+		}
+	}
+
+	return -1
+}
+
+func TestDocTrailingCommentsStayWhereTheyWere(t *testing.T) {
+	// what can follow the series list: another key, a comment block, nothing
+	tails := map[string]string{
+		"key":     "defaults:\n  format: epub\n",
+		"comment": "\n# block one\n",
+		"nothing": "",
+	}
+	for _, c := range []struct {
+		name, series string
+		edit         func(d *Doc) error
+		want         string // the series list as written after the edit, "" to skip
+	}{
+		{"remove a map before a paused line", "  - url: https://a/1\n  - url: https://b/2\n  # paused\n",
+			func(d *Doc) error { return d.RemoveEntry(1) }, "  - url: https://a/1\n    # paused\n"},
+		{"remove a bare entry after a map", "  - url: https://b/2\n    language: es\n  - https://c/3\n  # paused\n",
+			func(d *Doc) error { return d.RemoveEntry(1) }, "  - url: https://b/2\n    language: es\n    # paused\n"},
+		{"remove the first map above a paused line", "  - url: https://b/2\n    language: es\n  # paused\n  - https://c/3\n",
+			func(d *Doc) error { return d.RemoveEntry(0) }, "  # paused\n  - https://c/3\n"},
+		{"remove the only map", "  - url: https://b/2\n    language: es\n  # paused\n",
+			func(d *Doc) error { return d.RemoveEntry(0) }, ""},
+		{"move a bare entry past a map", "  - url: https://b/2\n    language: es\n  - url: https://c/3\n    format: pdf\n  - https://d/4\n  # paused: https://d/4\n",
+			func(d *Doc) error { return d.MoveEntry(2, 0) }, ""},
+		{"move a map entry before a paused line", "  - https://b/2\n  - url: https://c/3\n    format: pdf\n  # paused: https://d/4\n",
+			func(d *Doc) error { return d.MoveEntry(1, 0) }, ""},
+		{"remove a map after a map", "  - url: https://b/2\n    language: es\n  - url: https://c/3\n    format: pdf\n  # paused: https://d/4\n",
+			func(d *Doc) error { return d.RemoveEntry(1) }, ""},
+		{"set an option on a bare entry", "  - https://a/1\n  # paused\n",
+			func(d *Doc) error { return d.SetEntryOption(0, "language", "en") }, "  - url: https://a/1\n    language: en\n    # paused\n"},
+		{"set an option on a bare entry before a map", "  - https://a/1\n  # A foot\n  - url: https://b/2\n    format: pdf\n",
+			func(d *Doc) error { return d.SetEntryOption(0, "language", "ca") }, ""},
+		{"clear the option again", "  - https://a/1\n  # A foot\n  - url: https://b/2\n    format: pdf\n",
+			func(d *Doc) error {
+				if err := d.SetEntryOption(0, "language", "ca"); err != nil {
+					return err
+				}
+				return d.ClearEntryOption(0, "language")
+			}, ""},
+		{"remove the last of two maps", "  - url: https://b/2\n  - https://c/3\n  # paused\n",
+			func(d *Doc) error { return d.RemoveEntry(1) }, "  - url: https://b/2\n    # paused\n"},
+	} {
+		for name, tail := range tails {
+			t.Run(c.name+" before "+name, func(t *testing.T) {
+				text := "series:\n" + c.series + tail
+				d, _ := docAt(t, text)
+				before := commentsIn(text)
+				mustDo(t, c.edit(d))
+
+				got := d.Text()
+				if after := commentsIn(got); !reflect.DeepEqual(after, before) {
+					t.Fatalf("comments = %q, want %q\n%s", after, before, got)
+				}
+				// the encoder indents a comment at the end of the file less, so compare
+				// the comment lines unindented
+				if c.want != "" && !strings.HasPrefix(unindentComments(got), unindentComments("series:\n"+c.want)) {
+					t.Errorf("text =\n%s\nwant it to start with\nseries:\n%s", got, c.want)
+				}
+				// nothing that was in the series list ends up after what follows it
+				if i, j := lineOf(got, "# paused"), lineOf(got, "defaults:"); i >= 0 && j >= 0 && i > j {
+					t.Errorf("a paused line moved into the defaults:\n%s", got)
+				}
+				if i, j := lineOf(got, "# paused"), lineOf(got, "# block one"); i >= 0 && j >= 0 && i > j {
+					t.Errorf("a paused line moved below the end block:\n%s", got)
+				}
+				f, err := Parse([]byte(got), d.Path())
+				mustDo(t, err)
+				if !reflect.DeepEqual(f, d.File()) {
+					t.Error("File() differs from the parse of Text()")
+				}
+			})
+		}
+	}
+}
+
+// propertyFixture is a series.yaml with every kind of comment: header, above,
+// beside and after entries and options, commented-out entries after bare and
+// map entries, a block in the defaults and a file-end block. Tags: Fh header,
+// Fd defaults, Fo and Fs near the entries, Fe the end; E and D are on an entry
+// or a default. Whether a tag is a head or foot comment is yaml.v3's call, so
+// the test reads it from the parse before each edit
+const propertyFixture = `# Fh1 header one
+# Fh2 header two
+
+defaults:
+  # Dk-format head
+  format: epub # Dv-format
+  language: en
+  # Fd1 - language: es
+series:
+  # E1h
+  - url: https://s/1 # E1l
+    # E1k-language
+    language: es # E1v-language
+    volumes: auto
+    # Fo1 - jpeg-quality: 70
+  # Fs1 - https://s/p1
+  - https://s/2 # E2l
+  # Fs2 - https://s/p2
+  - url: https://s/3
+    format: pdf # E3v-format
+    # Fo2 - volumes: auto
+  - https://s/4
+  # Fs3 - https://s/p3
+
+# Fe1 end of file
+`
+
+var tagRe = regexp.MustCompile(`# ([A-Z][a-z]?[0-9a-z]*(?:-[a-z]+)?)\b`)
+
+// tagsIn returns the tags of the comments in text, in order
+func tagsIn(text string) []string {
+	var out []string
+	for _, m := range tagRe.FindAllStringSubmatch(text, -1) {
+		out = append(out, m[1])
+	}
+
+	return out
+}
+
+// sectionOf returns the lines of text from the top-level key to the next one
+func sectionOf(lines []string, key string) (int, int) {
+	start := -1
+	for i, line := range lines {
+		if line != "" && line[0] != ' ' && line[0] != '#' && line[0] != '-' {
+			if start >= 0 {
+				return start, i
+			}
+			if strings.HasPrefix(line, key+":") {
+				start = i
+			}
+		}
+	}
+
+	return start, len(lines)
+}
+
+func TestDocEditsKeepEveryCommentThroughManyOperations(t *testing.T) {
+	// defaults before the series, and after it
+	after := func(fixture string) string {
+		i, j := strings.Index(fixture, "defaults:"), strings.Index(fixture, "series:")
+		k := strings.Index(fixture, "\n# Fe1")
+		return fixture[:i] + fixture[j:k+1] + fixture[i:j] + fixture[k+1:]
+	}
+	for name, fixture := range map[string]string{"defaults first": propertyFixture, "defaults last": after(propertyFixture)} {
+		t.Run(name, func(t *testing.T) {
+			runPropertySequence(t, fixture)
+		})
+	}
+}
+
+func runPropertySequence(t *testing.T, fixture string) {
+	d, _ := docAt(t, fixture)
+	alive := map[string]bool{}
+	for _, tag := range tagsIn(fixture) {
+		alive[tag] = true
+	}
+	order := tagsIn(fixture)
+
+	seed := uint32(7)
+	next := func(n int) int {
+		seed = seed*1664525 + 1013904223
+		return int(seed>>8) % n
+	}
+	options := []string{"language", "format", "volumes", "scanlator", "jpeg-quality"}
+	values := map[string]string{"language": "ca", "format": "pdf", "volumes": "auto", "scanlator": "x", "jpeg-quality": "80"}
+	newURL := 10
+	done := map[string]int{}
+	defer func() {
+		total := 0
+		for _, n := range done {
+			total += n
+		}
+		t.Logf("%d operations: %v", total, done)
+		if total < 100 {
+			t.Errorf("only %d operations ran: %v", total, done)
+		}
+	}()
+
+	for step := 0; step < 150; step++ {
+		series := d.File().Series
+		n := len(series)
+		lost := func(path ...any) {
+			for _, tag := range ownComments(t, d.Text(), path...) {
+				alive[tag] = false
+			}
+		}
+		moved := false
+		var desc string
+		var err error
+		switch op := next(9); {
+		case op == 0 && n > 0:
+			i, key := next(n), options[next(len(options))]
+			desc = fmt.Sprintf("SetEntryOption(%d, %s)", i, key)
+			err = d.SetEntryOption(i, key, values[key])
+		case op == 1 && n > 0:
+			i, key := next(n), options[next(len(options))]
+			desc = fmt.Sprintf("ClearEntryOption(%d, %s)", i, key)
+			lost("series", i, key)
+			err = d.ClearEntryOption(i, key)
+		case op == 2 && n > 3:
+			i := next(n)
+			desc = fmt.Sprintf("RemoveEntry(%d)", i)
+			lost("series", i)
+			err = d.RemoveEntry(i)
+		case op == 3 || n <= 3:
+			newURL++
+			desc = "AddEntry"
+			_, err = d.AddEntry(fmt.Sprintf("https://s/%d", newURL))
+		case op == 4 && n > 1:
+			from, to := next(n), next(n)
+			desc = fmt.Sprintf("MoveEntry(%d, %d)", from, to)
+			err = d.MoveEntry(from, to)
+			moved = from != to
+		case op == 5:
+			key := options[next(len(options))]
+			desc = "SetDefault " + key
+			err = d.SetDefault(key, values[key])
+		case op == 6:
+			key := options[next(len(options))]
+			desc = "ClearDefault " + key
+			lost("defaults", key)
+			err = d.ClearDefault(key)
+		case op == 7 && n > 0:
+			i := next(n)
+			desc = fmt.Sprintf("SetEntryURL(%d)", i)
+			newURL++
+			err = d.SetEntryURL(i, fmt.Sprintf("https://s/%d", newURL))
+		default:
+			continue
+		}
+		if err != nil {
+			t.Fatalf("step %d %s: %v", step, desc, err)
+		}
+		done[strings.FieldsFunc(desc, func(r rune) bool { return r == 0x28 || r == 0x20 })[0]]++
+		text := d.Text()
+
+		got := tagsIn(text)
+		var want []string
+		for _, tag := range order {
+			if alive[tag] {
+				want = append(want, tag)
+			}
+		}
+		if moved {
+			// an entry's own comments move with it; the others keep their order
+			a, b := slices.Clone(got), slices.Clone(want)
+			slices.Sort(a)
+			slices.Sort(b)
+			if !slices.Equal(a, b) {
+				t.Fatalf("step %d %s: comments %q, want the same as %q\n%s", step, desc, got, want, text)
+			}
+		} else if !slices.Equal(got, want) {
+			t.Fatalf("step %d %s: comments %q, want %q\n%s", step, desc, got, want, text)
+		}
+		order = got
+
+		f, err := Parse([]byte(text), d.Path())
+		if err != nil {
+			t.Fatalf("step %d %s: %v\n%s", step, desc, err, text)
+		}
+		if !reflect.DeepEqual(f, d.File()) {
+			t.Fatalf("step %d %s: File() differs from the parse of Text()", step, desc)
+		}
+		checkSections(t, step, desc, text)
+	}
+}
+
+// ownComments returns the tags in the head and line comments of the nodes an
+// edit removes: the entry series[i], its option key, or the default key. A foot
+// comment is never one of them, as it has to survive
+func ownComments(t *testing.T, text string, path ...any) []string {
+	t.Helper()
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Content) == 0 {
+		return nil
+	}
+	pairAt := func(m *yaml.Node, key string) []*yaml.Node {
+		if m.Kind != yaml.MappingNode {
+			return nil
+		}
+		for i := 0; i+1 < len(m.Content); i += 2 {
+			if m.Content[i].Value == key {
+				return m.Content[i : i+2]
+			}
+		}
+
+		return nil
+	}
+	section := pairAt(doc.Content[0], path[0].(string))
+	if section == nil {
+		return nil
+	}
+	var nodes []*yaml.Node
+	switch p := path[1].(type) {
+	case string:
+		nodes = pairAt(section[1], p)
+	case int:
+		item := section[1].Content[p]
+		if len(path) == 2 {
+			nodes = []*yaml.Node{item}
+		} else {
+			nodes = pairAt(item, path[2].(string))
+		}
+	}
+
+	var out []string
+	var walk func(n *yaml.Node)
+	walk = func(n *yaml.Node) {
+		out = append(out, tagsIn(n.HeadComment+"\n"+n.LineComment)...)
+		for _, c := range n.Content {
+			walk(c)
+		}
+	}
+	for _, n := range nodes {
+		walk(n)
+	}
+
+	return out
+}
+
+// checkSections asserts each comment is still in the part of the file it was in
+func checkSections(t *testing.T, step int, desc, text string) {
+	t.Helper()
+	lines := strings.Split(text, "\n")
+	ds, de := sectionOf(lines, "defaults")
+	ss, _ := sectionOf(lines, "series")
+	if ds < 0 || ss < 0 {
+		return
+	}
+	first := min(ds, ss)
+	for i, line := range lines {
+		for _, tag := range tagsIn(line) {
+			switch c := tag[:2]; {
+			case c == "Fh" && i > first:
+				t.Fatalf("step %d %s: %s is below the first key\n%s", step, desc, tag, text)
+			case (c == "Fd" || c == "Dk" || c == "Dv") && (i < ds || i >= de):
+				t.Fatalf("step %d %s: %s left the defaults\n%s", step, desc, tag, text)
+			case (c == "Fo" || c == "Fs" || tag[0] == 'E') && (i < ss || (ds > ss && i >= ds) || (i >= ds && i < de)):
+				t.Fatalf("step %d %s: %s left the series\n%s", step, desc, tag, text)
+			}
+		}
+	}
 }

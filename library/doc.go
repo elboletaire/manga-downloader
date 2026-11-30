@@ -41,17 +41,17 @@ var ErrNotEditable = errors.New("this entry is neither a URL nor a map, so it ca
 // ErrKey is what an edit returns for a key a library can't hold, refused or unknown
 var ErrKey = errors.New("a library can't hold that setting")
 
-// ErrNoValue is what a set returns for an empty value; clearing the key removes it
+// ErrNoValue is what a set returns for an empty value of a setting that can't be
+// empty; clearing the key removes it
 var ErrNoValue = errors.New("a setting needs a value; ClearDefault or ClearEntryOption removes it")
 
 // ErrWouldNotParse is what an edit returns when its result would not parse, so
 // the document is left as it was
 var ErrWouldNotParse = errors.New("the edit was refused, as the file would not parse")
 
-// Doc is a series.yaml held as its YAML document, so an edit keeps the file's
-// comments, key order and values. Edits change the text in memory until Save
-// writes it, if the file on disk is still the one read. A Doc is not safe for
-// concurrent use.
+// Doc is a series.yaml held as its YAML document, so an edit keeps its comments,
+// key order and values. Edits stay in memory until Save writes them; a Doc is
+// not safe for concurrent use.
 type Doc struct {
 	path   string
 	raw    []byte // the text as it stands, edits included
@@ -203,7 +203,7 @@ func (d *Doc) RemoveEntry(i int) error {
 
 	return d.edit(func(top *yaml.Node) (bool, error) {
 		seq := block(top, "series", yaml.SequenceNode, "!!seq")
-		keepFoot(seq.Content, i, i+1, seq)
+		keepFoot(seq.Content, i, i+1, 1, seq)
 		seq.Content = slices.Delete(seq.Content, i, i+1)
 		return true, nil
 	})
@@ -223,7 +223,7 @@ func (d *Doc) MoveEntry(from, to int) error {
 			return false, nil
 		}
 		seq := block(top, "series", yaml.SequenceNode, "!!seq")
-		keepFoot(seq.Content, from, from+1, seq)
+		keepFoot(seq.Content, from, from+1, 1, seq)
 		item := seq.Content[from]
 		seq.Content = slices.Delete(seq.Content, from, from+1)
 		seq.Content = slices.Insert(seq.Content, to, item)
@@ -276,10 +276,9 @@ func (d *Doc) ClearEntryOption(i int, keys ...string) error {
 	})
 }
 
-// Save writes the document over the file when the file still matches the one
-// read, and writes nothing when no edit changed the text. A symlink stays a
-// link: Save writes the file it names, and creates a dangling link's target
-// there. A new file gets mode 0600, an existing one keeps its mode
+// Save writes the document when the file still matches the one read, and
+// nothing when no edit changed the text. A symlink stays a link (a dangling
+// one gets its target created); a new file is 0600, an existing one keeps its mode
 func (d *Doc) Save() error {
 	if d.err != nil {
 		return ErrUnreadable
@@ -386,17 +385,24 @@ func (d *Doc) edit(change func(top *yaml.Node) (bool, error)) error {
 	return nil
 }
 
-// checkSet refuses a key that can't be a setting, and an empty value, which
-// would parse as a setting with no value
+// checkSet refuses a key that can't be a setting, and an empty value unless "" is
+// the setting's built-in default (language, scanlator, skip-pages, volumes), which
+// an entry needs to override a default; it is written quoted
 func checkSet(key, value string, entry bool) error {
 	if msg := keyProblem(key, entry); msg != "" {
 		return fmt.Errorf("%w: %s", ErrKey, msg)
 	}
-	if value == "" {
+	if value == "" && !emptyByDefault(key) {
 		return fmt.Errorf("%q: %w", key, ErrNoValue)
 	}
 
 	return nil
+}
+
+// emptyByDefault reports whether "" is the built-in default of the setting key
+func emptyByDefault(key string) bool {
+	f := flagSet(&grabber.Settings{}).Lookup(key)
+	return f != nil && f.Value.Type() == "string" && f.DefValue == ""
 }
 
 // editableEntry refuses an entry that is neither a URL nor a map, or is aliased;
@@ -422,12 +428,14 @@ func asMap(item *yaml.Node) (*yaml.Node, error) {
 
 	urlNode := scalar("!!str", url)
 	urlNode.LineComment = item.LineComment
+	key := keyNode("url")
+	// yaml.v3 writes a map's own foot comment out of place; its last key carries it
+	key.FootComment = item.FootComment
 	*item = yaml.Node{
 		Kind:        yaml.MappingNode,
 		Tag:         "!!map",
 		HeadComment: item.HeadComment,
-		FootComment: item.FootComment,
-		Content:     []*yaml.Node{keyNode("url"), urlNode},
+		Content:     []*yaml.Node{key, urlNode},
 	}
 
 	return item, nil
@@ -501,17 +509,26 @@ func decode(raw []byte) (*yaml.Node, error) {
 	return &doc, err
 }
 
-// commentLines returns the comment and blank lines of text, the only lines a
-// file with no content keeps besides its markers
+// commentLines returns the comment and blank lines of text, and the comment on
+// a marker line ("--- # a", "~ # b"): the only lines a file with no content keeps
 func commentLines(text []byte) []byte {
 	var out []byte
 	for _, line := range bytes.SplitAfter(text, []byte("\n")) {
-		if t := bytes.TrimSpace(line); len(t) == 0 || t[0] == '#' {
-			out = append(out, line...)
+		t := bytes.TrimSpace(line)
+		switch {
+		case len(line) == 0:
+		case len(t) == 0 || t[0] == '#':
+			out = append(out, t...)
+			out = append(out, '\n')
+		default:
+			if i := bytes.IndexAny(t, " \t"); i > 0 {
+				word, rest := string(t[:i]), bytes.TrimSpace(t[i:])
+				if len(rest) > 0 && rest[0] == '#' && (word == "---" || word == "..." || word == "~" || strings.EqualFold(word, "null")) {
+					out = append(out, rest...)
+					out = append(out, '\n')
+				}
+			}
 		}
-	}
-	if len(out) > 0 && !bytes.HasSuffix(out, []byte("\n")) {
-		out = append(out, '\n')
 	}
 
 	return out
@@ -572,7 +589,13 @@ func setPair(m *yaml.Node, key, flagType, value string) {
 		setScalar(m.Content[i+1], valueNode(flagType, value))
 		return
 	}
-	m.Content = append(m.Content, keyNode(key), valueNode(flagType, value))
+	k := keyNode(key)
+	if len(m.Content) > 0 {
+		// trailing commented options stay trailing: the last key's foot moves down
+		last := tail(m)
+		k.FootComment, last.FootComment = last.FootComment, ""
+	}
+	m.Content = append(m.Content, k, valueNode(flagType, value))
 }
 
 // removePair removes key and its value from the mapping m, and reports whether
@@ -582,23 +605,19 @@ func removePair(m *yaml.Node, key string) bool {
 	if i < 0 {
 		return false
 	}
-	keepFoot(m.Content, i, i+2, m)
+	keepFoot(m.Content, i, i+2, 2, m)
 	m.Content = slices.Delete(m.Content, i, i+2)
 
 	return true
 }
 
-// keepFoot moves the foot comments of content[from:to], the nodes about to
-// leave their place, so the file keeps them: onto the node before them, else
-// the node after them as head comments, else owner. yaml.v3 hangs a comment that
-// follows an item on that item, so removing the item would take it along
-func keepFoot(content []*yaml.Node, from, to int, owner *yaml.Node) {
+// keepFoot keeps the foot comments of content[from:to], about to leave (width 1
+// for list items, 2 for key and value): after the previous item, else ahead of
+// the next, else on owner. A map's own foot is misplaced, so tail's node holds it
+func keepFoot(content []*yaml.Node, from, to, width int, owner *yaml.Node) {
 	var lines []string
 	for _, n := range content[from:to] {
-		if n.FootComment != "" {
-			lines = append(lines, n.FootComment)
-			n.FootComment = ""
-		}
+		lines = takeFeet(n, lines)
 	}
 	if len(lines) == 0 {
 		return
@@ -607,14 +626,44 @@ func keepFoot(content []*yaml.Node, from, to int, owner *yaml.Node) {
 
 	switch {
 	case from > 0:
-		prev := content[from-1]
-		prev.FootComment = joinComments(prev.FootComment, text)
+		t := tail(content[from-width]) // for a pair, its key
+		t.FootComment = joinComments(t.FootComment, text)
 	case to < len(content):
 		next := content[to]
 		next.HeadComment = joinComments(text, next.HeadComment)
 	default:
 		owner.FootComment = joinComments(owner.FootComment, text)
 	}
+}
+
+// tail is the node that carries the comment trailing n: n itself for a scalar,
+// the last key of a map, the tail of a list's last item
+func tail(n *yaml.Node) *yaml.Node {
+	if len(n.Content) == 0 {
+		return n
+	}
+	switch n.Kind {
+	case yaml.MappingNode:
+		return n.Content[len(n.Content)-2]
+	case yaml.SequenceNode:
+		return tail(n.Content[len(n.Content)-1])
+	}
+
+	return n
+}
+
+// takeFeet appends the foot comments in n's subtree to lines, in file order,
+// and clears them
+func takeFeet(n *yaml.Node, lines []string) []string {
+	for _, c := range n.Content {
+		lines = takeFeet(c, lines)
+	}
+	if n.FootComment != "" {
+		lines = append(lines, n.FootComment)
+		n.FootComment = ""
+	}
+
+	return lines
 }
 
 // joinComments is a then b, one comment block per line
@@ -656,10 +705,9 @@ var yaml11Bools = []string{"y", "Y", "yes", "Yes", "YES", "on", "On", "ON", "n",
 // settings take
 var wholeNumber = regexp.MustCompile(`^(0|-?[1-9][0-9]*)$`)
 
-// valueNode is the scalar a setting's value is written as. A bool or int value
-// carries its type only when it reads as that type, so it is written plain;
-// any other value is text, which the encoder quotes where YAML would read it as
-// something else
+// valueNode is the scalar a setting's value is written as: a bool or int plain
+// when the text reads as one, else text, which the encoder quotes where YAML
+// would read it as another type
 func valueNode(flagType, value string) *yaml.Node {
 	switch {
 	case flagType == "bool" && (value == "true" || value == "false"):
