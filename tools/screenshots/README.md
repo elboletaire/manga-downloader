@@ -64,6 +64,12 @@ constants near `RELEASE_VERSION` in `mock.ts`.
 - `14-skip-existing`: a run in progress whose first two chapters are already in
   the folder (`&exists` with `running`), listed as skipped above the rows
   downloading.
+- `15-library` to `20-library-empty`: the Library tab. Each one clicks the view
+  switch's Library tab (`[data-view=library]`) through `SHOT_JS`, as `13-settings`
+  clicks the gear. `16-library-options` opens series 2's own options (`&open=2`),
+  `19-library-yaml` opens the YAML drawer (`&yaml`), and `17-library-updating`,
+  `18-library-finished` use the `library-updating` and `library-finished` mock
+  scenarios, which come with the update's display.
 
 ## Languages
 

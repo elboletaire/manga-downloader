@@ -145,6 +145,165 @@ Sites whose image servers limit the request rate get lower limits on their own.
 Downloads go through the proxy in `HTTPS_PROXY` or `HTTP_PROXY` when the app is
 started with one set, as on the [command line](cli.md#environment-variables).
 
+## Library
+
+The Library keeps a list of series and updates them all at once. Each series
+downloads the chapters it doesn't have yet, and skips the files already in its
+folder. It's the same list the command line's [`library`](cli.md#library)
+command reads, so both see the same series.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/15-library-dark.webp">
+  <img alt="The Library with its list of series on the left, the Defaults tab and the Update button on the right" src="../assets/screenshots/15-library-light.webp">
+</picture>
+
+Switch to it with *Series | Library* at the top of the window, or with the
+*Library · N series* button on the start screen. The window opens on Library
+while an update is running, and otherwise on Series. The choice isn't kept
+between launches.
+
+**The file.** The list is `series.yaml` in your config folder: on Linux
+`$XDG_CONFIG_HOME/manga-downloader/series.yaml` (or
+`~/.config/manga-downloader/series.yaml`), on macOS
+`~/Library/Application Support/manga-downloader/series.yaml`, and on Windows
+`%AppData%\manga-downloader\series.yaml`. The file doesn't exist until the first
+series is added. Every change is saved to it at once. The app keeps the file's
+comments, key order and quoting, but it normalises the layout: indentation
+becomes two spaces, lists are indented under their key, and blank lines between
+series can be lost. Removing a series doesn't delete its files.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/20-library-empty-dark.webp">
+  <img alt="The empty Library: a mascot, the line saying the list is saved to series.yaml, and a box to add the first series' URL" src="../assets/screenshots/20-library-empty-light.webp">
+</picture>
+
+**Adding a series.** Type or paste a URL in the box at the end of the list, then
+press Enter or leave the box. Paste several URLs, one per line, and each line
+adds a series. A line the app refuses stops the paste: that line stays in the
+box, and the lines after it aren't added. A URL that doesn't start with `http://`
+or `https://` is refused at once, and so is one the library already has for the
+same language.
+
+A series added by URL is looked up in the background, for its title and chapter
+count, while its row says *Checking the URL…*. The lookup never opens a browser
+window. A site that needs one isn't looked up, so its row shows only its host
+until the first update. A lookup that fails isn't retried on its own, and the
+update still tries the series.
+
+On the Series screen, *Add to library* adds the series you have loaded, with the
+language and scanlation group it's loaded with. Its title and chapter count come
+from the listing, so it isn't looked up again.
+
+**Editing the list.** Change a series' URL in its row's box, then press Enter or
+leave the box. Pressing Enter in an empty box removes the series. Leaving an
+empty box never removes it: the URL comes back. To remove a series without
+typing, use the row's remove button. Drag a row by its handle, or select the
+handle and press ↑ or ↓, to move it. Escape cancels a drag, and so does letting
+go outside the list. There is no undo.
+
+A row the file can't read, such as one with an unknown key or an alias, shows its
+reason. You can remove it or move it, but its URL can only be fixed in the file.
+
+**Defaults and a series' own options.** The *Defaults* tab sets the file's
+`defaults`, the settings every series takes: the folder (*Save · for every
+series*), *Series folders*, *Format*, *Reading direction*, *Pack as*, *Language*,
+*Scanlator*, the pages options and, under *Advanced*, the *Filename template*, the
+*JPEG quality* and *Show the browser window*. *Skip existing files* is always on
+in a library, and the tab says so.
+
+A series' own options are set from its row: open the row's options button
+(*Uses the defaults* or *N own options*). An option the series sets shows *Set
+here*, with a ↻ button that takes it back to the library default. An option it
+doesn't set shows *Library default*. Changing an option there applies to that
+series only. *Reset all* clears every option the panel shows for the series. The
+settings the panel has no control for are listed under *Also set in the file*, and
+they, like the series' folder, stay in the file. *Show the browser window* is a
+default only, so a series can't set it.
+
+Each setting resolves in one order: the series' own option, then the file's
+default, then the built-in default. The Options you save on the Series screen take
+no part in an update. A volume range in a series' *Volumes* option, such as
+`1-7/8-16`, packs those volumes. `no` packs one file per chapter for that series,
+even when the defaults pack volumes.
+
+**Updating.** The *Update N series* button under the side panel updates every
+series that the file reads correctly, one at a time, in list order. The line above
+it says where the files go. The button stays disabled, with the reason beside it,
+while the file can't be read, the library is empty or nothing can be updated, a
+Series download runs or loads, or an update is already running. A series with a
+problem is left out and the line says how many.
+
+An update always skips the files already in a folder. It uses the defaults'
+*Show the browser window*, and it runs unattended: a site that needs a person to
+pass a browser check fails with "needs a person to pass a check in the browser
+window", and the update doesn't wait for you. *Retry* on a failed row runs it
+again with the browser window in front of you, so the browser alert can appear and
+wait for you. *Cancel* lets the chapters already downloading finish, and starts no
+new chapter or series.
+
+While an update runs, the Series screen can't load or download, and the library
+can't be changed. Each row shows its state: waiting, checking, downloading with a
+progress bar, saved N, up to date, failed with the reason, or cancelled. The
+*Activity* tab lists each series and ends with a summary: how many were updated,
+were up to date and failed, the new files saved, the failures, and buttons to
+*Open folder* and to *Retry N failed*.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/17-library-updating-dark.webp">
+  <img alt="The Library while it updates: the rows show their state, with a progress bar on the one downloading, and the Library tab shows a spinner" src="../assets/screenshots/17-library-updating-light.webp">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/18-library-finished-dark.webp">
+  <img alt="The Activity tab after a library update, with its summary of updated, up to date and failed series and a Retry button" src="../assets/screenshots/18-library-finished-light.webp">
+</picture>
+
+**Comments and moves.** When a series is removed, the comments above it stay in
+the file. Commented-out series and options stay where they were, and a plain note
+written directly above the series goes with it. When a series is moved, the
+comments above it move with it, and a comment under it stays in place.
+
+**Own options in the file.** A series' own options are its keys under the series
+URL, and `volumes: no` on it gives one file per chapter there. Keys the panel
+can't show, such as `retry`, stay where they are.
+
+**When the file changes on disk.** The app checks the file when its window gets
+focus, and reads it again when it has changed. A strip then says what changed:
+series added, changed or removed. *Dismiss* hides it.
+
+**When the file can't be read.** A file that doesn't parse, such as one with a
+bad line, locks the Library. The strip names the reason and the line. The list
+still shows the series as they last were, but nothing can be changed until the
+file is fixed. *Open file* opens it in the system's handler, and *Reload* reads it
+again.
+
+**Show.** The *Show* button on the file bar opens the file as it is on disk right
+now, read-only, with its YAML coloured. Its *Copy* and *Open file* buttons work on
+the text. The button stays disabled until the file exists.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/19-library-yaml-dark.webp">
+  <img alt="The Library with the YAML drawer open, showing series.yaml as it is on disk, coloured" src="../assets/screenshots/19-library-yaml-light.webp">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/16-library-options-dark.webp">
+  <img alt="A series' own options open under its row, with the options it sets marked Set here and the rest marked Library default" src="../assets/screenshots/16-library-options-light.webp">
+</picture>
+
+**What the app writes.** Besides the series and the edits you make:
+
+- `output-dir`. The first time the Library is read after the app starts, if the
+  file names no output folder, the app writes the download folder from your
+  Options into the file's `defaults`. Creating the file with its first series
+  does the same. *Browse…* under *Save · for every series* changes it.
+- `series.cache.json`, next to the file. It keeps each series' first name and
+  folder, its chapter count and the result of its last run. Each save merges what
+  is on disk first, so the app and a command-line run can share it. Deleting it is
+  safe, and the next update rebuilds it, but it forgets the names: a series the site
+  has since renamed then takes the new name and downloads into a new folder. The
+  [command line guide](cli.md#library) has the details.
+
 ## Settings and the update check
 
 The gear icon (below the URL box on the start screen, in the header of the full
