@@ -752,6 +752,22 @@ func TestClearLibraryOptionsKeepsExtraKeys(t *testing.T) {
 	}
 }
 
+func TestClearLibraryOptionsKeepsOutputDirAndComments(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: epub\n    output-dir: /downloads\n    retry: 3 # kept\n")
+	id := a.CheckLibrary().Entries[0].ID
+	dto, err := a.ClearLibraryOptions(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := libraryText(t, a)
+	if strings.Contains(text, "format") || !strings.Contains(text, "output-dir: /downloads") || !strings.Contains(text, "retry: 3 # kept") {
+		t.Errorf("file %q, want output-dir and retry left, comment kept", text)
+	}
+	if !slices.Contains(dto.Entries[0].Own, "outputDir") {
+		t.Errorf("own %v, want outputDir kept", dto.Entries[0].Own)
+	}
+}
+
 func TestMoveLibraryEntryKeepsIDs(t *testing.T) {
 	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n")
 	before := libraryIDs(a.CheckLibrary())

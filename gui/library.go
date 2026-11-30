@@ -1321,10 +1321,11 @@ func (a *App) ClearLibraryOption(id int, key string) (LibraryDTO, error) {
 	}, libraryCheck{inPlace: true})
 }
 
-// ClearLibraryOptions removes from the series with id every setting the window
-// has a control for. The settings with none (see libraryExtraKeys) stay as they are.
+// ClearLibraryOptions removes from the series with id every setting the
+// own-options panel can clear. The settings with no control (see libraryExtraKeys)
+// and output-dir stay as they are.
 func (a *App) ClearLibraryOptions(id int) (LibraryDTO, error) {
-	keys := slices.Sorted(maps.Keys(libraryControls))
+	keys := panelKeys()
 
 	return a.ctrl.editEntry(id, func(d *library.Doc, rows []libraryRow) error {
 		i, err := rowIndex(rows, id)
@@ -1338,6 +1339,19 @@ func (a *App) ClearLibraryOptions(id int) (LibraryDTO, error) {
 
 		return duplicateErr(before, d.File(), i)
 	}, libraryCheck{inPlace: true})
+}
+
+// panelKeys are the controlled settings a series' Reset all clears. output-dir is
+// left out: the panel has no folder control on a series, so the file keeps it.
+func panelKeys() []string {
+	keys := []string{}
+	for _, key := range slices.Sorted(maps.Keys(libraryControls)) {
+		if key != "output-dir" {
+			keys = append(keys, key)
+		}
+	}
+
+	return keys
 }
 
 // ChooseLibraryFolder asks for the folder with the native picker and writes it as
