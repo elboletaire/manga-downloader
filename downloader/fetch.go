@@ -36,13 +36,23 @@ type File struct {
 // ProgressCallback is a function type for progress updates with optional error
 type ProgressCallback func(page, progress int, err error)
 
-// FetchChapter downloads all the pages of a chapter. Cancelling ctx cuts
-// short the waits between retries; requests already under way still finish.
+// FetchChapter downloads all the pages of a chapter, stopping at the first page
+// that fails for good. Cancelling ctx cuts retry waits short; pages already
+// launched still finish.
 func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapter, onprogress ProgressCallback) ([]*File, error) {
 	var pace func()
 	if p, ok := site.(grabber.PagePacer); ok {
 		pace = p.WaitPage
 	}
+
+	// The first page error cancels stop: no page launches after it and the
+	// retry waits end, so a dead chapter isn't retried page by page. A cancelled
+	// ctx only cuts the waits short.
+	stop, cancelStop := context.WithCancel(context.WithoutCancel(ctx))
+	defer cancelStop()
+	wait, cancelWait := context.WithCancel(ctx)
+	defer cancelWait()
+	context.AfterFunc(stop, cancelWait)
 
 	wg := sync.WaitGroup{}
 	guard := make(chan struct{}, site.GetMaxConcurrency().Pages)
@@ -57,7 +67,13 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 	res := make([]*File, len(chapter.Pages)) // Pre-allocate slice with correct size
 
 	for i, page := range chapter.Pages {
-		guard <- struct{}{}
+		select {
+		case guard <- struct{}{}:
+		case <-stop.Done():
+		}
+		if stop.Err() != nil {
+			break
+		}
 		wg.Add(1)
 		go func(page grabber.Page, idx int) {
 			defer wg.Done()
@@ -66,7 +82,7 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 			if page.NoReferer {
 				referer = ""
 			}
-			file, err := fetchFile(ctx, http.RequestParams{
+			file, err := fetchFile(stop, wait, http.RequestParams{
 				URL:     page.URL,
 				Referer: referer,
 				Headers: page.Headers,
@@ -79,6 +95,7 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 					onprogress(idx, idx, err)
 				default:
 				}
+				cancelStop()
 				<-guard
 				return
 			}
@@ -94,12 +111,19 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 		close(done)
 	}()
 
+	var err error
 	select {
-	case err := <-errChan:
-		close(guard)
-		return nil, err
+	case err = <-errChan:
 	case <-done:
-		close(guard)
+		// An error sent just before done closed may still be in errChan; select would pick at random.
+		select {
+		case err = <-errChan:
+		default:
+		}
+	}
+	close(guard)
+	if err != nil {
+		return nil, err
 	}
 
 	// sort files by page number
@@ -111,19 +135,25 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 }
 
 // FetchFile gets an online file, retrying a failure up to retries more times
-// (see fetchFile and retryWait); a challenge page fails at once. transform, if
-// non-nil, post-processes the bytes. Cancelling ctx abandons the wait before a
-// retry.
+// (see fetchFile); transform, if non-nil, post-processes the bytes, and
+// cancelling ctx abandons a retry's wait.
 func FetchFile(ctx context.Context, params http.RequestParams, page uint, retries uint8, transform func([]byte) ([]byte, error)) (*File, error) {
-	return fetchFile(ctx, params, page, retries, transform, nil)
+	return fetchFile(context.WithoutCancel(ctx), ctx, params, page, retries, transform, nil)
 }
 
 // fetchFile is FetchFile with an optional pace, called before every attempt.
-func fetchFile(ctx context.Context, params http.RequestParams, page uint, retries uint8, transform func([]byte) ([]byte, error), pace func()) (file *File, err error) {
+// stop refuses attempts once cancelled; wait ends the retry waits.
+func fetchFile(stop, wait context.Context, params http.RequestParams, page uint, retries uint8, transform func([]byte) ([]byte, error), pace func()) (file *File, err error) {
 	orig := params.URL
 	for attempt := uint8(0); ; attempt++ {
+		if stop.Err() != nil {
+			return nil, cancelled(stop, err)
+		}
 		if pace != nil {
 			pace()
+			if stop.Err() != nil {
+				return nil, cancelled(stop, err)
+			}
 		}
 		var data []byte
 		data, err = fetchFileOnce(params)
@@ -153,12 +183,21 @@ func fetchFile(ctx context.Context, params http.RequestParams, page uint, retrie
 
 		t := time.NewTimer(retryWait(err))
 		select {
-		case <-ctx.Done():
+		case <-wait.Done():
 			t.Stop()
-			return nil, fmt.Errorf("%w (while waiting to retry after: %w)", ctx.Err(), err)
+			return nil, cancelled(wait, err)
 		case <-t.C:
 		}
 	}
+}
+
+// cancelled is the error of an attempt that ctx stopped, with the failure it
+// was about to retry when there is one.
+func cancelled(ctx context.Context, last error) error {
+	if last == nil {
+		return ctx.Err()
+	}
+	return fmt.Errorf("%w (while waiting to retry after: %w)", ctx.Err(), last)
 }
 
 // bustCache appends a unique retry= query to a URL, so a CDN's cached 404

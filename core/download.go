@@ -458,7 +458,7 @@ loop:
 			if run != nil {
 				defer func() {
 					if run.finish(chap, kept, skippedAll) {
-						s.packVolume(run, outDir, ev)
+						s.packVolume(ctx, run, outDir, ev)
 					}
 				}()
 			}
@@ -634,8 +634,14 @@ func listedChapters(chapters grabber.Filterables) []*grabber.Chapter {
 	return out
 }
 
-// packVolume packs a volume whose chapters are all done, or reports it empty
-func (s *Series) packVolume(r *volumeRun, outDir string, ev Events) {
+// packVolume packs a volume whose chapters are all done, or reports it empty.
+// A cancelled run doesn't pack a volume one of whose chapters failed: the
+// failure may be the cancel's.
+func (s *Series) packVolume(ctx context.Context, r *volumeRun, outDir string, ev Events) {
+	if err := ctx.Err(); err != nil && len(r.downloaded)+r.skipped < len(r.v.Chapters) {
+		ev.VolumePacked(r.v, "", err)
+		return
+	}
 	if len(r.downloaded) == 0 {
 		err := ErrEmptyVolume
 		if r.skipped == len(r.v.Chapters) {

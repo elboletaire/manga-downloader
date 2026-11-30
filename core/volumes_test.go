@@ -564,6 +564,79 @@ func TestDownloadVolumesCancelled(t *testing.T) {
 	}
 }
 
+// cancelOnDownloaded cancels the run once a chapter is downloaded
+type cancelOnDownloaded struct {
+	*recorder
+	cancel context.CancelFunc
+}
+
+func (r *cancelOnDownloaded) Downloaded(c *grabber.Chapter) {
+	r.recorder.Downloaded(c)
+	r.cancel()
+}
+
+// A run cancelled while one of a volume's chapters is still going packs no
+// part of the volume: the other chapter fails with the cancel, which would
+// otherwise complete the volume with a gap
+func TestDownloadVolumesCancelledMidRunPacksNothing(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		// a 429 waits out its Retry-After, which only the cancel ends
+		fakeChapter{number: 2, pages: 1, limited: map[int]bool{0: true}})
+	site.Settings.MaxConcurrency = grabber.MaxConcurrency{Chapters: 2, Pages: 1}
+	site.Settings.Volumes = "1-2"
+	site.Settings.Retry = 1
+	series, dir := newSeries(t, site, false)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	rec := &cancelOnDownloaded{recorder: &recorder{}, cancel: cancel}
+	if _, err := series.Download(ctx, listed(site), nil, "", rec); !errors.Is(err, context.Canceled) {
+		t.Fatalf("got %v, want context.Canceled", err)
+	}
+	if rec.count("volume-packing 1") != 0 {
+		t.Errorf("cancelled volume was packed: %q", rec.events)
+	}
+	if len(cbzFiles(t, dir)) != 0 {
+		t.Errorf("a cancelled run wrote a volume with a gap: %q", rec.events)
+	}
+}
+
+// cancelOnStarted cancels the run once want chapters have started
+type cancelOnStarted struct {
+	*recorder
+	cancel  context.CancelFunc
+	want    int32
+	started atomic.Int32
+}
+
+func (r *cancelOnStarted) Started(c *grabber.Chapter) {
+	r.recorder.Started(c)
+	if r.started.Add(1) == r.want {
+		r.cancel()
+	}
+}
+
+// A cancel after both chapters of a volume have started doesn't cost it: they
+// finish, so the volume is packed, and the run still reports the cancel
+func TestDownloadVolumesCancelledAfterChaptersStartedPacksCompleteVolume(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1}, fakeChapter{number: 2, pages: 1})
+	site.Settings.MaxConcurrency = grabber.MaxConcurrency{Chapters: 2, Pages: 1}
+	site.Settings.Volumes = "1-2"
+	series, dir := newSeries(t, site, false)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	rec := &cancelOnStarted{recorder: &recorder{}, cancel: cancel, want: 2}
+	if _, err := series.Download(ctx, listed(site), nil, "", rec); !errors.Is(err, context.Canceled) {
+		t.Fatalf("got %v, want context.Canceled", err)
+	}
+	if rec.count("volume-packed 1 Test Series Vol. 01 (1-2).cbz") != 1 {
+		t.Errorf("complete volume not packed: %q", rec.events)
+	}
+	if files := basenames(cbzFiles(t, dir)); !reflect.DeepEqual(files, []string{"Test Series Vol. 01 (1-2).cbz"}) {
+		t.Errorf("wrote %q, want the complete volume", files)
+	}
+}
+
 func TestDownloadVolumesIgnoredWhenBundling(t *testing.T) {
 	// Validate refuses the pair; Download, given it anyway, bundles as asked
 	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})

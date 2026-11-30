@@ -469,7 +469,7 @@ func TestFetchFile_RetryBustsCache(t *testing.T) {
 	server := serveStatus(http.StatusNotFound, 3, &uris)
 	defer server.Close()
 
-	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil)
+	file, err := fetchFile(context.Background(), context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil)
 	if err != nil || string(file.Data) != "ok" {
 		t.Fatalf("expected the retries to succeed, got %v", err)
 	}
@@ -491,7 +491,7 @@ func TestFetchFile_RetryKeepsQueriedURL(t *testing.T) {
 	defer server.Close()
 
 	const original = "/a.jpg?sig=B&x=a%2Fb"
-	if _, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + original}, 1, 1, nil, nil); err != nil {
+	if _, err := fetchFile(context.Background(), context.Background(), mangahttp.RequestParams{URL: server.URL + original}, 1, 1, nil, nil); err != nil {
 		t.Fatalf("expected the retry to succeed, got %v", err)
 	}
 	if len(uris) != 2 || uris[1] != original {
@@ -506,7 +506,7 @@ func TestFetchFile_ZeroRetries(t *testing.T) {
 	server := serveStatus(http.StatusNotFound, 100, &uris)
 	defer server.Close()
 
-	fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 0, nil, nil)
+	fetchFile(context.Background(), context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 0, nil, nil)
 	if len(uris) != 1 {
 		t.Errorf("--retry 0 must not retry, got %q", uris)
 	}
@@ -519,7 +519,7 @@ func TestFetchFile_Retry5xx(t *testing.T) {
 	server := serveStatus(http.StatusInternalServerError, 3, &uris)
 	defer server.Close()
 
-	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil)
+	file, err := fetchFile(context.Background(), context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil)
 	if err != nil || string(file.Data) != "ok" || len(uris) != 4 {
 		t.Fatalf("expected success on the 4th request, got %v after %d", err, len(uris))
 	}
@@ -528,7 +528,7 @@ func TestFetchFile_Retry5xx(t *testing.T) {
 	server = serveStatus(http.StatusInternalServerError, 5, &exhausted)
 	defer server.Close()
 
-	if _, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil); err == nil {
+	if _, err := fetchFile(context.Background(), context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil); err == nil {
 		t.Fatal("expected an error once the retries are spent")
 	}
 	if len(exhausted) != 4 {
@@ -549,7 +549,7 @@ func TestFetchFile_RetriesHTMLPage(t *testing.T) {
 	}))
 	defer server.Close()
 
-	file, err := fetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil)
+	file, err := fetchFile(context.Background(), context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 3, nil, nil)
 	if err != nil || string(file.Data) != "ok" || requests != 3 {
 		t.Fatalf("expected success on the 3rd request, got %v after %d", err, requests)
 	}
@@ -661,5 +661,102 @@ func TestFetchFile_AcceptsNonHTMLPages(t *testing.T) {
 				t.Errorf("data = %q, want the body back", file.Data)
 			}
 		})
+	}
+}
+
+// Once a page fails for good, the chapter stops: the other pages don't launch,
+// so a dead chapter costs one page's retries, not every page's
+func TestFetchChapter_StopsAfterFirstPageError(t *testing.T) {
+	withFastRetryDelay(t)
+
+	var requests int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&requests, 1)
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer server.Close()
+
+	const retries = 3
+	site := &fetchChapterTestSite{Grabber: &grabber.Grabber{
+		URL: server.URL,
+		Settings: &grabber.Settings{
+			Retry:          retries,
+			MaxConcurrency: grabber.MaxConcurrency{Chapters: 1, Pages: 1},
+		},
+	}}
+	chapter := &grabber.Chapter{Number: 1}
+	for i := 1; i <= 10; i++ {
+		chapter.Pages = append(chapter.Pages, grabber.Page{Number: int64(i), URL: server.URL + "/page"})
+	}
+
+	_, err := FetchChapter(context.Background(), site, chapter, func(page, progress int, err error) {})
+	if err == nil {
+		t.Fatal("expected the chapter to fail")
+	}
+	var se *mangahttp.StatusError
+	if !errors.As(err, &se) || se.Code != http.StatusForbidden {
+		t.Errorf("err = %v, want the 403 of the first page", err)
+	}
+	if errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, want the page's error, not the cancellation it caused", err)
+	}
+	// One page at a time: its initial try plus each retry, and a little slack
+	if got, max := atomic.LoadInt32(&requests), int32(retries+1+2); got > max {
+		t.Errorf("server saw %d requests, want at most %d (the rest of the chapter should not launch)", got, max)
+	}
+}
+
+// A page whose pace ends with the chapter stopped sends no request
+func TestFetchFile_StoppedAfterPaceSendsNothing(t *testing.T) {
+	var requests int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&requests, 1)
+		_, _ = w.Write([]byte("page"))
+	}))
+	defer server.Close()
+
+	stop, cancelStop := context.WithCancel(context.Background())
+	defer cancelStop()
+	_, err := fetchFile(stop, context.Background(), mangahttp.RequestParams{URL: server.URL}, 1, 1, nil, cancelStop)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if got := atomic.LoadInt32(&requests); got != 0 {
+		t.Errorf("server saw %d requests, want none", got)
+	}
+}
+
+// Cancelling the caller's ctx doesn't refuse a page's first attempt: a chapter
+// cancelled before it starts still downloads the pages that need no retry
+func TestFetchChapter_CancelledStillCompletes(t *testing.T) {
+	var requests int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&requests, 1)
+		_, _ = w.Write([]byte("page"))
+	}))
+	defer server.Close()
+
+	site := &fetchChapterTestSite{Grabber: &grabber.Grabber{
+		URL: server.URL,
+		Settings: &grabber.Settings{
+			MaxConcurrency: grabber.MaxConcurrency{Chapters: 1, Pages: 1},
+		},
+	}}
+	chapter := &grabber.Chapter{Number: 1}
+	for i := 1; i <= 3; i++ {
+		chapter.Pages = append(chapter.Pages, grabber.Page{Number: int64(i), URL: server.URL + "/page"})
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	files, err := FetchChapter(ctx, site, chapter, func(page, progress int, err error) {})
+	if err != nil {
+		t.Fatalf("FetchChapter: %v", err)
+	}
+	if len(files) != 3 {
+		t.Errorf("got %d files, want 3", len(files))
+	}
+	if got := atomic.LoadInt32(&requests); got != 3 {
+		t.Errorf("server saw %d requests, want 3", got)
 	}
 }
