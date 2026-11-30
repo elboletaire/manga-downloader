@@ -308,11 +308,6 @@ func (l *libraryState) updating() bool {
 	return l.running.Load()
 }
 
-// busy is updating, under the name the write side checks
-func (l *libraryState) busy() bool {
-	return l.running.Load()
-}
-
 // generation counts the changes to the view, so a push can skip an unchanged one
 func (l *libraryState) generation() uint64 {
 	l.mu.Lock()
@@ -828,7 +823,7 @@ func (a *App) LibraryKeys() []LibraryKeyDTO {
 // changed. An error is a file that couldn't be read at all; a broken file is in
 // the view. It's refused while a library update runs.
 func (a *App) ReloadLibrary() (LibraryDTO, error) {
-	if a.ctrl.lib.busy() {
+	if a.ctrl.lib.updating() {
 		return a.ctrl.lib.snapshot(), uiErr("errors.libraryUpdating", nil, nil)
 	}
 	return a.ctrl.lib.refresh(true)
@@ -1040,13 +1035,6 @@ func newDuplicateErr(before, after *library.File) error {
 	return nil
 }
 
-// isBusy is whether a library update runs, which refuses the writes
-func (l *libraryState) isBusy() bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.busy()
-}
-
 // ioReason is the last part of an IO error's message, without the path
 func ioReason(err error) string {
 	reason := err.Error()
@@ -1097,7 +1085,7 @@ func (l *libraryState) editLocked(op libraryOp, check libraryCheck) error {
 	if l.path == "" {
 		return uiErr("errors.libraryNoConfig", nil, nil)
 	}
-	if l.busy() {
+	if l.updating() {
 		return errLibraryUpdating
 	}
 
@@ -1356,7 +1344,7 @@ func panelKeys() []string {
 // the defaults' output-dir. A cancelled picker changes nothing.
 func (a *App) ChooseLibraryFolder(title string) (LibraryDTO, error) {
 	dto := a.ctrl.lib.snapshot()
-	if a.ctrl.lib.isBusy() {
+	if a.ctrl.lib.updating() {
 		return dto, errLibraryUpdating
 	}
 	current := dto.OutputDir
