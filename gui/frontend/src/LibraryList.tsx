@@ -6,6 +6,7 @@
 // and where focus goes once a write settles.
 
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -24,6 +25,7 @@ import {
   changesText,
   countsOf,
   focusAfter,
+  joinSentences,
   removedText,
   seriesName,
   splitPaste,
@@ -93,7 +95,7 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
   const refocus = useRef<number | 'add' | null>(null);
 
   // a write moves or removes the element that had focus, so focus goes back once the write has settled,
-  // when the buttons are enabled again (a disabled button can't take focus)
+  // when the buttons are enabled again (the controls stay focusable meanwhile, but a remounted row needs it again)
   useLayoutEffect(() => {
     if (writing !== null) return;
     const next = refocus.current;
@@ -105,6 +107,18 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
         : list.current?.querySelector<HTMLButtonElement>(`li[data-entry="${next}"] .grip`);
     el?.focus();
   }, [library, writing]);
+
+  // a drag in progress must not outlive the list: its frame loop and window listener would keep running
+  useEffect(
+    () => () => {
+      const d = drag.current;
+      if (d === null) return;
+      drag.current = null;
+      cancelAnimationFrame(d.frame);
+      window.removeEventListener('keydown', d.onKey, true);
+    },
+    [],
+  );
 
   /** One write at a time: its refusal goes to the banner and comes back for the row to show */
   const write = async (who: Writing, op: () => Promise<unknown>): Promise<string> => {
@@ -141,11 +155,10 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
 
   const moveRow = async (entry: Entry, to: number) => {
     if (locked || busy.current || to === entries.findIndex((e) => e.id === entry.id)) return;
+    // kept on a refusal too: the row stays where it was, and its grip is where focus belongs
     refocus.current = focusAfter({ kind: 'move', id: entry.id });
     const failure = await write('move', () => writes.moveEntry(entry.id, to));
-    if (failure !== '') {
-      refocus.current = null;
-    } else {
+    if (failure === '') {
       onAnnounce(movedText(t, seriesName(entry), to + 1, entries.length));
     }
   };
@@ -155,7 +168,7 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
     if (!pasted) return refusal.reason;
     const head = t('library.add.refusedLine', { line: refusal.line, error: refusal.reason });
 
-    return refusal.after > 0 ? `${head} ${t('library.add.later', { count: refusal.after })}` : head;
+    return refusal.after > 0 ? joinSentences(head, t('library.add.later', { count: refusal.after }), lang) : head;
   };
 
   /** Adds the lines in order. A refusal keeps its URL in the box, and the lines after it are not added. */

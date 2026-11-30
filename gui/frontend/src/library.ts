@@ -206,3 +206,28 @@ export function addedText(t: T, name: string, count: number): string {
 export function removedText(t: T, name: string): string {
   return t('library.live.removed', { name });
 }
+
+/**
+ * Joins two sentences with the full stop between them, without doubling one the first
+ * already ends with (a reason can end in a period or a question mark). Japanese uses
+ * 「。」 and no space.
+ */
+export function joinSentences(first: string, second: string, lang: string): string {
+  const ja = lang.startsWith('ja');
+  const head = first.trimEnd();
+  const stop = /[.。!?！？…]$/.test(head) ? '' : ja ? '。' : '.';
+
+  return `${head}${stop}${ja ? '' : ' '}${second}`;
+}
+
+/** The attributes of a control the lock turns off: it stays focusable, so a pending write never drops the keyboard's place */
+export function lockedAttrs(off: boolean): { 'aria-disabled': true | undefined } {
+  return { 'aria-disabled': off ? true : undefined };
+}
+
+/** Runs the handler unless the control is locked; a locked one does nothing, not even a default */
+export function unlessLocked<A extends unknown[]>(off: boolean, handler: (...args: A) => void): (...args: A) => void {
+  return (...args) => {
+    if (!off) handler(...args);
+  };
+}

@@ -92,8 +92,9 @@ describe('a series row', () => {
     const [onePiece, berserk] = await entries('library');
     const other = row({ entry: berserk, busy: true });
     expect(other).toContain('class="url-input" readOnly=""');
-    expect(other).toContain('class="grip" disabled=""');
-    expect(other).toContain('class="btn small ghost icon-only entry-del" disabled=""');
+    expect(other).toMatch(/<button type="button" class="grip" aria-disabled="true"/);
+    expect(other).toMatch(/class="btn small ghost icon-only entry-del" aria-disabled="true"/);
+    expect(other).not.toContain('disabled=""');
     expect(other).not.toContain('Saving…');
     const saving = row({ entry: onePiece, busy: true, saving: true });
     expect(saving).toContain('Saving…');
@@ -110,8 +111,9 @@ describe('a series row', () => {
   it('locks the handle, the remove button and the URL box while the library is locked', async () => {
     const [onePiece] = await entries('library');
     const html = row({ entry: onePiece, locked: true });
-    expect(html).toContain('class="grip" disabled=""');
-    expect(html).toContain('class="btn small ghost icon-only entry-del" disabled=""');
+    expect(html).toMatch(/class="grip" aria-disabled="true"/);
+    expect(html).toMatch(/class="btn small ghost icon-only entry-del" aria-disabled="true"/);
+    expect(html).not.toContain('disabled=""');
     expect(html).toContain('readOnly=""');
   });
 
@@ -132,6 +134,12 @@ describe('a series row', () => {
     expect(html).toContain('readOnly=""');
     expect(html).toContain('Fix it in the file');
     expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain('class="url-box entry-url invalid fixed"');
+  });
+
+  it('keeps the box of an editable row in the plain style', async () => {
+    const [, notURL] = await entries('library-invalid');
+    expect(row({ entry: notURL })).toContain('class="url-box entry-url invalid"');
   });
 
   it('keeps the remove button and the handle on an invalid row', async () => {
@@ -140,7 +148,7 @@ describe('a series row', () => {
     // with no title or host, the URL names it
     expect(html).toContain('aria-label="Remove one piece from the library"');
     expect(html).toContain('class="grip"');
-    expect(html).not.toContain('class="grip" disabled');
+    expect(html).not.toContain('aria-disabled');
   });
 });
 

@@ -2061,7 +2061,7 @@ fieldset:disabled .check {
   color: var(--text-2);
 }
 
-.btn.ghost:hover:not(:disabled) {
+.btn.ghost:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--hover);
   color: var(--text);
 }
@@ -2820,6 +2820,16 @@ a.version:hover {
   color: var(--accent-text);
 }
 
+/* a row the file must fix: its box can't be typed in, so it reads as plain text, not as a field */
+.url-box.entry-url.fixed {
+  background: var(--hover);
+}
+
+.entry-url.fixed .url-input[readonly] {
+  color: var(--text-3);
+  cursor: default;
+}
+
 .entry.invalid .entry-what {
   white-space: normal;
   color: var(--danger);
@@ -2884,13 +2894,13 @@ a.version:hover {
   touch-action: none;
 }
 
-.grip:hover:not(:disabled),
+.grip:hover:not([aria-disabled='true']),
 .grip:focus-visible {
   background: var(--hover);
   color: var(--text);
 }
 
-.grip:disabled {
+.grip[aria-disabled='true'] {
   cursor: default;
 }
 

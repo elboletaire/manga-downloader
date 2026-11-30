@@ -53,6 +53,7 @@ describe('the list', () => {
   it('locks the rows of a library that can not be read', async () => {
     const html = render(await createMockApi('library-broken').library());
     expect(html).toContain('lib-list locked');
-    expect(html).toContain('class="grip" disabled=""');
+    expect(html).toContain('class="grip" aria-disabled="true"');
+    expect(html).not.toContain('disabled=""');
   });
 });

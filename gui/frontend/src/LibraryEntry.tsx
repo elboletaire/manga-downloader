@@ -9,8 +9,10 @@ import { ErrorIcon, GripIcon, LinkIcon, PlusIcon, SlidersIcon, Spinner, TrashIco
 import {
   failedLastLine,
   invalidReason,
+  lockedAttrs,
   metaOf,
   seriesName,
+  unlessLocked,
   urlCommit,
   type CommitTrigger,
 } from './library';
@@ -165,6 +167,10 @@ export function LibraryEntry({
   }
 
   const own = entry.own.length;
+  // locked controls stay focusable (aria-disabled, not disabled): a write that starts as focus
+  // leaves a box must not drop focus to the page, so each handler ignores the event instead
+  const off = locked || busy;
+  const lock = lockedAttrs(off);
 
   return (
     <li
@@ -175,19 +181,19 @@ export function LibraryEntry({
         <button
           type="button"
           className="grip"
-          disabled={locked || busy}
+          {...lock}
           aria-label={t('library.entry.gripLabel', { name, position, count })}
           title={t('library.entry.gripTitle')}
-          onPointerDown={onGripDown}
+          onPointerDown={unlessLocked(off, onGripDown)}
           onPointerMove={onGripMove}
           onPointerUp={onGripUp}
           onPointerCancel={onGripCancel}
           onLostPointerCapture={onGripLost}
-          onKeyDown={onGripKey}
+          onKeyDown={unlessLocked(off, onGripKey)}
         >
           <GripIcon size={14} />
         </button>
-        <div className={`url-box entry-url${invalid ? ' invalid' : ''}`}>
+        <div className={`url-box entry-url${invalid ? ' invalid' : ''}${editable ? '' : ' fixed'}`}>
           <LinkIcon size={14} className="url-icon" />
           <input
             className="url-input"
@@ -211,8 +217,8 @@ export function LibraryEntry({
         <button
           type="button"
           className="btn small ghost icon-only entry-del"
-          disabled={locked || busy}
-          onClick={() => void removeNow()}
+          {...lock}
+          onClick={unlessLocked(off, () => void removeNow())}
           aria-label={t('library.entry.remove', { name })}
           title={t('library.entry.removeTitle')}
         >

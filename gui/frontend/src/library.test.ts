@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createT } from './i18n';
 import {
+  joinSentences,
+  lockedAttrs,
+  unlessLocked,
   addPasted,
   addedText,
   changesText,
@@ -268,5 +271,40 @@ describe('the live region texts', () => {
     expect(addedText(createT('en'), 'One Piece', 1)).toBe('One Piece added');
     expect(addedText(createT('en'), 'One Piece', 2)).toBe('2 series added');
     expect(removedText(createT('en'), 'One Piece')).toBe('One Piece removed');
+  });
+});
+
+describe('joinSentences', () => {
+  it('puts a period and a space between two sentences', () => {
+    expect(joinSentences('Line 2 was not added: it is already in the library', '2 lines after it were not added either.', 'en')).toBe(
+      'Line 2 was not added: it is already in the library. 2 lines after it were not added either.',
+    );
+  });
+
+  it('does not double a stop the first sentence already ends with', () => {
+    expect(joinSentences('Line 2 was not added: no good.', 'Next.', 'es')).toBe('Line 2 was not added: no good. Next.');
+    expect(joinSentences('Why?', 'Next.', 'ca')).toBe('Why? Next.');
+    expect(joinSentences('理由。', '次。', 'ja')).toBe('理由。次。');
+  });
+
+  it('uses the Japanese full stop and no space', () => {
+    expect(joinSentences('2 行目は追加されませんでした: 重複', '後の 1 行も追加されませんでした。', 'ja')).toBe(
+      '2 行目は追加されませんでした: 重複。後の 1 行も追加されませんでした。',
+    );
+  });
+});
+
+describe('the lock on a control', () => {
+  it('marks a locked control aria-disabled, and an unlocked one with nothing', () => {
+    expect(lockedAttrs(true)).toEqual({ 'aria-disabled': true });
+    expect(lockedAttrs(false)['aria-disabled']).toBeUndefined();
+  });
+
+  it('runs the handler only while unlocked', () => {
+    const handler = vi.fn();
+    unlessLocked(true, handler)('x');
+    expect(handler).not.toHaveBeenCalled();
+    unlessLocked(false, handler)('x');
+    expect(handler).toHaveBeenCalledExactlyOnceWith('x');
   });
 });
