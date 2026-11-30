@@ -29,7 +29,7 @@ series:
 		t.Fatalf("series = %+v", f.Series)
 	}
 	e := f.Series[0]
-	if e.URL != "https://mangadex.org/title/1/one-piece" || e.Line != 5 || e.Index != 1 {
+	if e.Err != nil || e.URL != "https://mangadex.org/title/1/one-piece" || e.Line != 5 || e.Index != 1 {
 		t.Errorf("entry = %+v", e)
 	}
 	if len(e.Settings) != 1 || e.Settings[0].Key != "language" || e.Settings[0].Value != "en" || e.Settings[0].Line != 6 {
@@ -49,7 +49,7 @@ func TestParseBareURLEntry(t *testing.T) {
 	if len(f.Series) != 2 {
 		t.Fatalf("series = %+v", f.Series)
 	}
-	if e := f.Series[0]; e.URL != "https://mangadex.org/title/2/horimiya" || e.Line != 2 || len(e.Settings) != 0 {
+	if e := f.Series[0]; e.URL != "https://mangadex.org/title/2/horimiya" || e.Line != 2 || len(e.Settings) != 0 || e.Err != nil {
 		t.Errorf("bare entry = %+v", e)
 	}
 	if f.Series[1].Index != 2 {
@@ -58,7 +58,7 @@ func TestParseBareURLEntry(t *testing.T) {
 }
 
 func TestParseEmptyFileHasNoSeries(t *testing.T) {
-	for _, data := range []string{"", "# nothing yet\n", "series:\n"} {
+	for _, data := range []string{"", "# nothing yet\n", "series:\n", "~\n"} {
 		f, err := Parse([]byte(data), "series.yaml")
 		if err != nil {
 			t.Fatalf("Parse(%q): %v", data, err)
@@ -89,71 +89,199 @@ series:
 	}
 }
 
-func TestParseUnknownTopLevelKey(t *testing.T) {
-	data := []byte("defaults:\n  format: cbz\nserie:\n  - https://example.com/a\n")
-	_, err := Parse(data, "series.yaml")
-	want := `series.yaml:3: unknown key "serie" (the file takes "defaults" and "series")`
-	if err == nil || err.Error() != want {
-		t.Fatalf("error = %v, want %q", err, want)
+// fileError asserts err is a FileError with the message want
+func fileError(t *testing.T, err error, want string) {
+	t.Helper()
+	var fe *FileError
+	if !errors.As(err, &fe) {
+		t.Fatalf("error = %v (%T), want a FileError", err, err)
+	}
+	if err.Error() != want {
+		t.Errorf("error = %q, want %q", err.Error(), want)
 	}
 }
 
-func TestParseUnknownSettingNamesLine(t *testing.T) {
-	data := []byte("series:\n  - url: https://a.example\n    formt: epub\n")
+func TestParseUnknownTopLevelKey(t *testing.T) {
+	data := []byte("defaults:\n  format: cbz\nserie:\n  - https://example.com/a\n")
 	_, err := Parse(data, "series.yaml")
-	want := `series.yaml:3: unknown setting "formt" in series 1 (https://a.example); the keys are the long flag names, see manga-downloader library --help`
-	if err == nil || err.Error() != want {
-		t.Fatalf("error = %v, want %q", err, want)
+	fileError(t, err, `series.yaml:3: unknown key "serie" (the file takes "defaults" and "series")`)
+}
+
+func TestParseUnknownSettingNamesLine(t *testing.T) {
+	f, err := Parse([]byte("series:\n  - url: https://a.example\n    formt: epub\n"), "series.yaml")
+	if err != nil {
+		t.Fatalf("a bad entry failed the file: %v", err)
+	}
+	e := f.Series[0].Err
+	if e == nil {
+		t.Fatal("entry has no error")
+	}
+	if want := `series.yaml:3: series 1 (https://a.example): unknown setting "formt"; the settings are the command line's long flag names`; e.Error() != want {
+		t.Errorf("Error() = %q, want %q", e.Error(), want)
+	}
+	if e.Key != "formt" || e.Line != 3 || e.URL != "https://a.example" || e.Index != 1 {
+		t.Errorf("entry error = %+v", e)
+	}
+	if want := `unknown setting "formt"; the settings are the command line's long flag names`; e.Reason() != want {
+		t.Errorf("Reason() = %q, want %q", e.Reason(), want)
 	}
 }
 
 func TestParseRejectsShorthandKey(t *testing.T) {
-	for _, data := range []string{
-		"defaults:\n  f: epub\n",
-		"series:\n  - url: https://a.example\n    l: en\n",
-	} {
-		_, err := Parse([]byte(data), "series.yaml")
-		if err == nil || !strings.Contains(err.Error(), "unknown setting") {
-			t.Errorf("Parse(%q) error = %v, want an unknown setting", data, err)
-		}
+	_, err := Parse([]byte("defaults:\n  f: epub\n"), "series.yaml")
+	fileError(t, err, `series.yaml:2: unknown setting "f"; the settings are the command line's long flag names`)
+
+	f, err := Parse([]byte("series:\n  - url: https://a.example\n    l: en\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Series[0].Err == nil || f.Series[0].Err.Key != "l" {
+		t.Errorf("entry = %+v, want an unknown setting l", f.Series[0].Err)
 	}
 }
 
 func TestParseRejectsListValue(t *testing.T) {
-	for _, data := range []string{
-		"defaults:\n  volumes: [1, 2]\n",
-		"series:\n  - url: https://a.example\n    skip-pages:\n      a: 1\n",
-	} {
-		_, err := Parse([]byte(data), "series.yaml")
-		if err == nil || !strings.Contains(err.Error(), "must be a single value") {
-			t.Errorf("Parse(%q) error = %v, want a single value error", data, err)
-		}
+	_, err := Parse([]byte("defaults:\n  volumes: [1, 2]\n"), "series.yaml")
+	fileError(t, err, `series.yaml:2: setting "volumes" must be a single value, not a list or a map`)
+
+	f, err := Parse([]byte("series:\n  - url: https://a.example\n    skip-pages:\n      a: 1\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := f.Series[0].Err; e == nil || e.Key != "skip-pages" || !strings.Contains(e.Reason(), "must be a single value") {
+		t.Errorf("entry error = %+v", e)
+	}
+}
+
+func TestParseFilenameTemplateFlowMapHint(t *testing.T) {
+	f, err := Parse([]byte("series:\n  - url: https://a.example\n    filename-template: {{.Series}}\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := f.Series[0].Err; e == nil || !strings.Contains(e.Reason(), "quote the template") {
+		t.Errorf("entry error = %+v, want the quoting hint", e)
+	}
+}
+
+func TestParseAliasInEntry(t *testing.T) {
+	data := "defaults:\n  language: en\nseries:\n  - url: https://a.example\n    format: &f epub\n    jpeg-quality: *f\n"
+	f, err := Parse([]byte(data), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := f.Series[0].Err; e == nil || e.Key != "format" || !strings.Contains(e.Reason(), "aliases and anchors aren't supported") {
+		t.Errorf("entry error = %+v", e)
+	}
+
+	f, err = Parse([]byte("series:\n  - url: https://b.example\n    <<: {format: cbz}\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := f.Series[0].Err; e == nil || e.Reason() != "merge keys aren't supported" {
+		t.Errorf("merge entry error = %+v", e)
 	}
 }
 
 func TestParseEntryWithoutURL(t *testing.T) {
-	data := []byte("series:\n  - language: en\n")
-	_, err := Parse(data, "series.yaml")
-	want := "series.yaml:2: series 1 has no url"
-	if err == nil || err.Error() != want {
-		t.Fatalf("error = %v, want %q", err, want)
+	f, err := Parse([]byte("series:\n  - language: en\n  - url: ~\n  - ~\n  - url: '   '\n"), "series.yaml")
+	if err != nil {
+		t.Fatalf("a URL-less entry failed the file: %v", err)
+	}
+	if len(f.Series) != 4 {
+		t.Fatalf("series = %d, want all 4 kept", len(f.Series))
+	}
+	for i, e := range f.Series {
+		if e.Err == nil || e.Err.Reason() != "has no url" {
+			t.Errorf("entry %d error = %+v, want has no url", i+1, e.Err)
+		}
+	}
+	if want := "series.yaml:2: series 1: has no url"; f.Series[0].Err.Error() != want {
+		t.Errorf("Error() = %q, want %q", f.Series[0].Err.Error(), want)
+	}
+}
+
+func TestParseTrimsURL(t *testing.T) {
+	f, err := Parse([]byte("series:\n  - ' https://a.example '\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Series[0].URL != "https://a.example" {
+		t.Errorf("URL = %q, want it trimmed", f.Series[0].URL)
+	}
+}
+
+func TestParseNullValues(t *testing.T) {
+	_, err := Parse([]byte("defaults:\n  language:\n"), "series.yaml")
+	fileError(t, err, `series.yaml:2: setting "language" has no value`)
+
+	f, err := Parse([]byte("series:\n  - url: https://a.example\n    format: ~\n    output-dir: \"\"\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := f.Series[0].Err; e == nil || e.Key != "format" || e.Reason() != `setting "format" has no value` {
+		t.Errorf("entry error = %+v", e)
+	}
+
+	f, err = Parse([]byte("series:\n  - url: https://a.example\n    output-dir: \"\"\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := f.Series[0].Err; e == nil || e.Reason() != `setting "output-dir" has no value` {
+		t.Errorf("empty output-dir error = %+v", e)
 	}
 }
 
 func TestParseDuplicateKey(t *testing.T) {
-	data := []byte("series:\n  - url: https://a.example\n    language: en\n    language: es\n")
-	_, err := Parse(data, "series.yaml")
-	want := `series.yaml:4: duplicate key "language" in series 1`
-	if err == nil || err.Error() != want {
-		t.Fatalf("error = %v, want %q", err, want)
+	f, err := Parse([]byte("series:\n  - url: https://a.example\n    language: en\n    language: es\n"), "series.yaml")
+	if err != nil {
+		t.Fatalf("a duplicate in an entry failed the file: %v", err)
 	}
+	if e := f.Series[0].Err; e == nil || e.Line != 4 || e.Key != "language" || e.Reason() != `duplicate key "language"` {
+		t.Errorf("entry error = %+v", e)
+	}
+
+	_, err = Parse([]byte("defaults:\n  format: cbz\n  format: epub\n"), "series.yaml")
+	fileError(t, err, `series.yaml:3: duplicate key "format"`)
+
+	_, err = Parse([]byte("series: []\nseries: []\n"), "series.yaml")
+	fileError(t, err, `series.yaml:2: duplicate key "series"`)
+}
+
+func TestParseOneBadEntryAmongGood(t *testing.T) {
+	data := "series:\n  - url: https://a.example\n    formt: epub\n  - https://b.example\n"
+	f, err := Parse([]byte(data), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Series) != 2 {
+		t.Fatalf("series = %d, want 2", len(f.Series))
+	}
+	if f.Series[1].Err != nil || f.Series[1].URL != "https://b.example" {
+		t.Errorf("good entry = %+v", f.Series[1])
+	}
+	bad := f.Series[0].Err
+	if bad == nil || bad.Index != 1 || bad.Line != 3 || bad.URL != "https://a.example" || bad.Key != "formt" {
+		t.Errorf("bad entry error = %+v", bad)
+	}
+}
+
+func TestParseSecondDocument(t *testing.T) {
+	_, err := Parse([]byte("series: []\n---\nseries: []\n"), "series.yaml")
+	// the line is the separator's: the second document starts there
+	fileError(t, err, "series.yaml:2: the file holds one YAML document, this is a second")
 }
 
 func TestParseMalformedYAML(t *testing.T) {
 	_, err := Parse([]byte("series:\n  - url: [unclosed\n"), "series.yaml")
-	if err == nil || !strings.HasPrefix(err.Error(), "series.yaml: line ") {
-		t.Fatalf("error = %v, want a \"series.yaml: line N: ...\" error", err)
+	var fe *FileError
+	if !errors.As(err, &fe) || fe.Line == 0 || !strings.HasPrefix(err.Error(), "series.yaml:") {
+		t.Fatalf("error = %v, want a \"series.yaml:N: ...\" file error", err)
 	}
+}
+
+func TestParseNotAMap(t *testing.T) {
+	_, err := Parse([]byte("- https://a.example\n"), "series.yaml")
+	fileError(t, err, `series.yaml:1: the file must be a map with the keys "defaults" and "series"`)
 }
 
 func TestLoadMissingFile(t *testing.T) {

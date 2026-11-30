@@ -1,13 +1,16 @@
 // Copyright (C) 2023-2026 Òscar Casajuana Alonso
 
-// Package library reads series.yaml, the list of series a library run keeps
-// up to date, and turns each entry into the settings its download runs with
 package library
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -19,23 +22,19 @@ type File struct {
 	Path string
 	// Defaults are the settings every series takes, before its own
 	Defaults []Setting
-	// Series are the entries, in file order
+	// Series are the entries in file order, the unusable ones included
 	Series []Entry
-
-	// doc is the parsed document, kept so a later write can keep its comments
-	doc *yaml.Node
 }
 
-// Entry is one series of the file
+// Entry is one series of the file. Err is set when the entry is unusable, and
+// the run skips it
 type Entry struct {
-	// URL is the series' URL
-	URL string
-	// Settings are the entry's own settings, which win over the defaults
+	URL      string
 	Settings []Setting
-	// Line is the line the entry starts at
-	Line int
+	Line     int
 	// Index is the entry's 1-based position in the series list
 	Index int
+	Err   *EntryError
 }
 
 // Setting is one flag and its raw value, as written in the file or typed on
@@ -45,6 +44,55 @@ type Setting struct {
 	Key, Value string
 	Line       int
 	File       string
+}
+
+// FileError is a problem with the file as a whole, or with its defaults, which
+// every series takes. Line is 0 when the problem has no line
+type FileError struct {
+	File string
+	Line int
+	Err  error
+}
+
+func (e *FileError) Error() string { return location(e.File, e.Line) + e.Err.Error() }
+
+func (e *FileError) Unwrap() error { return e.Err }
+
+// EntryError is a problem with one series: Err says what, and File, Line and
+// Key where. Index and URL name the series
+type EntryError struct {
+	File  string
+	Line  int
+	Index int
+	URL   string
+	Key   string
+	Err   error
+}
+
+func (e *EntryError) Error() string {
+	who := fmt.Sprintf("series %d", e.Index)
+	if e.URL != "" {
+		who += fmt.Sprintf(" (%s)", e.URL)
+	}
+
+	return location(e.File, e.Line) + who + ": " + e.Reason()
+}
+
+// Reason is what is wrong, without the file, the line or the series
+func (e *EntryError) Reason() string { return e.Err.Error() }
+
+func (e *EntryError) Unwrap() error { return e.Err }
+
+// location is the "file:line: " prefix of a message, empty without a file
+func location(file string, line int) string {
+	if file == "" {
+		return ""
+	}
+	if line > 0 {
+		return fmt.Sprintf("%s:%d: ", file, line)
+	}
+
+	return file + ": "
 }
 
 // DefaultPath is the series.yaml of the user's config folder
@@ -68,164 +116,235 @@ func Load(path string) (*File, error) {
 	return Parse(data, path)
 }
 
-// Parse parses the contents of a series.yaml, name being the file's path, used
-// in the error messages. It checks the shape and the keys; the values are only
-// checked when an entry is resolved (see Resolve)
+// Parse parses the contents of a series.yaml; name is the file's path, used in
+// the messages. A problem with the file as a whole, or with its defaults, is
+// the returned error. A problem inside an entry sets that entry's Err instead,
+// and the other entries still parse
 func Parse(data []byte, name string) (*File, error) {
 	f := &File{Path: name}
 
+	dec := yaml.NewDecoder(bytes.NewReader(data))
 	var doc yaml.Node
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("%s: %s", name, strings.TrimPrefix(err.Error(), "yaml: "))
+	if err := dec.Decode(&doc); err != nil {
+		if errors.Is(err, io.EOF) {
+			return f, nil
+		}
+		return nil, malformed(name, err)
 	}
-	f.doc = &doc
-	// an empty file has no document, and so no series
+	var extra yaml.Node
+	switch err := dec.Decode(&extra); {
+	case err == nil:
+		return nil, &FileError{File: name, Line: extra.Line, Err: errors.New("the file holds one YAML document, this is a second")}
+	case !errors.Is(err, io.EOF):
+		return nil, malformed(name, err)
+	}
+
 	if len(doc.Content) == 0 || isNull(doc.Content[0]) {
 		return f, nil
 	}
-
 	root := doc.Content[0]
 	if root.Kind != yaml.MappingNode {
-		return nil, f.entryErr(root.Line, "the file must have the keys \"defaults\" and \"series\"", nil)
+		return nil, f.fileErr(root.Line, `the file must be a map with the keys "defaults" and "series"`)
 	}
 
-	pairs, err := f.pairs(root, "")
-	if err != nil {
-		return nil, err
-	}
-	for _, p := range pairs {
-		switch p.key.Value {
-		case "defaults":
-			if isNull(p.value) {
-				continue
-			}
-			if p.value.Kind != yaml.MappingNode {
-				return nil, f.entryErr(p.value.Line, `"defaults" must be a mapping of settings`, nil)
-			}
-			kv, err := f.pairs(p.value, "defaults")
-			if err != nil {
-				return nil, err
-			}
-			if f.Defaults, err = f.settingsOf(kv, "defaults"); err != nil {
-				return nil, err
-			}
-		case "series":
-			if isNull(p.value) {
-				continue
-			}
-			if p.value.Kind != yaml.SequenceNode {
-				return nil, f.entryErr(p.value.Line, `"series" must be a list`, nil)
-			}
-			for i, item := range p.value.Content {
-				e, err := f.entry(item, i+1)
-				if err != nil {
-					return nil, err
-				}
-				f.Series = append(f.Series, e)
-			}
-		default:
-			return nil, f.entryErr(p.key.Line, fmt.Sprintf(`unknown key %q (the file takes "defaults" and "series")`, p.key.Value), nil)
+	seen := map[string]bool{}
+	for _, p := range keyPairs(root) {
+		if err := f.top(p, seen); err != nil {
+			return nil, err
 		}
 	}
 
 	return f, nil
 }
 
+// top parses one top-level key of the file
+func (f *File) top(p pair, seen map[string]bool) error {
+	k := p.key
+	if k.Kind != yaml.ScalarNode {
+		return f.fileErr(k.Line, "keys must be names")
+	}
+	if seen[k.Value] {
+		return f.fileErr(k.Line, fmt.Sprintf("duplicate key %q", k.Value))
+	}
+	seen[k.Value] = true
+
+	switch k.Value {
+	case "defaults":
+		return f.defaults(p.value)
+	case "series":
+		return f.series(p.value)
+	}
+
+	return f.fileErr(k.Line, fmt.Sprintf(`unknown key %q (the file takes "defaults" and "series")`, k.Value))
+}
+
+// defaults parses the defaults map, where a problem fails the whole file
+func (f *File) defaults(v *yaml.Node) error {
+	if isNull(v) {
+		return nil
+	}
+	if v.Kind != yaml.MappingNode {
+		return f.fileErr(v.Line, `"defaults" must be a map of settings`)
+	}
+
+	seen := map[string]bool{}
+	for _, p := range keyPairs(v) {
+		if reason := problem(p, seen, false); reason != "" {
+			return f.fileErr(p.key.Line, reason)
+		}
+		f.Defaults = append(f.Defaults, setting(p, f.Path))
+	}
+
+	return nil
+}
+
+// series parses the list of entries
+func (f *File) series(v *yaml.Node) error {
+	if isNull(v) {
+		return nil
+	}
+	if v.Kind != yaml.SequenceNode {
+		return f.fileErr(v.Line, `"series" must be a list of entries`)
+	}
+
+	for i, item := range v.Content {
+		f.Series = append(f.Series, f.entry(item, i+1))
+	}
+
+	return nil
+}
+
 // entry parses the index-th item of the series list, a URL or a map of a url
-// and settings
-func (f *File) entry(n *yaml.Node, index int) (Entry, error) {
+// and settings. Whatever is wrong with it is set on the entry
+func (f *File) entry(n *yaml.Node, index int) Entry {
 	e := Entry{Line: n.Line, Index: index}
+	fail := func(line int, key, reason string) Entry {
+		e.Err = &EntryError{File: f.Path, Line: line, Index: index, URL: e.URL, Key: key, Err: errors.New(reason)}
+		return e
+	}
 
 	switch n.Kind {
 	case yaml.ScalarNode:
-		e.URL = n.Value
+		e.URL = strings.TrimSpace(n.Value)
+		if isNull(n) || e.URL == "" {
+			return fail(n.Line, "url", "has no url")
+		}
+		return e
 	case yaml.MappingNode:
-		pairs, err := f.pairs(n, fmt.Sprintf("series %d", index))
-		if err != nil {
-			return e, err
-		}
-		var rest []pair
-		for _, p := range pairs {
-			if p.key.Value != "url" {
-				rest = append(rest, p)
-				continue
-			}
-			if p.value.Kind != yaml.ScalarNode {
-				return e, f.entryErr(p.value.Line, fmt.Sprintf("series %d: url must be a single value", index), nil)
-			}
-			e.URL = p.value.Value
-		}
-		if strings.TrimSpace(e.URL) == "" {
-			return e, f.entryErr(n.Line, fmt.Sprintf("series %d has no url", index), nil)
-		}
-		if e.Settings, err = f.settingsOf(rest, fmt.Sprintf("series %d (%s)", index, e.URL)); err != nil {
-			return e, err
-		}
-		return e, nil
 	default:
-		return e, f.entryErr(n.Line, fmt.Sprintf("series %d must be a URL or a map with a url", index), nil)
+		return fail(n.Line, "", "must be a URL or a map with a url")
 	}
 
-	if strings.TrimSpace(e.URL) == "" {
-		return e, f.entryErr(n.Line, fmt.Sprintf("series %d has no url", index), nil)
+	for _, p := range keyPairs(n) {
+		if p.key.Kind != yaml.ScalarNode || p.key.Value != "url" || isNull(p.value) {
+			continue
+		}
+		if p.value.Kind != yaml.ScalarNode {
+			return fail(p.key.Line, "url", "url must be a single value")
+		}
+		e.URL = strings.TrimSpace(p.value.Value)
+	}
+	if e.URL == "" {
+		return fail(n.Line, "url", "has no url")
 	}
 
-	return e, nil
+	seen := map[string]bool{}
+	var settings []Setting
+	for _, p := range keyPairs(n) {
+		if p.key.Kind == yaml.ScalarNode && p.key.Value == "url" {
+			if seen["url"] {
+				return fail(p.key.Line, "url", `duplicate key "url"`)
+			}
+			seen["url"] = true
+			continue
+		}
+		if reason := problem(p, seen, true); reason != "" {
+			return fail(p.key.Line, p.key.Value, reason)
+		}
+		settings = append(settings, setting(p, f.Path))
+	}
+	e.Settings = settings
+
+	return e
+}
+
+// fileErr is a FileError for this file at line
+func (f *File) fileErr(line int, msg string) error {
+	return &FileError{File: f.Path, Line: line, Err: errors.New(msg)}
 }
 
 // pair is a key and its value in a mapping
 type pair struct{ key, value *yaml.Node }
 
-// pairs returns the pairs of a mapping, refusing a key given twice. where names
-// the mapping in the message ("defaults", "series 3"), or is empty at the top
-func (f *File) pairs(m *yaml.Node, where string) ([]pair, error) {
+// keyPairs returns the key and value nodes of a mapping, in file order
+func keyPairs(m *yaml.Node) []pair {
 	var out []pair
-	seen := map[string]bool{}
 	for i := 0; i+1 < len(m.Content); i += 2 {
-		k, v := m.Content[i], m.Content[i+1]
-		if k.Kind != yaml.ScalarNode {
-			return nil, f.entryErr(k.Line, "keys must be names", nil)
-		}
-		if seen[k.Value] {
-			msg := fmt.Sprintf("duplicate key %q", k.Value)
-			if where != "" {
-				msg += " in " + where
-			}
-			return nil, f.entryErr(k.Line, msg, nil)
-		}
-		seen[k.Value] = true
-		out = append(out, pair{key: k, value: v})
+		out = append(out, pair{key: m.Content[i], value: m.Content[i+1]})
 	}
 
-	return out, nil
+	return out
 }
 
-// settingsOf turns the pairs of a mapping into settings. where names the
-// mapping in the unknown-setting message, which tells the user the keys are
-// the long flag names
-func (f *File) settingsOf(pairs []pair, where string) ([]Setting, error) {
-	var out []Setting
-	for _, p := range pairs {
-		k := p.key.Value
-		if p.value.Kind != yaml.ScalarNode {
-			return nil, f.entryErr(p.key.Line, fmt.Sprintf("setting %q must be a single value, not a list or a map", k), nil)
+// problem returns why a key and its value aren't a setting, or "" when they
+// are. seen holds the keys before it, so a key given twice is refused. The
+// checks run in the order a reader meets them
+func problem(p pair, seen map[string]bool, entry bool) string {
+	k, v := p.key, p.value
+	if k.Kind != yaml.ScalarNode {
+		return "keys must be names"
+	}
+	if seen[k.Value] {
+		return fmt.Sprintf("duplicate key %q", k.Value)
+	}
+	seen[k.Value] = true
+
+	if k.Value == "<<" {
+		return "merge keys aren't supported"
+	}
+	if v.Kind == yaml.AliasNode || v.Anchor != "" || k.Anchor != "" {
+		return "aliases and anchors aren't supported"
+	}
+	if !knownKey(k.Value) {
+		return fmt.Sprintf("unknown setting %q; the settings are the command line's long flag names", k.Value)
+	}
+	if reason, ok := refused(k.Value, entry); ok {
+		return fmt.Sprintf("%q can't be used in a library: %s", k.Value, reason)
+	}
+	if v.Kind != yaml.ScalarNode {
+		if k.Value == "filename-template" {
+			return `setting "filename-template" must be a single value, not a list or a map; quote the template, as an unquoted {{.Series}} is a YAML flow map`
 		}
-		if !knownKey(k) {
-			return nil, f.entryErr(p.key.Line, fmt.Sprintf("unknown setting %q in %s; the keys are the long flag names, see manga-downloader library --help", k, where), nil)
-		}
-		out = append(out, Setting{Key: k, Value: p.value.Value, Line: p.key.Line, File: f.Path})
+		return fmt.Sprintf("setting %q must be a single value, not a list or a map", k.Value)
+	}
+	if isNull(v) || (k.Value == "output-dir" && v.Value == "") {
+		return fmt.Sprintf("setting %q has no value", k.Value)
 	}
 
-	return out, nil
+	return ""
 }
 
-// entryErr locates a problem in the file at line. msg is the whole message
-// after the location, or empty when err says it
-func (f *File) entryErr(line int, msg string, err error) *EntryError {
-	return &EntryError{File: f.Path, Line: line, msg: msg, Err: err}
+// setting is the setting a valid key and value make, located in file
+func setting(p pair, file string) Setting {
+	return Setting{Key: p.key.Value, Value: p.value.Value, Line: p.key.Line, File: file}
 }
 
 // isNull reports whether a node is an empty value, as in "defaults:" alone
 func isNull(n *yaml.Node) bool {
 	return n.Kind == yaml.ScalarNode && n.Tag == "!!null"
+}
+
+// yamlLine finds the line a YAML syntax error names
+var yamlLine = regexp.MustCompile(`(?s)line (\d+): (.*)`)
+
+// malformed is the FileError for a YAML syntax error, with its line when the
+// error names one
+func malformed(name string, err error) error {
+	msg := strings.TrimPrefix(err.Error(), "yaml: ")
+	if m := yamlLine.FindStringSubmatch(msg); m != nil {
+		line, _ := strconv.Atoi(m[1])
+		return &FileError{File: name, Line: line, Err: errors.New(strings.TrimSpace(m[2]))}
+	}
+
+	return &FileError{File: name, Err: errors.New(msg)}
 }

@@ -7,23 +7,20 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/options"
+	"github.com/elboletaire/manga-downloader/ranges"
 	"github.com/spf13/pflag"
 )
 
-// allChapters is the range the CLI takes as "all" in its ranges argument. A
-// library run has no listing to name it from yet, so it carries the word and
-// the run turns it into every listed chapter, as the CLI does
-const allChapters = "all"
-
 const everyChapter = "a library run always downloads every chapter"
 
-// Rejected are the keys a library run refuses, with the reason shown to the user
-var Rejected = map[string]string{
+// rejected are refused in every layer: a library run can't use them at all
+var rejected = map[string]string{
 	"bundle":        "a bundle's file name holds its chapter range, so each new chapter would download the whole series again into a new file",
 	"skip-existing": "always on in a library, so false would be silently ignored",
 	"range":         everyChapter,
@@ -31,166 +28,246 @@ var Rejected = map[string]string{
 	"chapters":      everyChapter,
 }
 
-// entryRejected are refused inside an entry only, because the setting applies
-// to the whole run (the browser window is process-wide)
-var entryRejected = map[string]string{
+// defaultsOnly are refused on an entry, as they apply to the whole run: the
+// defaults and the command line still set them
+var defaultsOnly = map[string]string{
 	"browser-visible": "it applies to every series of the run, so set it in defaults or on the command line",
 }
 
-// Key is a setting a series.yaml can hold, with what the flag declares
+// Key is a setting a file can hold, as its flag declares it. DefaultsOnly is
+// set for a setting an entry can't hold
 type Key struct {
 	Name, Type, Default, Usage string
+	DefaultsOnly               bool
 }
 
 // Keys returns every setting a file can hold, in flag name order
 func Keys() []Key {
 	var keys []Key
 	flagSet(&grabber.Settings{}).VisitAll(func(f *pflag.Flag) {
-		if _, ok := Rejected[f.Name]; ok {
+		if _, ok := rejected[f.Name]; ok {
 			return
 		}
-		keys = append(keys, Key{Name: f.Name, Type: f.Value.Type(), Default: f.DefValue, Usage: f.Usage})
+		_, onlyDefaults := defaultsOnly[f.Name]
+		keys = append(keys, Key{Name: f.Name, Type: f.Value.Type(), Default: f.DefValue, Usage: f.Usage, DefaultsOnly: onlyDefaults})
 	})
 
 	return keys
 }
 
-// FromFlags returns the flags the user typed in fs as settings, with their
-// values. A flag left alone isn't among them, so it never hides a file default
+// RejectedReason returns why an entry can't set key, and whether it can't
+func RejectedReason(key string) (string, bool) { return refused(key, true) }
+
+// FromFlags returns the download flags typed in fs as settings. The command's
+// own flags are left out, and so are the flags left alone, which would hide a
+// file's default
 func FromFlags(fs *pflag.FlagSet) []Setting {
+	declared := flagSet(&grabber.Settings{})
 	var out []Setting
 	fs.Visit(func(f *pflag.Flag) {
-		out = append(out, Setting{Key: f.Name, Value: f.Value.String()})
+		if declared.Lookup(f.Name) != nil {
+			out = append(out, Setting{Key: f.Name, Value: f.Value.String()})
+		}
 	})
 
 	return out
 }
 
-// EntryError reports a problem with a series.yaml setting, or with the entry
-// it's in. File and Line locate the setting (empty for a command line
-// setting), Index and URL the entry. msg is the whole message after the
-// location, when there is one; otherwise Err says what's wrong
-type EntryError struct {
-	File  string
-	Line  int
-	Index int
-	URL   string
-	Key   string
-	Err   error
-
-	msg string
+// Resolved is an entry with the settings it runs with. Err is set when the
+// entry is skipped. Settings has no Range: the runner computes the listing's
+// chapters, so a library run downloads every one
+type Resolved struct {
+	Entry     Entry
+	Settings  grabber.Settings
+	SkipPages []ranges.Range
+	Err       *EntryError
 }
 
-func (e *EntryError) Error() string {
-	prefix := ""
-	if e.File != "" {
-		prefix = e.File
-		if e.Line > 0 {
-			prefix += fmt.Sprintf(":%d", e.Line)
+// File resolves every entry against the defaults and the typed flags. The
+// defaults and the typed flags are validated once, so a problem with them is
+// one FileError; a bad entry only fails its own Resolved.
+func (f *File) Resolve(typed []Setting) ([]Resolved, error) {
+	if _, err := apply(Entry{}, [][]Setting{baseline(), f.Defaults, typed}); err != nil {
+		var sf *settingFailure
+		errors.As(err, &sf)
+		file := f.Path
+		if sf.setting.Key != "" {
+			file = sf.setting.File
 		}
-		prefix += ": "
+		return nil, &FileError{File: file, Line: sf.setting.Line, Err: sf.err}
 	}
 
-	switch {
-	case e.msg != "":
-		return prefix + e.msg
-	case e.Index > 0:
-		return fmt.Sprintf("%sseries %d (%s): %s", prefix, e.Index, e.URL, e.Err)
-	default:
-		return prefix + e.Err.Error()
+	out := make([]Resolved, 0, len(f.Series))
+	for _, e := range f.Series {
+		r := Resolved{Entry: e, Err: e.Err}
+		if e.Err == nil {
+			s, skip, err := Resolve(e, f.Defaults, typed)
+			var ee *EntryError
+			if errors.As(err, &ee) {
+				r.Err = ee
+			} else {
+				r.Settings, r.SkipPages = s, skip
+			}
+		}
+		out = append(out, r)
 	}
+
+	return out, nil
 }
 
-func (e *EntryError) Unwrap() error { return e.Err }
+// Resolve returns the settings e runs with: the baseline (series folders on),
+// then each of layers in order, then e's own settings, so later ones win. A
+// refused or invalid setting is an *EntryError naming it.
+func Resolve(e Entry, layers ...[]Setting) (grabber.Settings, []ranges.Range, error) {
+	a, err := apply(e, append([][]Setting{baseline()}, layers...))
+	if err != nil {
+		var sf *settingFailure
+		errors.As(err, &sf)
+		return grabber.Settings{}, nil, &EntryError{
+			File:  sf.setting.File,
+			Line:  sf.setting.Line,
+			Index: e.Index,
+			URL:   e.URL,
+			Key:   sf.setting.Key,
+			Err:   sf.err,
+		}
+	}
 
-// Resolve returns the settings e downloads with. It applies, in order, a
-// baseline (series folders on), each of layers (the file's defaults, then the
-// flags typed on the command line), and e's own settings, so later layers win.
-// Then it forces the run's own rules: every chapter, and skip-existing. A
-// relative output-dir from the file is taken from the file's folder, and a
-// leading "~/" from the home directory; a typed one is left as typed.
-// The first setting that fails stops the resolve, so no settings come back
-// half set.
-func Resolve(e Entry, layers ...[]Setting) (grabber.Settings, error) {
+	return a.settings, a.skip, nil
+}
+
+// applied is the outcome of applying layers: the settings, their --skip-pages
+// ranges, and the flag set they were set on
+type applied struct {
+	settings grabber.Settings
+	skip     []ranges.Range
+	flags    *pflag.FlagSet
+}
+
+// settingFailure is a setting that failed, kept with the cause
+type settingFailure struct {
+	setting Setting
+	err     error
+}
+
+func (e *settingFailure) Error() string { return e.err.Error() }
+
+func (e *settingFailure) Unwrap() error { return e.err }
+
+// apply sets the layers in order, then e's own settings, and validates the
+// result the way the CLI does, forcing the run's own rules on the way. The
+// first setting that fails stops it, so no settings come back half set.
+func apply(e Entry, layers [][]Setting) (applied, error) {
 	var s grabber.Settings
 	fs := flagSet(&s)
 
-	layers = append([][]Setting{{{Key: "series-folder", Value: "true"}}}, layers...)
 	layers = append(layers, e.Settings)
 	own := len(layers) - 1
-
-	// the last setting applied for each key, which is the one that wins
+	// the last setting applied for each key is the one that wins
 	last := map[string]Setting{}
 	for i, layer := range layers {
 		for _, st := range layer {
-			if reason, ok := Rejected[st.Key]; ok {
-				return grabber.Settings{}, rejected(e, st, reason)
-			}
-			if reason, ok := entryRejected[st.Key]; ok && i == own {
-				return grabber.Settings{}, rejected(e, st, reason)
+			if reason, ok := refused(st.Key, i == own); ok {
+				return applied{}, &settingFailure{setting: st, err: fmt.Errorf("%q can't be used in a library: %s", st.Key, reason)}
 			}
 
 			value := st.Value
 			if st.Key == "output-dir" && st.File != "" {
 				dir, err := fileOutputDir(st)
 				if err != nil {
-					return grabber.Settings{}, entryFailure(e, st, err)
+					return applied{}, &settingFailure{setting: st, err: err}
 				}
 				value = dir
 			}
-			if err := fs.Set(st.Key, value); err != nil {
-				return grabber.Settings{}, entryFailure(e, st, &core.SettingError{Setting: st.Key, Value: st.Value, Err: err})
+			if err := setFlag(fs, st.Key, value); err != nil {
+				return applied{}, &settingFailure{setting: st, err: err}
 			}
 			last[st.Key] = st
 		}
 	}
 
 	s.SkipExisting = true
-	s.Range = allChapters
-
-	if _, err := core.Validate(&s); err != nil {
+	skip, err := core.Validate(&s)
+	if err != nil {
 		var se *core.SettingError
+		var st Setting
 		if errors.As(err, &se) {
-			return grabber.Settings{}, entryFailure(e, last[se.Setting], err)
+			st = last[se.Setting]
 		}
-		return grabber.Settings{}, entryFailure(e, Setting{}, err)
+		return applied{}, &settingFailure{setting: st, err: err}
 	}
 
-	return s, nil
+	return applied{settings: s, skip: skip, flags: fs}, nil
 }
 
-// fileOutputDir is the output-dir a file gives: a leading "~/" is the home
-// directory, and a relative path is relative to the file's folder
+// baseline is the first layer of every resolve: series folders are on unless
+// a file or the command line says otherwise
+func baseline() []Setting {
+	return []Setting{{Key: "series-folder", Value: "true"}}
+}
+
+// setFlag sets the flag key of fs to value. A refused value keeps the parse
+// error in its chain, but its message gives the reason only
+func setFlag(fs *pflag.FlagSet, key, value string) error {
+	f := fs.Lookup(key)
+	if f == nil {
+		return fmt.Errorf("unknown setting %q", key)
+	}
+	if err := fs.Set(key, value); err != nil {
+		return &core.SettingError{Setting: key, Value: value, Err: &valueError{reason: valueReason(f.Value.Type()), cause: err}}
+	}
+
+	return nil
+}
+
+// valueError is a refused value: its message is the short reason, and the
+// cause stays in the chain for errors.As
+type valueError struct {
+	reason string
+	cause  error
+}
+
+func (e *valueError) Error() string { return e.reason }
+
+func (e *valueError) Unwrap() error { return e.cause }
+
+// valueReason says what a flag of type typ takes
+func valueReason(typ string) string {
+	switch typ {
+	case "uint8":
+		return "must be a whole number from 0 to 255"
+	case "int":
+		return "must be a whole number"
+	case "bool":
+		return "must be true or false"
+	}
+
+	return "is not a valid value"
+}
+
+// fileOutputDir is the output-dir a file gives. "~", "~/x" (and "~\x" on
+// Windows) are in the home directory; "~user/x" isn't expanded, and is taken
+// as a relative path. A relative path is taken from the file's folder, made
+// absolute first, so the working directory doesn't change the result.
 func fileOutputDir(st Setting) (string, error) {
-	if rest, ok := strings.CutPrefix(st.Value, "~/"); ok {
+	v := st.Value
+	if v == "~" || strings.HasPrefix(v, "~/") || (runtime.GOOS == "windows" && strings.HasPrefix(v, `~\`)) {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			return "", err
 		}
-		return filepath.Join(home, rest), nil
+		return filepath.Join(home, strings.TrimPrefix(v, "~")), nil
 	}
-	if filepath.IsAbs(st.Value) {
-		return st.Value, nil
+	if filepath.IsAbs(v) {
+		return v, nil
 	}
 
-	return filepath.Join(filepath.Dir(st.File), st.Value), nil
-}
-
-// entryFailure locates err at the setting st, in entry e
-func entryFailure(e Entry, st Setting, err error) *EntryError {
-	return &EntryError{File: st.File, Line: st.Line, Index: e.Index, URL: e.URL, Key: st.Key, Err: err}
-}
-
-// rejected is the error for a key a library run refuses
-func rejected(e Entry, st Setting, reason string) *EntryError {
-	return &EntryError{
-		File:  st.File,
-		Line:  st.Line,
-		Index: e.Index,
-		URL:   e.URL,
-		Key:   st.Key,
-		msg:   fmt.Sprintf("%q can't be used in a library: %s", st.Key, reason),
+	dir, err := filepath.Abs(filepath.Dir(st.File))
+	if err != nil {
+		return "", err
 	}
+
+	return filepath.Join(dir, v), nil
 }
 
 // flagSet declares the download flags and -o/--output-dir, bound to s
@@ -201,13 +278,26 @@ func flagSet(s *grabber.Settings) *pflag.FlagSet {
 	return fs
 }
 
-// knownKey reports whether a file may hold the setting, rejected or not
+// knownKey reports whether a file may name the setting, refused or not
 func knownKey(name string) bool {
 	if flagSet(&grabber.Settings{}).Lookup(name) != nil {
 		return true
 	}
-	_, rej := Rejected[name]
-	_, entryRej := entryRejected[name]
+	_, isRejected := rejected[name]
+	_, isDefaultsOnly := defaultsOnly[name]
 
-	return rej || entryRej
+	return isRejected || isDefaultsOnly
+}
+
+// refused reports whether key is refused, and why: a key refused everywhere,
+// or one refused on an entry (entry is true there)
+func refused(key string, entry bool) (string, bool) {
+	if reason, ok := rejected[key]; ok {
+		return reason, true
+	}
+	if reason, ok := defaultsOnly[key]; ok && entry {
+		return reason, true
+	}
+
+	return "", false
 }

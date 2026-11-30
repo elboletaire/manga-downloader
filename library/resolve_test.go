@@ -4,7 +4,10 @@ package library
 
 import (
 	"errors"
+	"fmt"
+	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -24,7 +27,7 @@ func mustParse(t *testing.T, data string) *File {
 	return f
 }
 
-// typed returns the settings of the flags args type on the command line
+// typed returns the download flags args type on the command line
 func typed(t *testing.T, args ...string) []Setting {
 	t.Helper()
 	var s grabber.Settings
@@ -36,15 +39,27 @@ func typed(t *testing.T, args ...string) []Setting {
 	return FromFlags(fs)
 }
 
-func TestResolvePrecedence(t *testing.T) {
-	f := mustParse(t, "defaults:\n  format: epub\n  language: es\n  jpeg-quality: 80\n")
-	cli := typed(t, "--language", "en", "--jpeg-quality", "70", "--retry", "2")
-	entry := mustParse(t, "series:\n  - url: https://a.example\n    jpeg-quality: 60\n").Series[0]
-
-	s, err := Resolve(entry, f.Defaults, cli)
+// resolveOne resolves a file with a single entry and returns its outcome
+func resolveOne(t *testing.T, f *File, typed []Setting) Resolved {
+	t.Helper()
+	rs, err := f.Resolve(typed)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(rs) != 1 {
+		t.Fatalf("resolved %d entries, want 1", len(rs))
+	}
+
+	return rs[0]
+}
+
+func TestResolvePrecedence(t *testing.T) {
+	f := mustParse(t, "defaults:\n  format: epub\n  language: es\n  jpeg-quality: 80\nseries:\n  - url: https://a.example\n    jpeg-quality: 60\n")
+	r := resolveOne(t, f, typed(t, "--language", "en", "--jpeg-quality", "70", "--retry", "2"))
+	if r.Err != nil {
+		t.Fatal(r.Err)
+	}
+	s := r.Settings
 	if s.Format != "epub" || s.Language != "en" || s.JPEGQuality != 60 || s.Retry != 2 {
 		t.Errorf("format %q, language %q, quality %d, retry %d; want epub, en, 60, 2", s.Format, s.Language, s.JPEGQuality, s.Retry)
 	}
@@ -54,125 +69,147 @@ func TestResolvePrecedence(t *testing.T) {
 }
 
 func TestResolveUntypedFlagsKeepFileDefaults(t *testing.T) {
-	f := mustParse(t, "defaults:\n  format: epub\n")
 	cli := typed(t)
 	if len(cli) != 0 {
 		t.Fatalf("FromFlags with nothing typed = %+v, want none", cli)
 	}
-	entry := Entry{URL: "https://a.example", Index: 1}
-
-	s, err := Resolve(entry, f.Defaults, cli)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if s.Format != "epub" {
-		t.Errorf("format = %q, want epub from the file", s.Format)
+	f := mustParse(t, "defaults:\n  format: epub\nseries:\n  - https://a.example\n")
+	if r := resolveOne(t, f, cli); r.Err != nil || r.Settings.Format != "epub" {
+		t.Errorf("entry = %+v, want format epub from the file", r)
 	}
 }
 
 func TestResolveSeriesFolderOnByDefault(t *testing.T) {
-	s, err := Resolve(Entry{URL: "https://a.example", Index: 1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !s.SeriesFolder {
-		t.Error("series folder off, want on by default")
+	r := resolveOne(t, mustParse(t, "series:\n  - https://a.example\n"), nil)
+	if r.Err != nil || !r.Settings.SeriesFolder {
+		t.Errorf("entry = %+v, want series folder on", r)
 	}
 }
 
 func TestResolveSeriesFolderOff(t *testing.T) {
-	f := mustParse(t, "defaults:\n  series-folder: false\n")
-	s, err := Resolve(Entry{URL: "https://a.example", Index: 1}, f.Defaults)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if s.SeriesFolder {
-		t.Error("series folder on, want off from the file")
+	r := resolveOne(t, mustParse(t, "defaults:\n  series-folder: false\nseries:\n  - https://a.example\n"), nil)
+	if r.Err != nil || r.Settings.SeriesFolder {
+		t.Errorf("entry = %+v, want series folder off from the file", r)
 	}
 }
 
-func TestResolveForcesSkipExistingAndAll(t *testing.T) {
-	s, err := Resolve(Entry{URL: "https://a.example", Index: 1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !s.SkipExisting || s.Range != allChapters {
-		t.Errorf("skip existing %t, range %q; want true and %q", s.SkipExisting, s.Range, allChapters)
+func TestResolveForcesSkipExisting(t *testing.T) {
+	r := resolveOne(t, mustParse(t, "series:\n  - https://a.example\n"), nil)
+	if r.Err != nil || !r.Settings.SkipExisting || r.Settings.Range != "" {
+		t.Errorf("skip existing %t, range %q; want true and no range", r.Settings.SkipExisting, r.Settings.Range)
 	}
 }
 
 func TestResolveRejectsBundle(t *testing.T) {
 	f := mustParse(t, "series:\n  - url: https://a.example\n    bundle: true\n")
-	_, err := Resolve(f.Series[0], nil)
-	want := `series.yaml:3: "bundle" can't be used in a library: a bundle's file name holds its chapter range, so each new chapter would download the whole series again into a new file`
-	if err == nil || err.Error() != want {
-		t.Fatalf("error = %v, want %q", err, want)
+	r := resolveOne(t, f, nil)
+	want := `series.yaml:3: series 1 (https://a.example): "bundle" can't be used in a library: a bundle's file name holds its chapter range, so each new chapter would download the whole series again into a new file`
+	if r.Err == nil || r.Err.Error() != want {
+		t.Fatalf("error = %v, want %q", r.Err, want)
 	}
 }
 
-func TestResolveRejectsSkipExisting(t *testing.T) {
-	f := mustParse(t, "defaults:\n  skip-existing: false\n")
-	_, err := Resolve(Entry{URL: "https://a.example", Index: 1}, f.Defaults)
-	if err == nil || !strings.Contains(err.Error(), `"skip-existing" can't be used in a library`) {
-		t.Fatalf("error = %v, want a rejection", err)
-	}
+func TestResolveRejectsSkipExistingInDefaults(t *testing.T) {
+	_, err := Parse([]byte("defaults:\n  skip-existing: false\n"), "series.yaml")
+	fileError(t, err, `series.yaml:2: "skip-existing" can't be used in a library: always on in a library, so false would be silently ignored`)
 }
 
 func TestResolveRejectsRangeKey(t *testing.T) {
 	for _, key := range []string{"range", "ranges", "chapters"} {
 		f := mustParse(t, "series:\n  - url: https://a.example\n    "+key+": 1-10\n")
-		_, err := Resolve(f.Series[0])
-		if err == nil || !strings.Contains(err.Error(), `"`+key+`" can't be used in a library: a library run always downloads every chapter`) {
-			t.Errorf("%s: error = %v, want a rejection", key, err)
+		r := resolveOne(t, f, nil)
+		if r.Err == nil || r.Err.Key != key || r.Err.Reason() != fmt.Sprintf("%q can't be used in a library: %s", key, everyChapter) {
+			t.Errorf("%s: error = %+v, want a rejection", key, r.Err)
 		}
 	}
 }
 
 func TestResolveRejectsBrowserVisiblePerEntry(t *testing.T) {
-	f := mustParse(t, "series:\n  - url: https://a.example\n    browser-visible: true\n")
-	_, err := Resolve(f.Series[0])
-	if err == nil || !strings.Contains(err.Error(), `"browser-visible" can't be used in a library`) {
-		t.Fatalf("entry error = %v, want a rejection", err)
+	r := resolveOne(t, mustParse(t, "series:\n  - url: https://a.example\n    browser-visible: true\n"), nil)
+	if r.Err == nil || !strings.Contains(r.Err.Reason(), `"browser-visible" can't be used in a library`) {
+		t.Fatalf("entry error = %v, want a rejection", r.Err)
 	}
 
-	d := mustParse(t, "defaults:\n  browser-visible: true\n")
-	s, err := Resolve(Entry{URL: "https://a.example", Index: 1}, d.Defaults)
-	if err != nil {
-		t.Fatalf("defaults: %v", err)
-	}
-	if !s.BrowserVisible {
-		t.Error("browser-visible from defaults not applied")
+	r = resolveOne(t, mustParse(t, "defaults:\n  browser-visible: true\nseries:\n  - https://a.example\n"), nil)
+	if r.Err != nil || !r.Settings.BrowserVisible {
+		t.Errorf("defaults: entry = %+v, want browser-visible applied", r)
 	}
 }
 
-func TestResolveInvalidValueIsSettingError(t *testing.T) {
-	f := mustParse(t, "series:\n  - url: https://a.example\n    format: zip\n")
-	_, err := Resolve(f.Series[0])
-	var ee *EntryError
+func TestResolveInvalidValueIsEntryError(t *testing.T) {
+	r := resolveOne(t, mustParse(t, "series:\n  - url: https://a.example\n    format: zip\n"), nil)
 	var se *core.SettingError
-	if !errors.As(err, &ee) || !errors.As(err, &se) {
-		t.Fatalf("error = %v, want an EntryError wrapping a SettingError", err)
+	if r.Err == nil || !errors.As(r.Err, &se) || se.Setting != "format" {
+		t.Fatalf("error = %v, want an EntryError wrapping a format SettingError", r.Err)
 	}
-	if se.Setting != "format" {
-		t.Errorf("setting = %q, want format", se.Setting)
-	}
-	if !strings.HasPrefix(err.Error(), `series.yaml:3: series 1 (https://a.example): invalid format "zip": must be `) {
-		t.Errorf("error = %q", err)
+	if want := `series.yaml:3: series 1 (https://a.example): invalid format "zip": must be "cbz", "cbr", "raw", "epub" or "pdf"`; r.Err.Error() != want {
+		t.Errorf("error = %q, want %q", r.Err.Error(), want)
 	}
 }
 
 func TestResolveStopsAtTheFirstBadValue(t *testing.T) {
-	f := mustParse(t, "series:\n  - url: https://a.example\n    retry: 999\n    language: en\n")
-	s, err := Resolve(f.Series[0])
-	if err == nil {
-		t.Fatal("retry 999 resolved, want an error")
+	r := resolveOne(t, mustParse(t, "series:\n  - url: https://a.example\n    retry: 300\n    language: en\n"), nil)
+	if r.Err == nil {
+		t.Fatal("retry 300 resolved, want an error")
 	}
 	var se *core.SettingError
-	if !errors.As(err, &se) || se.Setting != "retry" {
-		t.Errorf("error = %v, want a retry SettingError", err)
+	if !errors.As(r.Err, &se) || se.Setting != "retry" {
+		t.Errorf("error = %v, want a retry SettingError", r.Err)
 	}
-	if s != (grabber.Settings{}) {
-		t.Errorf("settings returned with the error: %+v", s)
+	if want := `series.yaml:3: series 1 (https://a.example): invalid retry "300": must be a whole number from 0 to 255`; r.Err.Error() != want {
+		t.Errorf("error = %q, want %q", r.Err.Error(), want)
+	}
+	if r.Settings != (grabber.Settings{}) {
+		t.Errorf("settings returned with the error: %+v", r.Settings)
+	}
+}
+
+func TestResolveBadDefaultIsOneFileError(t *testing.T) {
+	f := mustParse(t, "defaults:\n  format: zip\nseries:\n  - https://a.example\n  - https://b.example\n  - https://c.example\n")
+	rs, err := f.Resolve(nil)
+	if rs != nil {
+		t.Errorf("resolved %d entries, want none", len(rs))
+	}
+	fileError(t, err, `series.yaml:2: invalid format "zip": must be "cbz", "cbr", "raw", "epub" or "pdf"`)
+}
+
+func TestResolveTypedBundleIsOneFileError(t *testing.T) {
+	f := mustParse(t, "series:\n  - https://a.example\n  - https://b.example\n")
+	rs, err := f.Resolve(typed(t, "--bundle"))
+	if rs != nil {
+		t.Errorf("resolved %d entries, want none", len(rs))
+	}
+	fileError(t, err, `"bundle" can't be used in a library: a bundle's file name holds its chapter range, so each new chapter would download the whole series again into a new file`)
+}
+
+// TestResolveComboErrorIsEntryError shows a combination that's only invalid
+// with an entry's own value fails that entry alone, at the setting that's
+// invalid
+func TestResolveComboErrorIsEntryError(t *testing.T) {
+	f := mustParse(t, "defaults:\n  reading-direction: up\nseries:\n  - url: https://a.example\n    format: epub\n  - https://b.example\n")
+	rs, err := f.Resolve(nil)
+	if err != nil {
+		t.Fatalf("file error: %v", err)
+	}
+	if rs[0].Err == nil || rs[0].Err.Key != "reading-direction" || rs[0].Err.Line != 2 {
+		t.Errorf("first entry error = %+v, want reading-direction at line 2", rs[0].Err)
+	}
+	if rs[1].Err != nil {
+		t.Errorf("second entry error = %v, want it to resolve", rs[1].Err)
+	}
+}
+
+func TestResolveBadEntryDoesNotStopTheOthers(t *testing.T) {
+	f := mustParse(t, "series:\n  - url: https://a.example\n    formt: epub\n  - https://b.example\n  - url: https://c.example\n    language: en\n")
+	rs, err := f.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rs) != 3 || rs[0].Err == nil || rs[1].Err != nil || rs[2].Err != nil {
+		t.Fatalf("resolved = %+v, want only the first skipped", rs)
+	}
+	if rs[2].Settings.Language != "en" || rs[1].Settings.Format != "cbz" {
+		t.Errorf("good entries = %+v", rs)
 	}
 }
 
@@ -180,64 +217,149 @@ func TestResolveOutputDirRelativeToFile(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	dir := t.TempDir()
-	f, err := Parse([]byte("defaults:\n  output-dir: out\nseries:\n  - url: https://a.example\n    output-dir: ~/comics\n"), filepath.Join(dir, "series.yaml"))
+	data := "defaults:\n  output-dir: out\nseries:\n" +
+		"  - url: https://a.example\n    output-dir: ~/comics\n" +
+		"  - url: https://b.example\n    output-dir: '~'\n" +
+		"  - url: https://c.example\n    output-dir: '~user/x'\n" +
+		"  - url: https://d.example\n"
+	f, err := Parse([]byte(data), filepath.Join(dir, "series.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	s, err := Resolve(Entry{URL: "https://a.example", Index: 1, Settings: f.Series[0].Settings}, f.Defaults)
+	rs, err := f.Resolve(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := filepath.Join(home, "comics"); s.OutputDir != want {
-		t.Errorf("entry output-dir = %q, want %q", s.OutputDir, want)
+	want := []string{filepath.Join(home, "comics"), home, filepath.Join(dir, "~user", "x"), filepath.Join(dir, "out")}
+	for i, w := range want {
+		if rs[i].Err != nil || rs[i].Settings.OutputDir != w {
+			t.Errorf("entry %d output-dir = %q (%v), want %q", i+1, rs[i].Settings.OutputDir, rs[i].Err, w)
+		}
 	}
 
-	s, err = Resolve(Entry{URL: "https://a.example", Index: 1}, f.Defaults)
+	// the entries' own output-dir wins over the typed flag, so the typed one
+	// shows on the entry without its own
+	rs, err = f.Resolve(typed(t, "-o", "out"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := filepath.Join(dir, "out"); s.OutputDir != want {
-		t.Errorf("default output-dir = %q, want %q", s.OutputDir, want)
+	if rs[3].Settings.OutputDir != "out" {
+		t.Errorf("typed output-dir = %q, want it as typed", rs[3].Settings.OutputDir)
+	}
+}
+
+func TestResolveOutputDirOfRelativeFileIsAbsolute(t *testing.T) {
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := Parse([]byte("defaults:\n  output-dir: out\nseries:\n  - https://a.example\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rs, err := f.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(wd, "out"); rs[0].Settings.OutputDir != want {
+		t.Errorf("output-dir = %q, want %q", rs[0].Settings.OutputDir, want)
+	}
+}
+
+func TestResolveEmptyOutputDirIsEntryError(t *testing.T) {
+	f := mustParse(t, "series:\n  - url: https://a.example\n    output-dir: \"\"\n")
+	r := resolveOne(t, f, nil)
+	if r.Err == nil || r.Err.Reason() != `setting "output-dir" has no value` {
+		t.Errorf("entry error = %+v", r.Err)
+	}
+}
+
+func TestFromFlagsOnlyDownloadFlags(t *testing.T) {
+	var s grabber.Settings
+	fs := flagSet(&s)
+	fs.Bool("json", false, "the command's own flag")
+	if err := fs.Parse([]string{"--json", "--language", "en"}); err != nil {
+		t.Fatal(err)
 	}
 
-	s, err = Resolve(Entry{URL: "https://a.example", Index: 1}, f.Defaults, typed(t, "-o", "out"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if s.OutputDir != "out" {
-		t.Errorf("typed output-dir = %q, want it as typed", s.OutputDir)
+	got := FromFlags(fs)
+	if len(got) != 1 || got[0] != (Setting{Key: "language", Value: "en"}) {
+		t.Errorf("FromFlags = %+v, want only language", got)
 	}
 }
 
 func TestKeys(t *testing.T) {
-	seen := map[string]bool{}
+	byName := map[string]Key{}
 	for _, k := range Keys() {
-		seen[k.Name] = true
+		byName[k.Name] = k
 	}
 	for _, name := range []string{"format", "series-folder", "output-dir", "browser-visible"} {
-		if !seen[name] {
+		if _, ok := byName[name]; !ok {
 			t.Errorf("Keys() lacks %q", name)
 		}
 	}
-	for name := range Rejected {
-		if seen[name] {
+	if !byName["browser-visible"].DefaultsOnly || byName["format"].DefaultsOnly {
+		t.Errorf("DefaultsOnly: browser-visible %t, format %t", byName["browser-visible"].DefaultsOnly, byName["format"].DefaultsOnly)
+	}
+	for name := range rejected {
+		if _, ok := byName[name]; ok {
 			t.Errorf("Keys() holds the rejected %q", name)
 		}
 	}
 }
 
-// TestEveryOptionIsALibraryKey proves a flag added to options works in a
-// series.yaml with no extra code: its own default resolves, unless it's rejected
+func TestRejectedReason(t *testing.T) {
+	if reason, ok := RejectedReason("bundle"); !ok || reason == "" {
+		t.Errorf("bundle: %q, %t", reason, ok)
+	}
+	if _, ok := RejectedReason("browser-visible"); !ok {
+		t.Error("browser-visible is allowed on an entry, want it refused there")
+	}
+	if _, ok := RejectedReason("format"); ok {
+		t.Error("format is refused, want it allowed")
+	}
+}
+
+// TestEveryOptionIsALibraryKey checks each flag's default survives the file:
+// it's written as YAML, parsed, resolved from the defaults, and read back from
+// the flag. It can't catch a new run-wide flag that should be refused on an
+// entry; that takes an entry case in refused().
 func TestEveryOptionIsALibraryKey(t *testing.T) {
-	var s grabber.Settings
-	flagSet(&s).VisitAll(func(f *pflag.Flag) {
-		if _, ok := Rejected[f.Name]; ok {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "series.yaml")
+	flagSet(&grabber.Settings{}).VisitAll(func(fl *pflag.Flag) {
+		if _, ok := rejected[fl.Name]; ok {
 			return
 		}
-		_, err := Resolve(Entry{URL: "https://a.example", Index: 1}, []Setting{{Key: f.Name, Value: f.DefValue, File: "series.yaml"}})
+		data := fmt.Sprintf("defaults:\n  %s: %s\nseries:\n  - url: https://a.example\n", fl.Name, strconv.Quote(fl.DefValue))
+		f, err := Parse([]byte(data), path)
 		if err != nil {
-			t.Errorf("--%s default %q: %v", f.Name, f.DefValue, err)
+			t.Errorf("--%s: %v", fl.Name, err)
+			return
+		}
+		rs, err := f.Resolve(nil)
+		if err != nil {
+			t.Errorf("--%s default %q: %v", fl.Name, fl.DefValue, err)
+			return
+		}
+		if rs[0].Err != nil {
+			t.Errorf("--%s default %q: %v", fl.Name, fl.DefValue, rs[0].Err)
+			return
+		}
+
+		a, err := apply(Entry{}, [][]Setting{baseline(), f.Defaults})
+		if err != nil {
+			t.Errorf("--%s: %v", fl.Name, err)
+			return
+		}
+		want := fl.DefValue
+		if fl.Name == "output-dir" {
+			// a relative output-dir from a file is taken from the file's folder
+			want = filepath.Join(dir, fl.DefValue)
+		}
+		if got := a.flags.Lookup(fl.Name).Value.String(); got != want {
+			t.Errorf("--%s read back %q, want %q", fl.Name, got, want)
 		}
 	})
 }
