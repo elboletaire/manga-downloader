@@ -25,16 +25,14 @@ type LibraryEntry struct {
 }
 
 // SeriesResult is how one library entry went. Err is set when the entry failed
-// as a whole: invalid settings, an unrecognised or unopenable site, an empty
-// listing, or a download error. Saved and Existing count files (a volume is
-// one file), while Failed counts chapters and the volumes whose packing failed,
-// so the units are mixed. Warnings are the site's non-fatal test errors.
+// as a whole (invalid settings, an unrecognised or unopenable site, an empty
+// listing, a cancelled or failed download); Warnings are the site's non-fatal test errors.
 type SeriesResult struct {
 	URL, Title, Dir string
 	Warnings        []error
-	// Saved are the files written, Existing the ones already in the output
-	// directory, Skipped the chapters --skip-pages emptied, Locked the chapters
-	// the listing marks as locked and Failed the chapters and volumes that failed
+	// Saved and Existing count files, a volume being one file. Skipped counts the
+	// chapters --skip-pages emptied, Locked the chapters the listing marks as
+	// locked, and Failed counts chapters, plus the volumes whose packing failed.
 	Saved, Existing, Skipped, Locked, Failed int
 	Err                                      error
 }
@@ -222,10 +220,8 @@ func (c *libraryCounts) Packed(ch *grabber.Chapter, name string, err error) {
 	c.inc(&c.r.Saved)
 }
 
-// VolumePacked counts a volume's file as saved, or as existing, and a packing
-// error as failed. ErrEmptyVolume and ErrSkippedVolume count nothing, as the
-// chapters that caused them were already counted as failed or skipped, and
-// neither does a volume the run's cancellation left unpacked.
+// VolumePacked counts a volume's file as saved or existing, and a packing error
+// as failed; an empty, skipped or cancelled volume counts nothing, as its chapters were counted already.
 func (c *libraryCounts) VolumePacked(v *Volume, name string, err error) {
 	c.Events.VolumePacked(v, name, err)
 	switch {

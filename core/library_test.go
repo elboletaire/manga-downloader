@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
@@ -381,6 +382,67 @@ func TestUpdateSeriesCancelledMidDownload(t *testing.T) {
 				t.Errorf("got %+v, want the context's error and no failures", r)
 			}
 		})
+	}
+}
+
+// cancelAfterStart cancels the run shortly after a chapter starts, so a page
+// that is rate limited is in its wait before a retry when the cancel lands
+type cancelAfterStart struct {
+	NoEvents
+	cancel context.CancelFunc
+}
+
+func (e cancelAfterStart) Started(*grabber.Chapter) {
+	time.AfterFunc(200*time.Millisecond, e.cancel)
+}
+
+// a cancellation during a page's retry wait ends the series with the context's
+// error, and counts nothing, whether the chapter is alone, in a volume or in a bundle
+func TestUpdateSeriesCancelledDuringRetry(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		volumes string
+		bundle  bool
+	}{
+		{name: "chapters"},
+		{name: "volumes", volumes: "auto"},
+		{name: "bundle", bundle: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			site := newFakeSite(t, fakeChapter{number: 1, pages: 1, volume: 1, limited: map[int]bool{0: true}})
+			useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+			entry := libraryEntry("https://example.com/s", t.TempDir())
+			entry.Settings.Volumes = tc.volumes
+			entry.Settings.Bundle = tc.bundle
+			entry.Settings.Retry = 1
+			rec := &libRecorder{per: cancelAfterStart{cancel: cancel}}
+
+			start := time.Now()
+			r := UpdateSeries(ctx, entry, 0, 1, rec)
+			// the page's Retry-After is 60s: the wait must end with the cancel
+			if elapsed := time.Since(start); elapsed > 10*time.Second {
+				t.Errorf("took %v, the retry wait wasn't cut short", elapsed)
+			}
+			if !errors.Is(r.Err, context.Canceled) || r.Failed != 0 {
+				t.Errorf("got %+v, want the context's error and no failures", r)
+			}
+		})
+	}
+}
+
+// with no seam the real Identify decides: a URL no grabber takes is refused
+// before any request, as NewSite refuses a URL that isn't http
+func TestUpdateSeriesRealIdentifyRefusesUnknownURL(t *testing.T) {
+	rec := &libRecorder{}
+
+	r := UpdateSeries(context.Background(), libraryEntry("ftp://example.com/manga/test", t.TempDir()), 0, 1, rec)
+	if !errors.Is(r.Err, ErrSiteNotRecognised) || r.OK() {
+		t.Errorf("got %+v, want ErrSiteNotRecognised", r)
+	}
+	if want := []string{"start 0", "done 0 false"}; !reflect.DeepEqual(rec.events, want) {
+		t.Errorf("events = %q, want %q", rec.events, want)
 	}
 }
 
