@@ -335,7 +335,7 @@ environment variables.
 | [1punchman.com](https://1punchman.com) | English, single series | 2026-11-16 |
 | [3asq.online](https://3asq.online) | Arabic, former 3asq.org | 2026-11-11 |
 | [4porncomic.com](https://4porncomic.com) | English, mostly NSFW | 2026-11-16 |
-| [a.zazaza.me](https://a.zazaza.me) | ReadManga, Russian, the GroupLe platform (its sister sites and new mirror domains are found by their pages) | — |
+| [a.zazaza.me](https://a.zazaza.me) | ReadManga, Russian, the GroupLe platform (its sister sites and new mirror domains are found by their pages) | 2026-11-29 |
 | [adulto.seinagi.org.es](https://adulto.seinagi.org.es) | Spanish, NSFW | 2026-11-09 |
 | [afroditscans.com](https://afroditscans.com) | Turkish | 2026-10-18 |
 | [akanebanashimanga.website](https://akanebanashimanga.website) | English, single series | 2026-11-16 |
