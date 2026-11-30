@@ -175,6 +175,8 @@ Strings that scripts write live under `runtime` and are embedded as JSON (`#i18n
 
 Every page offers the others in a hidden banner per language (`languageBanner` in the locales), which `main.ts` shows when the visitor's first preferred language (`preferredLang` in `src/lang.ts`) is published and differs from the page's. Nothing redirects, so every URL stays put for search engines. Closing the banner or following its link saves the choice in `localStorage` (`md:lang`), as the header switcher does, and turns the banner off.
 
+The header's language switcher is a pill of the four languages; at 480 px and below it becomes a `<details>` menu with the same links (`build/switcher.ts`), so it works without JavaScript, and `main.ts` only closes it on Escape, an outside click or focus leaving it.
+
 The build also emits `404.html` (no script, `noindex`, the site's stylesheet) for GitHub Pages to serve on missing paths.
 
 Each page gets `hreflang` alternates (plus `x-default` pointing to English), `og:locale` and its alternates, and its own canonical URL. `sitemap.xml` lists all four pages.

@@ -279,6 +279,28 @@ function syncLanguageLinks(): void {
   }
 }
 
+/** Closes the narrow-screen language menu on Escape, an outside click or focus leaving it; without JS its summary still toggles it. */
+function enhanceLanguageMenu(): void {
+  const menu = document.querySelector<HTMLDetailsElement>('.lang-menu')
+  if (!menu) return
+  const summary = menu.querySelector('summary')!
+  document.addEventListener('click', (event) => {
+    if (menu.open && !menu.contains(event.target as Node)) menu.open = false
+  })
+  menu.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.open) {
+      menu.open = false
+      summary.focus()
+    }
+  })
+  // A null relatedTarget (a click on inert page, or the window losing focus) is left to the click handler,
+  // so Safari's summary click doesn't close the menu on focusout and reopen it.
+  menu.addEventListener('focusout', (event) => {
+    const next = event.relatedTarget as Node | null
+    if (menu.open && next && !menu.contains(next)) menu.open = false
+  })
+}
+
 /** Opens the FAQ entry a link or the URL points at; the browser only expands ancestors. */
 function openTargetedDetails(): void {
   const id = decodeURIComponent(location.hash.slice(1))
@@ -351,4 +373,5 @@ rememberLanguage()
 languageBanner()
 syncLanguageLinks()
 window.addEventListener('hashchange', syncLanguageLinks)
+enhanceLanguageMenu()
 void enhanceDownload()
