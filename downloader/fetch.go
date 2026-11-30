@@ -148,7 +148,7 @@ func fetchFile(ctx context.Context, params http.RequestParams, page uint, retrie
 			}
 			return
 		}
-		if errors.Is(err, errHTMLPage) {
+		if errors.Is(err, errHTMLPage) && !retryFlaky {
 			return nil, err
 		}
 
@@ -177,11 +177,11 @@ func fetchFile(ctx context.Context, params http.RequestParams, page uint, retrie
 // flakyRetries is how many times an opted-in page that fails is retried at least.
 const flakyRetries = 6
 
-// isFlaky reports whether err is a 404 or a 5xx, the failures an opted-in
-// origin gives at random (a 429 keeps its own Retry-After handling).
+// isFlaky reports whether err is a 404, a 5xx or an HTML page, the failures
+// an opted-in origin gives at random (a 429 keeps its own Retry-After handling).
 func isFlaky(err error) bool {
 	var se *http.StatusError
-	return errors.As(err, &se) && (se.Code == stdhttp.StatusNotFound || se.Code >= 500)
+	return errors.Is(err, errHTMLPage) || errors.As(err, &se) && (se.Code == stdhttp.StatusNotFound || se.Code >= 500)
 }
 
 // bustCache appends a unique query to the raw URL, leaving any existing one
@@ -225,7 +225,7 @@ func fetchFileOnce(params http.RequestParams) (data []byte, err error) {
 
 // errHTMLPage is what a page answered with an HTML document (a challenge or
 // error page, usually with a 200) gets. Refetching it gives the same page,
-// so fetchFile doesn't retry it.
+// so fetchFile retries it only for a host that opted in to RetryFlaky.
 var errHTMLPage = errors.New("not an image (got an HTML page)")
 
 // checkPage returns errHTMLPage when data is an HTML document. Any other
