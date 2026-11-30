@@ -3209,6 +3209,11 @@ a.version:hover {
   font-size: 12px;
 }
 
+/* under the series head the line has no row of its own, so it takes the head's side gutter */
+.series-head + .add-error {
+  padding: 0 16px 8px;
+}
+
 /* the empty library: the mascot, a line, and where the file is */
 .empty-lib {
   display: grid;
