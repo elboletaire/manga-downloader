@@ -626,8 +626,9 @@ code,
 
 .list-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   padding: 8px 12px 8px 14px;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
@@ -1264,6 +1265,11 @@ code,
 /* 単一ファイル fills its pill at the minimum width; keep a little air around it */
 :lang(ja) .segmented label {
   padding-inline: 4px;
+}
+
+/* Ukrainian language names run long (en · Англійська): widen the filter selectors */
+:lang(uk) .field.inline-field .input {
+  width: 160px;
 }
 
 .advanced {
