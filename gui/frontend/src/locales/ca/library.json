@@ -159,6 +159,16 @@
     "browserVisibleNote": "Una sèrie no pot fixar browser-visible (s'aplica a tota l'actualització), així que Restableix-ho tot el treu del fitxer.",
     "advancedSet": "· {{count}} fixades aquí"
   },
+  "files": {
+    "title": "Fitxers al disc",
+    "loading": "Carregant…",
+    "empty": "Encara no hi ha fitxers",
+    "more_one": "i {{count}} més",
+    "more_other": "i {{count}} més",
+    "shared": "Activa Carpetes per sèrie per veure els fitxers de cada sèrie",
+    "openFolder": "Obre la carpeta",
+    "loadFailed": "No es pot llegir la carpeta: {{error}}"
+  },
   "row": {
     "waiting": "En espera",
     "checking": "Comprovant…",

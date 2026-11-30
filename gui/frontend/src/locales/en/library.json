@@ -159,6 +159,16 @@
     "browserVisibleNote": "A series can't set browser-visible (it applies to the whole update), so Reset all removes it from the file.",
     "advancedSet": "· {{count}} set here"
   },
+  "files": {
+    "title": "Files on disk",
+    "loading": "Loading…",
+    "empty": "No files yet",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "shared": "Turn on Series folders to see each series' files",
+    "openFolder": "Open folder",
+    "loadFailed": "The folder can't be read: {{error}}"
+  },
   "row": {
     "waiting": "Waiting",
     "checking": "Checking…",

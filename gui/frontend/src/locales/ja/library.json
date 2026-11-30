@@ -159,6 +159,16 @@
     "browserVisibleNote": "シリーズには browser-visible を設定できません（更新全体に適用されるため）。すべて既定に戻すと、ファイルから削除されます。",
     "advancedSet": "・{{count}}件をこの作品で設定"
   },
+  "files": {
+    "title": "ディスク上のファイル",
+    "loading": "読み込み中…",
+    "empty": "まだファイルがありません",
+    "more_one": "ほか{{count}}件",
+    "more_other": "ほか{{count}}件",
+    "shared": "「シリーズごとのフォルダー」をオンにすると、各作品のファイルが表示されます",
+    "openFolder": "フォルダーを開く",
+    "loadFailed": "フォルダーを読み込めません: {{error}}"
+  },
   "row": {
     "waiting": "待機中",
     "checking": "確認中…",

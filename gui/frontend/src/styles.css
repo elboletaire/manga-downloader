@@ -3101,6 +3101,40 @@ a.version:hover {
   margin-top: 12px;
 }
 
+.files-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.files-list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.files-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.files-list .file-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.files-list .file-size,
+.files-list time {
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .panel-foot {
   display: flex;
   align-items: center;

@@ -712,15 +712,41 @@ func (s *Series) Dir() string {
 
 // Folder is the series folder's name in the output directory, "" when series
 // folders are off: the folder a library pinned if usable, else the title's.
+// A title no name can be made from still gets a folder to download into.
 func (s *Series) Folder() string {
 	if s.settings == nil || !s.settings.SeriesFolder {
 		return ""
 	}
-	if usableFolder(s.folder) {
-		return s.folder
+	if name, ok := seriesName(s.Title, s.folder); ok {
+		return name
 	}
 
 	return packer.SeriesDirname(s.Title)
+}
+
+// SeriesDir is the folder a series' files go to, as Series.Dir gives it. known is
+// false when there's no series folder to name: series folders are off, or neither
+// the pinned folder nor the title is usable (a series never downloaded).
+func SeriesDir(settings *grabber.Settings, title, folder string) (dir string, known bool) {
+	name, ok := seriesName(title, folder)
+	if !settings.SeriesFolder || !ok {
+		return settings.OutputDir, false
+	}
+
+	return filepath.Join(settings.OutputDir, name), true
+}
+
+// seriesName is the series folder's name: the pinned folder if usable, else the
+// title's SeriesDirname if the title is usable, else false.
+func seriesName(title, folder string) (string, bool) {
+	if usableFolder(folder) {
+		return folder, true
+	}
+	if usableTitle(title) {
+		return packer.SeriesDirname(title), true
+	}
+
+	return "", false
 }
 
 // usableFolder reports whether a pinned folder is one SeriesDirname makes, a

@@ -212,3 +212,33 @@ func TestUnusablePinnedTitleFallsBackToTheSite(t *testing.T) {
 		})
 	}
 }
+
+// SeriesDir names the pinned folder, else the title's, and is unknown when neither
+// is usable or series folders are off
+func TestSeriesDir(t *testing.T) {
+	out := t.TempDir()
+	on := &grabber.Settings{OutputDir: out, SeriesFolder: true}
+	off := &grabber.Settings{OutputDir: out}
+	tests := []struct {
+		name     string
+		settings *grabber.Settings
+		title    string
+		folder   string
+		dir      string
+		known    bool
+	}{
+		{"pinned folder", on, "Real Name", "Pinned Name", filepath.Join(out, "Pinned Name"), true},
+		{"unusable pin falls back to the title", on, "Real Name", "../escape", filepath.Join(out, packer.SeriesDirname("Real Name")), true},
+		{"no series folders", off, "Real Name", "Pinned Name", out, false},
+		{"no usable title or pin", on, "", "", out, false},
+		{"only dots as a title", on, "..", "", out, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir, known := SeriesDir(tt.settings, tt.title, tt.folder)
+			if dir != tt.dir || known != tt.known {
+				t.Errorf("SeriesDir(%q, %q) = %q, %v; want %q, %v", tt.title, tt.folder, dir, known, tt.dir, tt.known)
+			}
+		})
+	}
+}

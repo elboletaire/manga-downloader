@@ -11,6 +11,7 @@ import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
 import { ActivityIcon, SlidersIcon, Spinner } from './icons';
 import { keepOpen } from './library';
+import type { EntryFiles } from './FilesOnDisk';
 import type { DefaultWrites, EntryWrites, LibraryWrites } from './useLibrary';
 import type { Library, LibraryKey, LibraryRun, LibraryState } from './types';
 import { LibraryBadge } from './ViewSwitch';
@@ -58,6 +59,8 @@ interface Props {
   writing: boolean;
   /** The series writes, as the list calls them, the defaults' writes and the writes to a series' own options */
   writes: LibraryWrites & DefaultWrites & EntryWrites;
+  /** The calls an own options panel makes for its files on disk */
+  files: EntryFiles;
   /** The keys a library file can hold, for the defaults' flags */
   keys: LibraryKey[];
   /** A Series download runs or loads: an update waits for it */
@@ -97,6 +100,7 @@ export function LibraryView({
   onDismiss,
   onOpenFile,
   writes,
+  files,
   writing,
   keys,
   seriesBusy,
@@ -200,6 +204,7 @@ export function LibraryView({
             running={startLocked(updateStart, state.running)}
             run={run}
             writes={writes}
+            files={files}
             open={shownOpen}
             onToggle={toggleOwn}
             writing={writing}

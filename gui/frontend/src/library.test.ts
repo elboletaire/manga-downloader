@@ -3,6 +3,7 @@ import { createT } from './i18n';
 import {
   addLanguageOf,
   capitalised,
+  fileSizeText,
   checkedLanguage,
   inLibrary,
   seriesInLibrary,
@@ -662,5 +663,18 @@ describe('checkedLanguage and seriesInLibrary', () => {
     expect(seriesInLibrary(entries, 'https://a.test/x', 'fr')).toBe(false);
     expect(seriesInLibrary(entries, 'https://a.test/x', undefined)).toBe(true);
     expect(seriesInLibrary([], 'https://a.test/x', undefined)).toBe(false);
+  });
+});
+
+describe("a file's size", () => {
+  it('is in the language units, one decimal at most', () => {
+    expect(fileSizeText(48_213_504, 'en')).toBe('48.2 MB');
+    expect(fileSizeText(2_000, 'en')).toBe('2 kB');
+    expect(fileSizeText(1_500_000_000, 'en')).toBe('1.5 GB');
+  });
+
+  it('keeps bytes below a kilobyte in bytes', () => {
+    expect(fileSizeText(0, 'en')).toBe('0 byte');
+    expect(fileSizeText(999, 'en')).toBe('999 byte');
   });
 });

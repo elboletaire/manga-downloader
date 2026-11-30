@@ -222,6 +222,8 @@ window* is a default only, so a series can't set it. If a series has it in the
 file anyway, its row shows the reason and *Fix it in the file*, and the series
 stays out of the update until you delete that line in the file.
 
+Under the options, *Files on disk* lists the series' folder, newest first, with each file's size and date. It's read when opened and again when an update ends, and *Open folder* opens the folder. With *Series folders* off, the files go in the output folder itself, shared by every series, so the list says so and shows nothing.
+
 Each setting resolves in one order: the series' own option, then the file's
 default, then the built-in default. The Options you save on the Series screen take
 no part in an update. A volume range in a series' *Volumes* option, such as

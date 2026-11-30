@@ -69,6 +69,7 @@ import type {
   FilterChoice,
   Job,
   Library,
+  LibraryFiles,
   LibraryKey,
   LibraryRun,
   LibraryState,
@@ -109,6 +110,7 @@ import {
   LIBRARY_SCENARIOS,
   listedLanguageOf,
   mockLibrary,
+  mockLibraryFiles,
   mockLibraryKeys,
   moveSeries,
   Refusal,
@@ -1544,6 +1546,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     },
     async openLibraryFile() {},
     async openLibraryFolder() {},
+    async libraryFiles(id: number): Promise<LibraryFiles> {
+      return mockLibraryFiles(lib, id, Date.now());
+    },
+    async openLibrarySeriesFolder() {},
     // the series writes change the mock's library, with the backend's refusals
     async addLibraryEntry(url) {
       const cached = titles.get(url.trim());

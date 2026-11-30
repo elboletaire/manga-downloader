@@ -34,6 +34,8 @@ export function DismissLibraryNotice():Promise<void>;
 
 export function Library():Promise<main.LibraryDTO>;
 
+export function LibraryFiles(arg1:number):Promise<main.LibraryFilesDTO>;
+
 export function LibraryKeys():Promise<Array<main.LibraryKeyDTO>>;
 
 export function LibraryLog():Promise<Array<main.LogDTO>>;
@@ -51,6 +53,8 @@ export function OpenFolder():Promise<void>;
 export function OpenLibraryFile():Promise<void>;
 
 export function OpenLibraryFolder():Promise<void>;
+
+export function OpenLibrarySeriesFolder(arg1:number):Promise<void>;
 
 export function Options():Promise<main.OptionsDTO>;
 

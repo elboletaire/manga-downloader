@@ -5,7 +5,7 @@
 import * as app from '../wailsjs/go/main/App';
 import { BrowserOpenURL, ClipboardGetText, EventsOn } from '../wailsjs/runtime/runtime';
 import type { LangPref } from './i18n';
-import type { Chapter, Library, LibraryKey, LibraryRun, LogLine, Options, State } from './types';
+import type { Chapter, Library, LibraryFiles, LibraryKey, LibraryRun, LogLine, Options, State } from './types';
 
 export type Unsubscribe = () => void;
 
@@ -69,6 +69,10 @@ export interface Api {
   openLibraryFile(): Promise<void>;
   /** Opens the folder the file's defaults write to */
   openLibraryFolder(): Promise<void>;
+  /** The files in the series' folder, newest first; a folder that isn't there yet lists none. Allowed during an update */
+  libraryFiles(id: number): Promise<LibraryFiles>;
+  /** Opens the series' folder; refused when it has none (series folders off, or never downloaded) */
+  openLibrarySeriesFolder(id: number): Promise<void>;
   /** Updates the series whose id is in ids (every one when empty), one after another, in the background. attended is for a retry: a person can then pass a check in the browser window */
   updateLibrary(ids: number[], attended: boolean): Promise<void>;
   /** Stops the update from starting its next series; the chapters already downloading finish */
@@ -181,6 +185,8 @@ export function createWailsApi(): Api {
     dismissLibraryNotice: () => app.DismissLibraryNotice(),
     openLibraryFile: () => app.OpenLibraryFile(),
     openLibraryFolder: () => app.OpenLibraryFolder(),
+    libraryFiles: (id) => app.LibraryFiles(id) as unknown as Promise<LibraryFiles>,
+    openLibrarySeriesFolder: (id) => app.OpenLibrarySeriesFolder(id),
     updateLibrary: (ids, attended) => app.UpdateLibrary(ids, attended),
     cancelLibrary: () => app.CancelLibrary(),
     libraryLog: () => app.LibraryLog() as unknown as Promise<LogLine[]>,

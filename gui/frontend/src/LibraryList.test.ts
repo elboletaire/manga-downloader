@@ -18,6 +18,8 @@ const writes: LibraryWrites & EntryWrites = {
   clearOptions: refuse,
 };
 
+const files = createMockApi('library');
+
 function render(library: Awaited<ReturnType<ReturnType<typeof createMockApi>['library']>>): string {
   return renderToStaticMarkup(
     createElement(
@@ -30,6 +32,7 @@ function render(library: Awaited<ReturnType<ReturnType<typeof createMockApi>['li
         writing: false,
         run: null,
         writes,
+        files,
         open: [],
         onToggle: noop,
         onReload: noop,

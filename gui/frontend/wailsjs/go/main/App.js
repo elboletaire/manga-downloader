@@ -66,6 +66,10 @@ export function Library() {
   return window['go']['main']['App']['Library']();
 }
 
+export function LibraryFiles(arg1) {
+  return window['go']['main']['App']['LibraryFiles'](arg1);
+}
+
 export function LibraryKeys() {
   return window['go']['main']['App']['LibraryKeys']();
 }
@@ -100,6 +104,10 @@ export function OpenLibraryFile() {
 
 export function OpenLibraryFolder() {
   return window['go']['main']['App']['OpenLibraryFolder']();
+}
+
+export function OpenLibrarySeriesFolder(arg1) {
+  return window['go']['main']['App']['OpenLibrarySeriesFolder'](arg1);
 }
 
 export function Options() {

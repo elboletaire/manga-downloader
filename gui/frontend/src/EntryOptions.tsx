@@ -28,6 +28,7 @@ import {
   valueText,
   type LibraryPackAs,
 } from './libraryOptions';
+import { FilesOnDisk, type EntryFiles } from './FilesOnDisk';
 import type { EntryWrites } from './useLibrary';
 import type { Library, LibraryEntry, LibraryKey, Options } from './types';
 
@@ -41,6 +42,8 @@ interface Props {
   /** A library write is pending, from any form: the panel locks until it settles */
   writing: boolean;
   writes: EntryWrites;
+  /** The calls the Files on disk section makes */
+  files: EntryFiles;
   /** The last write's refusal, translated; '' when the last one went through */
   onError: (text: string) => void;
 }
@@ -69,7 +72,7 @@ function ofieldClass(own: boolean, wide = false): string {
   return `ofield${own ? ' own' : ''}${wide ? ' wide' : ''}`;
 }
 
-export function EntryOptions({ library, entry, keys, updating, writing, writes, onError }: Props) {
+export function EntryOptions({ library, entry, keys, updating, writing, writes, files, onError }: Props) {
   const { t } = useI18n();
   const busy = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -501,6 +504,8 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
           </div>
         </div>
       </details>
+
+      <FilesOnDisk entry={entry} updating={updating} files={files} onError={onError} />
 
       {own('browserVisible') && <p className="hint">{t('library.own.browserVisibleNote')}</p>}
       <div className="panel-foot">

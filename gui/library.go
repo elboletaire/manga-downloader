@@ -412,6 +412,32 @@ func (l *libraryState) outputDir() string {
 	return l.defaults.OutputDir
 }
 
+// seriesDir is the folder of the entry with id (core.SeriesDir, from its resolved
+// settings and the title and folder its cache entry pins), with those settings
+func (l *libraryState) seriesDir(id int) (grabber.Settings, string, bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	i, err := rowIndex(l.rows, id)
+	if err != nil {
+		return grabber.Settings{}, "", false, err
+	}
+	row := l.rows[i]
+	var cache *library.Cache
+	if l.path != "" {
+		cache = library.LoadCache(library.CachePath(l.path))
+	}
+	var title, folder string
+	if c, ok := cache.Get(row.Res.Entry.URL, row.lang); ok {
+		title, folder = c.Title, c.Folder
+		if title == "" {
+			title = c.SiteTitle
+		}
+	}
+	dir, known := core.SeriesDir(&row.values, title, folder)
+
+	return row.values, dir, known, nil
+}
+
 // readLocked reads the file when it's new (reread forces it), or when the last
 // read failed. A broken file keeps the last listing. A read error that isn't a
 // broken file is returned.
@@ -873,6 +899,98 @@ func (a *App) OpenLibraryFile() error {
 func (a *App) OpenLibraryFolder() error {
 	dir := a.ctrl.lib.outputDir()
 	if dir == "" {
+		return uiErr("errors.libraryNoFolder", nil, nil)
+	}
+	abs, err := folderPath(dir)
+	if err != nil {
+		return err
+	}
+
+	return openPath(abs)
+}
+
+// libraryFilesCap is how many files LibraryFiles lists, the rest are counted in More
+const libraryFilesCap = 200
+
+// LibraryFileDTO is a file or folder in a series' folder. Size is left out for a
+// folder, which has no size to show.
+type LibraryFileDTO struct {
+	Name    string `json:"name"`
+	Size    int64  `json:"size,omitempty"`
+	ModTime string `json:"modTime"`
+	IsDir   bool   `json:"isDir"`
+}
+
+// LibraryFilesDTO is what a series' folder holds, newest first. Shared is set when
+// series folders are off: the files are then the output directory's, so none are listed.
+type LibraryFilesDTO struct {
+	Files  []LibraryFileDTO `json:"files"`
+	More   int              `json:"more"`
+	Shared bool             `json:"shared"`
+}
+
+// LibraryFiles lists the files in the folder of the library series with id, hidden
+// ones left out. A folder that isn't there yet is an empty list. It's allowed
+// during a run, as the folder only changes by it.
+func (a *App) LibraryFiles(id int) (LibraryFilesDTO, error) {
+	out := LibraryFilesDTO{Files: []LibraryFileDTO{}}
+	settings, dir, known, err := a.ctrl.lib.seriesDir(id)
+	if err != nil {
+		return out, err
+	}
+	if !settings.SeriesFolder {
+		out.Shared = true
+		return out, nil
+	}
+	if !known || settings.OutputDir == "" {
+		return out, nil
+	}
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return out, nil
+	}
+	if err != nil {
+		return out, err
+	}
+
+	var infos []os.FileInfo
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		// a file removed since the listing is left out
+		if info, err := e.Info(); err == nil {
+			infos = append(infos, info)
+		}
+	}
+	slices.SortFunc(infos, func(x, y os.FileInfo) int {
+		if c := y.ModTime().Compare(x.ModTime()); c != 0 {
+			return c
+		}
+
+		return strings.Compare(x.Name(), y.Name())
+	})
+	out.More = max(len(infos)-libraryFilesCap, 0)
+	for _, info := range infos[:len(infos)-out.More] {
+		f := LibraryFileDTO{Name: info.Name(), ModTime: libraryTime(info.ModTime()), IsDir: info.IsDir()}
+		if !f.IsDir {
+			f.Size = info.Size()
+		}
+		out.Files = append(out.Files, f)
+	}
+
+	return out, nil
+}
+
+// OpenLibrarySeriesFolder opens the folder of the library series with id in the
+// system's file manager. It's refused when that folder isn't known (series folders
+// off, or a series never downloaded), so the window shows the button only with a folder.
+func (a *App) OpenLibrarySeriesFolder(id int) error {
+	settings, dir, known, err := a.ctrl.lib.seriesDir(id)
+	if err != nil {
+		return err
+	}
+	if !known || settings.OutputDir == "" {
 		return uiErr("errors.libraryNoFolder", nil, nil)
 	}
 	abs, err := folderPath(dir)

@@ -8,6 +8,7 @@ import { BrowserAlert } from '../BrowserAlert';
 import { ChapterPanel } from '../ChapterPanel';
 import { DownloadDock } from '../DownloadDock';
 import { EntryOptions } from '../EntryOptions';
+import { FilesOnDisk } from '../FilesOnDisk';
 import { Check, SelectField, Segmented, Switch, TextField } from '../fields';
 import { LibraryActivity } from '../LibraryActivity';
 import { LibraryBar } from '../LibraryBar';
@@ -127,6 +128,8 @@ async function snapshot(setup: Partial<MockSetup>): Promise<Snapshot> {
 const noop = () => undefined;
 // the renders take no change: a write would be a test bug
 const refuse = () => Promise.reject(new Error('the render takes no change'));
+// the Files on disk section's calls, never reached by a render
+const files = createMockApi('library');
 const writes: LibraryWrites & DefaultWrites & EntryWrites = {
   addEntry: refuse,
   setEntryURL: refuse,
@@ -189,6 +192,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
         onDismiss: noop,
         onOpenFile: noop,
         writes,
+        files,
         writing: false,
         keys,
         seriesBusy: false,
@@ -252,7 +256,12 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
     ...library.entries.slice(1, 2).map((entry) => ({
       file: 'EntryOptions.tsx',
       name: 'EntryOptions',
-      element: createElement(EntryOptions, { library, entry, keys, updating: false, writing: false, writes, onError: noop }),
+      element: createElement(EntryOptions, { library, entry, keys, updating: false, writing: false, writes, files, onError: noop }),
+    })),
+    ...library.entries.slice(1, 2).map((entry) => ({
+      file: 'FilesOnDisk.tsx',
+      name: 'FilesOnDisk',
+      element: createElement(FilesOnDisk, { entry, updating: false, files, onError: noop }),
     })),
     {
       file: 'LibraryActivity.tsx',
@@ -275,6 +284,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
         writing: false,
         run,
         writes,
+        files,
         open: [],
         onToggle: noop,
         onReload: noop,
@@ -495,6 +505,7 @@ describe('the Library view in each mock scenario', () => {
           onDismiss: noop,
           onOpenFile: noop,
           writes,
+          files,
           writing: false,
           keys,
           seriesBusy: false,

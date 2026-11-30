@@ -345,6 +345,23 @@ export interface LibraryKey {
   defaultsOnly: boolean;
 }
 
+/** A file or folder in a series' folder; size is absent for a folder */
+export interface LibraryFile {
+  name: string;
+  size?: number;
+  /** RFC 3339 */
+  modTime: string;
+  isDir: boolean;
+}
+
+/** What a series' folder holds, newest first; shared when series folders are off, so none are listed */
+export interface LibraryFiles {
+  files: LibraryFile[];
+  /** The files past the cap that aren't listed */
+  more: number;
+  shared: boolean;
+}
+
 /** A library update row's state, as the backend names it */
 export type LibraryRowState = 'queued' | 'checking' | 'downloading' | 'done' | 'uptodate' | 'failed' | 'cancelled';
 

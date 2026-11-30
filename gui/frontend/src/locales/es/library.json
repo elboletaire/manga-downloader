@@ -159,6 +159,16 @@
     "browserVisibleNote": "Una serie no puede fijar browser-visible (se aplica a toda la actualización), así que Restablecer todo lo quita del archivo.",
     "advancedSet": "· {{count}} fijadas aquí"
   },
+  "files": {
+    "title": "Archivos en el disco",
+    "loading": "Cargando…",
+    "empty": "Todavía no hay archivos",
+    "more_one": "y {{count}} más",
+    "more_other": "y {{count}} más",
+    "shared": "Activa Carpetas por serie para ver los archivos de cada serie",
+    "openFolder": "Abrir carpeta",
+    "loadFailed": "No se puede leer la carpeta: {{error}}"
+  },
   "row": {
     "waiting": "En espera",
     "checking": "Comprobando…",

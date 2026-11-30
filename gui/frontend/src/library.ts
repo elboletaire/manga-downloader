@@ -402,6 +402,24 @@ export function updatedAgo(updated: string, now: number, lang: string): string {
   return format.format(0, 'second');
 }
 
+/** A file's size in the language's own units ("48.2 MB"); bytes below a kilobyte stay bytes */
+export function fileSizeText(bytes: number, lang: string): string {
+  const units = [
+    ['gigabyte', 1e9],
+    ['megabyte', 1e6],
+    ['kilobyte', 1e3],
+  ] as const;
+  for (const [unit, size] of units) {
+    if (bytes >= size) {
+      return new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: 1 }).format(
+        bytes / size,
+      );
+    }
+  }
+
+  return new Intl.NumberFormat(lang, { style: 'unit', unit: 'byte', unitDisplay: 'short' }).format(bytes);
+}
+
 /** The "updated 3 days ago" of an entry's meta line, or "not updated yet" before the cache has a time */
 export function updatedLine(updated: string, now: number, t: T, lang: string): string {
   const when = updatedAgo(updated, now, lang);

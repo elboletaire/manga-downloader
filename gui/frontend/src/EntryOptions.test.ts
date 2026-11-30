@@ -2,16 +2,19 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { EntryOptions } from './EntryOptions';
+import { FilesList, type EntryFiles } from './FilesOnDisk';
 import { createT } from './i18n';
 import { I18nProvider } from './i18n/react';
 import { createMockApi } from './mock';
 import type { EntryWrites } from './useLibrary';
-import type { Library, LibraryEntry, LibraryKey } from './types';
+import type { Library, LibraryEntry, LibraryFiles, LibraryKey } from './types';
 
 const en = createT('en');
 const noop = () => undefined;
 const never = () => Promise.reject(new Error('the render takes no change'));
 const writes: EntryWrites = { setOption: never, clearOption: never, clearOptions: never };
+// the Files on disk section's calls: the render takes no part in them (it reads them on opening)
+const files = createMockApi('library-options');
 
 async function fixture(): Promise<{ library: Library; keys: LibraryKey[] }> {
   const api = createMockApi('library-options');
@@ -25,8 +28,15 @@ function titled(library: Library, title: string): LibraryEntry {
   return entry;
 }
 
-function panel(library: Library, keys: LibraryKey[], entry: LibraryEntry, updating = false, writing = false): string {
-  const element: ReactElement = createElement(EntryOptions, { library, entry, keys, updating, writing, writes, onError: noop });
+function panel(
+  library: Library,
+  keys: LibraryKey[],
+  entry: LibraryEntry,
+  updating = false,
+  writing = false,
+  api: EntryFiles = files,
+): string {
+  const element: ReactElement = createElement(EntryOptions, { library, entry, keys, updating, writing, writes, files: api, onError: noop });
   return renderToStaticMarkup(
     createElement(I18nProvider, { pref: 'en', persist: async () => {}, systemLanguages: ['en-US'] }, element),
   );
@@ -177,5 +187,79 @@ describe('the own options panel', () => {
   it('words also-set for one key and for several', () => {
     expect(en('library.own.alsoSet', { count: 1, keys: 'retry: 3' })).toContain('for it');
     expect(en('library.own.alsoSet', { count: 2, keys: 'retry: 3, x: 1' })).toContain('for them');
+  });
+});
+
+describe('the Files on disk section', () => {
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  const file = (name: string, size: number | undefined, isDir = false) => ({
+    name,
+    size,
+    modTime: '2026-11-30T10:00:00Z',
+    isDir,
+  });
+  const list = (view: LibraryFiles | null, failure = ''): string =>
+    renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        { pref: 'en', persist: async () => {}, systemLanguages: ['en-US'] },
+        createElement(FilesList, { view, failure, now, onOpenFolder: noop }),
+      ),
+    );
+
+  it('reads nothing when the panel renders: the folder is listed when opened', async () => {
+    const { library, keys } = await fixture();
+    let reads = 0;
+    const counting: EntryFiles = {
+      ...files,
+      libraryFiles: (id) => {
+        reads++;
+        return files.libraryFiles(id);
+      },
+    };
+    const markup = panel(library, keys, titled(library, 'Berserk'), false, false, counting);
+    expect(markup).toContain(en('library.files.title'));
+    expect(markup).toContain('files-on-disk');
+    expect(reads).toBe(0);
+  });
+
+  it('lists the files newest first, with sizes for files only and the cap line', () => {
+    const markup = list({
+      files: [file('Chapter 012.cbz', 48_213_504), file('cover', undefined, true), file('Chapter 011.cbz', 51_002_880)],
+      more: 3,
+      shared: false,
+    });
+    expect(markup.indexOf('Chapter 012.cbz')).toBeLessThan(markup.indexOf('cover'));
+    expect(markup).toContain('48.2 MB');
+    expect(markup).toContain(en('library.files.more', { count: 3 }));
+    expect(markup).toContain(en('library.files.openFolder'));
+  });
+
+  it('says there are no files yet when the folder lists none', () => {
+    const markup = list({ files: [], more: 0, shared: false });
+    expect(markup).toContain(en('library.files.empty'));
+    expect(markup).not.toContain('files-list');
+  });
+
+  it('shows the Series folders hint instead of a list, and no open button, when they are off', () => {
+    const markup = list({ files: [], more: 0, shared: true });
+    // the markup escapes the apostrophe
+    expect(markup).toContain(en('library.files.shared').replace("'", '&#x27;'));
+    expect(markup).not.toContain('files-list');
+    expect(markup).not.toContain(en('library.files.openFolder'));
+  });
+
+  it('offers the open button beside the list, and says it is reading while the folder is read', () => {
+    expect(list({ files: [file('a.cbz', 1)], more: 0, shared: false })).toMatch(
+      new RegExp(`<button[^>]*>${en('library.files.openFolder')}</button>`),
+    );
+    const loading = list(null);
+    expect(loading).toContain(en('library.files.loading'));
+    expect(loading).not.toContain(en('library.files.openFolder'));
+  });
+
+  it('names a folder that can not be read', () => {
+    expect(list(null, 'denied')).toContain('denied');
+    expect(list(null, 'denied')).not.toContain(en('library.files.loading'));
   });
 });

@@ -16,6 +16,7 @@ import {
 } from 'react';
 import { AddEntry, LibraryEntry } from './LibraryEntry';
 import { EntryOptions } from './EntryOptions';
+import type { EntryFiles } from './FilesOnDisk';
 import { Mascot } from './Mascot';
 import { T, useI18n } from './i18n/react';
 import { errorMessage } from './format';
@@ -48,6 +49,8 @@ interface Props {
   /** The last update's run: each series' row in it, when it planned the series */
   run: LibraryRun | null;
   writes: LibraryWrites & EntryWrites;
+  /** The calls an own options panel makes for its files on disk */
+  files: EntryFiles;
   /** The series whose own options panel is open, by entry id */
   open: number[];
   onToggle: (id: number) => void;
@@ -96,6 +99,7 @@ export function LibraryList({
   running,
   run,
   writes,
+  files,
   open,
   onToggle,
   onReload,
@@ -427,6 +431,7 @@ export function LibraryList({
                         updating={running}
                         writing={writing !== null || sharedWriting}
                         writes={writes}
+                        files={files}
                         onError={onError}
                       />
                     ) : null
