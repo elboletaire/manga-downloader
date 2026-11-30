@@ -249,9 +249,10 @@ manga-downloader --format pdf [url] 1-8
 
 ## Volumes
 
-`--volumes` packs one file per volume. `auto` uses the volumes the site files
-chapters under (not every site lists them); otherwise give the chapters of each
-volume, separated by slashes, in the chapter range syntax:
+`--volumes` packs one file per volume. `no` packs one file per chapter, as leaving
+the flag out does (`none`, `off` and `false` work too, in any case). `auto` uses
+the volumes the site files chapters under (not every site lists them); otherwise
+give the chapters of each volume, separated by slashes, in the chapter range syntax:
 
 ~~~bash
 manga-downloader --volumes 1-7/8-16 [url] 1-20
@@ -505,7 +506,7 @@ the check.
 | --------------------- | ----- | -------------------------------------------------------------- | -------------- |
 | `--output-dir`        | `-o`  | Folder to write the downloaded files to (created if missing)   | current folder |
 | `--bundle`            | `-b`  | Bundle all chapters into a single file                         | off            |
-| `--volumes`           |       | One file per volume: `auto`, `parts`, `1-7/8-16`               | off            |
+| `--volumes`           |       | One file per volume: `no` (per chapter), `auto`, `parts`, `1-7/8-16` | off      |
 | `--format`            | `-f`  | Output format: `cbz`, `cbr`, `raw`, `epub` or `pdf`            | `cbz`          |
 | `--reading-direction` |       | Reading direction for EPUB (page turns) and PDF (two-page spreads): `rtl` or `ltr` | `rtl` |
 | `--filename-template` | `-t`  | Template for the file names                                    | [see File names](#file-names) |

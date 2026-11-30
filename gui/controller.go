@@ -1244,23 +1244,27 @@ func (c *Controller) Volumes() (text, site string, listed int) {
 }
 
 // SetVolumes sets the Volumes box: chapter ranges, one group per volume
-// ("1-7/8-16", "16:112-114"), "auto" or "" for the site's own. A value that doesn't parse
-// is refused, as is any change while a series loads or a download runs.
+// ("1-7/8-16", "16:112-114"), "auto" or "" for the site's own, or "no" for one
+// file per chapter. A value that doesn't parse is refused, as is any change
+// while a series loads or a download runs.
 func (c *Controller) SetVolumes(text string) error {
 	c.mu.Lock()
 	if c.loading || c.running {
 		c.mu.Unlock()
 		return errBusy
 	}
-	spec, err := core.ParseVolumes(text)
-	if err != nil {
-		c.mu.Unlock()
-		return err
-	}
-	// parts is Pack as's Merged, which has no box
-	if spec != nil && spec.Parts {
-		c.mu.Unlock()
-		return uiErr("errors.partsVolumes", nil, nil)
+	// "no" is kept as typed: Start normalises it through core.Validate
+	if !core.IsNoVolumes(text) {
+		spec, err := core.ParseVolumes(text)
+		if err != nil {
+			c.mu.Unlock()
+			return err
+		}
+		// parts is Pack as's Merged, which has no box
+		if spec != nil && spec.Parts {
+			c.mu.Unlock()
+			return uiErr("errors.partsVolumes", nil, nil)
+		}
 	}
 	c.volumesText = strings.TrimSpace(text)
 	c.mu.Unlock()
@@ -1355,6 +1359,8 @@ func (c *Controller) Start() error {
 		c.mu.Unlock()
 		return err
 	}
+	// a box of "no" is one file per chapter, which Validate leaves as the empty value
+	volumes = c.settings.Volumes != ""
 
 	var chapters grabber.Filterables
 	var numbers []float64

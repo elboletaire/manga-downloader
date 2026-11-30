@@ -64,6 +64,7 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    *Pack as → Volumes* adds a *Volumes* box above the chapter list. Left empty,
    it packs the site's own volumes; a line under it offers them as chapter
    ranges when they can be written that way, and the list is grouped by volume.
+   Typing `no` in it packs one file per chapter instead.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/07-volumes-dark.webp">

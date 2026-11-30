@@ -66,18 +66,37 @@ export function isSiteVolumes(text: string): boolean {
   return t === '' || t === 'auto';
 }
 
+/** Whether the Volumes box asks for one file per chapter: "no", "none", "off" or "false" (core.IsNoVolumes) */
+export function isNoVolumes(text: string): boolean {
+  return ['no', 'none', 'off', 'false'].includes(text.trim().toLowerCase());
+}
+
 /**
- * Parses the Volumes box. Empty or "auto" is the site's volumes. Otherwise
+ * Parses the Volumes box. Empty or "auto" is the site's volumes, and "no" (or
+ * one of its spellings) is one file per chapter, with no groups. Otherwise
  * groups are separated by "/". A group can name its volume ("16:112-114");
  * one without continues from the previous group's number, and an empty group
  * keeps the numbering going ("1-7//20" has no volume 2). A volume can't be
  * given twice and groups can't overlap. Throws with the reason when the text
- * doesn't parse, in the backend's words (ranges.ParseVolumes).
+ * doesn't parse, in the backend's words (ranges.ParseVolumes, with the hint
+ * core.ParseVolumes adds).
  */
 export function parseVolumes(text: string): VolumeSpec {
   if (isSiteVolumes(text)) {
     return { auto: true };
   }
+  if (isNoVolumes(text)) {
+    return { auto: false, groups: [] };
+  }
+  try {
+    return { auto: false, groups: parseGroups(text) };
+  } catch (e) {
+    throw new Error(`${(e as Error).message} (use "auto" for the site's volumes)`);
+  }
+}
+
+/** The groups of a Volumes box that isn't empty, "auto" or a one-file-per-chapter spelling */
+function parseGroups(text: string): Range[][] {
   const trimmed = text.trim();
   const segments = trimmed.split('/');
   while (segments.length > 0 && segments[segments.length - 1].trim() === '') {
@@ -137,7 +156,7 @@ export function parseVolumes(text: string): VolumeSpec {
     }
   }
 
-  return { auto: false, groups };
+  return groups;
 }
 
 export interface VolumeGroup {
@@ -217,6 +236,9 @@ export function volumesSummary(
   loose: number,
   t: T,
 ): VolumesSummary {
+  if (isNoVolumes(text)) {
+    return { text: t('volumes.summary.perChapter') };
+  }
   const outside = loose > 0 ? t('volumes.summary.outside', { count: loose }) : '';
   if (!isSiteVolumes(text)) {
     return {

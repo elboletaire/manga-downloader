@@ -4,6 +4,7 @@ package core
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"sort"
 	"strconv"
@@ -38,6 +39,18 @@ type VolumeSpec struct {
 	Parts bool
 }
 
+// IsNoVolumes reports whether a --volumes value is one of the spellings of one
+// file per chapter ("no", "none", "off" or "false", in any case). Validate turns
+// them into the empty value, so nothing downstream sees them; only a caller that
+// checks the box before Validate needs it.
+func IsNoVolumes(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "no", "none", "off", "false":
+		return true
+	}
+	return false
+}
+
 // ParseVolumes parses a --volumes value: "auto", or chapter ranges separated
 // by slashes, one group per volume, optionally numbered ("16:112-114"), or
 // "parts". An empty value is a nil spec, packing per chapter.
@@ -54,7 +67,7 @@ func ParseVolumes(s string) (*VolumeSpec, error) {
 	}
 	groups, err := ranges.ParseVolumes(s)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf(`%w (use "auto" for the site's volumes)`, err)
 	}
 	return &VolumeSpec{Groups: groups}, nil
 }

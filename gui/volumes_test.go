@@ -125,6 +125,34 @@ func TestLoadSiteVolumesWithoutRanges(t *testing.T) {
 	}
 }
 
+// The box's "no" packs one file per chapter, even over a site with volumes,
+// and its run has no volume rows
+func TestVolumesBoxNoPacksChapters(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil, volumeChapters(3, 1, 2)...)
+	if err := c.Configure(func(s *grabber.Settings) { applyPackAs(s, PackVolumes) }); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetVolumes(" No "); err != nil {
+		t.Fatalf("SetVolumes(no) = %v", err)
+	}
+	c.SetAll(true)
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if r := c.Run(); r.Volumes || r.Rows != 3 {
+		t.Errorf("run = %+v, want 3 chapter rows and no volumes", r)
+	}
+	if s := waitFinished(t, c); s.Volumes != 0 || s.Saved != 3 {
+		t.Errorf("summary = %+v, want 3 chapter files", s)
+	}
+	if files := written(t, dir); len(files) != 3 {
+		t.Errorf("wrote %q, want 3 chapter files", files)
+	}
+}
+
 func TestDownloadVolumes(t *testing.T) {
 	c, _, dir := newTestController(t, false, nil, volumeChapters(5, 2, 0)...)
 	if err := c.Configure(func(s *grabber.Settings) { applyPackAs(s, PackVolumes) }); err != nil {

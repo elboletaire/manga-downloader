@@ -419,7 +419,9 @@ describe('mock volumes', () => {
     const api = createMockApi({ scenario: 'loaded', chapters: 30 });
     await api.setVolumes(' 1-5/6-10 ');
     expect((await api.state()).volumes.text).toBe('1-5/6-10');
-    await expect(api.setVolumes('1-5/5-9')).rejects.toBe('volumes 1 and 2 overlap (1-5 and 5-9)');
+    await expect(api.setVolumes('1-5/5-9')).rejects.toBe(
+      'volumes 1 and 2 overlap (1-5 and 5-9) (use "auto" for the site\'s volumes)',
+    );
     expect((await api.state()).volumes.text).toBe('1-5/6-10');
   });
 

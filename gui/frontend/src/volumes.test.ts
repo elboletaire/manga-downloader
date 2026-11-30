@@ -76,6 +76,15 @@ describe('parseVolumes', () => {
   ])('refuses %j', (text, message) => {
     expect(() => parseVolumes(text)).toThrow(message);
   });
+
+  it.each([' No ', 'none', 'OFF', 'false'])('reads %j as one file per chapter, no groups', (text) => {
+    expect(parseVolumes(text)).toEqual({ auto: false, groups: [] });
+    expect(isSiteVolumes(text)).toBe(false);
+  });
+
+  it.each(['true', 'on', 'yes'])('refuses %j and points at auto', (text) => {
+    expect(() => parseVolumes(text)).toThrow(`invalid range "${text}" (use "auto" for the site's volumes)`);
+  });
 });
 
 describe('groupChapters', () => {
@@ -450,5 +459,17 @@ describe('linkedRow', () => {
   it("is -1 while the linked chapter's group is folded, and without one", () => {
     expect(linkedRow(groupedRows(groupChapters(linked, parseVolumes('')), new Set(['volume-2']), en))).toBe(-1);
     expect(linkedRow(plainRows(list))).toBe(-1);
+  });
+});
+
+describe('one file per chapter', () => {
+  it('puts every chapter outside a volume when the box says no', () => {
+    const grouping = groupChapters(list, parseVolumes('no'));
+    expect(grouping.volumes).toEqual([]);
+    expect(numbers(grouping.loose)).toEqual(numbers(list));
+  });
+
+  it('summarises the box as one file per chapter', () => {
+    expect(volumesSummary('No', '', 0, 0, list.length, en)).toEqual({ text: 'One file per chapter.' });
   });
 });

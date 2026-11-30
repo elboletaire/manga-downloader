@@ -61,3 +61,19 @@ func TestSeriesFolderFlag(t *testing.T) {
 		t.Error("--series-folder didn't set SeriesFolder")
 	}
 }
+
+// --volumes no parses, Validate then turns it into the empty value
+func TestVolumesNoFlag(t *testing.T) {
+	flags := rootCmd.Flags()
+	t.Cleanup(func() {
+		settings.Volumes = ""
+		flags.Lookup("volumes").Changed = false
+	})
+
+	if err := flags.Parse([]string{"--volumes", "no"}); err != nil {
+		t.Fatal(err)
+	}
+	if settings.Volumes != "no" {
+		t.Errorf("--volumes no: Volumes = %q, want no", settings.Volumes)
+	}
+}

@@ -18,6 +18,7 @@ import {
   groupChapters,
   groupedRows,
   groupParts,
+  isNoVolumes,
   isSiteVolumes,
   linkedRow,
   parseVolumes,
@@ -167,12 +168,13 @@ function ChapterList({
   // a parts run merges the chapters sharing a number, group and language
   const parts = useMemo(() => (byParts ? groupParts(chapters) : null), [byParts, chapters]);
   const split = useMemo(() => parts?.filter((g) => g.chapters.length > 1).length ?? 0, [parts]);
+  // "no" in the box is one file per chapter, so the list stays plain
   const rows: GroupedRow[] = useMemo(() => {
-    if (grouping !== null) {
+    if (grouping !== null && !isNoVolumes(state.volumes.text)) {
       return groupedRows(grouping, collapsed, t);
     }
     return parts !== null ? partRows(parts, collapsed, t) : plainRows(chapters);
-  }, [grouping, parts, chapters, collapsed, t]);
+  }, [grouping, parts, chapters, collapsed, t, state.volumes.text]);
   const list = useVirtualList(rows.length, ROW_HEIGHT);
 
   // a new list starts at the top, with nothing active and nothing folded
