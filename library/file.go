@@ -116,10 +116,9 @@ func Load(path string) (*File, error) {
 	return Parse(data, path)
 }
 
-// Parse parses the contents of a series.yaml; name is the file's path, used in
-// the messages. A problem with the file as a whole, or with its defaults, is
-// the returned error. A problem inside an entry sets that entry's Err instead,
-// and the other entries still parse
+// Parse parses a series.yaml's contents; name is its path, for the messages.
+// A problem with the file or its defaults is the error; one inside an entry
+// sets that entry's Err and the others still parse
 func Parse(data []byte, name string) (*File, error) {
 	f := &File{Path: name}
 
@@ -131,12 +130,19 @@ func Parse(data []byte, name string) (*File, error) {
 		}
 		return nil, malformed(name, err)
 	}
-	var extra yaml.Node
-	switch err := dec.Decode(&extra); {
-	case err == nil:
-		return nil, &FileError{File: name, Line: extra.Line, Err: errors.New("the file holds one YAML document, this is a second")}
-	case !errors.Is(err, io.EOF):
-		return nil, malformed(name, err)
+	// a trailing "---" decodes as an empty document, which is harmless
+	for {
+		var extra yaml.Node
+		err := dec.Decode(&extra)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, malformed(name, err)
+		}
+		if len(extra.Content) > 0 && !isNull(extra.Content[0]) {
+			return nil, &FileError{File: name, Line: extra.Line, Err: errors.New("the file holds one YAML document, this is a second")}
+		}
 	}
 
 	if len(doc.Content) == 0 || isNull(doc.Content[0]) {
@@ -160,6 +166,9 @@ func Parse(data []byte, name string) (*File, error) {
 // top parses one top-level key of the file
 func (f *File) top(p pair, seen map[string]bool) error {
 	k := p.key
+	if aliased(k) || aliased(p.value) {
+		return f.fileErr(k.Line, errAliases)
+	}
 	if k.Kind != yaml.ScalarNode {
 		return f.fileErr(k.Line, "keys must be names")
 	}
@@ -223,10 +232,15 @@ func (f *File) entry(n *yaml.Node, index int) Entry {
 		return e
 	}
 
+	if aliased(n) {
+		return fail(n.Line, "", errAliases)
+	}
 	switch n.Kind {
 	case yaml.ScalarNode:
-		e.URL = strings.TrimSpace(n.Value)
-		if isNull(n) || e.URL == "" {
+		if !isNull(n) {
+			e.URL = strings.TrimSpace(n.Value)
+		}
+		if e.URL == "" {
 			return fail(n.Line, "url", "has no url")
 		}
 		return e
@@ -236,7 +250,13 @@ func (f *File) entry(n *yaml.Node, index int) Entry {
 	}
 
 	for _, p := range keyPairs(n) {
-		if p.key.Kind != yaml.ScalarNode || p.key.Value != "url" || isNull(p.value) {
+		if p.key.Kind != yaml.ScalarNode || p.key.Value != "url" {
+			continue
+		}
+		if aliased(p.key) || aliased(p.value) {
+			return fail(p.key.Line, "url", errAliases)
+		}
+		if isNull(p.value) {
 			continue
 		}
 		if p.value.Kind != yaml.ScalarNode {
@@ -291,6 +311,9 @@ func keyPairs(m *yaml.Node) []pair {
 // checks run in the order a reader meets them
 func problem(p pair, seen map[string]bool, entry bool) string {
 	k, v := p.key, p.value
+	if k.Kind == yaml.AliasNode {
+		return errAliases
+	}
 	if k.Kind != yaml.ScalarNode {
 		return "keys must be names"
 	}
@@ -302,8 +325,8 @@ func problem(p pair, seen map[string]bool, entry bool) string {
 	if k.Value == "<<" {
 		return "merge keys aren't supported"
 	}
-	if v.Kind == yaml.AliasNode || v.Anchor != "" || k.Anchor != "" {
-		return "aliases and anchors aren't supported"
+	if aliased(k) || aliased(v) {
+		return errAliases
 	}
 	if !knownKey(k.Value) {
 		return fmt.Sprintf("unknown setting %q; the settings are the command line's long flag names", k.Value)
@@ -328,6 +351,13 @@ func problem(p pair, seen map[string]bool, entry bool) string {
 func setting(p pair, file string) Setting {
 	return Setting{Key: p.key.Value, Value: p.value.Value, Line: p.key.Line, File: file}
 }
+
+// errAliases is the reason for any alias or anchor: an anchor is refused too,
+// so a value never means something other than what is written where it stands
+const errAliases = "aliases and anchors aren't supported"
+
+// aliased reports whether a node is an alias or defines an anchor
+func aliased(n *yaml.Node) bool { return n.Kind == yaml.AliasNode || n.Anchor != "" }
 
 // isNull reports whether a node is an empty value, as in "defaults:" alone
 func isNull(n *yaml.Node) bool {

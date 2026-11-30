@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
+	"strconv"
 	"strings"
 
 	"github.com/elboletaire/manga-downloader/core"
@@ -83,27 +83,35 @@ type Resolved struct {
 	Err       *EntryError
 }
 
-// File resolves every entry against the defaults and the typed flags. The
-// defaults and the typed flags are validated once, so a problem with them is
-// one FileError; a bad entry only fails its own Resolved.
+// Resolve resolves every entry against the defaults and the typed flags. A
+// problem with those is one FileError; a bad entry only fails its own Resolved.
 func (f *File) Resolve(typed []Setting) ([]Resolved, error) {
 	if _, err := apply(Entry{}, [][]Setting{baseline(), f.Defaults, typed}); err != nil {
 		var sf *settingFailure
 		errors.As(err, &sf)
-		file := f.Path
+		file, cause := f.Path, sf.err
 		if sf.setting.Key != "" {
 			file = sf.setting.File
+			var rf *refusedError
+			if file == "" && !errors.As(cause, &rf) {
+				// typed on the command line, so name the flag as it was typed
+				cause = fmt.Errorf("--%s: %w", sf.setting.Key, cause)
+			}
 		}
-		return nil, &FileError{File: file, Line: sf.setting.Line, Err: sf.err}
+		return nil, &FileError{File: file, Line: sf.setting.Line, Err: cause}
 	}
 
 	out := make([]Resolved, 0, len(f.Series))
 	for _, e := range f.Series {
 		r := Resolved{Entry: e, Err: e.Err}
 		if e.Err == nil {
-			s, skip, err := Resolve(e, f.Defaults, typed)
+			s, skip, err := resolveEntry(e, f.Defaults, typed)
 			var ee *EntryError
 			if errors.As(err, &ee) {
+				if ee.File == "" {
+					// typed on the command line: the entry is the nearest place
+					ee.File, ee.Line = f.Path, e.Line
+				}
 				r.Err = ee
 			} else {
 				r.Settings, r.SkipPages = s, skip
@@ -115,10 +123,10 @@ func (f *File) Resolve(typed []Setting) ([]Resolved, error) {
 	return out, nil
 }
 
-// Resolve returns the settings e runs with: the baseline (series folders on),
-// then each of layers in order, then e's own settings, so later ones win. A
-// refused or invalid setting is an *EntryError naming it.
-func Resolve(e Entry, layers ...[]Setting) (grabber.Settings, []ranges.Range, error) {
+// resolveEntry returns the settings e runs with: the baseline (series folders
+// on), then each of layers in order, then e's own settings, so later ones win.
+// A refused or invalid setting is an *EntryError naming it.
+func resolveEntry(e Entry, layers ...[]Setting) (grabber.Settings, []ranges.Range, error) {
 	a, err := apply(e, append([][]Setting{baseline()}, layers...))
 	if err != nil {
 		var sf *settingFailure
@@ -168,7 +176,7 @@ func apply(e Entry, layers [][]Setting) (applied, error) {
 	for i, layer := range layers {
 		for _, st := range layer {
 			if reason, ok := refused(st.Key, i == own); ok {
-				return applied{}, &settingFailure{setting: st, err: fmt.Errorf("%q can't be used in a library: %s", st.Key, reason)}
+				return applied{}, &settingFailure{setting: st, err: &refusedError{key: st.Key, typed: st.File == "", reason: reason}}
 			}
 
 			value := st.Value
@@ -198,6 +206,22 @@ func apply(e Entry, layers [][]Setting) (applied, error) {
 	}
 
 	return applied{settings: s, skip: skip, flags: fs}, nil
+}
+
+// refusedError is a setting a library can't use; typed names it as a flag
+type refusedError struct {
+	key    string
+	typed  bool
+	reason string
+}
+
+func (e *refusedError) Error() string {
+	name := strconv.Quote(e.key)
+	if e.typed {
+		name = "--" + e.key
+	}
+
+	return name + " can't be used in a library: " + e.reason
 }
 
 // baseline is the first layer of every resolve: series folders are on unless
@@ -245,18 +269,17 @@ func valueReason(typ string) string {
 	return "is not a valid value"
 }
 
-// fileOutputDir is the output-dir a file gives. "~", "~/x" (and "~\x" on
-// Windows) are in the home directory; "~user/x" isn't expanded, and is taken
-// as a relative path. A relative path is taken from the file's folder, made
-// absolute first, so the working directory doesn't change the result.
+// fileOutputDir is the output-dir a file gives: under the home directory for
+// "~", or a relative path taken from the file's folder (made absolute first,
+// so the working directory doesn't matter). "~user/x" is a relative path.
 func fileOutputDir(st Setting) (string, error) {
 	v := st.Value
-	if v == "~" || strings.HasPrefix(v, "~/") || (runtime.GOOS == "windows" && strings.HasPrefix(v, `~\`)) {
+	if rest, ok := homeRest(v, os.PathSeparator); ok {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			return "", err
 		}
-		return filepath.Join(home, strings.TrimPrefix(v, "~")), nil
+		return filepath.Join(home, rest), nil
 	}
 	if filepath.IsAbs(v) {
 		return v, nil
@@ -268,6 +291,19 @@ func fileOutputDir(st Setting) (string, error) {
 	}
 
 	return filepath.Join(dir, v), nil
+}
+
+// homeRest returns what follows the home directory in v, when v is "~", "~/x"
+// or, with a backslash sep (Windows), "~\x"
+func homeRest(v string, sep rune) (string, bool) {
+	if v == "~" {
+		return "", true
+	}
+	if strings.HasPrefix(v, "~/") || (sep == '\\' && strings.HasPrefix(v, `~\`)) {
+		return v[2:], true
+	}
+
+	return "", false
 }
 
 // flagSet declares the download flags and -o/--output-dir, bound to s

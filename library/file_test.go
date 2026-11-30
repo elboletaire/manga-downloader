@@ -290,3 +290,56 @@ func TestLoadMissingFile(t *testing.T) {
 		t.Fatalf("error = %v, want fs.ErrNotExist", err)
 	}
 }
+
+func TestParseTrailingDocumentSeparator(t *testing.T) {
+	for _, data := range []string{"series: [a]\n---\n", "series: [a]\n---\n# end\n", "series: [a]\n...\n---\n"} {
+		f, err := Parse([]byte(data), "series.yaml")
+		if err != nil || len(f.Series) != 1 {
+			t.Errorf("Parse(%q) = %+v, %v; want one entry", data, f, err)
+		}
+	}
+}
+
+func TestParseNullBareItemHasNoURL(t *testing.T) {
+	f, err := Parse([]byte("series:\n  - ~\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := f.Series[0].Err; e == nil || e.Error() != "series.yaml:2: series 1: has no url" {
+		t.Errorf("entry error = %v", e)
+	}
+}
+
+func TestParseAliasesAndAnchorsAreRefusedEverywhere(t *testing.T) {
+	const reason = "aliases and anchors aren't supported"
+	for name, data := range map[string]string{
+		"alias item":      "series:\n  - &e https://a.example\n  - *e\n",
+		"anchored item":   "series:\n  - &e https://a.example\n",
+		"anchored map":    "series:\n  - &e {url: https://a.example}\n",
+		"alias url":       "series:\n  - url: &u https://a.example\n    format: cbz\n  - url: *u\n",
+		"anchored url":    "series:\n  - url: &u https://a.example\n",
+		"anchored key":    "series:\n  - url: https://a.example\n    &k format: cbz\n",
+		"anchored format": "series:\n  - url: https://a.example\n    format: &f cbz\n",
+	} {
+		f, err := Parse([]byte(data), "series.yaml")
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		bad := 0
+		for _, e := range f.Series {
+			if e.Err != nil {
+				bad++
+				if e.Err.Reason() != reason {
+					t.Errorf("%s: reason = %q", name, e.Err.Reason())
+				}
+			}
+		}
+		if bad == 0 {
+			t.Errorf("%s: no entry refused", name)
+		}
+	}
+
+	_, err := Parse([]byte("defaults: &d\n  format: cbz\n"), "series.yaml")
+	fileError(t, err, "series.yaml:1: "+reason)
+}

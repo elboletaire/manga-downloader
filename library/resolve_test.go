@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -179,7 +180,7 @@ func TestResolveTypedBundleIsOneFileError(t *testing.T) {
 	if rs != nil {
 		t.Errorf("resolved %d entries, want none", len(rs))
 	}
-	fileError(t, err, `"bundle" can't be used in a library: a bundle's file name holds its chapter range, so each new chapter would download the whole series again into a new file`)
+	fileError(t, err, `--bundle can't be used in a library: a bundle's file name holds its chapter range, so each new chapter would download the whole series again into a new file`)
 }
 
 // TestResolveComboErrorIsEntryError shows a combination that's only invalid
@@ -322,9 +323,8 @@ func TestRejectedReason(t *testing.T) {
 }
 
 // TestEveryOptionIsALibraryKey checks each flag's default survives the file:
-// it's written as YAML, parsed, resolved from the defaults, and read back from
-// the flag. It can't catch a new run-wide flag that should be refused on an
-// entry; that takes an entry case in refused().
+// written as YAML, parsed, resolved and read back. A new run-wide flag to
+// refuse on an entry still needs its own case in refused().
 func TestEveryOptionIsALibraryKey(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "series.yaml")
@@ -362,4 +362,66 @@ func TestEveryOptionIsALibraryKey(t *testing.T) {
 			t.Errorf("--%s read back %q, want %q", fl.Name, got, want)
 		}
 	})
+}
+
+func TestResolveTypedFlagErrorsNameTheFlag(t *testing.T) {
+	f := mustParse(t, "series:\n  - https://a.example\n")
+	_, err := f.Resolve(typed(t, "--format", "zip"))
+	fileError(t, err, `--format: invalid format "zip": must be "cbz", "cbr", "raw", "epub" or "pdf"`)
+}
+
+func TestResolveTypedFlagFailingAnEntryIsLocatedAtTheEntry(t *testing.T) {
+	f := mustParse(t, "series:\n  - https://a.example\n  - url: https://b.example\n    format: epub\n")
+	r, err := f.Resolve(typed(t, "--reading-direction", "up"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r[0].Err != nil {
+		t.Errorf("first entry error = %v, want it to resolve", r[0].Err)
+	}
+	if e := r[1].Err; e == nil || e.File != "series.yaml" || e.Line != 3 || e.Key != "reading-direction" {
+		t.Errorf("second entry error = %+v, want series.yaml:3 at reading-direction", e)
+	}
+}
+
+func TestResolveBadEntryNeverResolvesWithDefaults(t *testing.T) {
+	f := mustParse(t, "series:\n  - url: https://a.example\n    formt: x\n")
+	r := resolveOne(t, f, nil)
+	if r.Err == nil || r.Settings.Format != "" {
+		t.Errorf("resolved = %+v, want the entry's error and no settings", r)
+	}
+}
+
+func TestHomeRest(t *testing.T) {
+	for _, c := range []struct {
+		v    string
+		sep  rune
+		rest string
+		ok   bool
+	}{
+		{"~", '/', "", true},
+		{"~/x/y", '/', "x/y", true},
+		{`~\x`, '\\', "x", true},
+		{`~\x`, '/', "", false},
+		{"~user/x", '/', "", false},
+		{"x/~", '/', "", false},
+	} {
+		if rest, ok := homeRest(c.v, c.sep); rest != c.rest || ok != c.ok {
+			t.Errorf("homeRest(%q, %q) = %q, %v; want %q, %v", c.v, c.sep, rest, ok, c.rest, c.ok)
+		}
+	}
+}
+
+func TestResolveOutputDirBackslashHomeOnWindows(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("~\\x is a home path on Windows only")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Skip(err)
+	}
+	f := mustParse(t, "series:\n  - url: https://a.example\n    output-dir: '~\\comics'\n")
+	if r := resolveOne(t, f, nil); r.Err != nil || r.Settings.OutputDir != filepath.Join(home, "comics") {
+		t.Errorf("output-dir = %q (%v), want %q", r.Settings.OutputDir, r.Err, filepath.Join(home, "comics"))
+	}
 }
