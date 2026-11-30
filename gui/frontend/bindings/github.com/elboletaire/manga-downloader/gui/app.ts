@@ -138,6 +138,14 @@ export function DismissLibraryNotice(): $CancellablePromise<void> {
 }
 
 /**
+ * History is the URL box's history, newest first; empty when there's none or
+ * it can't be read
+ */
+export function History(): $CancellablePromise<$models.HistoryEntry[] | null> {
+    return $Call.ByID(2171091415);
+}
+
+/**
  * Library returns the library as CheckLibrary does. The first good read of a file
  * that names no output-dir gives it the app's download folder (nameOutputDir), and
  * only that once per launch: a key the user removed stays removed.

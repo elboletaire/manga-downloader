@@ -400,3 +400,11 @@ export interface LibraryRun {
   rows: LibraryRow[];
   summary: LibrarySummary | null;
 }
+
+/** A series of the URL box's history (history.json), newest first */
+export interface HistoryItem {
+  title: string;
+  url: string;
+  /** When it was loaded last, as an RFC 3339 time */
+  date: string;
+}

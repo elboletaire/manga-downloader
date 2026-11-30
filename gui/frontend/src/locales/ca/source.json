@@ -22,5 +22,10 @@
     "notApplied": "Encara no aplicat",
     "appliesAtOnce": "En triar-ne un, s'aplica a l'instant",
     "appliesOnLoad": "S'aplica en carregar la sèrie"
+  },
+  "history": {
+    "dropdown": "Sèries anteriors",
+    "title": "Sèries anteriors",
+    "noMatch": "Cap sèrie anterior no coincideix."
   }
 }

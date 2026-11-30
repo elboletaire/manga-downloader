@@ -27,6 +27,7 @@ import type { Chapter, Library, LibraryKey, LibraryRun, LogLine, State } from '.
 import { UpdateDialog } from '../UpdateDialog';
 import type { DefaultWrites, EntryWrites, LibraryWrites } from '../useLibrary';
 import { ViewSwitch } from '../ViewSwitch';
+import { UrlHistoryButton, UrlHistoryList, type UrlHistory } from '../UrlHistory';
 import { CATALOG, createT, LANG_INFO, say, type Catalog } from './index';
 import { I18nProvider } from './react';
 
@@ -444,6 +445,17 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       name: 'Check',
       element: createElement(Check, { label: t('common.all'), checked: false, onChange: noop }),
     },
+    {
+      file: 'UrlHistory.tsx',
+      name: 'UrlHistory',
+      element: createElement(
+        'div',
+        null,
+        createElement(UrlHistoryButton, { history: openHistory }),
+        createElement(UrlHistoryList, { history: openHistory }),
+        createElement(UrlHistoryList, { history: { ...openHistory, shown: [] } }),
+      ),
+    },
   ];
   if (state.update?.oneClick) {
     list.push({
@@ -471,6 +483,21 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
   }
   return list;
 }
+
+/** The URL box's drop-down, open on two past series */
+const openHistory: UrlHistory = {
+  open: true,
+  shown: [
+    { title: 'One Piece', url: 'https://example.com/op', date: '2026-11-29T18:00:00Z' },
+    { title: 'Vinland Saga', url: 'https://example.com/vs', date: '2026-11-27T09:30:00Z' },
+  ],
+  active: 0,
+  toggle: noop,
+  close: noop,
+  typed: noop,
+  onKeyDown: () => false,
+  pick: noop,
+};
 
 function render(element: ReactElement): string {
   return renderToStaticMarkup(

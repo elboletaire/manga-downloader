@@ -5,7 +5,7 @@
 import { Browser, Clipboard, Events } from '@wailsio/runtime';
 import * as app from '../bindings/github.com/elboletaire/manga-downloader/gui/app';
 import type { LangPref } from './i18n';
-import type { Chapter, Library, LibraryFiles, LibraryKey, LibraryRun, LogLine, Options, State } from './types';
+import type { Chapter, HistoryItem, Library, LibraryFiles, LibraryKey, LibraryRun, LogLine, Options, State } from './types';
 
 export type Unsubscribe = () => void;
 
@@ -55,6 +55,8 @@ export interface Api {
   setCheckUpdates(on: boolean): Promise<void>;
   /** Saves whether the window shows the simple view while nothing is loaded; a load started keeps the full one */
   setSimpleStart(on: boolean): Promise<void>;
+  /** The series loaded before, newest first (history.json), for the URL box's drop-down */
+  history(): Promise<HistoryItem[]>;
   /** Saves whether a fresh launch opens on the Library; on, it turns the simple view off */
   setStartOnLibrary(on: boolean): Promise<void>;
 
@@ -213,6 +215,7 @@ export function createWailsApi(): Api {
     showBrowser: () => call(app.ShowBrowser()),
     dismissBrowserAlert: () => call(app.DismissBrowserAlert()),
     setUILanguage: (pref) => call(app.SetUILanguage(pref)),
+    history: () => call(app.History() as unknown as Promise<HistoryItem[]>),
     setSystemLocale: (locale) => call(app.SetSystemLocale(locale)),
     setCheckUpdates: (on) => call(app.SetCheckUpdates(on)),
     setSimpleStart: (on) => call(app.SetSimpleStart(on)),
