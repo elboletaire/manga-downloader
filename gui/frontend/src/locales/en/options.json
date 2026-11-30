@@ -67,6 +67,23 @@
   "advanced": {
     "title": "Advanced"
   },
+  "concurrency": {
+    "chapters": {
+      "label": "Chapters at once",
+      "hint": "From 1 to 5: how many chapters download at the same time."
+    },
+    "pages": {
+      "label": "Pages at once",
+      "hint": "From 1 to 10: how many pages of a chapter download at the same time."
+    }
+  },
+  "retry": {
+    "label": "Retries",
+    "hint": "From 0 to 3: how many times a page that fails is tried again. 0 never retries."
+  },
+  "count": {
+    "invalid": "Enter a whole number from {{min}} to {{max}}."
+  },
   "template": {
     "label": "Filename template",
     "hint": "Uses <code>{{series}}</code>, <code>{{number}}</code>, <code>{{title}}</code>, <code>{{siteTitle}}</code>, <code>{{group}}</code>, <code>{{volume}}</code> and <code>{{version}}</code>; <code>{{padded}}</code> zero-pads a number. Left as is, volumes are named <code>{{volumeName}}</code>, or <code>{{volumeGroupName}}</code> when their chapters share a group.",

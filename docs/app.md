@@ -48,8 +48,12 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    *Compress pages* saves a page as JPEG when that makes it smaller. *Skip
    pages* drops positions from every chapter (`2`, or `-1` for the last page).
    Under *Advanced* are the *Filename template*, the *JPEG quality* of every
-   page saved as JPEG, and *Show the browser window*, which you rarely need: a
-   site that needs the window opens it by itself.
+   page saved as JPEG, *Chapters at once* (1 to 5, default 5), *Pages at once*
+   (1 to 10, default 10) and *Retries* for a failed page (0 to 3, default 1),
+   the CLI's `--concurrency`, `--concurrency-pages` and `--retry`, and *Show
+   the browser window*, which you rarely need: a site that needs the window
+   opens it by itself. A site that caps the concurrency lower still applies its
+   own cap.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/06-options-dark.webp">
@@ -124,9 +128,10 @@ on macOS, `%AppData%` on Windows), so they're still there the next time you
 open it. Files go to your Downloads folder (or your home folder, if there isn't
 one) unless you choose another folder.
 
-The app downloads up to five chapters at once, ten pages each, and retries a
-failed page once, the command line's defaults; there's no setting for them.
-Sites whose image servers limit the request rate get lower limits on their own.
+By default the app downloads up to five chapters at once, ten pages each, and
+retries a failed page once, the command line's defaults; *Chapters at once*,
+*Pages at once* and *Retries* under *Advanced* change them. Sites whose image
+servers limit the request rate get lower limits on their own.
 
 Downloads go through the proxy in `HTTPS_PROXY` or `HTTP_PROXY` when the app is
 started with one set, as on the [command line](cli.md#environment-variables).
