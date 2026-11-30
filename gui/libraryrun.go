@@ -291,7 +291,7 @@ func (l *libraryState) planRun(ids []int) (libraryPlan, error) {
 		if !l.namesFolder && !ownsKey(row.Res.Entry.Settings, "output-dir") {
 			return libraryPlan{}, uiErr("errors.libraryNoFolder", nil, nil)
 		}
-		entry := core.LibraryEntry{URL: row.Res.Entry.URL, Settings: row.values}
+		entry := core.LibraryEntry{URL: row.Res.Entry.URL, Settings: row.values, Chapters: row.Res.Chapters}
 		rs := &libraryRowState{id: row.ID, url: entry.URL, lang: row.lang, state: libQueued}
 		// the cache's pins name the files, as the CLI's run does
 		if c, ok := cache.Get(entry.URL, row.lang); ok {

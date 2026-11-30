@@ -754,3 +754,20 @@ func TestLibraryRunAppliesRetriesAndConcurrency(t *testing.T) {
 		t.Errorf("run settings retry %d, concurrency %d, pages %d; want 3, 2, 4", s.Retry, s.MaxConcurrency.Chapters, s.MaxConcurrency.Pages)
 	}
 }
+
+// an entry's chapters range limits the run to the chapters it names
+func TestUpdateLibraryRunsOnlyTheEntryChapters(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil)
+	server := libraryServer(t)
+	serveLibrary(t, server, "https://library-r.test/r", &fakeSite{chapters: chapters(5, 1)})
+	writeLibraryFile(t, c, dir, "url: https://library-r.test/r\n    chapters: \"4-\"")
+
+	if err := c.UpdateLibrary(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	dto := waitLibrary(t, c)
+
+	if dto.Summary.Saved != 2 {
+		t.Errorf("summary = %+v, want the two chapters from 4 saved", dto.Summary)
+	}
+}

@@ -233,7 +233,8 @@ func TestLibraryControlsCoverEveryKey(t *testing.T) {
 		fields[tag] = true
 	}
 	for flag, field := range libraryControls {
-		if !fields[field] && field != "volumes" {
+		// volumes and chapters are no OptionsDTO field: each is an option under another name
+		if !fields[field] && field != "volumes" && field != "chapters" {
 			t.Errorf("libraryControls[%q] = %q, which is no OptionsDTO field", flag, field)
 		}
 	}
@@ -1232,5 +1233,82 @@ func TestRefusedLibraryWritesLeaveTheFileUnchanged(t *testing.T) {
 		if got := libraryText(t, a); got != text {
 			t.Errorf("%s: refused but the file changed:\n%s", name, got)
 		}
+	}
+}
+
+func TestLibraryChaptersIsAnEntryOptionTheWindowShows(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	id := a.CheckLibrary().Entries[0].ID
+
+	dto, err := a.SetLibraryOption(id, "chapters", "1000-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := dto.Entries[0]; e.ChapterRange != "1000-" || !slices.Contains(e.Own, "chapters") {
+		t.Errorf("entry chapterRange %q, own %v; want 1000- and chapters owned", e.ChapterRange, e.Own)
+	}
+	if !strings.Contains(libraryText(t, a), "chapters: 1000-") {
+		t.Errorf("file %q lacks the chapters setting", libraryText(t, a))
+	}
+}
+
+func TestSetLibraryOptionRefusesABadChapterRange(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	id := a.CheckLibrary().Entries[0].ID
+	before := libraryText(t, a)
+
+	_, err := a.SetLibraryOption(id, "chapters", "abc")
+	if err == nil || err.Error() != `invalid chapters "abc": write them like 1-10,12 or 1000-` {
+		t.Errorf("error %v, want the chapters refusal", err)
+	}
+	if libraryText(t, a) != before {
+		t.Error("a refused chapter range changed the file")
+	}
+}
+
+func TestSetLibraryDefaultRefusesChapters(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	before := libraryText(t, a)
+
+	if _, err := a.SetLibraryDefault("chapters", "1000-"); err == nil {
+		t.Fatal("chapters was accepted in the defaults")
+	}
+	if libraryText(t, a) != before {
+		t.Error("a refused default changed the file")
+	}
+}
+
+func TestLibraryChaptersShowsAnInvalidValueAsWritten(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    chapters: abc\n")
+
+	e := a.CheckLibrary().Entries[0]
+	if e.ChapterRange != "abc" || e.Invalid == nil {
+		t.Errorf("chapterRange %q, invalid %+v; want abc shown as invalid", e.ChapterRange, e.Invalid)
+	}
+}
+
+func TestClearLibraryChaptersRemovesIt(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    chapters: \"1000-\"\n")
+	id := a.CheckLibrary().Entries[0].ID
+
+	if _, err := a.ClearLibraryOption(id, "chapters"); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(libraryText(t, a), "chapters") {
+		t.Errorf("file %q still holds chapters", libraryText(t, a))
+	}
+
+	if _, err := a.SetLibraryOption(id, "chapters", "1000-"); err != nil {
+		t.Fatal(err)
+	}
+	dto, err := a.ClearLibraryOptions(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dto.Entries[0].ChapterRange != "" || slices.Contains(dto.Entries[0].Own, "chapters") {
+		t.Errorf("Reset all left chapterRange %q, own %v", dto.Entries[0].ChapterRange, dto.Entries[0].Own)
+	}
+	if strings.Contains(libraryText(t, a), "chapters") {
+		t.Errorf("Reset all left chapters in %q", libraryText(t, a))
 	}
 }

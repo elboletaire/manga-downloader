@@ -220,6 +220,7 @@ export namespace main {
 	    lastSaved: string;
 	    values: OptionsDTO;
 	    volumes: string;
+	    chapterRange: string;
 	    own: string[];
 	    invalid?: LibraryInvalidDTO;
 	    probing: boolean;
@@ -248,6 +249,7 @@ export namespace main {
 	        this.lastSaved = source["lastSaved"];
 	        this.values = this.convertValues(source["values"], OptionsDTO);
 	        this.volumes = source["volumes"];
+	        this.chapterRange = source["chapterRange"];
 	        this.own = source["own"];
 	        this.invalid = this.convertValues(source["invalid"], LibraryInvalidDTO);
 	        this.probing = source["probing"];

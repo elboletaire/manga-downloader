@@ -23,7 +23,8 @@ import (
 
 // libraryControls maps each setting of a library file to the window's option it
 // is shown as (the OptionsDTO JSON name). volumes is "Pack as" unless it names
-// ranges, which also set "volumes" (see ownOf).
+// ranges, which also set "volumes" (see ownOf). chapters has no OptionsDTO field:
+// the window edits it as the entry's chapter range (ChapterRange).
 var libraryControls = map[string]string{
 	"output-dir":        "outputDir",
 	"format":            "format",
@@ -41,6 +42,7 @@ var libraryControls = map[string]string{
 	"concurrency":       "concurrency",
 	"concurrency-pages": "concurrencyPages",
 	"retry":             "retry",
+	"chapters":          "chapters",
 }
 
 // panelExcluded are the controlled settings the own-options panel never clears:
@@ -112,10 +114,12 @@ type LibraryEntryDTO struct {
 	LastSaved string     `json:"lastSaved"`
 	Values    OptionsDTO `json:"values"`
 	// Volumes is the range text of the entry's volumes, "" for auto, parts or none
-	Volumes string             `json:"volumes"`
-	Own     []string           `json:"own"`
-	Invalid *LibraryInvalidDTO `json:"invalid"`
-	Probing bool               `json:"probing"`
+	Volumes string `json:"volumes"`
+	// ChapterRange is the entry's chapters setting as written, so an invalid one shows
+	ChapterRange string             `json:"chapterRange"`
+	Own          []string           `json:"own"`
+	Invalid      *LibraryInvalidDTO `json:"invalid"`
+	Probing      bool               `json:"probing"`
 	// ProbeError is the probe's error text. The window shows ProbeErrorMsg, translated,
 	// when it's set, and ProbeError otherwise.
 	ProbeError    string   `json:"probeError"`
@@ -692,15 +696,16 @@ func (l *libraryState) buildLocked() LibraryDTO {
 func (l *libraryState) entryDTO(row libraryRow, cache *library.Cache) LibraryEntryDTO {
 	e := row.Res.Entry
 	dto := LibraryEntryDTO{
-		ID:      row.ID,
-		URL:     e.URL,
-		Host:    hostOf(e.URL),
-		Line:    e.Line,
-		Values:  l.valuesOf(row.values, e.Settings),
-		Volumes: volumesText(row.values.Volumes),
-		Own:     ownOf(e.Settings),
-		FileTag: l.tags[row.ID],
-		Invalid: invalidOf(row.Res),
+		ID:           row.ID,
+		URL:          e.URL,
+		Host:         hostOf(e.URL),
+		Line:         e.Line,
+		Values:       l.valuesOf(row.values, e.Settings),
+		Volumes:      volumesText(row.values.Volumes),
+		ChapterRange: chapterRangeOf(e.Settings),
+		Own:          ownOf(e.Settings),
+		FileTag:      l.tags[row.ID],
+		Invalid:      invalidOf(row.Res),
 	}
 	dto.Probing, dto.ProbeError, dto.ProbeErrorMsg = l.probes.stateOf(row)
 	if c, ok := cache.Get(e.URL, row.lang); ok {
@@ -775,6 +780,18 @@ func ownOf(settings []library.Setting) []string {
 	}
 
 	return own
+}
+
+// chapterRangeOf is the last chapters setting of settings as written, "" when it has none
+func chapterRangeOf(settings []library.Setting) string {
+	text := ""
+	for _, s := range settings {
+		if s.Key == "chapters" {
+			text = s.Value
+		}
+	}
+
+	return text
 }
 
 // volumesRanges is whether a volumes setting names chapter ranges, rather than
