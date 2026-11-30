@@ -133,9 +133,11 @@ of its last run. The program writes it, never you. A missing or unreadable file
 is rebuilt by the next run, and a cache written by a newer version is left alone.
 Deleting it is safe, but forgets those names: a series the site has renamed then
 takes the new name and downloads its chapters again, into a new folder. Editing
-an entry's URL or its `language` forgets that series' name in the same way. The
-URL is compared as written, with its spaces trimmed, so another spelling of it
-is another series.
+an entry's URL forgets that series' name in the same way. The URL is compared as
+written, with its spaces trimmed, so another spelling of it is another series.
+Changing the language, on the entry, in `defaults:` or with a typed `--language`,
+makes the series use that language's own kept name. The other language's name
+stays in the cache until its URL leaves the file.
 
 Some flags make no sense for a library, so a library refuses them, in the file
 and on the command line: `bundle` (a bundle's file name holds its chapter

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -40,11 +41,12 @@ type CacheKey struct {
 // program writes the file, never a person; a missing or unreadable one is empty.
 type Cache struct {
 	entries map[CacheKey]CacheEntry
-	// loaded is the file as Save last read or wrote it, touched the keys this run
-	// set and pruned the keys it dropped
-	loaded  map[CacheKey]CacheEntry
+	// loaded is the file as this cache last read or wrote it
+	loaded map[CacheKey]CacheEntry
+	// touched holds the keys this run set; Save writes them
 	touched map[CacheKey]bool
-	pruned  map[CacheKey]bool
+	// pruned holds the keys this run dropped; Save removes them from the file
+	pruned map[CacheKey]bool
 	// newer is set when the file was written by a newer version
 	newer bool
 }
@@ -78,7 +80,7 @@ func CachePath(file string) string {
 // LoadCache reads the cache at path. It never fails: a missing, unreadable or
 // invalid file is an empty cache, and one of a newer version is empty and left alone.
 func LoadCache(path string) *Cache {
-	disk := readCache(path)
+	disk, _ := readCache(path)
 	return &Cache{
 		entries: disk.entries,
 		loaded:  copyEntries(disk.entries),
@@ -94,27 +96,34 @@ type diskCache struct {
 	newer   bool
 }
 
-// readCache reads the entries of the file at path, empty when it can't be used
-func readCache(path string) diskCache {
+// errInvalidCache is readCache's error for a file that isn't a cache
+var errInvalidCache = errors.New("not a cache file")
+
+// readCache reads the entries of the file at path. The error is the read's, or
+// errInvalidCache for a file that isn't JSON of this format; the entries are empty then.
+func readCache(path string) (diskCache, error) {
 	out := diskCache{entries: map[CacheKey]CacheEntry{}}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return out
+		return out, err
 	}
 	// the version alone first, so a newer file with another layout isn't misread
 	var head struct {
 		Version int `json:"version"`
 	}
 	if json.Unmarshal(data, &head) != nil {
-		return out
+		return out, errInvalidCache
 	}
 	if head.Version > cacheVersion {
 		out.newer = true
-		return out
+		return out, nil
+	}
+	if head.Version != cacheVersion {
+		return out, nil
 	}
 	var f cacheFile
-	if head.Version != cacheVersion || json.Unmarshal(data, &f) != nil {
-		return out
+	if json.Unmarshal(data, &f) != nil {
+		return out, errInvalidCache
 	}
 	for url, langs := range f.Series {
 		for lang, e := range langs {
@@ -122,7 +131,7 @@ func readCache(path string) diskCache {
 		}
 	}
 
-	return out
+	return out, nil
 }
 
 // copyEntries returns a copy of entries
@@ -148,26 +157,15 @@ func (c *Cache) Set(url, language string, e CacheEntry) {
 	c.touched[k] = true
 }
 
-// Keys returns the keys the cache holds for url, in any language
-func (c *Cache) Keys(url string) []CacheKey {
-	var out []CacheKey
-	for k := range c.entries {
-		if k.URL == url {
-			out = append(out, k)
-		}
-	}
-
-	return out
-}
-
-// Prune drops the entries whose key isn't in keep
-func (c *Cache) Prune(keep []CacheKey) {
-	want := make(map[CacheKey]bool, len(keep))
-	for _, k := range keep {
-		want[k] = true
+// Prune drops the entries of every URL not in keep. A URL in keep keeps all its
+// languages, so a run with another language leaves the others' names alone.
+func (c *Cache) Prune(keep []string) {
+	want := make(map[string]bool, len(keep))
+	for _, url := range keep {
+		want[url] = true
 	}
 	for k := range c.entries {
-		if !want[k] {
+		if !want[k.URL] {
 			delete(c.entries, k)
 			delete(c.touched, k)
 			c.pruned[k] = true
@@ -175,18 +173,19 @@ func (c *Cache) Prune(keep []CacheKey) {
 	}
 }
 
-// Save writes the cache to path, reading the file first so a run that overlaps
-// another keeps the other's entries. An entry this run didn't set keeps the
-// file's value; for one it set, a Title or Folder the file has wins unless this
-// run changed the pin it loaded. The other fields are last writer wins. A file
-// of a newer version is left alone with ErrCacheNewer.
+// Save merges the file on disk first, so an overlapping run keeps the other's
+// entries (see pin for Title and Folder). A newer file is left alone (ErrCacheNewer).
 func (c *Cache) Save(path string) error {
 	if c.newer {
 		return ErrCacheNewer
 	}
-	disk := readCache(path)
+	disk, err := readCache(path)
 	if disk.newer {
 		return ErrCacheNewer
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		// unreadable now, e.g. a hand edit or a permission change: keep what this run loaded
+		disk.entries = c.loaded
 	}
 
 	merged := make(map[CacheKey]CacheEntry, len(disk.entries)+len(c.entries))

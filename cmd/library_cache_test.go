@@ -248,7 +248,7 @@ func TestLibraryCacheKeepsPinsPerLanguage(t *testing.T) {
 	}
 }
 
-func TestLibraryCacheLanguageChangeStartsFresh(t *testing.T) {
+func TestLibraryCacheLanguageChangeKeepsTheOtherName(t *testing.T) {
 	plainLibraryOutput(t)
 	fixClock(t)
 	cache, path := cacheAt(t)
@@ -257,7 +257,7 @@ func TestLibraryCacheLanguageChangeStartsFresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	cache = &libraryCache{Cache: library.LoadCache(path), path: path}
-	// the entry now asks for English: it starts without a pin, and the Spanish key is pruned
+	// the entry now asks for English: it starts without a name, and the Spanish one stays
 	resolved := cacheResolved(t, "series:\n  - url: https://example.com/a\n    language: en\n")
 
 	var got core.LibraryEntry
@@ -267,10 +267,48 @@ func TestLibraryCacheLanguageChangeStartsFresh(t *testing.T) {
 	})
 
 	if got.Title != "" || got.Folder != "" {
-		t.Errorf("the English entry got the Spanish pins: %+v", got)
+		t.Errorf("the English entry got the Spanish names: %+v", got)
 	}
-	if _, ok := library.LoadCache(path).Get("https://example.com/a", "es"); ok {
-		t.Error("the Spanish key survived the run that no longer lists it")
+	if es, ok := library.LoadCache(path).Get("https://example.com/a", "es"); !ok || es.Title != "Nombre" {
+		t.Errorf("the Spanish name was forgotten: %+v, %t", es, ok)
+	}
+}
+
+func TestLibraryCacheTypedLanguageKeepsEveryLanguage(t *testing.T) {
+	plainLibraryOutput(t)
+	fixClock(t)
+	cache, path := cacheAt(t)
+	cache.Set("https://example.com/a", "", library.CacheEntry{Title: "English", Folder: "English"})
+	cache.Set("https://example.com/a", "es", library.CacheEntry{Title: "Nombre", Folder: "Nombre"})
+	if err := cache.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	cache = &libraryCache{Cache: library.LoadCache(path), path: path}
+
+	// one run with --language es typed: every entry resolves to Spanish
+	f, err := library.Parse([]byte("series:\n  - https://example.com/a\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := f.Resolve([]library.Setting{{Key: "language", Value: "es"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got core.LibraryEntry
+	updateResolved(context.Background(), resolved, cache, func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		got = entries[0]
+		return nil
+	})
+
+	if got.Title != "Nombre" {
+		t.Errorf("the typed Spanish run used the name %q, want Nombre", got.Title)
+	}
+	saved := library.LoadCache(path)
+	for _, lang := range []string{"", "es"} {
+		if _, ok := saved.Get("https://example.com/a", lang); !ok {
+			t.Errorf("language %q lost by a run with --language es", lang)
+		}
 	}
 }
 

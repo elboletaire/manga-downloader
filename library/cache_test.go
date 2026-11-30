@@ -154,19 +154,16 @@ func TestCachePrune(t *testing.T) {
 	c.Set("https://example.com/a", "es", CacheEntry{Title: "A es"})
 	c.Set("https://example.com/gone", "", CacheEntry{Title: "G"})
 
-	c.Prune([]CacheKey{{URL: "https://example.com/a", Language: ""}})
+	c.Prune([]string{"https://example.com/a"})
 
 	if _, ok := c.Get("https://example.com/gone", ""); ok {
-		t.Error("Prune kept a key no longer in the file")
-	}
-	if _, ok := c.Get("https://example.com/a", "es"); ok {
-		t.Error("Prune kept the Spanish key the file no longer lists")
+		t.Error("Prune kept a URL no longer in the file")
 	}
 	if _, ok := c.Get("https://example.com/a", ""); !ok {
-		t.Error("Prune dropped a key in the file")
+		t.Error("Prune dropped a URL in the file")
 	}
-	if got := c.Keys("https://example.com/a"); len(got) != 1 {
-		t.Errorf("Keys = %v, want the one kept language", got)
+	if _, ok := c.Get("https://example.com/a", "es"); !ok {
+		t.Error("Prune dropped another language of a URL in the file")
 	}
 }
 
@@ -288,7 +285,7 @@ func TestCacheSaveDropsPrunedKeys(t *testing.T) {
 	}
 
 	run := LoadCache(path)
-	run.Prune([]CacheKey{{URL: "https://example.com/a"}})
+	run.Prune([]string{"https://example.com/a"})
 	if err := run.Save(path); err != nil {
 		t.Fatal(err)
 	}
@@ -297,7 +294,7 @@ func TestCacheSaveDropsPrunedKeys(t *testing.T) {
 	}
 }
 
-func TestCacheLanguageChangeStartsAFreshPin(t *testing.T) {
+func TestCacheLanguageChangeKeepsTheOtherName(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "series.cache.json")
 	seed := LoadCache(path)
 	seed.Set("https://example.com/a", "es", CacheEntry{Title: "Nombre", Folder: "Nombre"})
@@ -305,26 +302,81 @@ func TestCacheLanguageChangeStartsAFreshPin(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// the entry now asks for English: nothing under "en" yet, and the "es" pin
-	// stays until a run prunes it
+	// the entry now asks for English: it starts with no name, and the Spanish one
+	// stays, as the URL is still listed
 	run := LoadCache(path)
 	if _, ok := run.Get("https://example.com/a", "en"); ok {
-		t.Fatal("the English key starts with a pin")
+		t.Fatal("the English key starts with a name")
 	}
 	run.Set("https://example.com/a", "en", CacheEntry{Title: "Name", Folder: "Name"})
+	run.Prune([]string{"https://example.com/a"})
 	if err := run.Save(path); err != nil {
 		t.Fatal(err)
 	}
 	if es, ok := LoadCache(path).Get("https://example.com/a", "es"); !ok || es.Title != "Nombre" {
-		t.Errorf("the Spanish pin was touched before it was pruned: %+v, %t", es, ok)
+		t.Errorf("the Spanish name was lost while its URL is listed: %+v, %t", es, ok)
 	}
 
+	// once the URL leaves the file, every language goes
 	run = LoadCache(path)
-	run.Prune([]CacheKey{{URL: "https://example.com/a", Language: "en"}})
+	run.Prune(nil)
 	if err := run.Save(path); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := LoadCache(path).Get("https://example.com/a", "es"); ok {
-		t.Error("the Spanish pin survived its pruning")
+		t.Error("the Spanish name survived its URL leaving the file")
+	}
+}
+
+func TestCacheSaveKeepsTheLoadedEntriesWhenTheFileIsUnreadable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "series.cache.json")
+	seed := LoadCache(path)
+	seed.Set("https://example.com/a", "", CacheEntry{Title: "A"})
+	seed.Set("https://example.com/b", "", CacheEntry{Title: "B"})
+	if err := seed.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	run := LoadCache(path)
+	// a hand edit breaks the file between this run's load and its save
+	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	run.Set("https://example.com/c", "", CacheEntry{Title: "C"})
+	if err := run.Save(path); err != nil {
+		t.Fatalf("saving over an unreadable file: %v", err)
+	}
+
+	got := LoadCache(path)
+	for _, url := range []string{"https://example.com/a", "https://example.com/b", "https://example.com/c"} {
+		if _, ok := got.Get(url, ""); !ok {
+			t.Errorf("%s was lost when the file became unreadable", url)
+		}
+	}
+}
+
+func TestCacheSaveWithAMissingFileWritesOnlyThisRun(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "series.cache.json")
+	seed := LoadCache(path)
+	seed.Set("https://example.com/a", "", CacheEntry{Title: "A"})
+	if err := seed.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	run := LoadCache(path)
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	run.Set("https://example.com/c", "", CacheEntry{Title: "C"})
+	if err := run.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	got := LoadCache(path)
+	if _, ok := got.Get("https://example.com/a", ""); ok {
+		t.Error("a missing file was refilled from the loaded entries")
+	}
+	if _, ok := got.Get("https://example.com/c", ""); !ok {
+		t.Error("this run's entry is missing")
 	}
 }

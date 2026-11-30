@@ -332,26 +332,22 @@ func updateResolved(ctx context.Context, resolved []library.Resolved, cache *lib
 	update(ctx, report.entries, report)
 	report.flush(len(resolved))
 	if cache != nil {
-		cache.Prune(fileKeys(resolved, cache.Cache))
+		cache.Prune(fileURLs(resolved))
 		cache.save()
 	}
 
 	return report.rows
 }
 
-// fileKeys are the cache keys of the file's entries. An invalid entry has no
-// resolved language, so it keeps every key its URL has.
-func fileKeys(resolved []library.Resolved, cache *library.Cache) []library.CacheKey {
-	var keys []library.CacheKey
+// fileURLs are the URLs the file lists. A URL keeps the names of all its
+// languages, so a run with another language leaves them alone.
+func fileURLs(resolved []library.Resolved) []string {
+	urls := make([]string, 0, len(resolved))
 	for _, res := range resolved {
-		if res.Err != nil {
-			keys = append(keys, cache.Keys(res.Entry.URL)...)
-			continue
-		}
-		keys = append(keys, library.CacheKey{URL: res.Entry.URL, Language: res.Settings.Language})
+		urls = append(urls, res.Entry.URL)
 	}
 
-	return keys
+	return urls
 }
 
 // libraryExitCode is 1 when any row failed, which covers an invalid entry, a
