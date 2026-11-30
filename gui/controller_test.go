@@ -228,8 +228,8 @@ func TestClearForgetsTheSeriesAndKeepsTheOptions(t *testing.T) {
 	}
 	// a finished run's results, as the Activity tab shows them
 	c.mu.Lock()
-	c.jobs = []*Job{{}}
-	c.summary = &Summary{Saved: 2}
+	c.cur.jobs = []*Job{{}}
+	c.cur.summary = &Summary{Saved: 2}
 	c.mu.Unlock()
 	gen, logged := c.SelectionGen(), len(c.Log())
 
@@ -578,13 +578,13 @@ func TestSkipExistingSkipsBundleWithItsFile(t *testing.T) {
 func TestExistsRows(t *testing.T) {
 	newRun := func() (*Controller, events) {
 		c := NewController(&grabber.Settings{}, nil)
-		c.byChap = map[*grabber.Chapter]*Job{}
-		c.failedC = map[*grabber.Chapter]bool{}
-		c.byVolume = map[*core.Volume]*Job{}
-		c.listedVol = map[grabber.Filterable]*Job{}
-		c.chapVol = map[*grabber.Chapter]*Job{}
-		c.fetching = map[grabber.Filterable]*Job{}
-		return c, events{c}
+		c.cur.byChap = map[*grabber.Chapter]*Job{}
+		c.cur.failedC = map[*grabber.Chapter]bool{}
+		c.cur.byVolume = map[*core.Volume]*Job{}
+		c.cur.listedVol = map[grabber.Filterable]*Job{}
+		c.cur.chapVol = map[*grabber.Chapter]*Job{}
+		c.cur.fetching = map[grabber.Filterable]*Job{}
+		return c, events{c, c.cur}
 	}
 	checkReason := func(what string, j Job) {
 		t.Helper()
@@ -601,8 +601,8 @@ func TestExistsRows(t *testing.T) {
 			t.Fatalf("jobs = %+v, want one row", jobs)
 		}
 		checkReason("row", jobs[0])
-		if c.stats.existing != 1 {
-			t.Errorf("existing = %d, want 1", c.stats.existing)
+		if c.cur.stats.existing != 1 {
+			t.Errorf("existing = %d, want 1", c.cur.stats.existing)
 		}
 	})
 	t.Run("after the fetch", func(t *testing.T) {
@@ -631,8 +631,8 @@ func TestExistsRows(t *testing.T) {
 			t.Fatalf("jobs = %+v, want the volume's row", jobs)
 		}
 		checkReason("volume", jobs[0])
-		if c.stats.existing != 2 || c.stats.volumes != 0 || len(c.stats.failures) != 0 {
-			t.Errorf("stats = %+v, want 2 existing and nothing failed", c.stats)
+		if c.cur.stats.existing != 2 || c.cur.stats.volumes != 0 || len(c.cur.stats.failures) != 0 {
+			t.Errorf("stats = %+v, want 2 existing and nothing failed", c.cur.stats)
 		}
 	})
 }
@@ -865,12 +865,12 @@ func TestEventsNameTheReleaseWhenCopiesNeedAGroup(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := NewController(&grabber.Settings{}, nil)
-			c.hasGroupDuplicates = tt.groupDupes
+			c.cur.hasGroupDuplicates = tt.groupDupes
 			// the maps a run starts with, which the events write into
-			c.byChap = map[*grabber.Chapter]*Job{}
-			c.failedC = map[*grabber.Chapter]bool{}
+			c.cur.byChap = map[*grabber.Chapter]*Job{}
+			c.cur.failedC = map[*grabber.Chapter]bool{}
 			ch := &grabber.Chapter{Title: "Chapter 5", Number: 5, Language: "en", Group: "Alpha", PagesCount: 1}
-			e := events{c}
+			e := events{c, c.cur}
 			e.Started(ch)
 			e.DownloadFailed(ch, failed)
 
@@ -970,9 +970,9 @@ func TestFetchingRowBecomesTheDownloadingOne(t *testing.T) {
 func TestFetchingRowEndsBeforeStarted(t *testing.T) {
 	newRun := func() (*Controller, events) {
 		c := NewController(&grabber.Settings{}, nil)
-		c.byChap = map[*grabber.Chapter]*Job{}
-		c.fetching = map[grabber.Filterable]*Job{}
-		return c, events{c}
+		c.cur.byChap = map[*grabber.Chapter]*Job{}
+		c.cur.fetching = map[grabber.Filterable]*Job{}
+		return c, events{c, c.cur}
 	}
 	listed := &grabber.Chapter{Title: "Chapter 5", Number: 5}
 
@@ -1018,9 +1018,9 @@ func TestFetchingRowEndsBeforeStarted(t *testing.T) {
 // The fetched chapter's title can differ from the listing's, and the row takes it.
 func TestFetchedRowTakesFetchedTitle(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
-	c.byChap = map[*grabber.Chapter]*Job{}
-	c.fetching = map[grabber.Filterable]*Job{}
-	e := events{c}
+	c.cur.byChap = map[*grabber.Chapter]*Job{}
+	c.cur.fetching = map[grabber.Filterable]*Job{}
+	e := events{c, c.cur}
 	listed := &grabber.Chapter{Title: "Market", Number: 1}
 	fetched := &grabber.Chapter{Title: "Chapter 0001 Market", Number: 1}
 	e.Fetching(listed)
@@ -1095,10 +1095,10 @@ func TestLogLinesCarryTheirMessage(t *testing.T) {
 		}, "log.cancelling", func(*Controller) string {
 			return "Cancelling: chapters already downloading will finish, no new ones start"
 		}},
-		{"error downloading", func(c *Controller) { events{c}.DownloadFailed(ch, boom) }, "log.errorDownload", func(c *Controller) string {
+		{"error downloading", func(c *Controller) { events{c, c.cur}.DownloadFailed(ch, boom) }, "log.errorDownload", func(c *Controller) string {
 			return "error downloading " + c.releaseLabel(ch) + ": boom"
 		}},
-		{"skipping", func(c *Controller) { events{c}.Skipped(ch) }, "log.skipping", func(c *Controller) string {
+		{"skipping", func(c *Controller) { events{c, c.cur}.Skipped(ch) }, "log.skipping", func(c *Controller) string {
 			return "skipping " + c.releaseLabel(ch) + ": every page is excluded by --skip-pages"
 		}},
 		{"fallback", func(c *Controller) { c.addMsg(LogInfo, fallbackMessage("group", "Beta", "Alpha")) }, "log.groupFallbackValue", func(*Controller) string {
@@ -1109,8 +1109,8 @@ func TestLogLinesCarryTheirMessage(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			c := NewController(&grabber.Settings{}, nil)
 			// the maps a run starts with, which the events write into
-			c.byChap = map[*grabber.Chapter]*Job{}
-			c.failedC = map[*grabber.Chapter]bool{}
+			c.cur.byChap = map[*grabber.Chapter]*Job{}
+			c.cur.failedC = map[*grabber.Chapter]bool{}
 			tt.log(c)
 			log := c.Log()
 			last := log[len(log)-1]
@@ -1147,13 +1147,13 @@ func TestDownloadingLogIsPlural(t *testing.T) {
 // stay plain
 func TestJobRowsCarryTheirMessages(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
-	c.byChap = map[*grabber.Chapter]*Job{}
-	c.failedC = map[*grabber.Chapter]bool{}
-	c.byVolume = map[*core.Volume]*Job{}
-	c.listedVol = map[grabber.Filterable]*Job{}
-	c.chapVol = map[*grabber.Chapter]*Job{}
-	c.fetching = map[grabber.Filterable]*Job{}
-	e := events{c}
+	c.cur.byChap = map[*grabber.Chapter]*Job{}
+	c.cur.failedC = map[*grabber.Chapter]bool{}
+	c.cur.byVolume = map[*core.Volume]*Job{}
+	c.cur.listedVol = map[grabber.Filterable]*Job{}
+	c.cur.chapVol = map[*grabber.Chapter]*Job{}
+	c.cur.fetching = map[grabber.Filterable]*Job{}
+	e := events{c, c.cur}
 	wantMsg := func(what string, m *Message, key, text string) {
 		t.Helper()
 		if m == nil || m.Key != key || m.Text != text {
@@ -1180,14 +1180,14 @@ func TestJobRowsCarryTheirMessages(t *testing.T) {
 	e.DownloadFailed(empty, core.ErrNoPages)
 	wantMsg("no pages reason", c.Jobs()[2].ReasonMsg, "job.reason.noPages", "no pages found")
 
-	c.rng = "1-3"
-	c.bundle = &Job{}
+	c.cur.rng = "1-3"
+	c.cur.bundle = &Job{}
 	e.BundlePacking()
-	wantMsg("bundle status", c.bundle.StatusMsg, "job.phase.creatingBundle", "Creating bundle for chapters 1-3")
+	wantMsg("bundle status", c.cur.bundle.StatusMsg, "job.phase.creatingBundle", "Creating bundle for chapters 1-3")
 
 	v := &core.Volume{Number: 2, Chapters: grabber.Filterables{&grabber.Chapter{Number: 2, Title: "Chapter 2"}}}
 	e.VolumeStart(v)
-	vol := c.byVolume[v]
+	vol := c.cur.byVolume[v]
 	wantMsg("volume title", vol.TitleMsg, "job.title.volumeChapter", "Vol. 02 · chapter 2")
 	wantMsg("volume status", vol.StatusMsg, "job.phase.waiting", "Waiting…")
 	if vol.Title != "Vol. 02 · chapter 2" {
@@ -1234,17 +1234,17 @@ func TestSetReasonErrTranslatesSharedSentinels(t *testing.T) {
 // window words carry their message, and the ones from core stay plain text.
 func TestFailureLinesCarryTheirMessages(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
-	c.byChap = map[*grabber.Chapter]*Job{}
-	c.fetching = map[grabber.Filterable]*Job{}
-	c.failedC = map[*grabber.Chapter]bool{}
-	e := events{c}
+	c.cur.byChap = map[*grabber.Chapter]*Job{}
+	c.cur.fetching = map[grabber.Filterable]*Job{}
+	c.cur.failedC = map[*grabber.Chapter]bool{}
+	e := events{c, c.cur}
 	ch := &grabber.Chapter{Title: "Chapter 5", Number: 5}
 
 	e.FilenameFailed(ch, errors.New("bad"))
 	e.Packed(ch, "", errors.New("disk full"))
 	e.DownloadFailed(ch, errors.New("boom"))
 
-	failures := c.stats.failures
+	failures := c.cur.stats.failures
 	if len(failures) != 3 {
 		t.Fatalf("failures = %+v, want 3", failures)
 	}
