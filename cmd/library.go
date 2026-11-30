@@ -58,6 +58,8 @@ var now = time.Now
 type libraryCache struct {
 	*library.Cache
 	path string
+	// file is the series.yaml the run read, read again before the prune; "" skips that
+	file string
 	// warned is set by the run's first warning, so a cache that can't be saved warns once
 	warned bool
 }
@@ -290,7 +292,16 @@ func updateResolved(ctx context.Context, resolved []library.Resolved, cache *lib
 	update(ctx, report.entries, report)
 	report.flush(len(resolved))
 	if cache != nil {
-		cache.Prune(fileURLs(resolved))
+		urls := fileURLs(resolved)
+		// the series added to the file during the run (the app's, say) keep their entries
+		if cache.file != "" {
+			if f, err := library.Load(cache.file); err == nil {
+				for _, e := range f.Series {
+					urls = append(urls, e.URL)
+				}
+			}
+		}
+		cache.Prune(urls)
 		cache.save()
 	}
 
@@ -409,7 +420,7 @@ func runLibrary(cmd *cobra.Command, args []string) {
 		}
 	}
 	cachePath := library.CachePath(path)
-	cache := &libraryCache{Cache: library.LoadCache(cachePath), path: cachePath}
+	cache := &libraryCache{Cache: library.LoadCache(cachePath), path: cachePath, file: path}
 	exit(libraryExitCode(runLibraryEntries(resolved, visible, cache)))
 }
 
