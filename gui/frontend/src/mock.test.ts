@@ -848,8 +848,8 @@ describe('mock messages', () => {
 
 describe('the mock library', () => {
   const ENTRY_KEYS = [
-    'chapters', 'extra', 'fileTag', 'host', 'id', 'invalid', 'last', 'line', 'own', 'probeError', 'probing',
-    'title', 'updated', 'url', 'values', 'volumes',
+    'chapters', 'existing', 'extra', 'fileTag', 'files', 'host', 'id', 'invalid', 'last', 'lastSaved', 'latest',
+    'line', 'locked', 'own', 'probeError', 'probing', 'title', 'updated', 'url', 'values', 'volumes',
   ];
   const OPTION_KEYS = [
     'browserVisible', 'compress', 'convertImages', 'filenameTemplate', 'format', 'jpegQuality',

@@ -68,6 +68,34 @@ describe('metaOf', () => {
       host: 'mangaplus.shueisha.co.jp',
     });
   });
+
+  it('names the files and the latest chapter once an update has opened, in place of the count', async () => {
+    const blackClover = (await entries('library')).find((e) => e.title === 'Black Clover')!;
+    expect(metaOf(blackClover)).toEqual({
+      title: 'Black Clover',
+      host: 'tcbonepiecechapters.com',
+      files: 373,
+      latest: 381,
+    });
+  });
+
+  it('leaves the latest chapter out when the last listing had none', async () => {
+    const blackClover = (await entries('library')).find((e) => e.title === 'Black Clover')!;
+    expect(metaOf({ ...blackClover, latest: 0 })).toEqual({
+      title: 'Black Clover',
+      host: 'tcbonepiecechapters.com',
+      files: 373,
+    });
+  });
+
+  it('keeps the listing count until an update has opened, whatever its result', async () => {
+    const blackClover = (await entries('library')).find((e) => e.title === 'Black Clover')!;
+    expect(metaOf({ ...blackClover, files: null })).toEqual({
+      title: 'Black Clover',
+      host: 'tcbonepiecechapters.com',
+      chapters: 381,
+    });
+  });
 });
 
 describe('countsOf', () => {

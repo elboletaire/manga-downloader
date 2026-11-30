@@ -65,7 +65,7 @@ func TestLibraryCacheIsWrittenAfterEachSeries(t *testing.T) {
 
 	// the run is cut short after the first series: the second one never starts
 	update := func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
-		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Title: "Title", SiteTitle: "Title", Dir: "/out/Title", Folder: "Title", Chapters: 3, Saved: 2})
+		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Title: "Title", SiteTitle: "Title", Dir: "/out/Title", Folder: "Title", Chapters: 3, Saved: 2, Checked: true})
 		if e, ok := library.LoadCache(path).Get("https://example.com/a", ""); !ok || e.Saved != 2 {
 			t.Errorf("after the first series the file holds %+v, %t; want its result", e, ok)
 		}
@@ -77,6 +77,11 @@ func TestLibraryCacheIsWrittenAfterEachSeries(t *testing.T) {
 	if !ok {
 		t.Fatal("the first series isn't in the cache")
 	}
+	// Files is a pointer, so it's checked apart from the rest of the entry
+	if e.Files == nil || *e.Files != 2 {
+		t.Errorf("files = %v, want 2", e.Files)
+	}
+	e.Files = nil
 	want := library.CacheEntry{Title: "Title", SiteTitle: "Title", Folder: "Title", Chapters: 3, Updated: fixed, Result: library.CacheOK, Saved: 2}
 	if e != want {
 		t.Errorf("entry = %+v\nwant    %+v", e, want)

@@ -250,6 +250,12 @@ export function LibraryEntry({
             {meta.chapters !== undefined && (
               <span className="rest count">· {t('count.chapter', { count: meta.chapters })}</span>
             )}
+            {meta.files !== undefined && (
+              <span className="rest count">· {t('library.entry.files', { count: meta.files })}</span>
+            )}
+            {meta.latest !== undefined && (
+              <span className="rest">· {t('library.entry.latest', { number: meta.latest })}</span>
+            )}
           </>
         )}
         <span className="rest">· {updatedLine(entry.updated, now, t, lang)}</span>

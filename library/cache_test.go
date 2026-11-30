@@ -379,3 +379,65 @@ func TestCacheSaveWithAMissingFileWritesOnlyThisRun(t *testing.T) {
 		t.Error("this run's entry is missing")
 	}
 }
+
+// the fields a run adds survive a round trip and a merge with another run's write
+func TestCacheRoundTripKeepsTheUpdateCounts(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "series.cache.json")
+	seed := LoadCache(path)
+	files := 7
+	seed.Set("https://example.com/a", "", CacheEntry{Title: "A", Folder: "A", Existing: 3, Locked: 2, Latest: 341.5, LastSaved: "A 341.cbz", Files: &files})
+	seed.Set("https://example.com/b", "", CacheEntry{Title: "B", Folder: "B", Saved: 1})
+	if err := seed.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	// another run writes b, which must not drop a's counts
+	other := LoadCache(path)
+	b, _ := other.Get("https://example.com/b", "")
+	b.Saved = 4
+	other.Set("https://example.com/b", "", b)
+	if err := other.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	got := LoadCache(path)
+	if a, _ := got.Get("https://example.com/a", ""); a.Existing != 3 || a.Locked != 2 || a.Latest != 341.5 || a.LastSaved != "A 341.cbz" || a.Files == nil || *a.Files != 7 {
+		t.Errorf("a after the merge = %+v, want its counts kept", a)
+	}
+	if b, _ := got.Get("https://example.com/b", ""); b.Saved != 4 || b.LastSaved != "" || b.Latest != 0 {
+		t.Errorf("b after the merge = %+v", b)
+	}
+}
+
+// a cache written before the counts existed loads with them empty, and a
+// series without any leaves them out of the file
+func TestCacheWithoutTheUpdateCounts(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "series.cache.json")
+	old := `{"version": 1, "series": {"https://example.com/a": {"": {"title": "A", "folder": "A", "chapters": 5, "saved": 2}}}}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	c := LoadCache(path)
+	a, ok := c.Get("https://example.com/a", "")
+	if !ok || a.Title != "A" || a.Saved != 2 || a.Existing != 0 || a.Latest != 0 || a.LastSaved != "" {
+		t.Errorf("old entry = %+v, %t; want its fields and the new ones empty", a, ok)
+	}
+
+	c.Set("https://example.com/b", "", CacheEntry{Title: "B", Folder: "B"})
+	if err := c.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"existing", "locked", "latest", "lastSaved", "files"} {
+		if strings.Contains(string(data), `"`+key+`"`) {
+			t.Errorf("the file holds %q for an entry without it: %s", key, data)
+		}
+	}
+	if version := LoadCache(path); version.newer {
+		t.Error("a file of this version reads as newer")
+	}
+}

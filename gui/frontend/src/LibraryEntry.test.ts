@@ -262,6 +262,22 @@ describe('an entry with no update running', () => {
   });
 });
 
+describe('the update counts of an entry', () => {
+  it('names the files and the latest chapter after an update', async () => {
+    const entry = (await entries('library')).find((e) => e.title === 'Black Clover')!;
+    const html = row({ entry });
+    expect(html).toContain('373 files');
+    expect(html).toContain('latest ch. 381');
+  });
+
+  it('shows neither for a series no update has opened for', async () => {
+    const [entry] = await entries('library');
+    const html = row({ entry });
+    expect(html).not.toMatch(/\d files/);
+    expect(html).not.toContain('latest ch.');
+  });
+});
+
 describe('a series being looked up', () => {
   it('says it is checking, with a spinner, and has no title or count yet', async () => {
     const [, , , , nm] = await entries('library');

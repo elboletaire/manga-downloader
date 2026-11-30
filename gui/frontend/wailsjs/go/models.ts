@@ -213,6 +213,11 @@ export namespace main {
 	    chapters: number;
 	    updated: string;
 	    last?: LibraryResultDTO;
+	    files?: number;
+	    existing: number;
+	    locked: number;
+	    latest: number;
+	    lastSaved: string;
 	    values: OptionsDTO;
 	    volumes: string;
 	    own: string[];
@@ -237,6 +242,11 @@ export namespace main {
 	        this.chapters = source["chapters"];
 	        this.updated = source["updated"];
 	        this.last = this.convertValues(source["last"], LibraryResultDTO);
+	        this.files = source["files"];
+	        this.existing = source["existing"];
+	        this.locked = source["locked"];
+	        this.latest = source["latest"];
+	        this.lastSaved = source["lastSaved"];
 	        this.values = this.convertValues(source["values"], OptionsDTO);
 	        this.volumes = source["volumes"];
 	        this.own = source["own"];

@@ -6,7 +6,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -269,6 +272,10 @@ func TestUpdateSeriesSecondRunFindsEverythingExisting(t *testing.T) {
 	first := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
 	if !first.OK() || first.Saved != 2 {
 		t.Fatalf("first run: %+v, want 2 saved", first)
+	}
+
+	if !first.Checked {
+		t.Errorf("first run Checked = false, want true")
 	}
 
 	second := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
@@ -659,5 +666,71 @@ func TestUpdateSeriesProgressLeavesExistingVolumeOut(t *testing.T) {
 	// volume 2's two chapters are left: each ends once, and the first settles at 2
 	if want := [][2]int{{0, 2}, {1, 2}, {2, 2}}; !reflect.DeepEqual(rec.calls, want) {
 		t.Errorf("progress = %v, want %v", rec.calls, want)
+	}
+}
+
+// Latest counts the locked chapters too, and LastSaved names the file just saved
+func TestUpdateSeriesFillsLatestAndLastSaved(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		fakeChapter{number: 2, pages: 1},
+		fakeChapter{number: 3, pages: 1},
+	)
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site, locked: map[float64]bool{3: true}}})
+	dir := t.TempDir()
+	entry := libraryEntry("https://example.com/s", dir)
+
+	first := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if !first.OK() || first.Latest != 3 || first.Locked != 1 || first.Saved != 2 {
+		t.Fatalf("first run: %+v, want latest 3 with 1 locked and 2 saved", first)
+	}
+	files, err := os.ReadDir(first.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, f := range files {
+		names = append(names, f.Name())
+	}
+	if !slices.Contains(names, first.LastSaved) {
+		t.Errorf("LastSaved = %q, want one of the saved files %q", first.LastSaved, names)
+	}
+
+	// a run that saves nothing leaves LastSaved empty, and the counts still hold
+	second := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if !second.OK() || second.Saved != 0 || second.LastSaved != "" || second.Latest != 3 || second.Existing != 2 {
+		t.Errorf("second run: %+v, want nothing saved, latest 3 and 2 existing", second)
+	}
+}
+
+// latestOf leaves out a volume's number and an unnumbered release's, not a locked chapter
+func TestLatestOfLeavesOutVolumesAndUnnumbered(t *testing.T) {
+	listing := grabber.Filterables{
+		grabber.Chapter{Number: 340.5},
+		grabber.Chapter{Number: 341},
+		grabber.Chapter{Number: 3, Label: grabber.Label{Style: grabber.LabelVolume}},
+		grabber.Chapter{Number: 900, Label: grabber.Label{Style: grabber.LabelUnnumbered}},
+	}
+	if got := latestOf(listing); got != 341 {
+		t.Errorf("latestOf = %v, want 341", got)
+	}
+	if got := latestOf(grabber.Filterables{grabber.Chapter{Number: 4, Label: grabber.Label{Style: grabber.LabelVolume}}}); got != 0 {
+		t.Errorf("latestOf of only a volume = %v, want 0", got)
+	}
+}
+
+// a run that opens the series but fails before the existing-files pass has no count
+func TestUpdateSeriesUncheckedBeforeTheExistingPass(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
+	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
+	blocker := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(blocker, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	entry := libraryEntry("https://example.com/s", filepath.Join(blocker, "out"))
+
+	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if r.Err == nil || r.SiteTitle == "" || r.Checked {
+		t.Errorf("got %+v, want an opened series with an error and Checked false", r)
 	}
 }

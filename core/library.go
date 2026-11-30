@@ -41,7 +41,13 @@ type LibraryEntry struct {
 type SeriesResult struct {
 	URL, Title, SiteTitle, Dir, Folder string
 	Chapters                           int
-	Warnings                           []error
+	// Latest is the highest chapter number the listing has (0 for none), LastSaved
+	// the name of the newest file saved in this run ("" when it saved none)
+	Latest    float64
+	LastSaved string
+	// Checked is set once the skip-existing pass ran, so Saved+Existing is a count
+	Checked  bool
+	Warnings []error
 	// Saved and Existing count files, a volume being one file. Skipped counts the
 	// chapters --skip-pages emptied, Locked the chapters the listing marks as
 	// locked, and Failed counts chapters, plus the volumes whose packing failed.
@@ -159,6 +165,7 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 	open, locked := SplitLocked(chapters)
 	r.Locked = len(locked)
 	r.Chapters = len(open) + len(locked)
+	r.Latest = latestOf(chapters)
 
 	events := ev.SeriesOpened(i, series, open, locked)
 	if events == nil {
@@ -170,6 +177,8 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 
 	counts := &libraryCounts{Events: events, ctx: ctx, r: &r, progress: ev, index: i, total: len(open)}
 	name, err := series.Download(ctx, open, skip, rng.String(), counts)
+	// a setting error ends Download before the pass; a ctx error doesn't
+	r.Checked = !errors.As(err, new(*SettingError))
 	switch {
 	case errors.Is(err, ErrExists):
 		r.Existing++
@@ -177,8 +186,23 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 		r.Err = err
 	case name != "":
 		r.Saved++
+		r.LastSaved = name
 	}
 	return r
+}
+
+// latestOf is the highest chapter number of a listing, 0 for an empty one. A
+// volume's number is the volume's, and an unnumbered release's is its place in
+// the list, so neither counts.
+func latestOf(chapters grabber.Filterables) float64 {
+	var latest float64
+	for _, c := range chapters {
+		if grabber.IsVolume(c) || grabber.Unnumbered(c) {
+			continue
+		}
+		latest = max(latest, c.GetNumber())
+	}
+	return latest
 }
 
 // libraryCounts forwards every event to the series' Events and counts the
@@ -305,9 +329,19 @@ func (c *libraryCounts) Packed(ch *grabber.Chapter, name string, err error) {
 	if err != nil {
 		c.inc(&c.r.Failed)
 	} else {
-		c.inc(&c.r.Saved)
+		c.saved(name)
 	}
 	c.ended()
+}
+
+// saved counts a file as saved and keeps its name as the newest one
+func (c *libraryCounts) saved(name string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.r.Saved++
+	if name != "" {
+		c.r.LastSaved = name
+	}
 }
 
 // VolumePacked counts a volume's file as saved or existing, and a packing error
@@ -316,7 +350,7 @@ func (c *libraryCounts) VolumePacked(v *Volume, name string, err error) {
 	c.Events.VolumePacked(v, name, err)
 	switch {
 	case err == nil:
-		c.inc(&c.r.Saved)
+		c.saved(name)
 	case errors.Is(err, ErrExists):
 		c.inc(&c.r.Existing)
 		c.dropped(len(v.Chapters))

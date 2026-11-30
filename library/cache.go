@@ -67,6 +67,15 @@ type CacheEntry struct {
 	Saved     int       `json:"saved"`
 	Failed    int       `json:"failed"`
 	Error     string    `json:"error"`
+	// Additive and omitted when empty, so older readers load the file and the
+	// version stays 1. Existing counts files like SeriesResult's.
+	Existing  int     `json:"existing,omitempty"`
+	Locked    int     `json:"locked,omitempty"`
+	Latest    float64 `json:"latest,omitempty"`
+	LastSaved string  `json:"lastSaved,omitempty"`
+	// Files is the files the last checked update found or saved, nil before one
+	// (a run that never checked keeps the previous one)
+	Files *int `json:"files,omitempty"`
 }
 
 // cacheFile is the file's layout: the entries by URL, then by language
@@ -172,6 +181,16 @@ func (c *Cache) Record(url, language string, res core.SeriesResult, at time.Time
 			e.Folder = res.Folder
 		}
 		e.Chapters = res.Chapters
+		e.Locked, e.Latest = res.Locked, res.Latest
+	}
+	// a run that never reached the existing-files check counted nothing, so both keep theirs
+	if res.Checked {
+		e.Existing = res.Existing
+		files := res.Saved + res.Existing
+		e.Files = &files
+	}
+	if res.LastSaved != "" {
+		e.LastSaved = res.LastSaved
 	}
 	e.Updated = at.UTC().Truncate(time.Second)
 	e.Result = CacheOK

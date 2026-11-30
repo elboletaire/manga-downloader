@@ -23,6 +23,10 @@ export interface EntryMeta {
   host: string;
   /** undefined when the count isn't known */
   chapters?: number;
+  /** the files the last checked update found or saved, undefined before one */
+  files?: number;
+  /** the highest chapter listed, undefined before an update or when the listing had none */
+  latest?: number;
 }
 
 export function metaOf(entry: LibraryEntry): EntryMeta {
@@ -30,11 +34,18 @@ export function metaOf(entry: LibraryEntry): EntryMeta {
     return { host: entry.host };
   }
 
-  return {
-    title: entry.title,
-    host: entry.host,
-    ...(entry.chapters > 0 && { chapters: entry.chapters }),
-  };
+  const meta: EntryMeta = { title: entry.title, host: entry.host };
+  if (entry.files !== null) {
+    // a series an update has checked names its files and latest chapter, in place of the listing's count
+    meta.files = entry.files;
+    if (entry.latest > 0) {
+      meta.latest = entry.latest;
+    }
+  } else if (entry.chapters > 0) {
+    meta.chapters = entry.chapters;
+  }
+
+  return meta;
 }
 
 /** The head's counts: the series, those with options of their own, and those the update can't run */

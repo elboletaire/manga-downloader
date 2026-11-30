@@ -296,6 +296,14 @@ export interface LibraryEntry {
   updated: string;
   /** The cache is read under values.language */
   last: LibraryResult | null;
+  /** The files the last checked update found or saved among the chapters it checked, null before one */
+  files: number | null;
+  existing: number;
+  locked: number;
+  /** The highest chapter number listed, 0 for none */
+  latest: number;
+  /** The newest file the last update saved, "" when it saved none */
+  lastSaved: string;
   values: Options;
   /** The range text of the entry's volumes, "" for auto, parts or none */
   volumes: string;

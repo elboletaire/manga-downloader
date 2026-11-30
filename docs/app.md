@@ -280,7 +280,13 @@ series failed in the last update, except while the Library is open. The Activity
 tab's summary lists those series.
 
 A row also says when its series was last updated, in words such as "updated 3
-days ago". A series whose last update failed, and that wasn't updated again since
+days ago". After an update it names the files, such as "340 files", and the highest
+chapter the site lists, such as "latest ch. 341", in place of the chapter count.
+The files are what the last update found or saved among the chapters it checked,
+a volume counting as one: locked chapters and those the site no longer lists
+aren't counted. A run that opened the series but never checked its files keeps
+the previous count, and a series never checked shows the chapter count. A series
+whose last update failed, and that wasn't updated again since
 the app started, shows *Failed last time: <reason>* in the danger colour.
 
 **Comments.** The app keeps the comments in the file when it removes or moves a

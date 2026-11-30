@@ -112,7 +112,14 @@ type LibraryEntryDTO struct {
 	Chapters int               `json:"chapters"`
 	Updated  string            `json:"updated"`
 	Last     *LibraryResultDTO `json:"last"`
-	Values   OptionsDTO        `json:"values"`
+	// Files, Existing, Locked, Latest and LastSaved are library.CacheEntry's,
+	// with the same meanings (Files is null before a checked update)
+	Files     *int       `json:"files"`
+	Existing  int        `json:"existing"`
+	Locked    int        `json:"locked"`
+	Latest    float64    `json:"latest"`
+	LastSaved string     `json:"lastSaved"`
+	Values    OptionsDTO `json:"values"`
 	// Volumes is the range text of the entry's volumes, "" for auto, parts or none
 	Volumes string             `json:"volumes"`
 	Own     []string           `json:"own"`
@@ -689,6 +696,8 @@ func (l *libraryState) entryDTO(row libraryRow, cache *library.Cache) LibraryEnt
 		if c.Result != "" {
 			dto.Last = &LibraryResultDTO{Result: c.Result, Saved: c.Saved, Failed: c.Failed, Error: c.Error}
 		}
+		dto.Files = c.Files
+		dto.Existing, dto.Locked, dto.Latest, dto.LastSaved = c.Existing, c.Locked, c.Latest, c.LastSaved
 	}
 
 	return dto

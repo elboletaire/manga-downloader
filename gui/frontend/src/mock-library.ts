@@ -47,6 +47,10 @@ interface Seed {
   volumes?: string;
   extra?: Record<string, string>;
   last?: LibraryResult;
+  /** the files the last update found, and the highest chapter it listed */
+  existing?: number;
+  latest?: number;
+  lastSaved?: string;
   invalid?: LibraryInvalid;
   probing?: boolean;
 }
@@ -85,6 +89,10 @@ const SERIES = {
     host: 'tcbonepiecechapters.com',
     chapters: 381,
     own: { skipPages: '2,-1' },
+    last: { result: 'ok', saved: 3, failed: 0, error: '' },
+    existing: 370,
+    latest: 381,
+    lastSaved: 'Black Clover Ch. 381.cbz',
   },
   nm: {
     url: 'https://asurascans.com/series/nano-machine',
@@ -120,6 +128,11 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
     chapters: seed.chapters,
     updated: seed.title === '' ? '' : UPDATED,
     last: seed.last ?? null,
+    files: seed.last ? seed.last.saved + (seed.existing ?? 0) : null,
+    existing: seed.existing ?? 0,
+    locked: 0,
+    latest: seed.latest ?? 0,
+    lastSaved: seed.lastSaved ?? '',
     values: { ...defaults, ...own },
     volumes: ranges,
     own: [...Object.keys(own), ...(ranges === '' ? [] : ['volumes'])],
@@ -530,6 +543,11 @@ function entryFor(id: number, url: string, defaults: Options): LibraryEntry {
     chapters: 0,
     updated: '',
     last: null,
+    files: null,
+    existing: 0,
+    locked: 0,
+    latest: 0,
+    lastSaved: '',
     values: { ...defaults },
     volumes: '',
     own: [],

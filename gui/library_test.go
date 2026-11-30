@@ -91,6 +91,29 @@ func TestLibraryListsEntriesWithCacheTitles(t *testing.T) {
 	}
 }
 
+// the counts of the last opened update reach the window: its files (saved and
+// found), the latest chapter, and nothing before an update opened
+func TestLibraryEntryShowsTheUpdateCounts(t *testing.T) {
+	a, _, _ := newTestApp(t, 0)
+	writeLibrary(t, a, "series:\n  - https://a.example/one\n  - https://b.example/two\n")
+
+	cache := library.LoadCache(library.CachePath(a.ctrl.lib.path))
+	files := 340
+	cache.Set("https://a.example/one", "", library.CacheEntry{Title: "One", Chapters: 12, Result: library.CacheOK, Saved: 2, Existing: 338, Locked: 1, Latest: 341, LastSaved: "One 341.cbz", Files: &files})
+	if err := cache.Save(library.CachePath(a.ctrl.lib.path)); err != nil {
+		t.Fatal(err)
+	}
+
+	dto := a.CheckLibrary()
+	one, never := dto.Entries[0], dto.Entries[1]
+	if one.Files == nil || *one.Files != 340 || one.Existing != 338 || one.Locked != 1 || one.Latest != 341 || one.LastSaved != "One 341.cbz" {
+		t.Errorf("updated entry = %+v, want 340 files, 338 existing, 1 locked, latest 341", one)
+	}
+	if never.Files != nil || never.Latest != 0 || never.LastSaved != "" || never.Last != nil {
+		t.Errorf("never updated entry = %+v, want no counts", never)
+	}
+}
+
 func TestLibraryMarksInvalidEntryWithReason(t *testing.T) {
 	a, _, _ := newTestApp(t, 0)
 	writeLibrary(t, a, "series:\n  - ftp://a.example/x\n  - url: https://b.example/x\n    format: zip\n  - url: https://c.example\n    formt: cbz\n")
