@@ -8,13 +8,17 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/core"
+	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/library"
+	"github.com/elboletaire/manga-downloader/options"
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -99,20 +103,22 @@ func TestLibrarySummary(t *testing.T) {
 		{URL: "https://mangadex.org/title/oops", Entry: &library.EntryError{Index: 5, URL: "https://mangadex.org/title/oops", Err: errors.New(`"bundle" can't be used in a library`)}},
 		{URL: "https://example.com/x", Res: &core.SeriesResult{Err: core.ErrSiteNotRecognised}},
 		{URL: "https://example.org/y", Res: &core.SeriesResult{Err: fmt.Errorf("example.org: %w", browser.ErrNeedsPerson)}},
+		{URL: "https://example.net/z", Res: &core.SeriesResult{Err: fmt.Errorf("%w: %w: the challenge may not have been solved in time", browser.ErrNeedsPerson, errors.New("challenge widget"))}},
 	}
 	buf := plainLibraryOutput(t)
 
 	printLibrarySummary(buf, rows)
 
 	want := `
-Library: 7 series, 4 failed
+Library: 8 series, 5 failed
   ok      One Piece (mangadex.org)          2 saved, 1187 already there
   ok      Horimiya (mangadex.org)           up to date (10 already there)
   failed  Lantern Street (mangadex.org)     1 saved, 2 failed
   ok      Blue Lock (mangadex.org)          up to date (4 already there), 3 locked
   failed  https://mangadex.org/title/oops   "bundle" can't be used in a library
   failed  https://example.com/x             site not recognised
-  failed  https://example.org/y             needs a person to pass a check in the browser
+  failed  https://example.org/y             example.org: needs a person to pass a check in the browser, and this run is unattended
+  failed  https://example.net/z             needs a person to pass a check in the browser, and this run is unattended: challenge widget: the challenge may not have been solved in time
 `
 	if got := buf.String(); got != want {
 		t.Errorf("summary =\n%s\nwant\n%s", got, want)
@@ -189,4 +195,139 @@ func TestLibrarySkipsABadEntryAndRunsTheRest(t *testing.T) {
 	if !strings.Contains(out, "[1/3] https://example.com/a") {
 		t.Errorf("first series header missing:\n%s", out)
 	}
+	if !strings.Contains(out, "[2/3] https://example.com/bad") {
+		t.Errorf("bad entry has no header of its own:\n%s", out)
+	}
+}
+
+// oneSeriesReport parses a library file with one valid entry and returns its report
+func oneSeriesReport(t *testing.T, url string) *libraryReport {
+	t.Helper()
+	f, err := library.Parse([]byte("series:\n  - "+url+"\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := f.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newLibraryReport(resolved)
+}
+
+func TestLibrarySeriesDoneReportsErrorsAndWarnings(t *testing.T) {
+	buf := plainLibraryOutput(t)
+	rep := oneSeriesReport(t, "https://example.com/a")
+	rep.SeriesStart(0, 1, rep.entries[0])
+	rep.SeriesDone(0, core.SeriesResult{URL: "https://example.com/a", Warnings: []error{errors.New("test warn")}, Err: fmt.Errorf("example.com: %w", browser.ErrNeedsPerson)})
+
+	out := buf.String()
+	for _, want := range []string{
+		"Errors testing site (a site may be down):",
+		"test warn",
+		"- example.com: needs a person to pass a check in the browser, and this run is unattended",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+
+	buf.Reset()
+	rep = oneSeriesReport(t, "https://example.com/x")
+	rep.SeriesStart(0, 1, rep.entries[0])
+	rep.SeriesDone(0, core.SeriesResult{URL: "https://example.com/x", Err: errors.Join(core.ErrSiteNotRecognised, errors.New("refused GET"))})
+	out = buf.String()
+	if !strings.Contains(out, "refused GET") || !strings.Contains(out, "- site not recognised") {
+		t.Errorf("unrecognised site output wrong:\n%s", out)
+	}
+}
+
+func TestLibraryFromFlagsCountsOnlyTypedOutputDir(t *testing.T) {
+	outputDir := func(args ...string) (string, bool) {
+		var s grabber.Settings
+		fs := pflag.NewFlagSet("test", pflag.ContinueOnError)
+		options.AddOutputDir(fs, &s)
+		if err := fs.Parse(args); err != nil {
+			t.Fatal(err)
+		}
+		for _, st := range library.FromFlags(fs) {
+			if st.Key == "output-dir" {
+				return st.Value, true
+			}
+		}
+		return "", false
+	}
+	if v, ok := outputDir("-o", "/downloads"); !ok || v != "/downloads" {
+		t.Errorf("typed -o: got %q, %t; want /downloads, true", v, ok)
+	}
+	if v, ok := outputDir(); ok {
+		t.Errorf("untyped -o counted as typed (%q)", v)
+	}
+}
+
+// exitStop is what the swapped osExit panics with, to stop runLibrary where exit would
+type exitStop struct{ code int }
+
+// runLibraryExit runs the library command on args and returns the exit code it asked for
+func runLibraryExit(t *testing.T, args ...string) (code int) {
+	t.Helper()
+	savedExit, savedClose := osExit, closeBrowser
+	t.Cleanup(func() { osExit, closeBrowser = savedExit, savedClose })
+	osExit = func(c int) { panic(exitStop{c}) }
+	closeBrowser = func() {}
+	defer func() {
+		r := recover()
+		if stop, ok := r.(exitStop); ok {
+			code = stop.code
+			return
+		}
+		if r != nil {
+			panic(r)
+		}
+		t.Errorf("runLibrary returned without exiting")
+		code = -1
+	}()
+	runLibrary(libraryCmd, args)
+	return -1
+}
+
+func writeLibraryFile(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "series.yaml")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestLibraryEarlyExits(t *testing.T) {
+	t.Run("missing file", func(t *testing.T) {
+		buf := plainLibraryOutput(t)
+		path := filepath.Join(t.TempDir(), "series.yaml")
+		if code := runLibraryExit(t, path); code != 1 {
+			t.Errorf("exit = %d, want 1", code)
+		}
+		if !strings.Contains(buf.String(), missingLibraryMessage(path)) {
+			t.Errorf("output = %q", buf.String())
+		}
+	})
+	t.Run("empty file", func(t *testing.T) {
+		buf := plainLibraryOutput(t)
+		path := writeLibraryFile(t, "defaults:\n  format: cbz\n")
+		if code := runLibraryExit(t, path); code != 0 {
+			t.Errorf("exit = %d, want 0", code)
+		}
+		if !strings.Contains(buf.String(), "lists no series, so there is nothing to update") {
+			t.Errorf("output = %q", buf.String())
+		}
+	})
+	t.Run("file-level error", func(t *testing.T) {
+		buf := plainLibraryOutput(t)
+		path := writeLibraryFile(t, "defaults:\n  bundle: true\nseries:\n  - https://example.com/a\n")
+		if code := runLibraryExit(t, path); code != 1 {
+			t.Errorf("exit = %d, want 1", code)
+		}
+		if !strings.Contains(buf.String(), `"bundle" can't be used in a library`) {
+			t.Errorf("output = %q", buf.String())
+		}
+	})
 }

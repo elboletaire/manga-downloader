@@ -120,8 +120,10 @@ guide, with the same names and values.
 
 Every run downloads every chapter the listing has, without a range, and skips
 the files already in the output folder (as `--skip-existing` does). Each series
-is saved in its own folder inside the output folder, unless the file or the
-command line sets `series-folder: false`.
+is saved in its own folder inside the output folder: `--series-folder` is on by
+default in a library (the flag's help shows the default of the download
+command, off). Turn it off with `series-folder: false` in the file, or
+`--series-folder=false` on the command line.
 
 Some flags make no sense for a library, so a library refuses them, in the file
 and on the command line: `bundle` (a bundle's file name holds its chapter
@@ -141,15 +143,17 @@ A relative `output-dir` in the file is relative to the file's folder, not to
 the working directory, and `~` is your home folder.
 
 A site that needs a person (a puzzle or a check the browser didn't pass on its
-own) fails that series with "needs a person to pass a check in the browser". A
-library never waits for you. The browser stays open for the whole run, so a
-check passed for one series serves the others of the same site.
+own) fails the series, or the chapter whose pages it was loading, with "needs a
+person to pass a check in the browser" (a timeout says so too, with its cause).
+A library never waits for you. A chapter that fails that way counts as failed
+in the summary, which reads `N failed`. The browser stays open for the whole
+run, so a check passed for one series serves the others of the same site.
 
 The run prints each series as it goes, then a summary with one line per
 series, in the file's order. It exits with `0` when every series is up to date
 or updated (locked chapters and nothing new are fine), and with `1` when a
-series failed, a chapter failed or a series was invalid. Ctrl+C stops it at once,
-with the usual exit code for an interrupt.
+series failed, a chapter failed or a series was invalid. Ctrl+C stops the run
+at once, with the usual exit code for an interrupt, and prints no summary.
 
 A cron job that updates the library every morning, logging to a file:
 
@@ -158,9 +162,11 @@ A cron job that updates the library every morning, logging to a file:
 ~~~
 
 In Docker, mount the config folder as well as the output folder. The image's
-entrypoint passes `-o /downloads`, which
-counts as a typed flag: it overrides the file's `output-dir` defaults, but not a
-series' own `output-dir`.
+entrypoint passes `-o /downloads`, which counts as a typed flag: it overrides
+the file's `output-dir` defaults, but not a series' own `output-dir`. A relative
+`output-dir` written in the file resolves inside the mounted config folder
+(`/home/manga/.config/manga-downloader/...`), not under `/downloads`, so leave
+`output-dir` out of the file to write to `/downloads`.
 
 ~~~bash
 docker run --rm -v "$PWD:/downloads" \

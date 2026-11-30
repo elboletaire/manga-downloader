@@ -131,14 +131,12 @@ func libraryHost(rawURL string) string {
 	return strings.TrimPrefix(u.Hostname(), "www.")
 }
 
-// seriesReason is why a series failed, in the words the summary uses. A
-// timeout keeps its own text, as it only probably means a person is needed.
+// seriesReason is why a series failed, in the words the summary uses. An error
+// that needs a person keeps its own text, which names the host and, from a
+// timeout, the cause: a timeout only probably means a person is needed.
 func seriesReason(err error) string {
 	if errors.Is(err, core.ErrSiteNotRecognised) {
 		return "site not recognised"
-	}
-	if errors.Is(err, browser.ErrNeedsPerson) && strings.HasSuffix(err.Error(), browser.ErrNeedsPerson.Error()) {
-		return "needs a person to pass a check in the browser"
 	}
 
 	return err.Error()
@@ -188,10 +186,12 @@ func newLibraryReport(resolved []library.Resolved) *libraryReport {
 	return r
 }
 
-// flush prints the invalid entries before the row upTo, which are not downloaded
+// flush prints the invalid entries before the row upTo, which are not downloaded,
+// each under its own header so the numbering of the series doesn't skip
 func (r *libraryReport) flush(upTo int) {
 	for ; r.next < upTo; r.next++ {
 		if e := r.rows[r.next].Entry; e != nil {
+			fmt.Fprintf(color.Output, "[%d/%d] %s\n", r.next+1, len(r.rows), r.rows[r.next].name())
 			red("%s", e.Error())
 		}
 	}
@@ -254,7 +254,8 @@ func libraryExitCode(rows []libraryRow) int {
 }
 
 // printLibrarySummary prints the run's outcome, one line per entry in file order.
-// A row that never ran (an interrupted run) is left out.
+// A row that never ran is left out: nothing reaches that today, as Ctrl+C exits
+// before the summary, but a loop given a cancellable context would.
 func printLibrarySummary(w io.Writer, rows []libraryRow) {
 	var shown []libraryRow
 	failed := 0
@@ -322,18 +323,27 @@ func runLibrary(cmd *cobra.Command, args []string) {
 			break
 		}
 	}
+	exit(libraryExitCode(runLibraryEntries(resolved, visible)))
+}
+
+// runLibraryEntries updates the valid entries of resolved and prints the
+// summary. The browser and the handlers are torn down by defer, so a panic in
+// a series still closes them, and exit (which doesn't run defers) comes after.
+func runLibraryEntries(resolved []library.Resolved, visible bool) []libraryRow {
 	// Ctrl+C ends the run at once through the same handler as a download, so
 	// the loop never gets to the next series and no summary is printed
 	_, done := startRun(visible)
+	defer done()
 	browser.SetUnattended(true)
 	// held for the whole run, so a check passed for one series serves the next ones of its site
 	release := browser.Hold()
+	defer release()
+
 	rows := updateResolved(context.Background(), resolved, core.UpdateLibrary)
 	release()
 
 	printLibrarySummary(color.Output, rows)
-	done()
-	exit(libraryExitCode(rows))
+	return rows
 }
 
 func init() {

@@ -279,10 +279,8 @@ func Run(cmd *cobra.Command, args []string) {
 	}
 }
 
-// startRun sets up what a run that downloads needs of the browser and its
-// notices, with the browser shown when visible. It returns stopSignals, which
-// deregisters the Ctrl+C handler, and done, which undoes the setup and closes
-// the shared browser (if any) so Chrome doesn't outlive the run.
+// startRun sets up the browser and notices for a download run. done undoes it
+// and closes the shared browser; stopSignals only deregisters the Ctrl+C handler.
 func startRun(visible bool) (stopSignals func(), done func()) {
 	// Captured so it can be passed to onInterrupt on Ctrl+C, which deregisters
 	// the handler before calling closeBrowser — this lets a second Ctrl+C kill
