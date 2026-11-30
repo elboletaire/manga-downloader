@@ -27,10 +27,8 @@ func Flags(s *grabber.Settings) *pflag.FlagSet {
 	fs.StringVar(&s.Volumes, "volumes", "", `pack one file per volume: "auto" uses the site's volumes, "parts" packs the parts of a chapter into one file named after it, or give chapter ranges, one group per volume ("1-7/8-16"), "N:" giving a group's number ("16:112-114"); chapters outside every volume are packed on their own`)
 	fs.BoolVar(&s.BrowserVisible, "browser-visible", false, "always show the browser window; rarely needed, as it opens on its own for sites that need it")
 	fs.Uint8VarP(&s.Retry, "retry", "r", 3, "number of retries for failed page downloads, hard-limited to 3 (0 disables retrying)")
-	// no shorthand on purpose: a long flag takes the next argument verbatim as
-	// its value (pflag never looks for a leading "-" there), so `--skip-pages
-	// -1` works just like `--skip-pages=-1`. A shorthand wouldn't: "-S-1"
-	// would have to be spelled that way, with no space
+	// no shorthand on purpose: a long flag takes "-1" verbatim as its value,
+	// a shorthand wouldn't (see "Page skipping" in AGENTS.md)
 	fs.StringVar(&s.SkipPages, "skip-pages", "", `pages to exclude from every chapter, as a range ("2", "2,5-7"); negative positions count from the end of each chapter, so "-1" is its last page`)
 	fs.BoolVar(&s.SkipExisting, "skip-existing", false, "skip the chapters, volumes and bundles whose file is already in the output directory, without fetching them; nothing is deleted or overwritten, so to download a broken file again, delete it first")
 	fs.BoolVar(&s.SeriesFolder, "series-folder", false, "save each series into a folder named after it inside the output directory, created when missing; later runs of the series reuse it")

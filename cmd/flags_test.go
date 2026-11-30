@@ -5,7 +5,7 @@ package cmd
 import "testing"
 
 // --skip-pages takes a negative position as its value, with or without "=",
-// since pflag reads a long flag's argument verbatim (see the flag's comment)
+// since pflag reads a long flag's argument verbatim (see the flag's comment in options/flags.go)
 func TestSkipPagesTakesNegativePositions(t *testing.T) {
 	flags := rootCmd.Flags()
 	t.Cleanup(func() {
