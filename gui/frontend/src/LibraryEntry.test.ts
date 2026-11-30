@@ -266,9 +266,8 @@ describe('a series being looked up', () => {
   it('says it is checking, with a spinner, and has no title or count yet', async () => {
     const [, , , , nm] = await entries('library');
     const html = row({ entry: { ...nm, probing: true, title: '', chapters: 0 } });
-    expect(html).toContain('class="st st-checking"');
+    expect(html).toContain('class="st st-row st-checking"');
     expect(html).toContain(en('library.entry.checking'));
-    expect(html).not.toContain('st-row');
   });
 
   it('shows a failed lookup in the danger colour, translated, and never says the series is skipped', async () => {

@@ -199,8 +199,10 @@ export function LibraryEntry({
         {entry.title !== '' ? <span className="entry-title">{entry.title}</span> : <span className="host">{entry.host}</span>}
         {/* the head (the state, or what was saved) never shrinks; the reason after it does, with the whole text in title */}
         <span className={`st st-row ${rowClass(row)}`} title={rowText(row, entry.values.packAs, t)}>
-          <RowIcon state={row.state} />
-          <span className="st-head">{status.head}</span>
+          <span className="st-lead">
+            <RowIcon state={row.state} />
+            <span className="st-head">{status.head}</span>
+          </span>
           {status.rest !== '' && <span className="st-rest">· {status.rest}</span>}
         </span>
       </span>
