@@ -318,7 +318,7 @@ func (g Grabber) BaseUrl() string {
 
 // retryFlakyHosts are the sites whose origin fails pages at random with a
 // 404 or 5xx (see Page.RetryFlaky).
-var retryFlakyHosts = []string{"mangazin.org"}
+var retryFlakyHosts = []string{"mangazin.org", "manhwaonline.org", "toongod.cc"}
 
 // retryFlaky reports whether the site's pages opt in to Page.RetryFlaky
 func (g *Grabber) retryFlaky() bool {
