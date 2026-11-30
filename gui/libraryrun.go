@@ -409,7 +409,7 @@ func (c *Controller) libraryPanicked(run *libraryRun, reason string) {
 	defer c.mu.Unlock()
 	m := msg("log.libraryPanicked", map[string]any{"reason": reason})
 	c.libSeries = nil
-	c.runMsgLocked(run, LogError, m)
+	c.runLogLocked(run, LogError, m.Text)
 	failed := false
 	for _, row := range run.rows {
 		switch row.state {
@@ -440,9 +440,8 @@ func (c *Controller) finishLibrary(run *libraryRun, release func()) {
 		}
 	}
 	s := run.summaryLocked()
-	c.runMsgLocked(run, LogInfo, msg("log.libraryDone", map[string]any{
-		"updated": s.Updated, "upToDate": s.UpToDate, "failed": s.Failed, "saved": s.Saved, "leftOut": s.LeftOut,
-	}))
+	c.runLogLocked(run, LogInfo, fmt.Sprintf("library: %d updated, %d up to date, %d failed, %d new files, %d left out",
+		s.Updated, s.UpToDate, s.Failed, s.Saved, s.LeftOut))
 	run.summary = s
 	run.running = false
 	c.lib.running.Store(false)
@@ -460,7 +459,7 @@ func (c *Controller) warnCacheLocked(run *libraryRun, err error) {
 		return
 	}
 	run.cacheWarned = true
-	c.runMsgLocked(run, LogWarn, msg("log.libraryCacheFailed", map[string]any{"reason": err.Error()}))
+	c.runLogLocked(run, LogWarn, "couldn't save series.cache.json, the run goes on without it: "+err.Error())
 }
 
 // CancelLibrary stops an update from starting its next series: the chapters
@@ -472,7 +471,7 @@ func (c *Controller) CancelLibrary() {
 	first := run != nil && run.running && !run.cancelling
 	if first {
 		run.cancelling = true
-		c.runMsgLocked(run, LogInfo, msg("log.cancelling", nil))
+		c.runLogLocked(run, LogInfo, "Cancelling: chapters already downloading will finish, no new ones start")
 	}
 	c.mu.Unlock()
 	if first {
@@ -481,9 +480,9 @@ func (c *Controller) CancelLibrary() {
 	}
 }
 
-// runMsgLocked adds one of the update's own lines to its log. Callers hold mu.
-func (c *Controller) runMsgLocked(run *libraryRun, level LogLevel, m Message) {
-	c.appendRunLocked(run, LogLine{Level: level, Text: m.Text, Msg: &m})
+// runLogLocked adds one of the update's own lines to its log. Callers hold mu.
+func (c *Controller) runLogLocked(run *libraryRun, level LogLevel, text string) {
+	c.appendRunLocked(run, LogLine{Level: level, Text: text})
 }
 
 // appendRunLocked adds a line to a run's log and moves the log's generation.
@@ -510,7 +509,7 @@ func (c *Controller) libraryLogDTO() []LogDTO {
 	out := []LogDTO{}
 	if run := c.libRun; run != nil {
 		for _, l := range run.log {
-			out = append(out, LogDTO{Level: logLevelName(l.Level), Text: l.Text, Msg: l.Msg})
+			out = append(out, LogDTO{Level: logLevelName(l.Level), Text: l.Text})
 		}
 	}
 
@@ -589,7 +588,7 @@ func (e libEvents) SeriesStart(i, n int, entry core.LibraryEntry) {
 	c.mu.Lock()
 	e.run.rows[i].state = libChecking
 	c.libSeries = e.run
-	c.runMsgLocked(e.run, LogInfo, msg("log.librarySeries", map[string]any{"index": i + 1, "count": n, "url": entry.URL}))
+	c.runLogLocked(e.run, LogInfo, fmt.Sprintf("[%d/%d] %s", i+1, n, entry.URL))
 	c.mu.Unlock()
 	c.emit()
 }

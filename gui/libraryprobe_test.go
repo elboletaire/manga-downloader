@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -706,15 +707,15 @@ func TestProbeNoticesGoNowhereButTheSeriesLogStillGets(t *testing.T) {
 	c.Cancel()
 	notice.Info("a notice of the probe")
 
-	hasKey := func(key string) bool {
+	hasLine := func(prefix string) bool {
 		for _, l := range c.Log() {
-			if l.Msg != nil && l.Msg.Key == key {
+			if strings.HasPrefix(l.Text, prefix) {
 				return true
 			}
 		}
 		return false
 	}
-	if !hasKey("log.downloading") || !hasKey("log.cancelling") {
+	if !hasLine("Downloading ") || !hasLine("Cancelling: ") {
 		t.Errorf("the Series log misses its own lines during a probe: %+v", c.Log())
 	}
 	for _, l := range c.Log() {

@@ -1604,7 +1604,6 @@ describe('the mock library update log', () => {
     expect(log).toContainEqual({
       level: 'error',
       text: 'error fetching Chapter 268: needs a person to pass a check in the browser window',
-      msg: expect.objectContaining({ key: 'log.errorFetching' }),
     });
   });
 

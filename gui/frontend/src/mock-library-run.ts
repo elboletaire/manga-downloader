@@ -2,7 +2,7 @@
 // checked, downloaded and ended before the next starts. A tick is one step of that,
 // so the window sees the rows and summary the backend sends; mock.ts drives the ticks.
 
-import { createT, type Vars } from './i18n';
+import { createT } from './i18n';
 import { Refusal } from './mock-library';
 import type { LibraryEntry, LibraryRow, LibraryRowState, LibraryRun, LibrarySummary, LogLine, Message } from './types';
 
@@ -198,12 +198,8 @@ function rowOf(row: MockRow): LibraryRow {
   };
 }
 
-/** A log line the window translates: its message, and the English text it shows where there's no translation */
-function lineOf(level: LogLine['level'], key: string, args: Vars): LogLine {
-  const text = en(key, args);
-
-  return { level, text, msg: { key, args, text } };
-}
+// the chapter count as the backend writes it in English
+const chaptersText = (n: number) => (n === 1 ? '1 chapter' : `${n} chapters`);
 
 /**
  * The update's log as the backend writes it: each series' line as it starts, its warning and its chapter
@@ -213,20 +209,22 @@ export function logOf(run: MockRun): LogLine[] {
   const lines: LogLine[] = [];
   run.rows.forEach((row, i) => {
     if (!row.started) return;
-    lines.push(lineOf('info', 'log.librarySeries', { index: i + 1, count: run.rows.length, url: row.url }));
+    lines.push({ level: 'info', text: `[${i + 1}/${run.rows.length}] ${row.url}` });
     if (row.script.outcome === 'saved' && row.ticks >= CHECK_TICKS) {
       if (row.script.warning !== undefined) lines.push({ level: 'warn', text: row.script.warning });
-      lines.push(lineOf('info', 'log.downloading', { count: row.script.chapters, title: row.title }));
+      lines.push({ level: 'info', text: `Downloading ${chaptersText(row.script.chapters)} of ${row.title}` });
     }
     if (stateOf(row) === 'failed') {
-      lines.push(lineOf('error', 'log.errorFetching', { label: `Chapter ${row.chapters}`, reason: NEEDS_PERSON.text }));
+      lines.push({ level: 'error', text: `error fetching Chapter ${row.chapters}: ${NEEDS_PERSON.text}` });
     }
   });
   if (run.summary !== null) {
     const s = run.summary;
-    lines.push(
-      lineOf('info', 'log.libraryDone', { updated: s.updated, upToDate: s.upToDate, failed: s.failed, saved: s.saved, leftOut: s.leftOut }),
-    );
+    const { updated, upToDate, failed, saved, leftOut } = s;
+    lines.push({
+      level: 'info',
+      text: `library: ${updated} updated, ${upToDate} up to date, ${failed} failed, ${saved} new files, ${leftOut} left out`,
+    });
   }
 
   return lines;

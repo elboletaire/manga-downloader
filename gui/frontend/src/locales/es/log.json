@@ -16,9 +16,5 @@
   "seriesFolderFailed": "no se pudo crear la carpeta de la serie {{folder}}: {{error}}",
   "packingBundle": "creando el paquete: {{reason}}",
   "bundleEmpty": "creando el paquete: no se pudo descargar ningún capítulo",
-  "libraryOutputDir": "el series.yaml indica ahora la carpeta de salida {{dir}}",
-  "librarySeries": "[{{index}}/{{count}}] {{url}}",
-  "libraryDone": "biblioteca: {{updated}} actualizadas, {{upToDate}} al día, {{failed}} fallidas, {{saved}} archivos nuevos, {{leftOut}} dejadas fuera",
-  "libraryCacheFailed": "no se pudo guardar series.cache.json, la actualización sigue sin él: {{reason}}",
   "libraryPanicked": "la actualización de la biblioteca se detuvo de forma inesperada: {{reason}}"
 }
