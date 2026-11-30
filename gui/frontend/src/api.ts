@@ -5,7 +5,7 @@
 import * as app from '../wailsjs/go/main/App';
 import { BrowserOpenURL, ClipboardGetText, EventsOn } from '../wailsjs/runtime/runtime';
 import type { LangPref } from './i18n';
-import type { Chapter, LogLine, Options, State } from './types';
+import type { Chapter, HistoryItem, LogLine, Options, State } from './types';
 
 export type Unsubscribe = () => void;
 
@@ -55,6 +55,8 @@ export interface Api {
   setCheckUpdates(on: boolean): Promise<void>;
   /** Saves whether the window shows the simple view while nothing is loaded; a load started keeps the full one */
   setSimpleStart(on: boolean): Promise<void>;
+  /** The series loaded before, newest first (history.json), for the URL box's drop-down */
+  history(): Promise<HistoryItem[]>;
 
   // Pushes. Each returns a function that stops the callback.
   onState(cb: (s: State) => void): Unsubscribe;
@@ -123,6 +125,7 @@ export function createWailsApi(): Api {
     showBrowser: () => app.ShowBrowser(),
     dismissBrowserAlert: () => app.DismissBrowserAlert(),
     setUILanguage: (pref) => app.SetUILanguage(pref),
+    history: () => app.History() as unknown as Promise<HistoryItem[]>,
     setSystemLocale: (locale) => app.SetSystemLocale(locale),
     setCheckUpdates: (on) => app.SetCheckUpdates(on),
     setSimpleStart: (on) => app.SetSimpleStart(on),

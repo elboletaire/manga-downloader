@@ -22,5 +22,10 @@
     "notApplied": "まだ適用されていません",
     "appliesAtOnce": "選ぶとすぐに適用されます",
     "appliesOnLoad": "作品の読み込み時に適用されます"
+  },
+  "history": {
+    "dropdown": "過去の作品",
+    "title": "過去の作品",
+    "noMatch": "一致する過去の作品はありません。"
   }
 }
