@@ -157,8 +157,9 @@ func (r *runState) progress() float64 {
 	}
 	// jobs can outnumber the plan, so the denominator never drops below them
 	denom := max(r.planned-existing, fresh)
+	// every planned unit is already on disk: nothing is left to do
 	if denom == 0 {
-		return 0
+		return 1
 	}
 
 	return sum / float64(denom)
