@@ -91,11 +91,7 @@ The file is `series.yaml` in the config folder, unless you name another:
 - Windows: `%AppData%\manga-downloader\series.yaml`.
 - Docker: `/home/manga/.config/manga-downloader/series.yaml`.
 
-The desktop app's [Library tab](app.md#library) edits this same file. It writes
-`output-dir` into the file's `defaults` the first time it reads a file that names
-none, and it shares the `series.cache.json` next to the file with this command.
-
-It holds a `defaults` map and a `series` list. The defaults are the settings
+The file holds a `defaults` map and a `series` list. The defaults are the settings
 every series takes, written with the long names of the [options](#options)
 table. Each series is a URL, or a map with a `url` and its own settings:
 
@@ -116,6 +112,10 @@ series:
   - url: https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935
     output-dir: ./One-Piece-inmanga
 ~~~
+
+The desktop app's [Library tab](app.md#library) edits this same file. It writes
+`output-dir` into the file's `defaults` the first time it reads a file that names
+none, and it shares the `series.cache.json` next to the file with this command.
 
 The settings resolve in three layers, the last one winning: the file's
 `defaults`, then the flags typed on the command line, then the series' own

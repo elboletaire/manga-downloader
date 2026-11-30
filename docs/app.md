@@ -153,9 +153,10 @@ folder. It's the same list the command line's [`library`](cli.md#library)
 command reads, so both see the same series.
 
 Switch to it with *Series | Library* at the top of the window, or with the
-*Library · N series* button on the start screen. The window opens on Library
-while an update is running, and otherwise on Series. The choice isn't kept
-between launches.
+*Library · N series* button on the start screen. The app opens on Series. It opens
+on Library instead when an update is running, or has finished in this session,
+which only happens when the window is reloaded: a fresh launch has no update yet.
+The choice isn't kept between launches.
 
 **The file.** The list is `series.yaml` in your config folder: on Linux
 `$XDG_CONFIG_HOME/manga-downloader/series.yaml` (or
@@ -168,21 +169,30 @@ becomes two spaces, lists are indented under their key, and blank lines between
 series can be lost. Removing a series doesn't delete its files.
 
 **Adding a series.** Type or paste a URL in the box at the end of the list, then
-press Enter or leave the box. Paste several URLs, one per line, and each line
-adds a series. A line the app refuses stops the paste: that line stays in the
-box, and the lines after it aren't added. A URL that doesn't start with `http://`
-or `https://` is refused at once, and so is one the library already has for the
-same language.
+press Enter or leave the box. The app doesn't check the URL before it adds it.
+Paste several URLs, one per line, and each line adds a series. A line the app
+refuses stops the paste: that line stays in the box, and the lines after it
+aren't added. The app refuses a URL the library already has for the same
+language. A URL that doesn't start with `http://` or `https://` is added anyway,
+but its row says "Not a URL: it must start with http:// or https://", and the
+update leaves that series out until its URL is fixed.
 
-A series added by URL is looked up in the background, for its title and chapter
-count, while its row says *Checking the URL…*. The lookup never opens a browser
-window. A site that needs one isn't looked up, so its row shows only its host
-until the first update. A lookup that fails isn't retried on its own, and the
-update still tries the series.
+A series added by URL is looked up in the background for its title and chapter
+count, and its row says *Checking the URL…* meanwhile. The lookup never opens a
+browser window. A site that needs one isn't looked up, so its row shows only its
+host and "not updated yet" until the first update. A lookup that fails shows
+*Lookup failed* and the reason on its row. The series is still updated at its
+turn.
 
-On the Series screen, *Add to library* adds the series you have loaded, with the
-language and scanlation group it's loaded with. Its title and chapter count come
-from the listing, so it isn't looked up again.
+**Adding from the Series screen.** *Add to library* on the Series screen adds the
+series you have loaded, with its title and chapter count, so nothing is looked up
+again. Its language and scanlation group are written as the series' own options,
+when they differ from the defaults. Once the library has the series, the button
+reads *In the library* and is disabled. The button checks the URL and the
+language together. When the library sets a default language and the loaded
+series' language can't be told, a series already in the library under another
+language also shows *In the library*. To add that other language, use the box in
+the Library list.
 
 **Editing the list.** Change a series' URL in its row's box, then press Enter or
 leave the box. Pressing Enter in an empty box removes the series. Leaving an
@@ -206,9 +216,11 @@ A series' own options are set from its row: open the row's options button
 here*, with a ↻ button that takes it back to the library default. An option it
 doesn't set shows *Library default*. Changing an option there applies to that
 series only. *Reset all* clears every option the panel shows for the series. The
-settings the panel has no control for are listed under *Also set in the file*, and
-they, like the series' folder, stay in the file. *Show the browser window* is a
-default only, so a series can't set it.
+settings the panel has no control for are listed under *Also set in the file*,
+and they stay in the file, as does the series' own folder. *Show the browser
+window* is a default only, so a series can't set it. If a series has it in the
+file anyway, its row shows the reason and the series stays out of the update.
+Press *Reset all* in its own options, or delete the line in the file.
 
 Each setting resolves in one order: the series' own option, then the file's
 default, then the built-in default. The Options you save on the Series screen take
@@ -221,31 +233,61 @@ series that the file reads correctly, one at a time, in list order. The line abo
 it says where the files go. The button stays disabled, with the reason beside it,
 while the file can't be read, the library is empty or nothing can be updated, a
 Series download runs or loads, or an update is already running. A series with a
-problem is left out and the line says how many.
+problem is left out, and the line says how many.
 
 An update always skips the files already in a folder. It uses the defaults'
 *Show the browser window*, and it runs unattended: a site that needs a person to
 pass a browser check fails with "needs a person to pass a check in the browser
-window", and the update doesn't wait for you. *Retry* on a failed row runs it
-again with the browser window in front of you, so the browser alert can appear and
-wait for you. *Cancel* lets the chapters already downloading finish, and starts no
-new chapter or series.
+window", and the update doesn't wait for you. *Retry* on a failed row, or *Retry N
+failed* in the summary, runs those series attended instead. If a site needs a check
+then, the browser window opens in front of you and the browser alert waits for
+you.
 
-While an update runs, the Series screen can't load or download, and the library
-can't be changed. Each row shows its state: waiting, checking, downloading with a
-progress bar, saved N, up to date, failed with the reason, or cancelled. The
-*Activity* tab lists each series and ends with a summary: how many were updated,
-were up to date and failed, the new files saved, the failures, and buttons to
-*Open folder* and to *Retry N failed*.
+While an update runs, the dock shows "N of M series done" with a percentage and a
+bar, and *Cancel*, with the note "Chapters already downloading finish; no new
+chapter or series starts." Cancelling reads "Cancelling…" until the chapters in
+flight have finished. While the library updates, the Series screen can't load or
+download, and the library can't be changed.
 
-**Comments and moves.** When a series is removed, the comments above it stay in
-the file. Commented-out series and options stay where they were, and a plain note
-written directly above the series goes with it. When a series is moved, the
-comments above it move with it, and a comment under it stays in place.
+Each row shows its state:
 
-**Own options in the file.** A series' own options are its keys under the series
-URL, and `volumes: no` on it gives one file per chapter there. Keys the panel
-can't show, such as `retry`, stay where they are.
+- *Waiting*, for a series whose turn hasn't come.
+- *Checking…*, while its listing is read.
+- *Downloading…*, with a progress bar.
+- *Saved N chapters*, or *Saved N volumes* when its *Pack as* is *Volumes*, or
+  *Saved N files* when it's *One file*.
+- *Up to date*, when nothing new was saved.
+- *Failed*, with the reason after a dot, such as "1 chapter failed".
+- *Cancelled*, when the update stopped before the series finished.
+
+A series that saved files before it failed or was cancelled shows both, as
+"Saved 3 chapters · 1 chapter failed" or "Saved 3 chapters · Cancelled". Each
+failed row has a *Retry* button once the update is over.
+
+The *Activity* tab lists the series of the update as they start, under "This
+update · N of M finished". Series still waiting are counted as "N more series
+waiting". When the update ends, a summary goes on top. It gives how many series
+were updated, were up to date and failed. Then it says how many new files were
+saved and where, or "No new files were saved.", and how many entries had a
+problem and were left out. The failed series follow, with their reasons. The
+summary ends with *Open folder* and *Retry N failed*. Before any update, the tab
+says "No update yet." The summary isn't kept across a restart.
+
+The Library tab shows a spinner while an update runs. Afterwards it shows how many
+series failed in the last update, until you open the Library. The Activity tab
+keeps that count.
+
+A row also says when its series was last updated, in words such as "updated 3
+days ago". A series whose last update failed, and that wasn't updated again since
+the app started, shows *Failed last time: <reason>* in the danger colour.
+
+**Comments.** The app keeps the comments in the file when it removes or moves a
+series. When a series is removed, a plain note written directly above it, with no
+blank line in between, goes with it. A commented-out series or option above it
+stays, and so does a note separated from it by a blank line. A comment on the same
+line as its URL goes with it. Comments under the removed series are handed to the
+series before it, or to the one after it when it was the first. When a series is
+moved, the comments above it move with it, and a comment under it stays in place.
 
 **When the file changes on disk.** The app checks the file when its window gets
 focus, and reads it again when it has changed. A strip then says what changed:
@@ -258,8 +300,9 @@ file is fixed. *Open file* opens it in the system's handler, and *Reload* reads 
 again.
 
 **Show.** The *Show* button on the file bar opens the file as it is on disk right
-now, read-only, with its YAML coloured. Its *Copy* and *Open file* buttons work on
-the text. The button stays disabled until the file exists.
+now, read-only, with its YAML coloured. *Copy* copies the text, and *Open file*
+opens the file itself in the system's editor. The button stays disabled until the
+file exists.
 
 **What the app writes.** Besides the series and the edits you make:
 

@@ -106,12 +106,12 @@ for SHOT_LANG in $LANGS; do
     shot 12-update-prompt '?mock&scenario=update&freeze&shot&prompt'
     shot 13-settings '?mock&scenario=loaded&freeze&shot' 'document.querySelector(".settings-btn")?.click()'
     shot 14-skip-existing '?mock&scenario=running&freeze&shot&exists'
-    shot 15-library '?mock&scenario=library&freeze&shot' "$OPEN_LIBRARY"
-    shot 16-library-options '?mock&scenario=library&freeze&shot&open=2' "$OPEN_LIBRARY"
-    shot 17-library-updating '?mock&scenario=library-updating&freeze&shot' "$OPEN_LIBRARY"
-    shot 18-library-finished '?mock&scenario=library-finished&freeze&shot' "$OPEN_LIBRARY"
-    shot 19-library-yaml '?mock&scenario=library&freeze&shot&yaml' "$OPEN_LIBRARY"
-    shot 20-library-empty '?mock&scenario=library-empty&freeze&shot' "$OPEN_LIBRARY"
+    shot 15-library '?mock&scenario=library&freeze&shot&nosimple' "$OPEN_LIBRARY"
+    shot 16-library-options '?mock&scenario=library&freeze&shot&open=2&nosimple' "$OPEN_LIBRARY"
+    shot 17-library-updating '?mock&scenario=library-updating&freeze&shot'
+    shot 18-library-finished '?mock&scenario=library-finished&freeze&shot'
+    shot 19-library-yaml '?mock&scenario=library&freeze&shot&yaml&nosimple' "$OPEN_LIBRARY"
+    shot 20-library-empty '?mock&scenario=library-empty&freeze&shot&nosimple' "$OPEN_LIBRARY"
   done
 
   # 2054x1444 -> 2000x1390, kept as lossless PNGs (the WebPs and crops are made from them)
