@@ -70,6 +70,8 @@ constants near `RELEASE_VERSION` in `mock.ts`.
   `19-library-yaml` opens the YAML drawer (`&yaml`), and `17-library-updating`,
   `18-library-finished` use the `library-updating` and `library-finished` mock
   scenarios, which come with the update's display.
+  The Library section of `docs/app.md` gets its images when these shots are first
+  taken: add their `<picture>` references there at the same retake.
 
 ## Languages
 

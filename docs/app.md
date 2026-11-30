@@ -152,11 +152,6 @@ downloads the chapters it doesn't have yet, and skips the files already in its
 folder. It's the same list the command line's [`library`](cli.md#library)
 command reads, so both see the same series.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/15-library-dark.webp">
-  <img alt="The Library with its list of series on the left, the Defaults tab and the Update button on the right" src="../assets/screenshots/15-library-light.webp">
-</picture>
-
 Switch to it with *Series | Library* at the top of the window, or with the
 *Library · N series* button on the start screen. The window opens on Library
 while an update is running, and otherwise on Series. The choice isn't kept
@@ -171,11 +166,6 @@ series is added. Every change is saved to it at once. The app keeps the file's
 comments, key order and quoting, but it normalises the layout: indentation
 becomes two spaces, lists are indented under their key, and blank lines between
 series can be lost. Removing a series doesn't delete its files.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/20-library-empty-dark.webp">
-  <img alt="The empty Library: a mascot, the line saying the list is saved to series.yaml, and a box to add the first series' URL" src="../assets/screenshots/20-library-empty-light.webp">
-</picture>
 
 **Adding a series.** Type or paste a URL in the box at the end of the list, then
 press Enter or leave the box. Paste several URLs, one per line, and each line
@@ -248,16 +238,6 @@ progress bar, saved N, up to date, failed with the reason, or cancelled. The
 were up to date and failed, the new files saved, the failures, and buttons to
 *Open folder* and to *Retry N failed*.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/17-library-updating-dark.webp">
-  <img alt="The Library while it updates: the rows show their state, with a progress bar on the one downloading, and the Library tab shows a spinner" src="../assets/screenshots/17-library-updating-light.webp">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/18-library-finished-dark.webp">
-  <img alt="The Activity tab after a library update, with its summary of updated, up to date and failed series and a Retry button" src="../assets/screenshots/18-library-finished-light.webp">
-</picture>
-
 **Comments and moves.** When a series is removed, the comments above it stay in
 the file. Commented-out series and options stay where they were, and a plain note
 written directly above the series goes with it. When a series is moved, the
@@ -280,16 +260,6 @@ again.
 **Show.** The *Show* button on the file bar opens the file as it is on disk right
 now, read-only, with its YAML coloured. Its *Copy* and *Open file* buttons work on
 the text. The button stays disabled until the file exists.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/19-library-yaml-dark.webp">
-  <img alt="The Library with the YAML drawer open, showing series.yaml as it is on disk, coloured" src="../assets/screenshots/19-library-yaml-light.webp">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/16-library-options-dark.webp">
-  <img alt="A series' own options open under its row, with the options it sets marked Set here and the rest marked Library default" src="../assets/screenshots/16-library-options-light.webp">
-</picture>
 
 **What the app writes.** Besides the series and the edits you make:
 
