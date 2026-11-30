@@ -1,5 +1,5 @@
 // Renders the per-language social cards (1280x640) from the master SVG and card.html.
-// Usage from website/: node build/opengraph.mjs [--out DIR] [lang...] (default: es ca ja).
+// Usage from website/: node build/opengraph.mjs [--out DIR] [lang...] (default: en es ca ja).
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -29,7 +29,7 @@ const FONTS = {
 const args = process.argv.slice(2)
 const outIdx = args.indexOf('--out')
 const outDir = outIdx >= 0 ? path.resolve(args.splice(outIdx, 2)[1]) : path.join(root, 'public')
-const langs = args.length ? args : ['es', 'ca', 'ja']
+const langs = args.length ? args : ['en', 'es', 'ca', 'ja']
 
 const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
@@ -114,10 +114,11 @@ function screenshot(htmlFile, pngFile) {
   )
 }
 
-// ImageMagick is required: the cards are palettised to 256 colours to keep them near 70 KB.
+// ImageMagick is required: the cards are palettised to 256 colours to keep them small.
+// -dither comes before -colors, or the quantiser dithers anyway and speckles the flat areas.
 function shrink(pngFile, target) {
   try {
-    execFileSync('magick', [pngFile, '-strip', '-colors', '256', '-dither', 'None', '-define', 'png:compression-level=9', target], { stdio: 'ignore' })
+    execFileSync('magick', [pngFile, '-strip', '-dither', 'None', '-colors', '256', '-define', 'png:compression-level=9', target], { stdio: 'ignore' })
   } catch (error) {
     throw new Error(`opengraph: ImageMagick (magick) is required to write ${target}: ${error.message}`, { cause: error })
   }
@@ -132,7 +133,8 @@ try {
     const rawPng = path.join(work, `${lang}.png`)
     writeFileSync(htmlFile, page(lang, art))
     screenshot(htmlFile, rawPng)
-    const target = path.join(outDir, `opengraph-${lang}.png`)
+    // English is the site's default card, opengraph.png (ogImage in src/lang.ts)
+    const target = path.join(outDir, lang === 'en' ? 'opengraph.png' : `opengraph-${lang}.png`)
     shrink(rawPng, target)
     console.log(`wrote ${target}`)
   }
