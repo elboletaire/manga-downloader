@@ -123,3 +123,46 @@ func TestNoWindowPuzzleNeedsPerson(t *testing.T) {
 		t.Error("a puzzle raised attention with no window allowed")
 	}
 }
+
+func TestNoWindowDoesNotReuseAHeadedBrowser(t *testing.T) {
+	f, _ := withFake(t)
+	SetVisible(true)
+	if err := run(ok); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.launched; len(got) != 1 || !got[0] {
+		t.Fatalf("launches (headed) = %v, want one visible browser", got)
+	}
+
+	// two holds, as a load and a probe overlapping would take, must not keep it
+	release1, release2 := Hold(), Hold()
+	t.Cleanup(release1)
+	t.Cleanup(release2)
+	noWindowOn(t)
+	if err := run(ok); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.launched; len(got) != 2 || got[1] {
+		t.Errorf("launches (headed) = %v, want the headed browser replaced by a headless one", got)
+	}
+	if err := run(ok); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(f.launched); got != 2 {
+		t.Errorf("%d launches, want the headless browser reused", got)
+	}
+}
+
+func TestNoWindowOffReusesAHeadedBrowser(t *testing.T) {
+	f, _ := withFake(t)
+	SetNoWindow(false)
+	SetVisible(true)
+	for range 2 {
+		if err := run(ok); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := f.launched; len(got) != 1 || !got[0] {
+		t.Errorf("launches (headed) = %v, want the one visible browser reused", got)
+	}
+}

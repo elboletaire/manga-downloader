@@ -218,6 +218,8 @@ type Controller struct {
 	notify func()
 	// identify finds the site for a URL; core.Identify, replaced in tests
 	identify func(url string, s *grabber.Settings) (grabber.Site, []error)
+	// onKick, when set, runs at the start of kickProbes. Tests only.
+	onKick func()
 	// closeBrowser is browser.Close, replaced in tests
 	closeBrowser func()
 	// needsVisible is browser.NeedsVisible, and bringToFront
@@ -609,6 +611,9 @@ func (c *Controller) FinishLoad(url string) error {
 	// the browser's visibility is read when it starts, and loading a site
 	// may be what starts it
 	browser.SetVisible(s.BrowserVisible)
+	// the kick is registered first, so it runs after the release on every path;
+	// a probe that starts earlier meets browser.start's no-window guard
+	defer c.kickProbes()
 	release := browser.Hold()
 	defer release()
 	err := c.load(url, s)
@@ -624,7 +629,6 @@ func (c *Controller) FinishLoad(url string) error {
 	}
 	c.mu.Unlock()
 	c.emit()
-	c.kickProbes()
 	return err
 }
 
@@ -1534,6 +1538,8 @@ func (c *Controller) Start() error {
 		// the browser's visibility is read when it starts, so it must follow the
 		// option as of this run, not the one in force when the series was loaded
 		browser.SetVisible(settings.BrowserVisible)
+		// kicked after the release below (deferred first, so it runs last)
+		defer c.kickProbes()
 		// Hold keeps the browser open; releasing closes it when the download is done
 		release := browser.Hold()
 		defer release()
@@ -1551,7 +1557,6 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 	defer func() {
 		c.mu.Unlock()
 		c.emit()
-		c.kickProbes()
 	}()
 	// the download's empty value goes back to the auto spec, however the run ended
 	if c.noVolumesRun {

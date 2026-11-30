@@ -44,6 +44,7 @@ type probeCalls struct {
 	unattended   []bool
 	visible      []bool
 	noWindow     []bool
+	holds        []int
 	active, peak int
 }
 
@@ -55,6 +56,7 @@ func (p *probeCalls) begin(url string) {
 	p.unattended = append(p.unattended, browser.Unattended())
 	p.visible = append(p.visible, browser.Visible())
 	p.noWindow = append(p.noWindow, browser.NoWindow())
+	p.holds = append(p.holds, browser.Holds())
 	p.active++
 	p.peak = max(p.peak, p.active)
 }
@@ -483,7 +485,7 @@ func TestAddLoadedToLibraryNeedsNoProbe(t *testing.T) {
 	a, _, _ := newTestApp(t, 3)
 	c := a.ctrl
 	const url = "https://probe.test/loaded"
-	calls := serveProbes(c, map[string]probeSite{url: fakeProbe("Loaded Title", 3)}, nil, nil)
+	calls := serveProbes(c, map[string]probeSite{url: fakeLanguages("Loaded Title", "en", "en", "en")}, nil, nil)
 
 	if err := a.Load(url); err != nil {
 		t.Fatal(err)
@@ -506,15 +508,32 @@ func TestAddLoadedToLibraryNeedsNoProbe(t *testing.T) {
 	}
 }
 
-func TestAddLoadedToLibraryWritesItsLanguage(t *testing.T) {
-	a, _, _ := newTestApp(t, 3)
-	c := a.ctrl
-	const url = "https://probe.test/language"
-	serveProbes(c, map[string]probeSite{url: fakeProbe("Language", 3)}, nil, nil)
-	if err := c.Configure(func(s *grabber.Settings) { s.Language = "en" }); err != nil {
-		t.Fatal(err)
+// listedLanguages is a site whose chapters report the languages in order, one each
+type listedLanguages struct {
+	*fakeSite
+	languages []string
+}
+
+func (s listedLanguages) FetchChapters() (grabber.Filterables, []error) {
+	out := grabber.Filterables{}
+	for i, lang := range s.languages {
+		out = append(out, languageListing{listing{number: float64(i + 1), title: fmt.Sprintf("Chapter %d", i+1)}, lang})
 	}
 
+	return out, nil
+}
+
+// fakeLanguages is a site titled title whose chapters are in languages
+func fakeLanguages(title string, languages ...string) probeSite {
+	return func(g *grabber.Grabber) grabber.Site {
+		return listedLanguages{&fakeSite{Grabber: g, title: title, chapters: chapters(len(languages), 1)}, languages}
+	}
+}
+
+// loadAndAdd loads url and adds the loaded series to the library, and waits for the
+// probes
+func loadAndAdd(t *testing.T, a *App, url string) {
+	t.Helper()
 	if err := a.Load(url); err != nil {
 		t.Fatal(err)
 	}
@@ -522,14 +541,70 @@ func TestAddLoadedToLibraryWritesItsLanguage(t *testing.T) {
 	if _, err := a.AddLoadedToLibrary(); err != nil {
 		t.Fatal(err)
 	}
-	waitProbes(t, c)
+	waitProbes(t, a.ctrl)
+}
 
-	view := entryOf(t, c, url)
-	if view.Values.Language != "en" {
-		t.Errorf("entry language = %q, want the loaded one", view.Values.Language)
+func TestAddLoadedToLibraryLanguage(t *testing.T) {
+	cases := []struct {
+		name string
+		// loaded is the language the series was loaded with, def the library's default
+		loaded, def string
+		languages   []string
+		// want is the language the entry runs with; cached says the listing's count
+		// is kept under it, otherwise the probe counts the entry
+		want   string
+		cached bool
+	}{
+		{"an explicit filter", "en", "", []string{"en", "en", "en"}, "en", true},
+		{"an explicit filter over the default", "en", "es", []string{"en", "en"}, "en", true},
+		{"no filter under no default", "", "", []string{"en", "en", "en"}, "", true},
+		{"no filter under a default, one language", "", "es", []string{"en", "en", "en"}, "en", true},
+		{"no filter under a default, two languages", "", "es", []string{"en", "es", "en"}, "all", true},
+		{"no filter under a default, some unnamed", "", "es", []string{"en", "", "en"}, "es", false},
+		{"no filter under a default, none named", "", "es", []string{"", "", ""}, "es", false},
 	}
-	if e, ok := cacheOf(t, c, url, "en"); !ok || e.Chapters != 3 {
-		t.Errorf("cache under en = %+v (found %v)", e, ok)
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a, _, _ := newTestApp(t, 0)
+			c := a.ctrl
+			url := fmt.Sprintf("https://probe.test/language-%d", i)
+			if tc.def != "" {
+				text := fmt.Sprintf("defaults:\n  output-dir: %q\n  language: %s\nseries: []\n", filepath.ToSlash(t.TempDir()), tc.def)
+				if err := os.WriteFile(c.lib.path, []byte(text), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			calls := serveProbes(c, map[string]probeSite{url: fakeLanguages("Title", tc.languages...)}, nil, nil)
+			if err := c.Configure(func(s *grabber.Settings) { s.Language = tc.loaded }); err != nil {
+				t.Fatal(err)
+			}
+
+			loadAndAdd(t, a, url)
+
+			if view := entryOf(t, c, url); view.Values.Language != tc.want {
+				t.Errorf("entry language = %q, want %q", view.Values.Language, tc.want)
+			}
+			// a language equal to the default isn't written as the entry's own
+			if tc.loaded == "" && tc.def != "" && tc.want == tc.def {
+				doc, _ := library.LoadDoc(c.lib.path)
+				for _, st := range doc.File().Series[0].Settings {
+					if st.Key == "language" {
+						t.Errorf("language written for the entry: %q, want none", st.Value)
+					}
+				}
+			}
+			e, ok := cacheOf(t, c, url, tc.want)
+			if !ok || e.Chapters != len(tc.languages) {
+				t.Errorf("cache under %q = %+v (found %v), want the count of %d", tc.want, e, ok, len(tc.languages))
+			}
+			want := 1
+			if !tc.cached {
+				want = 2 // the load's and the probe's
+			}
+			if n := calls.count(); n != want {
+				t.Errorf("%d identifications, want %d (cached %v)", n, want, tc.cached)
+			}
+		})
 	}
 }
 
@@ -756,13 +831,16 @@ func TestAddLoadedToLibraryWritesAllWhenTheDefaultNamesOne(t *testing.T) {
 	a, _, _ := newTestApp(t, 3)
 	c := a.ctrl
 	const url = "https://probe.test/all"
-	calls := serveProbes(c, map[string]probeSite{url: fakeProbe("All", 3)}, nil, nil)
+	calls := serveProbes(c, map[string]probeSite{url: fakeLanguages("All", "en", "es", "en")}, nil, nil)
 	text := fmt.Sprintf("defaults:\n  output-dir: %q\n  language: en\n  scanlator: Team\nseries: []\n", filepath.ToSlash(t.TempDir()))
 	if err := os.WriteFile(c.lib.path, []byte(text), 0600); err != nil {
 		t.Fatal(err)
 	}
 
-	// the series is loaded with every language and every group
+	// the series is loaded with no language filter and every group
+	if err := c.Configure(func(s *grabber.Settings) { s.Language = "" }); err != nil {
+		t.Fatal(err)
+	}
 	if err := a.Load(url); err != nil {
 		t.Fatal(err)
 	}

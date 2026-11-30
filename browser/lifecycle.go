@@ -117,8 +117,9 @@ func NoWindow() bool {
 }
 
 // SetNoWindow forbids opening a window: no headed browser starts, a challenge
-// that needs one fails with ErrNeedsPerson, and no attention is raised. A
-// window already open is left alone. A background probe sets it.
+// that needs one fails with ErrNeedsPerson, and no attention is raised. A headed
+// browser already running isn't reused while it's on: a background probe sets it,
+// and never uses a window a person can see.
 func SetNoWindow(on bool) {
 	noWindow.Store(on)
 }
@@ -152,8 +153,10 @@ func start(abort context.Context, host string) error {
 		switch {
 		case inst.lost.Err() != nil:
 			notice.Warn("The browser closed unexpectedly (its window was closed, or it crashed); starting a new one.")
-		case auto && !inst.headed:
+		case auto && !inst.headed && !noWindow.Load():
 			// left by another site: this one needs a window
+		case noWindow.Load() && inst.headed:
+			// no window may be used: whatever holds it, a headless one replaces it
 		default:
 			return nil
 		}
@@ -241,6 +244,14 @@ func Hold() (release func()) {
 			}
 		})
 	}
+}
+
+// Holds is the number of Hold calls not yet released. It waits for any page load
+// in progress, so it's for tests.
+func Holds() int {
+	mu.Lock()
+	defer mu.Unlock()
+	return holds
 }
 
 // pageOp is one page operation run in the shared browser's tab. ctx ends when

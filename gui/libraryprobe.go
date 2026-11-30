@@ -48,9 +48,10 @@ type probeFailure struct {
 
 // loadedSeries is the series the Series screen shows, as AddLoadedToLibrary takes it
 type loadedSeries struct {
-	url, title          string
-	chapters            int
-	language, scanlator string
+	url, title     string
+	chapters       int
+	loaded, listed string
+	scanlator      string
 }
 
 // matches reports whether row is the entry job was queued for, under the same URL and language
@@ -115,6 +116,9 @@ func (c *Controller) startProbesLocked() {
 // queued and wherever the controller stops being busy, as a probe waits for that.
 // Callers hold no lock.
 func (c *Controller) kickProbes() {
+	if c.onKick != nil {
+		c.onKick()
+	}
 	c.lib.mu.Lock()
 	defer c.lib.mu.Unlock()
 	c.startProbesLocked()
@@ -223,7 +227,8 @@ func (l *libraryState) recordProbeLocked(job *probeJob, series *core.Series, err
 	if !ok || !job.matches(row) {
 		return
 	}
-	// a browser closed under the probe (see Clear) is tried once more
+	// a browser closed under the probe (see Clear) is tried once more. It's matched
+	// with errors.Is, so a grabber that wraps the error without %w shows a lasting one.
 	if errors.Is(err, browser.ErrClosed) && !job.retried {
 		job.retried = true
 		l.probes.remove(job.id)
@@ -246,7 +251,8 @@ func (l *libraryState) recordProbeLocked(job *probeJob, series *core.Series, err
 
 // keyOnDisk is whether the series.yaml still names job's entry, under its URL and
 // language. A file that changed since it was read is read again first, so an entry
-// the CLI removed while the probe ran isn't saved back into the cache.
+// the CLI removed while the probe ran isn't saved back into the cache. A file that
+// can't be read counts as no entry: the probe's result is dropped without a trace.
 func (l *libraryState) keyOnDisk(job *probeJob) bool {
 	if l.doc != nil {
 		if changed, err := l.doc.Changed(); err == nil && !changed {
@@ -341,10 +347,11 @@ func keyOf(dto LibraryDTO, id int) (library.CacheKey, bool) {
 	return library.CacheKey{}, false
 }
 
-// ownFilter is the value an entry added with a loaded filter runs with: the filter
-// when it's set, "all" when it's not but the library's default is, so the entry
-// doesn't inherit the default, and "" for neither
-func ownFilter(loaded, def string) string {
+// ownScanlator is the scanlator an entry added with a loaded one runs with: the
+// filter when it's set, "all" when it's not but the library's default is, so the
+// entry doesn't inherit the default, and "" for neither. A scanlator of "" and "all"
+// select the same releases (see grabber.SelectGroup), unlike the language's.
+func ownScanlator(loaded, def string) string {
 	switch {
 	case loaded != "":
 		return loaded
@@ -355,15 +362,59 @@ func ownFilter(loaded, def string) string {
 	return ""
 }
 
-// writeFilters writes the language and scanlator of filters (see ownFilter) as the
-// own options of the entry at i, each one that differs from the defaults
+// listedLanguage is the language every chapter of a listing names: that one, "all"
+// when they name several, and "" when any chapter names none (or there are none).
+// A chapter without one is left out by a language filter on some sites (PizzaReader),
+// so such a listing says nothing about the filter that made it.
+func listedLanguage(chapters grabber.Filterables) string {
+	lang := ""
+	for _, chap := range chapters {
+		l, ok := chap.(interface{ GetLanguage() string })
+		if !ok || l.GetLanguage() == "" {
+			return ""
+		}
+		switch {
+		case lang == "":
+			lang = l.GetLanguage()
+		case lang != l.GetLanguage():
+			lang = grabber.FilterAll
+		}
+	}
+
+	return lang
+}
+
+// languageFor is the language an entry added from a listing loaded with the language
+// loaded gets as its own, under the library's default def, and whether the listing's
+// count may be kept for it. An empty language and "all" differ on some sites
+// (mangadot lists English for the first), so a language is never written the load
+// didn't have, unless every chapter names it and only a set default needs it:
+//   - the load's language is the default's: nothing is written, the count is kept
+//   - the load's language is set: it is written, the count is kept
+//   - no language was loaded under a set default: the one every chapter names (see
+//     listedLanguage) is written and the count kept; a listing that doesn't say
+//     writes nothing and leaves the count to the probe
+func languageFor(loaded, listed, def string) (lang string, keep bool) {
+	switch {
+	case loaded == def, loaded != "":
+		return loaded, true
+	case listed != "":
+		return listed, true
+	}
+
+	return "", false
+}
+
+// writeFilters writes the language and scanlator of filters as the own options of
+// the entry at i, each one that is set and differs from the defaults (see
+// ownScanlator)
 func writeFilters(d *library.Doc, i int, defaults, filters grabber.Settings) error {
-	if v := ownFilter(filters.Language, defaults.Language); v != "" && v != defaults.Language {
+	if v := filters.Language; v != "" && v != defaults.Language {
 		if err := d.SetEntryOption(i, "language", v); err != nil {
 			return err
 		}
 	}
-	if v := ownFilter(filters.Scanlator, defaults.Scanlator); v != "" && v != defaults.Scanlator {
+	if v := ownScanlator(filters.Scanlator, defaults.Scanlator); v != "" && v != defaults.Scanlator {
 		return d.SetEntryOption(i, "scanlator", v)
 	}
 
@@ -382,23 +433,34 @@ func (c *Controller) loadedForLibrary() (loadedSeries, bool) {
 		url:       c.url,
 		title:     c.series.Title,
 		chapters:  chapterCount(c.series),
-		language:  c.loadedLanguage,
+		loaded:    c.loadedLanguage,
+		listed:    listedLanguage(c.series.Chapters),
 		scanlator: c.loadedScanlator,
 	}, true
 }
 
 // recordLoaded keeps the title and count of a loaded listing in the cache for the
-// entry with id, when the entry runs with the filters the listing was made with
-// (see ownFilter). Otherwise, or when the save fails, the probe takes the entry.
+// entry with id, when the entry runs with the language and scanlator the listing was
+// made with (see languageFor), so the count is what an update would make. Otherwise,
+// or when the save fails, the probe takes the entry.
 func (l *libraryState) recordLoaded(id int, s loadedSeries) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	row, ok := l.rowByID(id)
-	lang, scanlator := ownFilter(s.language, l.defaults.Language), ownFilter(s.scanlator, l.defaults.Scanlator)
-	if !ok || l.path == "" || row.Res.Entry.URL != s.url || row.values.Language != lang || row.values.Scanlator != scanlator {
+	scanlator := ownScanlator(s.scanlator, l.defaults.Scanlator)
+	lang, keep := languageFor(s.loaded, s.listed, l.defaults.Language)
+	if !ok || !keep || l.path == "" || row.Res.Entry.URL != s.url || row.values.Language != lang || row.values.Scanlator != scanlator {
 		return
 	}
 	_ = keepLoaded(library.CachePath(l.path), s.url, row.lang, s.title, s.chapters)
+}
+
+// defaultLanguage is the library's default language, as the file holds it now
+func (l *libraryState) defaultLanguage() string {
+	_, _ = l.refresh(false)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.defaults.Language
 }
 
 // keepLoaded writes what a listing of url in lang shows into the cache at path: the
@@ -439,14 +501,16 @@ func probeFailureOf(err error) (string, *Message) {
 }
 
 // AddLoadedToLibrary adds the loaded series to the library, as AddLibraryEntry does,
-// with its language and scanlator as the entry's own options (see writeFilters). Its
-// title and count come from the loaded listing, so it isn't probed.
+// with its language (see languageFor) and scanlator as the entry's own options. Its
+// title and count come from the listing, so it isn't probed, unless the language
+// can't be told from it.
 func (a *App) AddLoadedToLibrary() (LibraryDTO, error) {
 	s, ok := a.ctrl.loadedForLibrary()
 	if !ok {
 		return a.ctrl.lib.snapshot(), uiErr("errors.loadFirst", nil, nil)
 	}
-	dto, id, err := a.addEntry(s.url, grabber.Settings{Language: s.language, Scanlator: s.scanlator})
+	lang, _ := languageFor(s.loaded, s.listed, a.ctrl.lib.defaultLanguage())
+	dto, id, err := a.addEntry(s.url, grabber.Settings{Language: lang, Scanlator: s.scanlator})
 	if err != nil {
 		return dto, err
 	}
