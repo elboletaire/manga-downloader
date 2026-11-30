@@ -23,8 +23,7 @@ import (
 
 // libraryControls maps each setting of a library file to the window's option it
 // is shown as (the OptionsDTO JSON name). volumes is "Pack as" unless it names
-// ranges, which also set "volumes" (see ownOf). chapters has no OptionsDTO field:
-// the window edits it as the entry's chapter range (ChapterRange).
+// ranges (see ownOf); chapters, no OptionsDTO field, is the entry's ChapterRange.
 var libraryControls = map[string]string{
 	"output-dir":        "outputDir",
 	"format":            "format",
