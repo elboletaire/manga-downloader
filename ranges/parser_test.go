@@ -3,6 +3,7 @@
 package ranges
 
 import (
+	"math"
 	"reflect"
 	"sort"
 	"testing"
@@ -39,6 +40,10 @@ func TestParse(t *testing.T) {
 		{"reversed clamps to its first bound", "10-5", []Range{{10, 10}}},
 		{"spaces around the parts are ignored", "1-3, 7", []Range{{1, 3}, {7, 7}}},
 		{"duplicates are kept as typed", "3,3,1-5", []Range{{3, 3}, {3, 3}, {1, 5}}},
+		{"open ended", "1000-", []Range{{1000, math.Inf(1)}}},
+		{"open ended among closed ones", "1-10,12,1000-", []Range{{1, 10}, {12, 12}, {1000, math.Inf(1)}}},
+		{"open ended from zero", "0-", []Range{{0, math.Inf(1)}}},
+		{"open ended from a decimal", "1.5-", []Range{{1.5, math.Inf(1)}}},
 	}
 
 	for _, tt := range tests {
@@ -57,7 +62,7 @@ func TestParse(t *testing.T) {
 func TestParseRejectsInvalidRanges(t *testing.T) {
 	// negatives are meaningless when filtering by chapter number, so Parse
 	// must refuse them instead of quietly filtering nothing
-	for _, in := range []string{"", "-1", "1--3", "3-", "-", "abc", "1-abc", "1,,3", "1-2-3"} {
+	for _, in := range []string{"", "-1", "1--3", "-", "1000--", "-5-", "abc", "1-abc", "1,,3", "1-2-3"} {
 		if rngs, err := Parse(in); err == nil {
 			t.Errorf("Parse(%q) = %v, expected an error", in, rngs)
 		}
@@ -92,10 +97,32 @@ func TestParseRelative(t *testing.T) {
 }
 
 func TestParseRelativeRejectsInvalidRanges(t *testing.T) {
-	for _, in := range []string{"", "-", "--1", "1---2", "-1-", "x-1"} {
+	for _, in := range []string{"", "-", "--1", "1---2", "-1-", "x-1", "3-"} {
 		if rngs, err := ParseRelative(in); err == nil {
 			t.Errorf("ParseRelative(%q) = %v, expected an error", in, rngs)
 		}
+	}
+}
+
+func TestContains(t *testing.T) {
+	rngs, err := Parse("1-10,12,1000-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for n, want := range map[float64]bool{0.5: false, 1: true, 10: true, 11: false, 12: true, 999: false, 1000: true, 1e9: true} {
+		if got := Contains(rngs, n); got != want {
+			t.Errorf("Contains(%q, %v) = %v, want %v", Format(rngs), n, got, want)
+		}
+	}
+
+	// overlapping ranges both count, and the second one still matters past the first
+	overlap := []Range{{1, 5}, {4, 8}}
+	if !Contains(overlap, 7) || Contains(overlap, 9) {
+		t.Errorf("Contains over overlapping ranges is wrong")
+	}
+
+	if Contains(nil, 1) || Contains([]Range{}, 1) {
+		t.Error("Contains with no ranges should hold nothing")
 	}
 }
 

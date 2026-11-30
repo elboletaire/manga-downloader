@@ -7,6 +7,7 @@
     "own_one": "{{count}} volum{{outside}}",
     "own_other": "{{count}} volums{{outside}}",
     "none": "Cap capítol no entra en aquests volums.",
+    "perChapter": "Un fitxer per capítol.",
     "site": "Volums del lloc: {{volumes}}{{outside}}",
     "listed_one": "{{count}} volum, tal com els organitza el lloc (no es poden escriure com a rangs de capítols){{outside}}",
     "listed_other": "{{count}} volums, tal com els organitza el lloc (no es poden escriure com a rangs de capítols){{outside}}",

@@ -8,5 +8,14 @@
   },
   "download": "ダウンロード",
   "running": "実行中",
-  "finished": "完了"
+  "finished": "完了",
+  "view": {
+    "label": "表示",
+    "series": "作品",
+    "library": "ライブラリ",
+    "updating": "ライブラリを更新中"
+  },
+  "startLibrary": "ライブラリ",
+  "startLibraryCount_one": "ライブラリ · {{count}}作品",
+  "startLibraryCount_other": "ライブラリ · {{count}}作品"
 }

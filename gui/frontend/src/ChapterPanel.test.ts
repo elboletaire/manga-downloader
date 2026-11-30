@@ -3,8 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CATALOG, createT } from './i18n';
 import { I18nProvider } from './i18n/react';
-import { ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, partsCount } from './ChapterPanel';
+import { AddFailure, AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, partsCount } from './ChapterPanel';
 import { createMockApi } from './mock';
+import type { Library, State } from './types';
 
 const LOCKED_HINT = createT('en')('chapters.locked');
 
@@ -104,6 +105,8 @@ describe('ChapterPanel of a parts run', () => {
         onSetAll: noop,
         onRange: async () => 0,
         onVolumes: noop,
+        library: null,
+        onAddToLibrary: () => new Promise<never>(() => {}),
         onReload: () => {},
         onError: () => {},
       }),
@@ -121,6 +124,156 @@ describe('ChapterPanel of a parts run', () => {
   });
 });
 
+describe('ChapterPanel with a Volumes box of no', () => {
+  it('keeps the box and shows the list plain, without the volume hint', async () => {
+    const api = createMockApi({ scenario: 'volumes', uiLanguage: 'en' });
+    const base = await api.state();
+    const chapters = await api.chapters();
+    const noop = async () => {};
+    const render = (text: string) =>
+      renderToStaticMarkup(
+        createElement(ChapterPanel, {
+          state: { ...base, options: { ...base.options, packAs: 'volumes' }, volumes: { ...base.volumes, text } },
+          chapters,
+          selected: [],
+          disabled: false,
+          onToggle: noop,
+          onToggleMany: noop,
+          onSetAll: noop,
+          onRange: async () => 0,
+          onVolumes: noop,
+          library: null,
+          onAddToLibrary: () => new Promise<never>(() => {}),
+          onReload: () => {},
+          onError: () => {},
+        }),
+      );
+    const t = createT('en');
+    // the hint's keys are markup, so its plain lead-in stands for it
+    const hint = escapeHtml(t('chapters.hint.volume').split(' · ')[0]);
+    const loose = escapeHtml(t('volumes.group.loose'));
+    expect(render('')).toContain(hint);
+    const no = render('No');
+    expect(no).toContain('value="No"');
+    expect(no).not.toContain(hint);
+    expect(no).not.toContain(loose);
+  });
+});
+
 function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 }
+
+describe('the Add to library button', () => {
+  const addText = createT('en')('library.add.button');
+  const alreadyText = createT('en')('library.add.already');
+  const titleText = createT('en')('library.add.title');
+  const noop = () => undefined;
+  // the button's own opening tag, so its lock is read from the button and not from the list
+  const buttonOf = (html: string) => html.match(new RegExp(`<button[^>]*title="${titleText}"[^>]*>`))?.[0] ?? '';
+
+  function add(props: { inLibrary?: boolean; locked?: boolean; added?: boolean } = {}): string {
+    return renderToStaticMarkup(
+      createElement(AddToLibrary, {
+        inLibrary: false,
+        locked: false,
+        added: false,
+        onAdd: noop,
+        ...props,
+      }),
+    );
+  }
+
+  async function panel(
+    scenario: 'volumes' | 'empty',
+    patch: Partial<State> = {},
+    library: Library | null = null,
+  ): Promise<string> {
+    const api = createMockApi({ scenario, uiLanguage: 'en' });
+    const state = { ...(await api.state()), ...patch };
+    return renderToStaticMarkup(
+      createElement(ChapterPanel, {
+        state,
+        chapters: await api.chapters(),
+        selected: [],
+        disabled: false,
+        onToggle: async () => {},
+        onToggleMany: async () => {},
+        onSetAll: async () => {},
+        onRange: async () => 0,
+        onVolumes: async () => {},
+        library,
+        onAddToLibrary: () => new Promise<never>(() => {}),
+        onReload: () => {},
+        onError: () => {},
+      }),
+    );
+  }
+
+  it('is absent while no series is loaded', async () => {
+    const html = await panel('empty');
+    expect(html).not.toContain(addText);
+    expect(html).not.toContain(titleText);
+  });
+
+  it('offers to add a loaded series, which is not locked', async () => {
+    const html = await panel('volumes');
+    expect(html).toContain(addText);
+    expect(buttonOf(html)).not.toContain('aria-disabled');
+  });
+
+  it('is locked, not disabled, while a load, a download or the library update runs', async () => {
+    for (const patch of [{ loading: true }, { running: true }, { library: { count: 1, running: true, failed: 0, finished: false } }]) {
+      const html = await panel('volumes', patch as Partial<State>);
+      expect(buttonOf(html)).toContain('aria-disabled="true"');
+      expect(buttonOf(html)).not.toContain('disabled=""');
+    }
+  });
+
+  it('reads already, and is locked, when the library has the loaded series under its language', async () => {
+    const state = await createMockApi({ scenario: 'volumes', uiLanguage: 'en' }).state();
+    const base = (await createMockApi('library').library());
+    const library: Library = {
+      ...base,
+      entries: [{ ...base.entries[0], url: state.url, values: { ...base.entries[0].values, language: 'en' } }],
+    };
+    const html = await panel('volumes', { loadedLanguage: 'en' }, library);
+    expect(buttonOf(html)).toContain('aria-disabled="true"');
+    expect(html).toContain(alreadyText);
+    expect(html).not.toContain(addText);
+  });
+
+  it('offers the add when the library has the URL under another language', async () => {
+    const state = await createMockApi({ scenario: 'volumes', uiLanguage: 'en' }).state();
+    const base = await createMockApi('library').library();
+    const library: Library = {
+      ...base,
+      entries: [{ ...base.entries[0], url: state.url, values: { ...base.entries[0].values, language: 'es' } }],
+    };
+    const html = await panel('volumes', { loadedLanguage: 'en' }, library);
+    expect(buttonOf(html)).not.toContain('aria-disabled');
+    expect(html).toContain(addText);
+  });
+
+  it('shows the states of the button itself', () => {
+    expect(add()).toContain(addText);
+    expect(add()).not.toContain('aria-disabled');
+    expect(add({ locked: true })).toContain('aria-disabled="true"');
+    expect(add({ inLibrary: true })).toContain(alreadyText);
+    expect(add({ inLibrary: true })).toContain('aria-disabled="true"');
+  });
+
+  it('announces the add in a live region once it went through', () => {
+    const live = (html: string) => html.match(/<span class="sr-only" aria-live="polite">([^<]*)<\/span>/)?.[1];
+    expect(live(add())).toBe('');
+    expect(live(add({ inLibrary: true, added: true }))).toBe(createT('en')('library.add.added'));
+  });
+});
+
+describe('the add refusal line', () => {
+  it('is an alert with the refusal itself, not the download error prefix', () => {
+    const html = renderToStaticMarkup(createElement(AddFailure, { text: 'library is busy' }));
+    expect(html).toBe('<p class="error-text add-error" role="alert">library is busy</p>');
+    expect(html).not.toContain("Can't download");
+  });
+});

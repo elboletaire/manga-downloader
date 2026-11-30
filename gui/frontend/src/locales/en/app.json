@@ -8,5 +8,14 @@
   },
   "download": "Download",
   "running": "running",
-  "finished": "finished"
+  "finished": "finished",
+  "view": {
+    "label": "View",
+    "series": "Series",
+    "library": "Library",
+    "updating": "Updating the library"
+  },
+  "startLibrary": "Library",
+  "startLibraryCount_one": "Library · {{count}} series",
+  "startLibraryCount_other": "Library · {{count}} series"
 }

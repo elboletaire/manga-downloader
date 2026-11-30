@@ -59,6 +59,19 @@ func GetPageRequests(pageURL string, w PageWait, timeout time.Duration) (string,
 	return html, reqs, nil
 }
 
+// onPuzzle handles a page showing a puzzle for the user: it calls for their
+// attention and gives them the full visible timeout, or fails the load when the
+// run is unattended, since nobody will come to solve it
+func onPuzzle(h hooks, pageURL string) error {
+	if unattended.Load() || noWindow.Load() {
+		return fmt.Errorf("%s: %w", hostOf(pageURL), ErrNeedsPerson)
+	}
+	h.attention()
+	h.rearm(visibleTimeout)
+	notice.Info("%s shows a puzzle in the browser window: put the strips back in order there, and the chapter downloads by itself.", hostOf(pageURL))
+	return nil
+}
+
 // collectPage is the page operation behind GetPageRequests
 func collectPage(ctx context.Context, h hooks, pageURL string, w PageWait) (string, []Request, error) {
 	var main cdp.FrameID
@@ -96,9 +109,9 @@ func collectPage(ctx context.Context, h hooks, pageURL string, w PageWait) (stri
 			if perr == nil {
 				if st.Puzzle && !puzzled {
 					puzzled = true
-					h.attention()
-					h.rearm(visibleTimeout)
-					notice.Info("%s shows a puzzle in the browser window: put the strips back in order there, and the chapter downloads by itself.", hostOf(pageURL))
+					if err := onPuzzle(h, pageURL); err != nil {
+						return "", nil, err
+					}
 				}
 				if st.Ready && !ready {
 					ready = true

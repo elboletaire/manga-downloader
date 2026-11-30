@@ -125,6 +125,124 @@ func TestLoadSiteVolumesWithoutRanges(t *testing.T) {
 	}
 }
 
+// The box's "no" packs one file per chapter, even over a site with volumes,
+// and its run has no volume rows
+func TestVolumesBoxNoPacksChapters(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil, volumeChapters(3, 1, 2)...)
+	if err := c.Configure(func(s *grabber.Settings) { applyPackAs(s, PackVolumes) }); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetVolumes(" No "); err != nil {
+		t.Fatalf("SetVolumes(no) = %v", err)
+	}
+	c.SetAll(true)
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if r := c.Run(); r.Volumes || r.Rows != 3 {
+		t.Errorf("run = %+v, want 3 chapter rows and no volumes", r)
+	}
+	if s := waitFinished(t, c); s.Volumes != 0 || s.Saved != 3 {
+		t.Errorf("summary = %+v, want 3 chapter files", s)
+	}
+	if files := written(t, dir); len(files) != 3 {
+		t.Errorf("wrote %q, want 3 chapter files", files)
+	}
+}
+
+// A "no" box packs per chapter while Pack as stays Volumes: during the run (also
+// in a save), after it and after a reload, as the options the app saves are read
+func TestVolumesBoxNoKeepsPackAs(t *testing.T) {
+	gate := make(chan struct{})
+	c, site, dir := newTestController(t, false, gate, volumeChapters(3, 1, 2)...)
+	if err := c.Configure(func(s *grabber.Settings) { applyPackAs(s, PackVolumes) }); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetVolumes("no"); err != nil {
+		t.Fatal(err)
+	}
+	c.SetAll(true)
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	<-site.entered
+	if got := optionsOf(c.Settings()).PackAs; got != PackVolumes {
+		t.Errorf("Pack as during the run = %q, want %q", got, PackVolumes)
+	}
+	// a save in the middle of the run writes the choice as it is
+	path := filepath.Join(t.TempDir(), "gui.json")
+	if err := saveOptions(path, optionsOf(c.Settings()), c.Prefs()); err != nil {
+		t.Fatal(err)
+	}
+	saved := defaultSettings()
+	if err := loadOptions(path, saved); err != nil {
+		t.Fatal(err)
+	}
+	if got := optionsOf(*saved).PackAs; got != PackVolumes {
+		t.Errorf("saved Pack as = %q, want %q", got, PackVolumes)
+	}
+	close(gate)
+
+	if s := waitFinished(t, c); s.Volumes != 0 || s.Saved != 3 {
+		t.Errorf("summary = %+v, want 3 chapter files", s)
+	}
+	if files := written(t, dir); len(files) != 3 {
+		t.Errorf("wrote %q, want 3 chapter files", files)
+	}
+	if got := c.Settings().Volumes; got != core.VolumesAuto {
+		t.Errorf("settings Volumes after the run = %q, want %q", got, core.VolumesAuto)
+	}
+	if got := optionsOf(c.Settings()).PackAs; got != PackVolumes {
+		t.Errorf("Pack as after the run = %q, want %q", got, PackVolumes)
+	}
+	if err := c.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	if got := optionsOf(c.Settings()).PackAs; got != PackVolumes {
+		t.Errorf("Pack as after a reload = %q, want %q", got, PackVolumes)
+	}
+}
+
+// A refused Start with a "no" box (nothing selected) leaves Pack as on Volumes,
+// and the box still packs per chapter on the next Start
+func TestVolumesBoxNoRefusedStartKeepsPackAs(t *testing.T) {
+	c, _, dir := newTestController(t, false, nil, volumeChapters(3, 1, 2)...)
+	if err := c.Configure(func(s *grabber.Settings) { applyPackAs(s, PackVolumes) }); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetVolumes("no"); err != nil {
+		t.Fatal(err)
+	}
+	c.SetAll(false)
+	if err := c.Start(); err == nil {
+		t.Fatal("Start with nothing selected was accepted")
+	}
+	if got := optionsOf(c.Settings()).PackAs; got != PackVolumes {
+		t.Errorf("Pack as after a refused Start = %q, want %q", got, PackVolumes)
+	}
+	if got := c.Settings().Volumes; got != core.VolumesAuto {
+		t.Errorf("settings Volumes after a refused Start = %q, want %q", got, core.VolumesAuto)
+	}
+
+	c.SetAll(true)
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitFinished(t, c)
+	if files := written(t, dir); len(files) != 3 {
+		t.Errorf("wrote %q, want 3 chapter files", files)
+	}
+}
+
 func TestDownloadVolumes(t *testing.T) {
 	c, _, dir := newTestController(t, false, nil, volumeChapters(5, 2, 0)...)
 	if err := c.Configure(func(s *grabber.Settings) { applyPackAs(s, PackVolumes) }); err != nil {
@@ -333,12 +451,12 @@ func TestVolumeTitleParts(t *testing.T) {
 		&grabber.Chapter{Number: 2, Title: "Chapter 2 Part 1"},
 		&grabber.Chapter{Number: 2, Title: "Chapter 2 Part 2"},
 	}}
-	if got := c.volumeTitle(v).Text; got != "Vol. 02 · chapter 2" {
+	if got := c.cur.volumeTitle(v).Text; got != "Vol. 02 · chapter 2" {
 		t.Errorf("volume title = %q", got)
 	}
-	c.runinfo.Parts = true
+	c.cur.runinfo.Parts = true
 	v.Parts = true
-	if got := c.volumeTitle(v).Text; got != "Chapter 2 · 2 parts" {
+	if got := c.cur.volumeTitle(v).Text; got != "Chapter 2 · 2 parts" {
 		t.Errorf("parts title = %q", got)
 	}
 	if got := v.Label(); got != "Chapter 2" {

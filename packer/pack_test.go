@@ -124,7 +124,7 @@ func TestPackPartsKeepsPartOrder(t *testing.T) {
 	chapters := []*DownloadedChapter{part("1", "p1-0"), part("2", "p2-0", "p2-1")}
 
 	dir := t.TempDir()
-	filename, err := PackParts(dir, site, chapters, func(page, progress int) {})
+	filename, err := PackParts(dir, titleOf(site), site, chapters, func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackParts: %v", err)
 	}
@@ -167,22 +167,26 @@ func TestNameHelpersMatchPack(t *testing.T) {
 				func() (string, error) {
 					return ChapterName("Test Series", FilenameTemplateDefault, tt.format, listed[0])
 				},
-				func(dir string) (string, error) { return PackSingle(dir, site, chapters[0], noProgress) }},
+				func(dir string) (string, error) { return PackSingle(dir, titleOf(site), site, chapters[0], noProgress) }},
 			{"volume",
 				func() (string, error) {
 					return VolumeName("Test Series", FilenameTemplateDefault, tt.format, 2, "", listed)
 				},
-				func(dir string) (string, error) { return PackVolume(dir, site, 2, "", chapters, noProgress) }},
+				func(dir string) (string, error) {
+					return PackVolume(dir, titleOf(site), site, 2, "", chapters, noProgress)
+				}},
 			{"parts",
 				func() (string, error) {
 					return PartsName("Test Series", FilenameTemplateDefault, tt.format, chaptersOf(parts))
 				},
-				func(dir string) (string, error) { return PackParts(dir, site, parts, noProgress) }},
+				func(dir string) (string, error) { return PackParts(dir, titleOf(site), site, parts, noProgress) }},
 			{"bundle",
 				func() (string, error) {
 					return BundleName("Test Series", FilenameTemplateDefault, tt.format, "1-2", listed)
 				},
-				func(dir string) (string, error) { return PackBundle(dir, site, chapters, "1-2", noProgress) }},
+				func(dir string) (string, error) {
+					return PackBundle(dir, titleOf(site), site, chapters, "1-2", noProgress)
+				}},
 		}
 		for _, c := range cases {
 			t.Run(tt.format+" "+c.name, func(t *testing.T) {
@@ -235,4 +239,10 @@ func TestExists(t *testing.T) {
 	if Exists(dir, "missing.cbz") {
 		t.Error("Exists finds a name that isn't there")
 	}
+}
+
+// titleOf is the title a site gives, which the packers used to fetch for themselves
+func titleOf(s grabber.Site) string {
+	title, _ := s.FetchTitle()
+	return title
 }

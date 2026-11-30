@@ -40,5 +40,10 @@
   "errorDownload": "error al descargar {{label}}: {{reason}}",
   "packFailed": "{{label}}: error al empaquetar: {{reason}}",
   "errorPacking": "error al empaquetar {{label}}: {{reason}}",
-  "saved": "guardado {{name}}"
+  "saved": "guardado {{name}}",
+  "libraryOutputDir": "el series.yaml indica ahora la carpeta de salida {{dir}}",
+  "librarySeries": "[{{index}}/{{count}}] {{url}}",
+  "libraryDone": "biblioteca: {{updated}} actualizadas, {{upToDate}} al día, {{failed}} fallidas, {{saved}} archivos nuevos, {{leftOut}} dejadas fuera",
+  "libraryCacheFailed": "no se pudo guardar series.cache.json, la actualización sigue sin él: {{reason}}",
+  "libraryPanicked": "la actualización de la biblioteca se detuvo de forma inesperada: {{reason}}"
 }

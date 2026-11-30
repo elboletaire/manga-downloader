@@ -64,6 +64,14 @@ export function overallProgress(state: Pick<State, 'jobs' | 'run'>): Overall {
 }
 
 /**
+ * Whether a load, a download or an option change must wait: a series is loading
+ * or downloading, or the library updates (the backend refuses each of them).
+ */
+export function isBusy(state: Pick<State, 'loading' | 'running' | 'library'>): boolean {
+  return state.loading || state.running || state.library.running;
+}
+
+/**
  * Why Download can't start right now, or "" when it can. These are the
  * refusals the backend would answer with, shown before the click instead of
  * after it. The backend stays the authority: its own refusal still shows.
@@ -74,6 +82,9 @@ export function downloadBlocker(state: State, t: T): string {
   }
   if (state.running) {
     return '';
+  }
+  if (state.library.running) {
+    return t('download.blocker.libraryUpdating');
   }
   if (!state.loaded) {
     return t('download.blocker.notLoaded');

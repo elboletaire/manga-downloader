@@ -45,6 +45,12 @@ var (
 	// as the GUI sets it while a render may hold mu.
 	visible atomic.Bool
 
+	// unattended is the SetUnattended choice. Atomic, like visible.
+	unattended atomic.Bool
+
+	// noWindow is the SetNoWindow choice. Atomic, like unattended.
+	noWindow atomic.Bool
+
 	// mu serializes everything done in the shared browser, and guards inst
 	mu   sync.Mutex
 	inst *instance
@@ -69,6 +75,11 @@ func init() {
 // called (the app quitting, or the CLI interrupted)
 var ErrClosed = errors.New("the browser was closed before the page finished loading")
 
+// ErrNeedsPerson fails an unattended load that needs a person to pass a check
+// (a puzzle, or a challenge a window didn't pass in time). From a timeout it
+// means "probably": a wait selector that never matches ends the same way.
+var ErrNeedsPerson = errors.New("needs a person to pass a check in the browser, and this run is unattended")
+
 // goneError is returned when the browser went away mid-load: its window was
 // closed, or it crashed
 type goneError struct{ url string }
@@ -81,6 +92,35 @@ func (e *goneError) Error() string {
 // is already running keeps its mode until it is closed.
 func SetVisible(v bool) {
 	visible.Store(v)
+}
+
+// SetUnattended marks a run nobody watches (a scheduled library update): a
+// puzzle fails at once and a window's wait to render is capped at
+// unattendedTimeout, both with ErrNeedsPerson. Work after the render keeps its bounds.
+func SetUnattended(on bool) {
+	unattended.Store(on)
+}
+
+// Unattended reports the SetUnattended choice in force
+func Unattended() bool {
+	return unattended.Load()
+}
+
+// Visible reports the SetVisible choice in force
+func Visible() bool {
+	return visible.Load()
+}
+
+// NoWindow reports the SetNoWindow choice in force
+func NoWindow() bool {
+	return noWindow.Load()
+}
+
+// SetNoWindow forbids opening a window: no headed browser starts, a challenge that
+// needs one fails with ErrNeedsPerson, and no attention is raised. A headed browser
+// already running isn't reused, so a background probe never uses a visible window.
+func SetNoWindow(on bool) {
+	noWindow.Store(on)
 }
 
 // lock takes mu for a page load and returns the abort context to run it
@@ -112,15 +152,17 @@ func start(abort context.Context, host string) error {
 		switch {
 		case inst.lost.Err() != nil:
 			notice.Warn("The browser closed unexpectedly (its window was closed, or it crashed); starting a new one.")
-		case auto && !inst.headed:
+		case auto && !inst.headed && !noWindow.Load():
 			// left by another site: this one needs a window
+		case noWindow.Load() && inst.headed:
+			// no window may be used: whatever holds it, a headless one replaces it
 		default:
 			return nil
 		}
 		teardown()
 	}
 
-	headed := visible.Load() || auto
+	headed := !noWindow.Load() && (visible.Load() || auto)
 	if headed {
 		notice.Info("%s needs a real browser: starting it with a visible window (this can take a few seconds)...", host)
 	} else {
@@ -203,6 +245,14 @@ func Hold() (release func()) {
 	}
 }
 
+// Holds is the number of Hold calls not yet released. It waits for any page load
+// in progress, so it's for tests.
+func Holds() int {
+	mu.Lock()
+	defer mu.Unlock()
+	return holds
+}
+
 // pageOp is one page operation run in the shared browser's tab. ctx ends when
 // the attempt times out, is aborted or the browser is lost. It returns a
 // *challengeError when the wait selector never matched.
@@ -234,7 +284,7 @@ func runPage(abort context.Context, pageURL string, timeout time.Duration, escal
 
 	err := retryStatus(abort, host, func() error { return attempt(host, pageURL, timeout, abort, op) })
 	var ce *challengeError
-	if errors.As(err, &ce) && escalate && inst != nil && !inst.headed {
+	if errors.As(err, &ce) && escalate && inst != nil && !inst.headed && !noWindow.Load() {
 		notice.Warn("%s didn't load in a headless browser (probably a Cloudflare check).", host)
 		notice.Warn("Opening a visible browser window to pass the check: solve it there if asked...")
 		if err = goVisible(abort, host); err == nil {
@@ -245,9 +295,16 @@ func runPage(abort context.Context, pageURL string, timeout time.Duration, escal
 		if inst != nil && !errors.Is(err, ErrClosed) {
 			notice.Info("Closing the browser after the failure, so the next try starts a fresh one.")
 		}
+		headed := inst != nil && inst.headed
 		teardown()
 
 		if errors.As(err, &ce) {
+			if noWindow.Load() {
+				return fmt.Errorf("%w: %w", ErrNeedsPerson, err)
+			}
+			if headed && unattended.Load() {
+				return fmt.Errorf("%w: %w: the challenge may not have been solved in time", ErrNeedsPerson, err)
+			}
 			return fmt.Errorf("%w: the challenge may not have been solved in time", err)
 		}
 		return err
@@ -320,6 +377,14 @@ func attempt(host, pageURL string, timeout time.Duration, abort context.Context,
 			timeout = visibleTimeout
 		}
 	}
+	// the cap only bounds the wait on a challenge, so it lasts until the page
+	// renders; then the deadline the attended run would have is restored
+	full, began := timeout, time.Now()
+	var capped atomic.Bool
+	if b.headed {
+		timeout = capVisible(timeout)
+		capped.Store(timeout < full)
+	}
 
 	ctx, cancel := context.WithCancel(b.ctx)
 	defer cancel()
@@ -349,6 +414,9 @@ func attempt(host, pageURL string, timeout time.Duration, abort context.Context,
 
 	waiting, stopWaiting := context.WithCancel(ctx)
 	rendered := func() {
+		if capped.CompareAndSwap(true, false) {
+			timer.Reset(max(full-time.Since(began), time.Millisecond))
+		}
 		stopWaiting()
 		al.end()
 	}

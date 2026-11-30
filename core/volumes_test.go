@@ -314,6 +314,101 @@ func TestValidateVolumes(t *testing.T) {
 	}
 }
 
+// The one-file-per-chapter spellings are the empty value after Validate, which
+// refuses true, on and yes with a message pointing at auto
+func TestValidateNoVolumes(t *testing.T) {
+	tests := []struct {
+		volumes string
+		want    string
+	}{
+		{"no", ""},
+		{" No ", ""},
+		{"NONE", ""},
+		{"off", ""},
+		{"False", ""},
+		{"", ""},
+		{"auto", "auto"},
+		{"parts", "parts"},
+		{"1-7/8-16", "1-7/8-16"},
+		{"16:112-114", "16:112-114"},
+	}
+	for _, tt := range tests {
+		s := &grabber.Settings{Format: packer.FormatCBZ, ConvertImages: grabber.ConvertImagesDefault, JPEGQuality: grabber.JPEGQualityDefault, Volumes: tt.volumes}
+		if _, err := Validate(s); err != nil {
+			t.Errorf("Validate(volumes %q): %v", tt.volumes, err)
+		}
+		if s.Volumes != tt.want {
+			t.Errorf("Validate(volumes %q) left %q, want %q", tt.volumes, s.Volumes, tt.want)
+		}
+	}
+
+	// bundling refuses a volume spec, not one of the no spellings
+	bundle := &grabber.Settings{Format: packer.FormatCBZ, ConvertImages: grabber.ConvertImagesDefault, JPEGQuality: grabber.JPEGQualityDefault, Volumes: "No", Bundle: true}
+	if _, err := Validate(bundle); err != nil {
+		t.Errorf("Validate(volumes no, bundle) = %v", err)
+	}
+
+	for _, value := range []string{"true", "on", "yes"} {
+		s := &grabber.Settings{Format: packer.FormatCBZ, ConvertImages: grabber.ConvertImagesDefault, JPEGQuality: grabber.JPEGQualityDefault, Volumes: value}
+		_, err := Validate(s)
+		var se *SettingError
+		if !errors.As(err, &se) || se.Setting != "volumes" {
+			t.Fatalf("Validate(volumes %q) = %v, want a volumes SettingError", value, err)
+		}
+		if !strings.Contains(err.Error(), `use "auto" for the site's volumes`) {
+			t.Errorf("Validate(volumes %q) = %q, want it to point at auto", value, err)
+		}
+	}
+}
+
+// The auto hint only follows a lone word; a range error keeps its own text
+func TestParseVolumesHint(t *testing.T) {
+	for _, value := range []string{"yes", "atuo"} {
+		if _, err := ParseVolumes(value); err == nil || !strings.Contains(err.Error(), `(use "auto" for the site's volumes)`) {
+			t.Errorf("ParseVolumes(%q) = %v, want the auto hint", value, err)
+		}
+	}
+	for _, value := range []string{"1-x", "1-7/1-9"} {
+		if _, err := ParseVolumes(value); err == nil || strings.Contains(err.Error(), "auto") {
+			t.Errorf("ParseVolumes(%q) = %v, want no auto hint", value, err)
+		}
+	}
+	if _, err := ParseVolumes("1-5/5-9"); err == nil || err.Error() != "volumes 1 and 2 overlap (1-5 and 5-9)" {
+		t.Errorf("ParseVolumes(overlap) = %v", err)
+	}
+}
+
+// --volumes no packs one file per chapter, exactly as the empty value does
+func TestDownloadVolumesNo(t *testing.T) {
+	var written [][]string
+	for _, volumes := range []string{"", "no", " None ", "off", "FALSE"} {
+		site := newFakeSite(t,
+			fakeChapter{number: 1, pages: 2},
+			fakeChapter{number: 2, pages: 1},
+			fakeChapter{number: 3, pages: 1},
+		)
+		series, dir := newSeries(t, site, false)
+		site.Settings.Volumes = volumes
+		if _, err := Validate(site.Settings); err != nil {
+			t.Fatalf("Validate(volumes %q): %v", volumes, err)
+		}
+		rec := &recorder{}
+		if _, err := series.Download(context.Background(), listed(site), nil, "", rec); err != nil {
+			t.Fatalf("Download(volumes %q): %v", volumes, err)
+		}
+		if rec.count("volume-") != 0 {
+			t.Errorf("volume events for volumes %q: %q", volumes, rec.events)
+		}
+		written = append(written, basenames(cbzFiles(t, dir)))
+	}
+	want := []string{"Test Series 1 - Chapter 1.cbz", "Test Series 2 - Chapter 2.cbz", "Test Series 3 - Chapter 3.cbz"}
+	for i, files := range written {
+		if !reflect.DeepEqual(files, want) {
+			t.Errorf("spelling %d wrote %q, want %q", i, files, want)
+		}
+	}
+}
+
 // basenames returns the sorted file names of paths
 func basenames(paths []string) []string {
 	out := []string{}

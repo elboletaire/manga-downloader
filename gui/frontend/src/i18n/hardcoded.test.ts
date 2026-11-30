@@ -4,10 +4,10 @@ import { code } from './lintSource';
 // The window's components and the helpers that word its state, as text: there's
 // no @types/node to read the disk with. The mock and the tests are not read.
 const sources = import.meta.glob(
-  ['../*.tsx', '../{format,run,volumes,filters,browserVisible,convertImages,useWindow}.ts'],
+  ['../*.tsx', '../{format,run,volumes,filters,browserVisible,convertImages,useWindow,library,libraryOptions,reorder}.ts'],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
-const HELPERS = /\/(format|run|volumes|filters|browserVisible|convertImages|useWindow)\.ts$/;
+const HELPERS = /\/(format|run|volumes|filters|browserVisible|convertImages|useWindow|library|libraryOptions|reorder)\.ts$/;
 
 // Exact text that may stay in English, each with the reason it isn't translated.
 const ALLOWED: Record<string, string> = {
@@ -26,11 +26,20 @@ const ALLOWED: Record<string, string> = {
 
 // Values a helper returns for the code to compare, not text the window shows.
 const RETURNED_VALUES: Record<string, string> = {
+  add: 'a focus target, the add box that follows an add or a removal',
+  saved: 'a file state, the key the Library bar words',
+  new: 'a file state, the key the Library bar words',
+  bad: 'a file state, the key the Library bar words',
   danger: 'a tone name, the class that colours a row',
   neutral: 'a tone name, the class that colours a row',
   success: 'a tone name, the class that colours a row',
   text: 'a filter kind, the control the code renders',
   select: 'a filter kind, the control the code renders',
+  chapters: 'a Pack as choice, the value the options file stores',
+  parts: 'a Pack as choice, the value the options file stores',
+  volumes: 'a Pack as choice, the value the options file stores',
+  auto: 'a volumes setting, the value the options file stores',
+  no: 'a volumes setting, the value a series writes to pack chapters',
   'avif,webp': 'a convert-images setting, the value the options file stores',
   avif: 'a convert-images setting, the value the options file stores',
   webp: 'a convert-images setting, the value the options file stores',

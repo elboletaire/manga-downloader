@@ -40,5 +40,10 @@
   "errorDownload": "error en descarregar {{label}}: {{reason}}",
   "packFailed": "{{label}}: error en empaquetar: {{reason}}",
   "errorPacking": "error en empaquetar {{label}}: {{reason}}",
-  "saved": "desat {{name}}"
+  "saved": "desat {{name}}",
+  "libraryOutputDir": "el series.yaml indica ara la carpeta de sortida {{dir}}",
+  "librarySeries": "[{{index}}/{{count}}] {{url}}",
+  "libraryDone": "biblioteca: {{updated}} actualitzades, {{upToDate}} al dia, {{failed}} fallides, {{saved}} fitxers nous, {{leftOut}} deixades fora",
+  "libraryCacheFailed": "no s'ha pogut desar series.cache.json, l'actualització continua sense aquest fitxer: {{reason}}",
+  "libraryPanicked": "l'actualització de la biblioteca s'ha aturat inesperadament: {{reason}}"
 }

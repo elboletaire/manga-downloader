@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { invert, play, stop, type Box } from './flip';
+import { invert, measure, play, stop, type Box } from './flip';
 
 const box = (left: number, top: number, width: number, height: number) => ({ left, top, width, height });
 
@@ -67,5 +67,21 @@ describe('play and stop', () => {
     stop(root(el));
     expect(el.style.transition).toBe('');
     expect(el.style.transform).toBe('');
+  });
+});
+
+describe('measure', () => {
+  // a fake element: `hiddenView` stands for a [hidden] ancestor
+  const marked = (flip: string, rect: ReturnType<typeof box>, hiddenView = false) => ({
+    dataset: { flip },
+    closest: (selector: string) => (hiddenView && selector === '[hidden]' ? {} : null),
+    getBoundingClientRect: () => rect,
+  });
+  const rootOf = (...els: ReturnType<typeof marked>[]) => ({ querySelectorAll: () => els }) as unknown as ParentNode;
+
+  it('ignores the marks inside a hidden view, so they never overwrite the visible ones', () => {
+    const shown = marked('mascot', box(221, 162, 96, 96));
+    const hidden = marked('mascot', box(0, 0, 0, 0), true);
+    expect(measure(rootOf(shown, hidden)).get('mascot')).toEqual(box(221, 162, 96, 96));
   });
 });

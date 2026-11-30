@@ -7,7 +7,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/elboletaire/manga-downloader/downloader"
 	"github.com/elboletaire/manga-downloader/grabber"
@@ -359,17 +361,17 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 		}
 	}
 
-	// the output directory is created before anything is fetched, so a missing
-	// one can't fail every chapter after its pages are downloaded. An empty one
-	// is the working directory, which always exists
-	if outDir != "" {
+	// both are created before anything is fetched, so a missing one can't fail
+	// every chapter after its pages are downloaded; an empty output directory
+	// is the working directory
+	if s.settings.OutputDir != "" {
+		if err := os.MkdirAll(s.settings.OutputDir, 0o755); err != nil {
+			return "", &SettingError{Setting: "output-dir", Value: s.settings.OutputDir, Err: err}
+		}
+	}
+	if s.settings.SeriesFolder {
 		if err := os.MkdirAll(outDir, 0o755); err != nil {
-			// with a series folder, what couldn't be created is that folder
-			setting := "output-dir"
-			if s.settings.SeriesFolder {
-				setting = "series-folder"
-			}
-			return "", &SettingError{Setting: setting, Value: outDir, Err: err}
+			return "", &SettingError{Setting: "series-folder", Value: outDir, Err: err}
 		}
 	}
 
@@ -378,6 +380,23 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 		if name, err := s.bundleName(chapters, rng); err == nil && packer.Exists(outDir, name) {
 			return name, ErrExists
 		}
+	}
+
+	// done before the first fetch, so every Exists event precedes the first
+	// Fetching and a consumer can count the chapters left to download; a
+	// volume's chapters are skipped only with their volume (the volume pre-check above)
+	if skipExisting && !bundle {
+		chapters = chapters.Filter(func(chap grabber.Filterable) bool {
+			if volumeOf[chap] != nil {
+				return true
+			}
+			name, err := packer.ChapterName(s.Title, s.Site.GetFilenameTemplate(), format, grabber.ChapterOf(chap))
+			if err != nil || !packer.Exists(outDir, name) {
+				return true
+			}
+			ev.Exists(chap, name)
+			return false
+		})
 	}
 
 	// the bundle's page total and each chapter's share of it: a chapter's
@@ -437,14 +456,6 @@ loop:
 		// which could start one more chapter after a cancellation
 		if ctx.Err() != nil {
 			break loop
-		}
-		// checked before a slot is taken, so a skipped chapter costs no request;
-		// a volume's chapters are skipped only with their volume, see above
-		if skipExisting && !bundle && volumeOf[chap] == nil {
-			if name, err := packer.ChapterName(s.Title, s.Site.GetFilenameTemplate(), format, grabber.ChapterOf(chap)); err == nil && packer.Exists(outDir, name) {
-				ev.Exists(chap, name)
-				continue
-			}
 		}
 		select {
 		case <-ctx.Done():
@@ -555,7 +566,7 @@ loop:
 				ev.Downloaded(chapter)
 				kept = d
 			case !bundle:
-				name, err := packer.PackSingle(outDir, s.Site, d, func(_, _ int) {
+				name, err := packer.PackSingle(outDir, s.Title, s.Site, d, func(_, _ int) {
 					ev.Archived(chapter)
 				})
 				ev.Packed(chapter, name, err)
@@ -598,7 +609,7 @@ loop:
 	}
 
 	ev.BundlePacking()
-	return packer.PackBundle(outDir, s.Site, dc, rng, func(page, _ int) {
+	return packer.PackBundle(outDir, s.Title, s.Site, dc, rng, func(page, _ int) {
 		ev.BundleArchived(page)
 	})
 }
@@ -675,7 +686,7 @@ func (s *Series) packVolume(ctx context.Context, r *volumeRun, outDir string, ev
 	var name string
 	var err error
 	if r.v.Parts {
-		name, err = packer.PackParts(outDir, s.Site, dc, progress)
+		name, err = packer.PackParts(outDir, s.Title, s.Site, dc, progress)
 	} else {
 		// the name's range is the runs the packed chapters form in the full listing
 		var packed []float64
@@ -684,19 +695,82 @@ func (s *Series) packVolume(ctx context.Context, r *volumeRun, outDir string, ev
 				packed = append(packed, chap.GetNumber())
 			}
 		}
-		name, err = packer.PackVolume(outDir, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress)
+		name, err = packer.PackVolume(outDir, s.Title, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress)
 	}
 	ev.VolumePacked(r.v, name, err)
 }
 
-// Dir is the folder the series' files are saved into: the output directory, or
-// with --series-folder the series' own folder inside it, named after its title
-// (packer.SeriesDirname). Every file of a download and every --skip-existing
-// check goes through it.
+// Dir is the folder a download writes to and --skip-existing checks: the output
+// directory, or with --series-folder the series' folder in it (see Folder).
 func (s *Series) Dir() string {
 	if !s.settings.SeriesFolder {
 		return s.settings.OutputDir
 	}
 
-	return filepath.Join(s.settings.OutputDir, packer.SeriesDirname(s.Title))
+	return filepath.Join(s.settings.OutputDir, s.Folder())
+}
+
+// Folder is the series folder's name in the output directory, "" when series
+// folders are off: the folder a library pinned if usable, else the title's.
+// A title no name can be made from still gets a folder to download into.
+func (s *Series) Folder() string {
+	if s.settings == nil || !s.settings.SeriesFolder {
+		return ""
+	}
+	if name, ok := seriesName(s.Title, s.folder); ok {
+		return name
+	}
+
+	return packer.SeriesDirname(s.Title)
+}
+
+// SeriesDir is the folder a series' files go to, as Series.Dir gives it. known is
+// false when there's no series folder to name: series folders are off, or neither
+// the pinned folder nor the title is usable (a series never downloaded).
+func SeriesDir(settings *grabber.Settings, title, folder string) (dir string, known bool) {
+	name, ok := seriesName(title, folder)
+	if !settings.SeriesFolder || !ok {
+		return settings.OutputDir, false
+	}
+
+	return filepath.Join(settings.OutputDir, name), true
+}
+
+// seriesName is the series folder's name: the pinned folder if usable, else
+// the title's SeriesDirname, unknown only when the title has no name (Untitled).
+func seriesName(title, folder string) (string, bool) {
+	if usableFolder(folder) {
+		return folder, true
+	}
+	name := packer.SeriesDirname(title)
+
+	return name, name != packer.SeriesDirname("")
+}
+
+// usableFolder reports whether a pinned folder is one SeriesDirname makes, a
+// single path element, so a tampered cache can't leave the output directory.
+func usableFolder(name string) bool {
+	return name != "" && name == packer.SeriesDirname(name)
+}
+
+// PinnedTitle is the title a library names a series with: its pinned title when
+// usable, else the site's.
+func PinnedTitle(pinned, site string) string {
+	if usableTitle(pinned) {
+		return pinned
+	}
+
+	return site
+}
+
+// usableTitle reports whether a pinned title can name files: not empty, not only
+// dots and spaces, and no path separator or control character.
+func usableTitle(title string) bool {
+	if strings.TrimFunc(title, func(r rune) bool { return r == '.' || unicode.IsSpace(r) }) == "" {
+		return false
+	}
+
+	return !strings.ContainsFunc(title, func(r rune) bool {
+		return r == '/' || r == '\\' || unicode.IsControl(r)
+	})
 }

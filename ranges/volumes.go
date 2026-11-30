@@ -5,6 +5,7 @@ package ranges
 import (
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -20,17 +21,9 @@ var volumePrefix = regexp.MustCompile(`(?s)^([^:]*):(.*)$`)
 // integer Volume
 var wholeNumber = regexp.MustCompile(`^\d+$`)
 
-// ParseVolumes parses volume groups separated by slashes, each in Parse's
-// syntax: "1-7/8-16,18" is volume 1 holding chapters 1 to 7, and volume 2
-// holding 8 to 16 plus 18. Volume N is the Nth element of the result.
-//
-// A group can name its volume with an "N:" prefix ("16:112-114"); one
-// without continues from the previous group's number, so "1-7/5:30/31-40" is
-// volumes 1, 5 and 6. An empty group keeps the count going ("1-7//20-30" has
-// no volume 2), while trailing empty groups are dropped. Spaces around "/"
-// and ":" are fine. Neither clashes with Parse, which takes neither. A volume can't
-// be given twice, and groups can't overlap, as a chapter can only go into one
-// volume; ranges within the same group can.
+// ParseVolumes parses slash separated volume groups in Parse's closed syntax,
+// so "8-" is refused. Volume N is the Nth element of the result; the rules for
+// named and empty groups are in AGENTS.md ("Volumes").
 func ParseVolumes(s string) ([][]Range, error) {
 	segments := strings.Split(s, "/")
 	// trailing empty groups (a final "/") number nothing
@@ -63,7 +56,7 @@ func ParseVolumes(s string) ([][]Range, error) {
 		if number > maxVolume {
 			return nil, fmt.Errorf("volume %d: volume numbers go up to %d", number, maxVolume)
 		}
-		rngs, err := Parse(seg)
+		rngs, err := parse(seg, closed)
 		if err != nil {
 			return nil, fmt.Errorf("volume %d: %w", number, err)
 		}
@@ -114,12 +107,24 @@ func overlap(a, b []Range) (string, string, bool) {
 	return "", "", false
 }
 
-// String formats the range in Parse's syntax ("5", "1-7", "10.5-12")
+// String formats the range in Parse's syntax ("5", "1-7", "10.5-12", "1000-")
 func (r Range) String() string {
 	if r.Begin == r.End {
 		return formatNumber(r.Begin)
 	}
+	if math.IsInf(r.End, 1) {
+		return formatNumber(r.Begin) + "-"
+	}
 	return formatNumber(r.Begin) + "-" + formatNumber(r.End)
+}
+
+// Format joins the ranges in Parse's syntax: "1-10,12,1000-"
+func Format(rngs []Range) string {
+	parts := make([]string, len(rngs))
+	for i, r := range rngs {
+		parts[i] = r.String()
+	}
+	return strings.Join(parts, ",")
 }
 
 func formatNumber(n float64) string {

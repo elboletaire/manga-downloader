@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"regexp"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/notice"
+	"github.com/elboletaire/manga-downloader/options"
 	"github.com/elboletaire/manga-downloader/packer"
 	"github.com/elboletaire/manga-downloader/ranges"
 	"github.com/fatih/color"
@@ -82,19 +84,8 @@ func Run(cmd *cobra.Command, args []string) {
 		return
 	}
 
-	// ensure the shared Chrome process (if any) is killed on exit, including
-	// an interrupted one
-	defer browser.Close()
-	// Capture the stop func so we can pass it to onInterrupt on Ctrl+C, which
-	// deregisters the handler before calling closeBrowser — this lets a second
-	// Ctrl+C kill the process immediately instead of re-entering closeBrowser.
-	stopSignals := closeBrowserOnInterrupt()
-	defer stopSignals()
-	notice.SetHandler(printNotice)
-	defer notice.SetHandler(nil)
-	browser.SetAttentionHandler(printAttention)
-	defer browser.SetAttentionHandler(nil)
-	browser.SetVisible(settings.BrowserVisible)
+	stopSignals, done := startRun(settings.BrowserVisible)
+	defer done()
 
 	// validated before anything is fetched, so a typo fails fast
 	skipPages, err := core.Validate(&settings)
@@ -140,6 +131,11 @@ func Run(cmd *cobra.Command, args []string) {
 		settings.Range = getRangesArg(args)
 		rngs, err = ranges.Parse(settings.Range)
 		cerr(err, "Error parsing ranges: ")
+		// the range text names the bundle, so an open end is named up to the last chapter;
+		// rngs keeps the end open, as typed, for the filter below
+		if closed, open := closeOpenRanges(rngs, core.AllChaptersRange(chapters).End); open {
+			settings.Range = ranges.Format(closed)
+		}
 	}
 
 	// some sites prune old chapters (they soft-404 to the series page), so a
@@ -289,6 +285,25 @@ func Run(cmd *cobra.Command, args []string) {
 	}
 }
 
+// startRun sets up the browser and notices for a download run. done undoes it
+// and closes the shared browser; stopSignals only deregisters the Ctrl+C handler.
+func startRun(visible bool) (stopSignals func(), done func()) {
+	// Captured so it can be passed to onInterrupt on Ctrl+C, which deregisters
+	// the handler before calling closeBrowser — this lets a second Ctrl+C kill
+	// the process immediately instead of re-entering closeBrowser.
+	stopSignals = closeBrowserOnInterrupt()
+	notice.SetHandler(printNotice)
+	browser.SetAttentionHandler(printAttention)
+	browser.SetVisible(visible)
+
+	return stopSignals, func() {
+		browser.SetAttentionHandler(nil)
+		notice.SetHandler(nil)
+		stopSignals()
+		browser.Close()
+	}
+}
+
 // exitSettingError prints a setting that failed validation in the words each
 // flag has always been reported with, then exits
 func exitSettingError(err error) {
@@ -308,6 +323,8 @@ func exitSettingError(err error) {
 		red("Error: invalid --volumes value: %s", se.Err)
 	case "output-dir":
 		red("Error: can't create --output-dir %q: %s", se.Value, se.Err)
+	case "series-folder":
+		red("Error: can't create the series folder %q: %s", se.Value, se.Err)
 	case "filename-template":
 		// a parts run names its files by the chapter template
 		what := "the volume filename template"
@@ -401,30 +418,10 @@ func Execute() {
 
 // init sets the flags for the root command
 func init() {
-	rootCmd.Flags().BoolVarP(&settings.Bundle, "bundle", "b", false, "bundle all specified chapters into a single file")
-	rootCmd.Flags().Uint8VarP(&settings.MaxConcurrency.Chapters, "concurrency", "c", 5, "number of concurrent chapter downloads, hard-limited to 5")
-	rootCmd.Flags().Uint8VarP(&settings.MaxConcurrency.Pages, "concurrency-pages", "C", 10, "number of concurrent page downloads, hard-limited to 10")
-	rootCmd.Flags().StringVarP(&settings.Language, "language", "l", "", `only download the specified language ("all" downloads every language, on sites listing several)`)
-	rootCmd.Flags().StringVarP(&settings.Scanlator, "scanlator", "s", "", `only download the releases of the specified scanlation group, for sites hosting several groups' versions of the same chapters (the default, and "all", keep every group's)`)
-	rootCmd.Flags().StringVarP(&settings.FilenameTemplate, "filename-template", "t", packer.FilenameTemplateDefault, "template for the resulting filename: {{.Series}}, {{.Number}}, {{.Title}}, {{.SiteTitle}}, {{.Group}}, {{.Volume}} and {{.Version}}; {{pad .Number 4}} zero-pads a number")
-	rootCmd.Flags().StringVarP(&settings.Format, "format", "f", packer.FormatCBZ, "output format: cbz, cbr, raw (a folder with the images), epub or pdf")
-	rootCmd.Flags().StringVar(&settings.ReadingDirection, "reading-direction", packer.ReadingDirectionRTL, `reading direction for epub (page turns) and pdf (two-page spreads): "rtl" for manga, "ltr" for western comics`)
-	rootCmd.Flags().StringVar(&settings.ConvertImages, "convert-images", grabber.ConvertImagesDefault, `comma-separated source image formats to convert to jpeg for e-reader compatibility: "avif", "webp" or "none"`)
-	rootCmd.Flags().BoolVar(&settings.Compress, "compress", false, "re-encode pages (all but gif) to jpeg when that's smaller, keeping the original otherwise; jpeg pages only shrink at a lower --jpeg-quality")
-	rootCmd.Flags().IntVar(&settings.JPEGQuality, "jpeg-quality", grabber.JPEGQualityDefault, "quality (1-100) of the jpeg pages made by --convert-images and --compress")
-	rootCmd.Flags().StringVar(&settings.Volumes, "volumes", "", `pack one file per volume: "auto" uses the site's volumes, "parts" packs the parts of a chapter into one file named after it, or give chapter ranges, one group per volume ("1-7/8-16"), "N:" giving a group's number ("16:112-114"); chapters outside every volume are packed on their own`)
-	rootCmd.Flags().BoolVar(&settings.BrowserVisible, "browser-visible", false, "always show the browser window; rarely needed, as it opens on its own for sites that need it")
-	rootCmd.Flags().Uint8VarP(&settings.Retry, "retry", "r", 3, "number of retries for failed page downloads, hard-limited to 3 (0 disables retrying)")
-	// no shorthand on purpose: a long flag takes the next argument verbatim as
-	// its value (pflag never looks for a leading "-" there), so `--skip-pages
-	// -1` works just like `--skip-pages=-1`. A shorthand wouldn't: "-S-1"
-	// would have to be spelled that way, with no space
-	rootCmd.Flags().StringVar(&settings.SkipPages, "skip-pages", "", `pages to exclude from every chapter, as a range ("2", "2,5-7"); negative positions count from the end of each chapter, so "-1" is its last page`)
-	rootCmd.Flags().BoolVar(&settings.SeriesFolder, "series-folder", false, "save each series into a folder named after it inside the output directory, created when missing; later runs of the series reuse it")
-	rootCmd.Flags().BoolVar(&settings.SkipExisting, "skip-existing", false, "skip the chapters, volumes and bundles whose file is already in the output directory, without fetching them; nothing is deleted or overwritten, so to download a broken file again, delete it first")
+	rootCmd.Flags().AddFlagSet(options.Flags(&settings))
 	rootCmd.Flags().BoolP("version", "v", false, "show version information (alias of the version command)")
 	// set as persistent, so version command does not complain about the -o flag set via docker
-	rootCmd.PersistentFlags().StringVarP(&settings.OutputDir, "output-dir", "o", "./", "output directory for the downloaded files")
+	options.AddOutputDir(rootCmd.PersistentFlags(), &settings)
 }
 
 // exit closes the shared browser (if any was started) before exiting,
@@ -521,6 +518,22 @@ func truncateString(input string, maxLength int) string {
 func linkedRanges(chosen grabber.Filterable) ([]ranges.Range, string) {
 	rngs := []ranges.Range{{Begin: chosen.GetNumber(), End: chosen.GetNumber()}}
 	return rngs, rngs[0].String()
+}
+
+// closeOpenRanges clamps the open ends ("1000-") of rngs to last, the last listed
+// chapter, and reports whether it found one. Named that way a bundle's file name
+// grows with the series instead of staying "1000-".
+func closeOpenRanges(rngs []ranges.Range, last float64) ([]ranges.Range, bool) {
+	open := false
+	out := make([]ranges.Range, len(rngs))
+	for i, r := range rngs {
+		if math.IsInf(r.End, 1) {
+			r.End = max(last, r.Begin)
+			open = true
+		}
+		out[i] = r
+	}
+	return out, open
 }
 
 // allChaptersRanges returns the range of every listed chapter and its text, which

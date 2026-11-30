@@ -32,6 +32,8 @@ type fakeChapter struct {
 	volume int
 	// locked lists the chapter as locked
 	locked bool
+	// group is the scanlation group the site lists the chapter under, "" for none
+	group string
 }
 
 // listing is a chapter as listed by the fake site
@@ -40,12 +42,14 @@ type listing struct {
 	title  string
 	volume int
 	locked bool
+	group  string
 }
 
 func (l listing) GetLocked() bool    { return l.locked }
 func (l listing) GetNumber() float64 { return l.number }
 func (l listing) GetVolume() int     { return l.volume }
 func (l listing) GetTitle() string   { return l.title }
+func (l listing) GetGroup() string   { return l.group }
 
 // fakeSite serves fakeChapters from an httptest server. When gate is set,
 // FetchChapter blocks until it's closed, so a test can cancel mid-run.
@@ -60,17 +64,22 @@ type fakeSite struct {
 	// pageGate, when set, holds the pages of chapter pageGated until closed
 	pageGate  chan struct{}
 	pageGated float64
+	// title is the series' title, "Test Series" when empty
+	title string
 }
 
 func (f *fakeSite) Test() (bool, error) { return true, nil }
 func (f *fakeSite) FetchTitle() (string, error) {
+	if f.title != "" {
+		return f.title, nil
+	}
 	return "Test Series", nil
 }
 
 func (f *fakeSite) FetchChapters() (grabber.Filterables, []error) {
 	out := grabber.Filterables{}
 	for _, c := range f.chapters {
-		out = append(out, listing{number: c.number, title: fmt.Sprintf("Chapter %g", c.number), volume: c.volume, locked: c.locked})
+		out = append(out, listing{number: c.number, title: fmt.Sprintf("Chapter %g", c.number), volume: c.volume, locked: c.locked, group: c.group})
 	}
 	return out, nil
 }
@@ -89,6 +98,7 @@ func (f *fakeSite) FetchChapter(l grabber.Filterable) (*grabber.Chapter, error) 
 			Number:     c.number,
 			PagesCount: int64(c.pages),
 		}
+		chapter.SetGroups(c.group)
 		for i := 0; i < c.pages; i++ {
 			url := fmt.Sprintf("%s/%g/%d", f.server.URL, c.number, i)
 			if c.fail[i] {
@@ -155,6 +165,8 @@ func newTestController(t *testing.T, bundle bool, gate chan struct{}, chapters .
 	}
 
 	c := NewController(settings, nil)
+	// the library is kept apart from the user's config folder
+	c.lib.path = filepath.Join(t.TempDir(), "series.yaml")
 	// like core.Identify, the site reads the settings it's given
 	c.identify = func(_ string, s *grabber.Settings) (grabber.Site, []error) {
 		site.Settings = s
@@ -228,8 +240,8 @@ func TestClearForgetsTheSeriesAndKeepsTheOptions(t *testing.T) {
 	}
 	// a finished run's results, as the Activity tab shows them
 	c.mu.Lock()
-	c.jobs = []*Job{{}}
-	c.summary = &Summary{Saved: 2}
+	c.cur.jobs = []*Job{{}}
+	c.cur.summary = &Summary{Saved: 2}
 	c.mu.Unlock()
 	gen, logged := c.SelectionGen(), len(c.Log())
 
@@ -578,13 +590,13 @@ func TestSkipExistingSkipsBundleWithItsFile(t *testing.T) {
 func TestExistsRows(t *testing.T) {
 	newRun := func() (*Controller, events) {
 		c := NewController(&grabber.Settings{}, nil)
-		c.byChap = map[*grabber.Chapter]*Job{}
-		c.failedC = map[*grabber.Chapter]bool{}
-		c.byVolume = map[*core.Volume]*Job{}
-		c.listedVol = map[grabber.Filterable]*Job{}
-		c.chapVol = map[*grabber.Chapter]*Job{}
-		c.fetching = map[grabber.Filterable]*Job{}
-		return c, events{c}
+		c.cur.byChap = map[*grabber.Chapter]*Job{}
+		c.cur.failedC = map[*grabber.Chapter]bool{}
+		c.cur.byVolume = map[*core.Volume]*Job{}
+		c.cur.listedVol = map[grabber.Filterable]*Job{}
+		c.cur.chapVol = map[*grabber.Chapter]*Job{}
+		c.cur.fetching = map[grabber.Filterable]*Job{}
+		return c, events{c, c.cur}
 	}
 	checkReason := func(what string, j Job) {
 		t.Helper()
@@ -601,8 +613,8 @@ func TestExistsRows(t *testing.T) {
 			t.Fatalf("jobs = %+v, want one row", jobs)
 		}
 		checkReason("row", jobs[0])
-		if c.stats.existing != 1 {
-			t.Errorf("existing = %d, want 1", c.stats.existing)
+		if c.cur.stats.existing != 1 {
+			t.Errorf("existing = %d, want 1", c.cur.stats.existing)
 		}
 	})
 	t.Run("after the fetch", func(t *testing.T) {
@@ -631,8 +643,8 @@ func TestExistsRows(t *testing.T) {
 			t.Fatalf("jobs = %+v, want the volume's row", jobs)
 		}
 		checkReason("volume", jobs[0])
-		if c.stats.existing != 2 || c.stats.volumes != 0 || len(c.stats.failures) != 0 {
-			t.Errorf("stats = %+v, want 2 existing and nothing failed", c.stats)
+		if c.cur.stats.existing != 2 || c.cur.stats.volumes != 0 || len(c.cur.stats.failures) != 0 {
+			t.Errorf("stats = %+v, want 2 existing and nothing failed", c.cur.stats)
 		}
 	})
 }
@@ -849,6 +861,33 @@ func TestSetSelectedManyRefusedWhileBusy(t *testing.T) {
 	}
 }
 
+// TestRunNamesGroupsOfItsLoadedList checks that a run takes the duplicate flags
+// of the list it was started from, so its job row names the group
+func TestRunNamesGroupsOfItsLoadedList(t *testing.T) {
+	c, _, _ := newTestController(t, false, nil,
+		fakeChapter{number: 1, pages: 1, group: "Alpha"},
+		fakeChapter{number: 1, pages: 1, group: "Beta"},
+	)
+	if err := c.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	if !c.HasGroupDuplicates() {
+		t.Fatal("the loaded list doesn't hold group copies")
+	}
+	if err := c.SetSelected(0, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitFinished(t, c)
+
+	jobs := c.Jobs()
+	if len(jobs) != 1 || jobs[0].Tags != " [Alpha]" {
+		t.Fatalf("jobs = %+v, want one row tagged \" [Alpha]\"", jobs)
+	}
+}
+
 // TestEventsNameTheReleaseWhenCopiesNeedAGroup checks that the job row and the
 // log name the group only when the loaded list has copies that need it
 func TestEventsNameTheReleaseWhenCopiesNeedAGroup(t *testing.T) {
@@ -865,12 +904,12 @@ func TestEventsNameTheReleaseWhenCopiesNeedAGroup(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := NewController(&grabber.Settings{}, nil)
-			c.hasGroupDuplicates = tt.groupDupes
+			c.cur.hasGroupDuplicates = tt.groupDupes
 			// the maps a run starts with, which the events write into
-			c.byChap = map[*grabber.Chapter]*Job{}
-			c.failedC = map[*grabber.Chapter]bool{}
+			c.cur.byChap = map[*grabber.Chapter]*Job{}
+			c.cur.failedC = map[*grabber.Chapter]bool{}
 			ch := &grabber.Chapter{Title: "Chapter 5", Number: 5, Language: "en", Group: "Alpha", PagesCount: 1}
-			e := events{c}
+			e := events{c, c.cur}
 			e.Started(ch)
 			e.DownloadFailed(ch, failed)
 
@@ -970,9 +1009,9 @@ func TestFetchingRowBecomesTheDownloadingOne(t *testing.T) {
 func TestFetchingRowEndsBeforeStarted(t *testing.T) {
 	newRun := func() (*Controller, events) {
 		c := NewController(&grabber.Settings{}, nil)
-		c.byChap = map[*grabber.Chapter]*Job{}
-		c.fetching = map[grabber.Filterable]*Job{}
-		return c, events{c}
+		c.cur.byChap = map[*grabber.Chapter]*Job{}
+		c.cur.fetching = map[grabber.Filterable]*Job{}
+		return c, events{c, c.cur}
 	}
 	listed := &grabber.Chapter{Title: "Chapter 5", Number: 5}
 
@@ -1018,9 +1057,9 @@ func TestFetchingRowEndsBeforeStarted(t *testing.T) {
 // The fetched chapter's title can differ from the listing's, and the row takes it.
 func TestFetchedRowTakesFetchedTitle(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
-	c.byChap = map[*grabber.Chapter]*Job{}
-	c.fetching = map[grabber.Filterable]*Job{}
-	e := events{c}
+	c.cur.byChap = map[*grabber.Chapter]*Job{}
+	c.cur.fetching = map[grabber.Filterable]*Job{}
+	e := events{c, c.cur}
 	listed := &grabber.Chapter{Title: "Market", Number: 1}
 	fetched := &grabber.Chapter{Title: "Chapter 0001 Market", Number: 1}
 	e.Fetching(listed)
@@ -1095,11 +1134,11 @@ func TestLogLinesCarryTheirMessage(t *testing.T) {
 		}, "log.cancelling", func(*Controller) string {
 			return "Cancelling: chapters already downloading will finish, no new ones start"
 		}},
-		{"error downloading", func(c *Controller) { events{c}.DownloadFailed(ch, boom) }, "log.errorDownload", func(c *Controller) string {
-			return "error downloading " + c.releaseLabel(ch) + ": boom"
+		{"error downloading", func(c *Controller) { events{c, c.cur}.DownloadFailed(ch, boom) }, "log.errorDownload", func(c *Controller) string {
+			return "error downloading " + c.cur.releaseLabel(ch) + ": boom"
 		}},
-		{"skipping", func(c *Controller) { events{c}.Skipped(ch) }, "log.skipping", func(c *Controller) string {
-			return "skipping " + c.releaseLabel(ch) + ": every page is excluded by --skip-pages"
+		{"skipping", func(c *Controller) { events{c, c.cur}.Skipped(ch) }, "log.skipping", func(c *Controller) string {
+			return "skipping " + c.cur.releaseLabel(ch) + ": every page is excluded by --skip-pages"
 		}},
 		{"fallback", func(c *Controller) { c.addMsg(LogInfo, fallbackMessage("group", "Beta", "Alpha")) }, "log.groupFallbackValue", func(*Controller) string {
 			return `scanlation group "Beta" isn't in this series, loading "Alpha" instead`
@@ -1109,8 +1148,8 @@ func TestLogLinesCarryTheirMessage(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			c := NewController(&grabber.Settings{}, nil)
 			// the maps a run starts with, which the events write into
-			c.byChap = map[*grabber.Chapter]*Job{}
-			c.failedC = map[*grabber.Chapter]bool{}
+			c.cur.byChap = map[*grabber.Chapter]*Job{}
+			c.cur.failedC = map[*grabber.Chapter]bool{}
 			tt.log(c)
 			log := c.Log()
 			last := log[len(log)-1]
@@ -1147,13 +1186,13 @@ func TestDownloadingLogIsPlural(t *testing.T) {
 // stay plain
 func TestJobRowsCarryTheirMessages(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
-	c.byChap = map[*grabber.Chapter]*Job{}
-	c.failedC = map[*grabber.Chapter]bool{}
-	c.byVolume = map[*core.Volume]*Job{}
-	c.listedVol = map[grabber.Filterable]*Job{}
-	c.chapVol = map[*grabber.Chapter]*Job{}
-	c.fetching = map[grabber.Filterable]*Job{}
-	e := events{c}
+	c.cur.byChap = map[*grabber.Chapter]*Job{}
+	c.cur.failedC = map[*grabber.Chapter]bool{}
+	c.cur.byVolume = map[*core.Volume]*Job{}
+	c.cur.listedVol = map[grabber.Filterable]*Job{}
+	c.cur.chapVol = map[*grabber.Chapter]*Job{}
+	c.cur.fetching = map[grabber.Filterable]*Job{}
+	e := events{c, c.cur}
 	wantMsg := func(what string, m *Message, key, text string) {
 		t.Helper()
 		if m == nil || m.Key != key || m.Text != text {
@@ -1180,14 +1219,14 @@ func TestJobRowsCarryTheirMessages(t *testing.T) {
 	e.DownloadFailed(empty, core.ErrNoPages)
 	wantMsg("no pages reason", c.Jobs()[2].ReasonMsg, "job.reason.noPages", "no pages found")
 
-	c.rng = "1-3"
-	c.bundle = &Job{}
+	c.cur.rng = "1-3"
+	c.cur.bundle = &Job{}
 	e.BundlePacking()
-	wantMsg("bundle status", c.bundle.StatusMsg, "job.phase.creatingBundle", "Creating bundle for chapters 1-3")
+	wantMsg("bundle status", c.cur.bundle.StatusMsg, "job.phase.creatingBundle", "Creating bundle for chapters 1-3")
 
 	v := &core.Volume{Number: 2, Chapters: grabber.Filterables{&grabber.Chapter{Number: 2, Title: "Chapter 2"}}}
 	e.VolumeStart(v)
-	vol := c.byVolume[v]
+	vol := c.cur.byVolume[v]
 	wantMsg("volume title", vol.TitleMsg, "job.title.volumeChapter", "Vol. 02 · chapter 2")
 	wantMsg("volume status", vol.StatusMsg, "job.phase.waiting", "Waiting…")
 	if vol.Title != "Vol. 02 · chapter 2" {
@@ -1234,17 +1273,17 @@ func TestSetReasonErrTranslatesSharedSentinels(t *testing.T) {
 // window words carry their message, and the ones from core stay plain text.
 func TestFailureLinesCarryTheirMessages(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
-	c.byChap = map[*grabber.Chapter]*Job{}
-	c.fetching = map[grabber.Filterable]*Job{}
-	c.failedC = map[*grabber.Chapter]bool{}
-	e := events{c}
+	c.cur.byChap = map[*grabber.Chapter]*Job{}
+	c.cur.fetching = map[grabber.Filterable]*Job{}
+	c.cur.failedC = map[*grabber.Chapter]bool{}
+	e := events{c, c.cur}
 	ch := &grabber.Chapter{Title: "Chapter 5", Number: 5}
 
 	e.FilenameFailed(ch, errors.New("bad"))
 	e.Packed(ch, "", errors.New("disk full"))
 	e.DownloadFailed(ch, errors.New("boom"))
 
-	failures := c.stats.failures
+	failures := c.cur.stats.failures
 	if len(failures) != 3 {
 		t.Fatalf("failures = %+v, want 3", failures)
 	}
@@ -1258,8 +1297,8 @@ func TestFailureLinesCarryTheirMessages(t *testing.T) {
 	}
 	for i, w := range want {
 		f := failures[i]
-		if f.Label != c.releaseLabel(ch) || f.Reason != w.reason {
-			t.Errorf("failure %d = %+v, want release %q reason %q", i, f, c.releaseLabel(ch), w.reason)
+		if f.Label != c.cur.releaseLabel(ch) || f.Reason != w.reason {
+			t.Errorf("failure %d = %+v, want release %q reason %q", i, f, c.cur.releaseLabel(ch), w.reason)
 		}
 		if (f.ReasonMsg == nil) != (w.key == "") || (w.key != "" && f.ReasonMsg.Key != w.key) {
 			t.Errorf("failure %d message = %+v, want key %q", i, f.ReasonMsg, w.key)

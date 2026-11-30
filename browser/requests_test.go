@@ -3,10 +3,13 @@
 package browser
 
 import (
+	"context"
+	"errors"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/network"
@@ -131,5 +134,44 @@ func TestCollectorIgnoresSubFrameDocuments(t *testing.T) {
 
 	if got := c.snapshot(); len(got) != 2 {
 		t.Errorf("requests = %+v, want the two images kept", got)
+	}
+}
+
+func TestUnattendedPuzzleFailsAtOnce(t *testing.T) {
+	SetUnattended(true)
+	t.Cleanup(func() { SetUnattended(false) })
+
+	attentions := 0
+	h := hooks{
+		attention: func() { attentions++ },
+		rearm:     func(time.Duration) { t.Error("an unattended puzzle re-armed the timeout") },
+	}
+	err := onPuzzle(h, "https://www.example.com/series/1")
+	if !errors.Is(err, ErrNeedsPerson) {
+		t.Errorf("onPuzzle = %v, want ErrNeedsPerson", err)
+	}
+	if attentions != 0 {
+		t.Errorf("an unattended puzzle called for attention %d times", attentions)
+	}
+}
+
+func TestUnattendedPuzzleEndsTheLoadWithoutEscalating(t *testing.T) {
+	f, _ := withFake(t)
+	SetUnattended(true)
+	t.Cleanup(func() { SetUnattended(false) })
+
+	calls := 0
+	err := run(func(_ context.Context, h hooks) error {
+		calls++
+		return onPuzzle(h, "https://www.example.com/series/1")
+	})
+	if !errors.Is(err, ErrNeedsPerson) {
+		t.Errorf("got %v, want ErrNeedsPerson", err)
+	}
+	if calls != 1 {
+		t.Errorf("the load ran %d times, want it failed at once", calls)
+	}
+	if launched, _ := f.counts(); launched != 1 {
+		t.Errorf("launched %d browsers, want no visible window for a puzzle", launched)
 	}
 }

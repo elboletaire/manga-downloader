@@ -123,6 +123,24 @@ export const TrashIcon = icon(
   </>,
 );
 
+export const GripIcon = icon(
+  <>
+    <circle cx="9" cy="6" r="1" />
+    <circle cx="15" cy="6" r="1" />
+    <circle cx="9" cy="12" r="1" />
+    <circle cx="15" cy="12" r="1" />
+    <circle cx="9" cy="18" r="1" />
+    <circle cx="15" cy="18" r="1" />
+  </>,
+);
+
+export const PlusIcon = icon(
+  <>
+    <path d="M12 5v14" />
+    <path d="M5 12h14" />
+  </>,
+);
+
 export const SlidersIcon = icon(
   <>
     <path d="M4 6h10" />
@@ -187,3 +205,20 @@ export function Spinner({ size = 14 }: { size?: number }) {
 }
 
 export const ChevronIcon = icon(<path d="m9 6 6 6-6 6" />);
+
+export const LibraryIcon = icon(
+  <>
+    <path d="M4.5 4h4v16h-4z" />
+    <path d="M8.5 4h4v16h-4z" />
+    <path d="m14.2 6.6 3.7-1 3.6 13.6-3.7 1z" />
+  </>,
+);
+
+export const FileIcon = icon(
+  <>
+    <path d="M6 3h8l4 4v14H6z" />
+    <path d="M14 3v4h4" />
+    <path d="M9 13h6" />
+    <path d="M9 17h4" />
+  </>,
+);

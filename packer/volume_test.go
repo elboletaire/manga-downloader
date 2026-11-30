@@ -109,7 +109,7 @@ func TestPackVolume(t *testing.T) {
 	dir := t.TempDir()
 	for _, want := range []string{"Test Series Vol. 02 (1-2).cbz", "Test Series Vol. 02 (1-2) v2.cbz"} {
 		pages := 0
-		name, err := PackVolume(dir, site, 2, "", chapters, func(page, _ int) { pages += page })
+		name, err := PackVolume(dir, titleOf(site), site, 2, "", chapters, func(page, _ int) { pages += page })
 		if err != nil {
 			t.Fatalf("PackVolume: %v", err)
 		}

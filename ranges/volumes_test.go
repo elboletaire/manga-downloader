@@ -4,6 +4,7 @@ package ranges
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -54,6 +55,7 @@ func TestParseVolumes(t *testing.T) {
 		{"huge volume number", "100000: 1", nil, "volume numbers go up to 9999"},
 		{"named overlap", "1-7/9: 5", nil, "volumes 1 and 9 overlap (1-7 and 5)"},
 		{"bad range in a named group", "3: abc", nil, `volume 3: invalid range "abc"`},
+		{"open range refused", "1-7/8-", nil, `invalid range "8-"`},
 	}
 	for _, tt := range tests {
 		got, err := ParseVolumes(tt.in)
@@ -74,9 +76,21 @@ func TestParseVolumes(t *testing.T) {
 }
 
 func TestRangeString(t *testing.T) {
-	for r, want := range map[Range]string{{5, 5}: "5", {1, 7}: "1-7", {10.5, 12}: "10.5-12"} {
+	for r, want := range map[Range]string{{5, 5}: "5", {1, 7}: "1-7", {10.5, 12}: "10.5-12", {1000, math.Inf(1)}: "1000-"} {
 		if got := r.String(); got != want {
 			t.Errorf("%v.String() = %q, want %q", r, got, want)
+		}
+	}
+}
+
+func TestFormatRoundTrip(t *testing.T) {
+	for _, in := range []string{"1-10,12,15-20", "5", "10.5-12", "0-", "1-10,12,1000-", "1.5-"} {
+		rngs, err := Parse(in)
+		if err != nil {
+			t.Fatalf("Parse(%q): %s", in, err)
+		}
+		if got := Format(rngs); got != in {
+			t.Errorf("Format(Parse(%q)) = %q", in, got)
 		}
 	}
 }

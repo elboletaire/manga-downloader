@@ -35,8 +35,8 @@ func (e *SettingError) Unwrap() error { return e.Err }
 
 // Validate checks the settings that can fail before anything is fetched, in
 // the order they're reported, and returns the parsed --skip-pages ranges (nil
-// when none were given). It also normalises the format and the reading
-// direction in s.
+// when none were given). It also normalises the format, the reading direction
+// and the one-file-per-chapter spellings of Volumes (see IsNoVolumes) in s.
 func Validate(s *grabber.Settings) ([]ranges.Range, error) {
 	s.Format = strings.ToLower(strings.TrimSpace(s.Format))
 	if s.Format != packer.FormatCBZ && s.Format != packer.FormatCBR && s.Format != packer.FormatRaw && s.Format != packer.FormatEPUB && s.Format != packer.FormatPDF {
@@ -66,6 +66,10 @@ func Validate(s *grabber.Settings) ([]ranges.Range, error) {
 		return nil, &SettingError{Setting: "jpeg-quality", Value: strconv.Itoa(s.JPEGQuality), Err: errors.New("must be between 1 and 100")}
 	}
 
+	// the one-file-per-chapter spellings are the empty value from here on
+	if IsNoVolumes(s.Volumes) {
+		s.Volumes = ""
+	}
 	if _, err := ParseVolumes(s.Volumes); err != nil {
 		return nil, &SettingError{Setting: "volumes", Value: s.Volumes, Err: err}
 	}
@@ -148,7 +152,12 @@ type Series struct {
 	// names one that Chapters lacks or that is locked
 	Linked      int
 	LinkMissing bool
+	// SiteTitle is the title the site gives the series. It differs from Title
+	// only when a library pinned another title (LibraryEntry.Title)
+	SiteTitle string
 
+	// folder is the series folder name a library pinned (LibraryEntry.Folder)
+	folder   string
 	settings *grabber.Settings
 }
 

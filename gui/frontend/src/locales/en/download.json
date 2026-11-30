@@ -4,7 +4,8 @@
     "notLoaded": "Load a series to pick its chapters.",
     "stale": "The filters changed: reload the series first.",
     "noChapters": "Select at least one chapter.",
-    "noVolumes": "The site lists no volumes: enter them as chapter ranges, e.g. {{example}}."
+    "noVolumes": "The site lists no volumes: enter them as chapter ranges, e.g. {{example}}.",
+    "libraryUpdating": "The library is updating. Wait for it to finish."
   },
   "label": {
     "download": "Download",

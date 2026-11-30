@@ -3,21 +3,23 @@
 // arrows move, Space toggles, Shift extends, as in a native list box.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { errorMessage, formatNumber } from './format';
+import { errorMessage, formatNumber, refusalKey } from './format';
 import { say } from './i18n';
 import type { T as Translator } from './i18n';
 import { T, useI18n } from './i18n/react';
-import { AlertIcon, ChevronIcon, LinkIcon, LockIcon, RefreshIcon } from './icons';
+import { AlertIcon, ChevronIcon, LibraryIcon, LinkIcon, LockIcon, RefreshIcon } from './icons';
 import { Mascot } from './Mascot';
 import { extendsSpan, moveActive, pickable, spanIndices } from './listKeys';
-import { hostOf } from './run';
-import type { Chapter, State } from './types';
+import { addLanguageOf, checkedLanguage, lockedAttrs, seriesInLibrary, unlessLocked } from './library';
+import { hostOf, isBusy } from './run';
+import type { Chapter, Library, State } from './types';
 import { useVirtualList } from './virtual';
 import {
   chapterSpan,
   groupChapters,
   groupedRows,
   groupParts,
+  isNoVolumes,
   isSiteVolumes,
   linkedRow,
   parseVolumes,
@@ -43,6 +45,10 @@ interface Props {
   onRange: (text: string) => Promise<number>;
   /** Sets the Volumes box; rejects a value that doesn't parse */
   onVolumes: (text: string) => Promise<void>;
+  /** The library as the window has read it, null until the Library view has been opened */
+  library: Library | null;
+  /** Adds the loaded series to the library; rejects with the backend's refusal */
+  onAddToLibrary: () => Promise<Library>;
   onReload: () => void;
   onError: (message: string) => void;
 }
@@ -118,10 +124,56 @@ function FailedState({ state, onRetry }: { state: State; onRetry: () => void }) 
       <p className="muted">
         <T k="chapters.failed.hint" />
       </p>
-      <button type="button" className="btn" disabled={state.loading || state.running} onClick={onRetry}>
+      <button type="button" className="btn" disabled={isBusy(state)} onClick={onRetry}>
         <RefreshIcon /> {t('chapters.failed.retry')}
       </button>
     </section>
+  );
+}
+
+/** A refusal of the add, on its own line under the series: not the download's error, so it has no prefix of its own */
+export function AddFailure({ text }: { text: string }) {
+  return (
+    <p className="error-text add-error" role="alert">
+      {text}
+    </p>
+  );
+}
+
+/**
+ * The Series screen's add: the loaded series' URL goes to the library. It's locked rather than disabled,
+ * so focus stays on it, while a load, a download or the library's update runs, while the add is in flight,
+ * and once the library has the series. added says it was just added, for the live region to announce.
+ */
+export function AddToLibrary({
+  inLibrary,
+  locked,
+  added,
+  onAdd,
+}: {
+  inLibrary: boolean;
+  locked: boolean;
+  added: boolean;
+  onAdd: () => void;
+}) {
+  const { t } = useI18n();
+  const off = locked || inLibrary;
+
+  return (
+    <>
+      <button
+        type="button"
+        className="btn small"
+        {...lockedAttrs(off)}
+        title={t('library.add.title')}
+        onClick={unlessLocked(off, onAdd)}
+      >
+        <LibraryIcon size={14} /> {inLibrary ? t('library.add.already') : t('library.add.button')}
+      </button>
+      <span className="sr-only" aria-live="polite">
+        {added ? t('library.add.added') : ''}
+      </span>
+    </>
   );
 }
 
@@ -135,6 +187,8 @@ function ChapterList({
   onSetAll,
   onRange,
   onVolumes,
+  library,
+  onAddToLibrary,
   onError,
 }: Props) {
   const { t } = useI18n();
@@ -153,7 +207,8 @@ function ChapterList({
   // the backend only takes a Volumes box that parses, so this is the grouping
   // a run would pack; the site's volumes stand in should it not
   const grouping = useMemo(() => {
-    if (!byVolume) {
+    // "no" is one file per chapter: nothing to group, though the box stays
+    if (!byVolume || isNoVolumes(state.volumes.text)) {
       return null;
     }
     let spec;
@@ -215,6 +270,42 @@ function ChapterList({
   }, [rows.length, active]);
 
   const fail = (e: unknown) => onError(errorMessage(e, t));
+
+  // the series this window's add put in the library, with the language the entry runs with
+  const [added, setAdded] = useState<{ key: string; language: string } | null>(null);
+  // a refusal other than a duplicate, shown beside the button for the series it was made for
+  const [addError, setAddError] = useState<{ key: string; text: string } | null>(null);
+  const [adding, setAdding] = useState(false);
+  const addInFlight = useRef(false);
+  const addKey = `${state.url}\n${state.loadedLanguage}`;
+  const addLang = library === null ? undefined : addLanguageOf(state.loadedLanguage, undefined, library.defaults.values.language);
+  const inList = library !== null && seriesInLibrary(library.entries, state.url, checkedLanguage(added, addKey, addLang));
+  // once the library no longer holds the series (removed in the Library view), the add is forgotten
+  useEffect(() => {
+    if (added !== null && added.key === addKey && library !== null && !inList) setAdded(null);
+  }, [added, addKey, library, inList]);
+  const addMessage = addError?.key === addKey ? addError.text : '';
+  const addToLibrary = () => {
+    if (addInFlight.current) return;
+    addInFlight.current = true;
+    setAdding(true);
+    setAddError(null);
+    onAddToLibrary()
+      .then(
+        (lib) => {
+          const entry = [...lib.entries].reverse().find((e) => e.url === state.url);
+          if (entry !== undefined) setAdded({ key: addKey, language: entry.values.language });
+        },
+        (e: unknown) => {
+          // a series the library already has isn't an error: the button says so once the library is read again
+          if (refusalKey(e) !== 'errors.libraryDuplicate') setAddError({ key: addKey, text: errorMessage(e, t) });
+        },
+      )
+      .finally(() => {
+        addInFlight.current = false;
+        setAdding(false);
+      });
+  };
 
   // the chapters a span of rows covers: a header stands for its chapters
   // only while folded, as unfolded they're rows of the span already.
@@ -404,7 +495,14 @@ function ChapterList({
             {state.loading && <span className="reloading">{t('chapters.reloading')}</span>}
           </p>
         </div>
+        <AddToLibrary
+          inLibrary={inList}
+          locked={isBusy(state) || adding}
+          added={added?.key === addKey && inList}
+          onAdd={addToLibrary}
+        />
       </div>
+      {addMessage !== '' && <AddFailure text={addMessage} />}
 
       <div className="list-toolbar">
         <label className="master" title={all ? t('chapters.selectNone') : t('chapters.selectAll')}>
@@ -458,13 +556,13 @@ function ChapterList({
           {rangeNote.text}
         </p>
       )}
-      {grouping !== null && (
+      {byVolume && (
         <VolumesBar
           text={state.volumes.text}
           site={state.volumes.site}
           listed={state.volumes.listed}
-          volumes={grouping.volumes.length}
-          loose={grouping.loose.length}
+          volumes={grouping?.volumes.length ?? 0}
+          loose={grouping?.loose.length ?? 0}
           disabled={disabled}
           onVolumes={onVolumes}
         />

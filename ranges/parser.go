@@ -21,29 +21,36 @@ type Range struct {
 	End   float64
 }
 
-// rangePart matches a single comma separated part: either one number, or a
-// "begin-end" pair. Both bounds can be negative, so the separator can't be
-// found by splitting on "-" ("-3--1" is a valid part).
-var rangePart = regexp.MustCompile(`^(-?\d+(?:\.\d+)?)(?:-(-?\d+(?:\.\d+)?))?$`)
+// rangePart matches one comma separated part. Bounds can be negative ("-3--1"),
+// so the separator can't be split on "-"; an empty end ("1000-") is open mode only.
+var rangePart = regexp.MustCompile(`^(-?\d+(?:\.\d+)?)(?:(-)(-?\d+(?:\.\d+)?)?)?$`)
 
-// Parse parses a string and returns a slice of ranges, i.e. "1-10,12,15-20".
-//
-// Negative bounds are rejected: Parse filters chapters by their number, where
-// counting from the end means nothing (and where a chapter can legitimately be
-// numbered 0). Use ParseRelative for the ranges that do support them.
+// parseMode says which forms parse accepts beyond a single number and "N-M"
+type parseMode int
+
+const (
+	// closed takes neither open ends nor negatives
+	closed parseMode = iota
+	// open also takes "N-", from N up to any number
+	open
+	// relative takes negative bounds, which count from the end
+	relative
+)
+
+// Parse parses ranges like "1-10,12,1000-" (1000 and up). Negative bounds are
+// refused: chapter numbers can be 0, and counting from the end means nothing.
 func Parse(rnge string) ([]Range, error) {
-	return parse(rnge, false)
+	return parse(rnge, open)
 }
 
-// ParseRelative parses the same syntax as Parse, additionally accepting
-// negative bounds, which count from the end of the set the ranges are applied
-// to: -1 is the last element, -2 the second to last, and "-3--1" the last
-// three. Resolve turns them into positions once that size is known.
+// ParseRelative parses Parse's syntax with negative bounds, which count from the
+// end of the set (-1 is the last element). Open ends are refused, as a relative
+// range has no size to run to.
 func ParseRelative(rnge string) ([]Range, error) {
-	return parse(rnge, true)
+	return parse(rnge, relative)
 }
 
-func parse(rnge string, relative bool) (rngs []Range, err error) {
+func parse(rnge string, mode parseMode) (rngs []Range, err error) {
 	for _, part := range strings.Split(rnge, ",") {
 		part = strings.TrimSpace(part)
 
@@ -55,11 +62,19 @@ func parse(rnge string, relative bool) (rngs []Range, err error) {
 		// both bounds already matched the number pattern, so they can't fail
 		begin, _ := strconv.ParseFloat(m[1], 64)
 		end := begin
-		if m[2] != "" {
-			end, _ = strconv.ParseFloat(m[2], 64)
+		switch {
+		case m[2] == "":
+			// a single number
+		case m[3] == "":
+			if mode != open {
+				return nil, fmt.Errorf("invalid range %q", part)
+			}
+			end = math.Inf(1)
+		default:
+			end, _ = strconv.ParseFloat(m[3], 64)
 		}
 
-		if !relative && (begin < 0 || end < 0) {
+		if mode != relative && (begin < 0 || end < 0) {
 			return nil, fmt.Errorf("invalid range %q: negative values are not supported here", part)
 		}
 
@@ -78,6 +93,18 @@ func parse(rnge string, relative bool) (rngs []Range, err error) {
 	}
 
 	return rngs, nil
+}
+
+// Contains reports whether n is in any of rngs, both bounds included, so an
+// open range holds everything from its begin up. No ranges hold nothing, so an
+// unset filter selects no chapter.
+func Contains(rngs []Range, n float64) bool {
+	for _, r := range rngs {
+		if n >= r.Begin && n <= r.End {
+			return true
+		}
+	}
+	return false
 }
 
 // Resolve returns the set of 1-based positions the ranges select out of total

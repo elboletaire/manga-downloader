@@ -73,6 +73,18 @@ const (
 // need solving by hand. A var for the tests, guarded by mu.
 var visibleTimeout = 5 * time.Minute
 
+// unattendedTimeout caps a load in a visible window in an unattended run, where
+// no one is there to solve a check it waits for. A var for the tests.
+var unattendedTimeout = time.Minute
+
+// capVisible bounds the timeout of a load in a visible window, see SetUnattended
+func capVisible(timeout time.Duration) time.Duration {
+	if unattended.Load() && timeout > unattendedTimeout {
+		return unattendedTimeout
+	}
+	return timeout
+}
+
 // StatusError is a page answered with 429 or 5xx, as rate limiters send.
 // RetryAfter is the server's Retry-After, capped; zero if it sent none.
 type StatusError struct {
