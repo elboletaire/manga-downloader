@@ -427,7 +427,7 @@ func TestResolveOutputDirBackslashHomeOnWindows(t *testing.T) {
 }
 
 // volumes no is one file per chapter: an entry's own value wins over the
-// file's auto, and a typed one wins over both
+// file's auto, and a typed one wins over the file's defaults
 func TestResolveVolumesNo(t *testing.T) {
 	f := mustParse(t, "defaults:\n  volumes: auto\nseries:\n  - url: https://a.example\n    volumes: \"no\"\n  - https://b.example\n")
 	rs, err := f.Resolve(nil)
@@ -442,6 +442,15 @@ func TestResolveVolumesNo(t *testing.T) {
 	}
 	if got := rs[1].Settings.Volumes; got != core.VolumesAuto {
 		t.Errorf("entry without it: Volumes = %q, want auto from the file", got)
+	}
+
+	// unquoted, as a real file writes it: the word reaches the flag as typed
+	for _, word := range []string{"no", "off", "false", "NO"} {
+		u := mustParse(t, "defaults:\n  volumes: auto\nseries:\n  - url: https://a.example\n    volumes: "+word+"\n")
+		urs, err := u.Resolve(nil)
+		if err != nil || len(urs) != 1 || urs[0].Err != nil || urs[0].Settings.Volumes != "" {
+			t.Errorf("unquoted volumes: %s: %+v (%v), want the empty value", word, urs, err)
+		}
 	}
 
 	rs, err = f.Resolve(typed(t, "--volumes", "None"))
