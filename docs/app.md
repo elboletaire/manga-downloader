@@ -234,7 +234,14 @@ starts past the latest chapter, a hint reads *Nothing listed from chapter N yet
 before the range holds only its chapters from the range. The series' row in the
 list shows the range as `from ch. 1000` (or `ch. 1-10,12`).
 
-Under the options, *Files on disk* lists the series' folder, newest first, with each file's size and date. It's read when opened and again when an update ends, and *Open folder* opens the folder. With *Series folders* off, the files go in the output folder itself, shared by every series, so the list says so and shows nothing.
+Under the options, *Files on disk* lists the files in the series' folder, newest
+first, with each file's size and date. A folder with more than 200 shows the newest 200 and
+counts the rest ("and N more"), and one that isn't there yet reads "Not downloaded
+yet". It's read when opened and again when an update ends, and *Open folder*
+opens the folder. With *Series folders* off, the files go in the output folder
+itself, shared by every series, so the list says so and shows nothing. The
+command line has no counterpart: [`library status`](cli.md#library-status) prints
+the counts, not the files.
 
 Each setting resolves in one order: the series' own option, then the file's
 default, then the built-in default. The Options you save on the Series screen take
