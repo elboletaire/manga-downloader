@@ -1474,7 +1474,7 @@ func TestDocLineCommentOfAFlowCollectionSurvivesBlockStyle(t *testing.T) {
 			"series:\n  - url: https://a/1 # keep me\n    format: cbz\n  - https://b/2\n",
 			func(d *Doc) error { return d.SetEntryOption(0, "format", "cbz") }},
 		{"entry with a foot", "series:\n  - {url: https://a/1, language: es} # E1l\n  # paused\n\n  - https://b/2\n",
-			"series:\n  - url: https://a/1 # E1l\n    language: es\n    format: cbz\n  - https://b/2\n  # paused\n",
+			"series:\n  - url: https://a/1 # E1l\n    language: es\n    format: cbz\n    # paused\n  - https://b/2\n",
 			func(d *Doc) error { return d.SetEntryOption(0, "format", "cbz") }},
 		{"defaults before a key", "defaults: {format: epub, language: en} # about defaults\nseries:\n  - https://a/1\n",
 			"defaults: # about defaults\n  format: epub\n  language: en\n  retry: 2\nseries:\n  - https://a/1\n",
@@ -1530,4 +1530,44 @@ func TestDocKeyCommentSurvivesItsCollectionEmptying(t *testing.T) {
 	_, err := d.AddEntry("https://b/2")
 	mustDo(t, err)
 	wantText(t, d, "series: # my list\n  - https://b/2\n")
+}
+
+// a flow entry's own foot (a comment, then a blank line) goes to its tail when
+// the entry turns block style, so it never lands in another entry or section
+func TestDocFootOfAFlowEntrySurvivesBlockStyle(t *testing.T) {
+	const tail = "defaults:\n  format: epub\n"
+	for _, c := range []struct {
+		name, text string
+		edit       func(d *Doc) error
+	}{
+		{"the next entry removed", "series:\n  - {url: https://a/1}\n  # paused\n\n  - https://b/2\n  # after b\n" + tail,
+			func(d *Doc) error { return d.RemoveEntry(1) }},
+		{"an option set on the last entry", "series:\n  - https://b/2\n  - {url: https://a/1}\n  # paused\n\n" + tail,
+			func(d *Doc) error { return d.SetEntryOption(1, "format", "cbz") }},
+		{"an option set before another entry's head", "series:\n  - {url: https://a/1}\n  # paused\n\n  # B head\n  - https://b/2\n" + tail,
+			func(d *Doc) error { return d.SetEntryOption(0, "format", "cbz") }},
+		{"flow defaults after it", "series:\n  - {url: 'https://s/1', language: es} # E1l\n  # Fs1\n\n  # E2h\n  - language: en\n    url: https://s/11\ndefaults: {format: epub} # Dv\n",
+			func(d *Doc) error { return d.RemoveEntry(1) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, _ := docAt(t, c.text)
+			mustDo(t, c.edit(d))
+			text := d.Text()
+			for _, tag := range []string{"# paused", "# Fs1"} {
+				if strings.Contains(c.text, tag) && strings.Count(text, tag) != 1 {
+					t.Errorf("%q is there %d times\n%s", tag, strings.Count(text, tag), text)
+				}
+			}
+			// the comment stays in series: nothing sits between defaults and its first key
+			if i := strings.Index(text, "defaults:"); i >= 0 && strings.HasPrefix(strings.TrimLeft(text[i+len("defaults:"):], " \n"), "#") && !strings.Contains(c.text, "# Dv") {
+				t.Errorf("a comment moved into defaults\n%s", text)
+			}
+			if strings.Contains(c.text, tail) && !strings.Contains(text, tail) {
+				t.Errorf("defaults changed\n%s", text)
+			}
+			if _, err := Parse([]byte(text), "series.yaml"); err != nil {
+				t.Errorf("the result doesn't parse: %v\n%s", err, text)
+			}
+		})
+	}
 }

@@ -594,9 +594,9 @@ func setPair(m *yaml.Node, key, flagType, value string) {
 	k := keyNode(key)
 	if len(m.Content) > 0 {
 		// trailing commented options stay trailing: the last key's foot moves down
+		unflow(m, nil)
 		last := tail(m, false)
 		k.FootComment, last.FootComment = last.FootComment, ""
-		unflow(m, nil)
 	}
 	m.Content = append(m.Content, k, valueNode(flagType, value))
 }
@@ -692,13 +692,17 @@ func settleEmpty(n *yaml.Node) {
 }
 
 // unflow switches a collection to block style, the one way to do it: a block
-// collection has no place for its line comment ("{url: x} # c"), so that goes
-// to anchor, else to the collection's first value, where block style keeps it
+// collection has no place for its own comments, so its foot goes to its tail
+// and its line comment ("{url: x} # c") to anchor, else to its first value
 func unflow(n, anchor *yaml.Node) {
 	if n.Style&yaml.FlowStyle == 0 {
 		return
 	}
 	n.Style &^= yaml.FlowStyle
+	if t := tail(n, false); t != n && n.FootComment != "" {
+		t.FootComment = joinComments(t.FootComment, n.FootComment)
+		n.FootComment = ""
+	}
 	if n.LineComment == "" || (anchor == nil && len(n.Content) == 0) {
 		return
 	}
