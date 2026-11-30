@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createT } from './i18n';
 import {
   addLanguageOf,
+  capitalised,
   checkedLanguage,
   inLibrary,
   seriesInLibrary,
@@ -352,50 +353,61 @@ function row(over: Partial<LibraryRow>): LibraryRow {
 }
 
 describe('the row text of an update', () => {
+  it('starts a reason that stands alone with a capital', () => {
+    expect(capitalised('needs a person to pass a check')).toBe('Needs a person to pass a check');
+    expect(capitalised('')).toBe('');
+  });
+
+  it('groups the digits of a count in the language', () => {
+    expect(savedText(1134, 'chapters', en, 'en')).toBe('Saved 1,134 chapters');
+    // Spanish leaves four digits ungrouped, so its grouping shows from five
+    expect(savedText(12345, 'chapters', es, 'es')).toContain('12.345');
+  });
+
   it('says a queued row waits, and a checking one checks', () => {
-    expect(rowText(row({ state: 'queued' }), 'chapters', en)).toBe('Waiting');
-    expect(rowText(row({ state: 'checking' }), 'chapters', en)).toBe('Checking…');
+    expect(rowText(row({ state: 'queued' }), 'chapters', en, 'en')).toBe('Waiting');
+    expect(rowText(row({ state: 'checking' }), 'chapters', en, 'en')).toBe('Checking…');
   });
 
   it('says a downloading row is downloading, with no count: Go counts the files when the series ends', () => {
-    expect(rowText(row({ state: 'downloading', saved: 2 }), 'chapters', en)).toBe('Downloading…');
+    expect(rowText(row({ state: 'downloading', saved: 2 }), 'chapters', en, 'en')).toBe('Downloading…');
   });
 
   it('says what a series saved before it failed or was cancelled, and why', () => {
-    expect(rowText(row({ state: 'failed', saved: 3, reason: '1 chapter failed' }), 'chapters', en)).toBe(
+    expect(rowText(row({ state: 'failed', saved: 3, reason: '1 chapter failed' }), 'chapters', en, 'en')).toBe(
       'Saved 3 chapters · 1 chapter failed',
     );
-    expect(rowText(row({ state: 'cancelled', saved: 2 }), 'chapters', en)).toBe('Saved 2 chapters · Cancelled');
+    expect(rowText(row({ state: 'cancelled', saved: 2 }), 'chapters', en, 'en')).toBe('Saved 2 chapters · Cancelled');
     expect(rowClass(row({ state: 'failed', saved: 3 }))).toBe('st-warning');
     expect(rowClass(row({ state: 'failed' }))).toBe('st-failed');
   });
 
   it('shows a state Go sends that the window does not know as Go named it', () => {
-    expect(rowText(row({ state: 'partial' as LibraryRow['state'] }), 'chapters', en)).toBe('partial');
+    expect(rowText(row({ state: 'partial' as LibraryRow['state'] }), 'chapters', en, 'en')).toBe('partial');
   });
 
   it('counts a saved row in chapters, volumes or files, as its series packs', () => {
-    expect(rowText(row({ state: 'done', saved: 2 }), 'chapters', en)).toBe('Saved 2 chapters');
-    expect(rowText(row({ state: 'done', saved: 1 }), 'volumes', en)).toBe('Saved 1 volume');
-    expect(rowText(row({ state: 'done', saved: 3 }), 'bundle', en)).toBe('Saved 3 files');
-    expect(savedText(1, 'parts', en)).toBe('Saved 1 chapter');
+    expect(rowText(row({ state: 'done', saved: 2 }), 'chapters', en, 'en')).toBe('Saved 2 chapters');
+    expect(rowText(row({ state: 'done', saved: 1 }), 'volumes', en, 'en')).toBe('Saved 1 volume');
+    expect(rowText(row({ state: 'done', saved: 3 }), 'bundle', en, 'en')).toBe('Saved 3 files');
+    expect(savedText(1, 'parts', en, 'en')).toBe('Saved 1 chapter');
   });
 
   it('says a series that had nothing new is up to date, and a cancelled one cancelled', () => {
-    expect(rowText(row({ state: 'uptodate' }), 'chapters', en)).toBe('Up to date');
-    expect(rowText(row({ state: 'cancelled' }), 'chapters', en)).toBe('Cancelled');
+    expect(rowText(row({ state: 'uptodate' }), 'chapters', en, 'en')).toBe('Up to date');
+    expect(rowText(row({ state: 'cancelled' }), 'chapters', en, 'en')).toBe('Cancelled');
   });
 
   it('gives a failed row its reason in English when Go sent no key for it', () => {
-    expect(rowText(row({ state: 'failed', reason: '2 chapters failed' }), 'chapters', en)).toBe(
+    expect(rowText(row({ state: 'failed', reason: '2 chapters failed' }), 'chapters', en, 'en')).toBe(
       'Failed · 2 chapters failed',
     );
-    expect(rowText(row({ state: 'failed' }), 'chapters', en)).toBe('Failed');
+    expect(rowText(row({ state: 'failed' }), 'chapters', en, 'en')).toBe('Failed');
   });
 
   it('translates a failed row by the reason key Go sent', () => {
     const reasonMsg = { key: 'library.reason.needsPerson', text: 'needs a person' };
-    expect(rowText(row({ state: 'failed', reason: reasonMsg.text, reasonMsg }), 'chapters', en)).toBe(
+    expect(rowText(row({ state: 'failed', reason: reasonMsg.text, reasonMsg }), 'chapters', en, 'en')).toBe(
       `Failed · ${en('library.reason.needsPerson')}`,
     );
   });
@@ -413,6 +425,10 @@ describe('the summary of an update', () => {
     failures: [],
     failedIDs: [],
     ...over,
+  });
+
+  it('groups the digits of each count in the headline', () => {
+    expect(headlineOf(summary({ updated: 1134 }), en, 'en')).toBe('1,134 updated');
   });
 
   it('counts each outcome in the headline', () => {

@@ -3,6 +3,7 @@
 // through the translator the caller passes in.
 
 import { say, type T } from './i18n';
+import { count as formatCount } from './i18n/format';
 import type { Tone } from './run';
 import type {
   Library,
@@ -108,13 +109,13 @@ export function failedLastLine(last: LibraryResult | null, t: T): string {
 export function changesText(notice: LibraryNotice, t: T, lang: string): string {
   const parts: string[] = [];
   if (notice.added > 0) {
-    parts.push(t('library.changed.added', { count: notice.added }));
+    parts.push(t('library.changed.added', { count: formatCount(notice.added, lang) }));
   }
   if (notice.changed > 0) {
-    parts.push(t('library.changed.changed', { count: notice.changed }));
+    parts.push(t('library.changed.changed', { count: formatCount(notice.changed, lang) }));
   }
   if (notice.removed > 0) {
-    parts.push(t('library.changed.removed', { count: notice.removed }));
+    parts.push(t('library.changed.removed', { count: formatCount(notice.removed, lang) }));
   }
 
   return new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(parts);
@@ -124,9 +125,8 @@ export function changesText(notice: LibraryNotice, t: T, lang: string): string {
 export type CommitTrigger = 'enter' | 'blur' | 'window';
 
 /**
- * What a URL box does when it's committed. remove only on Enter: leaving a box
- * never deletes a series. restore puts the saved URL back in a box left empty.
- * A window losing focus commits nothing, so the typed text stays in the box.
+ * What a URL box does when committed. Only Enter removes a series, so leaving a box never deletes one;
+ * restore puts the saved URL back in an emptied box. A window losing focus commits nothing.
  */
 export type UrlCommit = { do: 'none'; restore: boolean } | { do: 'remove' } | { do: 'set'; url: string };
 
@@ -229,9 +229,8 @@ export function removedText(t: T, name: string): string {
 }
 
 /**
- * Joins two sentences with the full stop between them, without doubling one the first
- * already ends with (a reason can end in a period or a question mark). Japanese uses
- * 「。」 and no space.
+ * Joins two sentences with a full stop, unless the first ends with one already (a reason can end in a
+ * question mark). Japanese uses 「。」 and no space.
  */
 export function joinSentences(first: string, second: string, lang: string): string {
   const ja = lang.startsWith('ja');
@@ -254,7 +253,8 @@ export function unlessLocked<A extends unknown[]>(off: boolean, handler: (...arg
 }
 
 /** A row's saved files, counted in what the series packs: chapters, volumes, or the bundle's one file */
-export function savedText(count: number, packAs: PackAs, t: T): string {
+export function savedText(n: number, packAs: PackAs, t: T, lang: string): string {
+  const count = formatCount(n, lang);
   switch (packAs) {
     case 'volumes':
       return t('library.row.savedVolumes', { count });
@@ -265,6 +265,11 @@ export function savedText(count: number, packAs: PackAs, t: T): string {
   }
 }
 
+/** A reason or an end that follows a status: capitalised where it stands alone, as the messages are written mid-sentence */
+export function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** A row's status: what it saved or is doing, and the reason or the end that follows it ('' when none) */
 export interface RowStatus {
   head: string;
@@ -272,7 +277,7 @@ export interface RowStatus {
 }
 
 /** What a row says of its run: its status in words, with a reason or an end after it */
-export function rowStatus(row: LibraryRow, packAs: PackAs, t: T): RowStatus {
+export function rowStatus(row: LibraryRow, packAs: PackAs, t: T, lang: string): RowStatus {
   switch (row.state) {
     case 'queued':
       return { head: t('library.row.waiting'), rest: '' };
@@ -281,19 +286,19 @@ export function rowStatus(row: LibraryRow, packAs: PackAs, t: T): RowStatus {
     case 'downloading':
       return { head: t('library.row.downloading'), rest: '' };
     case 'done':
-      return { head: savedText(row.saved, packAs, t), rest: '' };
+      return { head: savedText(row.saved, packAs, t, lang), rest: '' };
     case 'uptodate':
       return { head: t('library.row.upToDate'), rest: '' };
     case 'failed': {
       const reason = row.reasonMsg !== undefined || row.reason !== '' ? say(t, row.reasonMsg, row.reason) : '';
       // a series that saved files before it failed says both
       return row.saved > 0
-        ? { head: savedText(row.saved, packAs, t), rest: reason }
+        ? { head: savedText(row.saved, packAs, t, lang), rest: reason }
         : { head: t('library.row.failed'), rest: reason };
     }
     case 'cancelled':
       return row.saved > 0
-        ? { head: savedText(row.saved, packAs, t), rest: t('library.row.cancelled') }
+        ? { head: savedText(row.saved, packAs, t, lang), rest: t('library.row.cancelled') }
         : { head: t('library.row.cancelled'), rest: '' };
     default:
       // a state this window doesn't know is shown as Go named it
@@ -302,8 +307,8 @@ export function rowStatus(row: LibraryRow, packAs: PackAs, t: T): RowStatus {
 }
 
 /** A row's status in one line: the head, then the rest after a dot */
-export function rowText(row: LibraryRow, packAs: PackAs, t: T): string {
-  const { head, rest } = rowStatus(row, packAs, t);
+export function rowText(row: LibraryRow, packAs: PackAs, t: T, lang: string): string {
+  const { head, rest } = rowStatus(row, packAs, t, lang);
 
   return rest === '' ? head : t('library.row.joined', { head, rest });
 }
@@ -316,9 +321,9 @@ export function rowClass(row: LibraryRow): string {
 /** The summary's headline: each outcome that happened, counted, and the cancel when there was one */
 export function headlineOf(s: LibrarySummary, t: T, lang: string): string {
   const counted = [
-    s.updated > 0 ? t('library.summary.updated', { count: s.updated }) : '',
-    s.upToDate > 0 ? t('library.summary.upToDate', { count: s.upToDate }) : '',
-    s.failed > 0 ? t('library.summary.failed', { count: s.failed }) : '',
+    s.updated > 0 ? t('library.summary.updated', { count: formatCount(s.updated, lang) }) : '',
+    s.upToDate > 0 ? t('library.summary.upToDate', { count: formatCount(s.upToDate, lang) }) : '',
+    s.failed > 0 ? t('library.summary.failed', { count: formatCount(s.failed, lang) }) : '',
   ].filter((part) => part !== '');
   // the cancel is capitalised only when it leads the list
   const cancel = counted.length === 0 ? t('library.summary.cancelled') : t('library.summary.cancelledInList');
@@ -343,13 +348,13 @@ export function libraryTone(s: LibrarySummary): Tone {
 export function sentenceOf(s: LibrarySummary, t: T, lang: string): string {
   const saved =
     s.saved > 0
-      ? t('library.summary.sentence', { count: s.saved, dir: s.dir || '…' })
+      ? t('library.summary.sentence', { count: formatCount(s.saved, lang), dir: s.dir || '…' })
       : t('library.summary.sentenceNone');
   if (s.leftOut === 0) {
     return saved;
   }
 
-  return joinSentences(saved, t('library.summary.leftOut', { count: s.leftOut }), lang);
+  return joinSentences(saved, t('library.summary.leftOut', { count: formatCount(s.leftOut, lang) }), lang);
 }
 
 const MINUTE = 60;
@@ -390,9 +395,8 @@ export function updatedLine(updated: string, now: number, t: T, lang: string): s
 }
 
 /**
- * A push's run with each bar kept from the push before, when both are the same run
- * (running, and no fewer series done). So a bar never goes back while a run goes on;
- * a run that started again, or a finished one, takes its own numbers.
+ * A push's run with each bar kept from the push before, when both are the same run (running, no fewer
+ * series done), so a bar never goes back. A run that started again, or a finished one, takes its own numbers.
  */
 export function keepProgress(prev: LibraryRun | null, next: LibraryRun): LibraryRun {
   if (prev === null || !prev.running || !next.running || next.done < prev.done) {
@@ -408,9 +412,8 @@ export function keepProgress(prev: LibraryRun | null, next: LibraryRun): Library
 }
 
 /**
- * The language a series added from the Series screen runs with, as AddLoadedToLibrary gives it: the loaded
- * one, else the one the listing names, else the library default. The window doesn't send the listing's
- * language (a chapter carries one only with duplicates), so it passes undefined, which is unknown here.
+ * The language a series added from the Series screen runs with: the loaded one, else the listing's, else
+ * the library default. The window doesn't send the listing's language, so it's undefined here.
  */
 export function addLanguageOf(loaded: string, listed: string | undefined, defaults: string): string | undefined {
   if (loaded !== '') return loaded;
@@ -436,8 +439,7 @@ export function probeReason(entry: Pick<LibraryEntry, 'probeError' | 'probeError
 
 /**
  * The language the Series screen's add is checked under: the one the window's own add ended with for this
- * series (remembered under its key), else the one addLanguageOf works out. undefined when the window can't
- * tell, and then the URL alone decides (see seriesInLibrary).
+ * series, else addLanguageOf's. undefined when the window can't tell, and the URL alone decides.
  */
 export function checkedLanguage(
   remembered: { key: string; language: string } | null,

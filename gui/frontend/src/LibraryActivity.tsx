@@ -8,7 +8,7 @@ import { useI18n } from './i18n/react';
 import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, RefreshIcon, XIcon } from './icons';
 import { startLocked, type UpdateStart } from './LibraryDock';
 import { RowIcon } from './LibraryEntry';
-import { headlineOf, libraryTone, lockedAttrs, rowStatus, seriesName, sentenceOf, unlessLocked } from './library';
+import { capitalised, headlineOf, libraryTone, lockedAttrs, rowStatus, seriesName, sentenceOf, unlessLocked } from './library';
 import type { LibraryEntry as Entry, LibraryRow, LibraryRowState, LibraryRun, LibrarySummary, PackAs } from './types';
 
 interface Props {
@@ -142,7 +142,7 @@ function SummaryCard({
           {summary.failures.map((f, i) => (
             <li key={i}>
               {f.label !== '' && <strong>{f.label}</strong>}
-              <span>{say(t, f.reasonMsg, f.reason)}</span>
+              <span>{capitalised(say(t, f.reasonMsg, f.reason))}</span>
             </li>
           ))}
         </ul>
@@ -169,8 +169,8 @@ function SummaryCard({
 }
 
 function JobRow({ row, packAs, title, style }: { row: LibraryRow; packAs: PackAs; title: string; style: CSSProperties }) {
-  const { t } = useI18n();
-  const { head, rest } = rowStatus(row, packAs, t);
+  const { t, lang } = useI18n();
+  const { head, rest } = rowStatus(row, packAs, t, lang);
 
   return (
     <div role="listitem" className={`job ${JOB_CLASS[row.state] ?? 'job-skipped'}`} style={style}>
@@ -182,7 +182,7 @@ function JobRow({ row, packAs, title, style }: { row: LibraryRow; packAs: PackAs
           <span className="job-title">{title}</span>
           <span className="job-status">{head}</span>
         </div>
-        {rest !== '' && <span className="job-reason">{rest}</span>}
+        {rest !== '' && <span className="job-reason">{capitalised(rest)}</span>}
         {row.state === 'downloading' && (
           <div
             className="bar"

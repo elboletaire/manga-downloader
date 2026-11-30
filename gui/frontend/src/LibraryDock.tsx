@@ -4,6 +4,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { T as Translator } from './i18n';
+import { count as formatCount } from './i18n/format';
 import { richText, useI18n } from './i18n/react';
 import { RefreshIcon, Spinner, XIcon } from './icons';
 import { lockedAttrs, unlessLocked } from './library';
@@ -108,7 +109,7 @@ export function destinationText(o: Pick<Options, 'format' | 'seriesFolder'>, dir
 }
 
 export function LibraryDock({ library, running, run, start, seriesBusy, onUpdate, onCancel }: Props) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // Update and Cancel are different buttons, so the focus moves to the other one when the run
   // starts or ends, rather than falling to the body (as DownloadDock does)
   const focused = useRef<'start' | 'cancel' | null>(null);
@@ -174,7 +175,7 @@ export function LibraryDock({ library, running, run, start, seriesBusy, onUpdate
   // the dock's words name the folder with its tag, which the rich text renders in mono
   const dest = destinationText(o, library.outputDir, t);
   // a problem a series has is said, and only it is left out: the update goes on without it
-  const note = blocker !== '' ? blocker : leftOut > 0 ? t('library.dock.whyLeftOut', { count: leftOut }) : '';
+  const note = blocker !== '' ? blocker : leftOut > 0 ? t('library.dock.whyLeftOut', { count: formatCount(leftOut, lang) }) : '';
   const locked = blocker !== '' || startLocked(start, running);
 
   return (
@@ -193,7 +194,7 @@ export function LibraryDock({ library, running, run, start, seriesBusy, onUpdate
         onClick={unlessLocked(locked, onUpdate)}
       >
         <RefreshIcon size={17} />{' '}
-        {count > 0 ? t('library.dock.update', { count }) : t('library.dock.updateEmpty')}
+        {count > 0 ? t('library.dock.update', { count: formatCount(count, lang) }) : t('library.dock.updateEmpty')}
       </button>
       {note !== '' && (
         <p className="hint center" id="library-dock-why">

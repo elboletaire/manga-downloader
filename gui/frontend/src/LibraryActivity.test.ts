@@ -75,7 +75,8 @@ describe('the Activity tab after an update', () => {
     const html = render(run, entries);
     expect(html).toContain('class="failures"');
     expect(html).toContain('Omniscient Reader');
-    expect(html).toContain(en('library.reason.needsPerson'));
+    // a reason standing alone starts with a capital, though the message reads mid-sentence in lowercase
+    expect(html).toContain('Needs a person to pass a check in the browser window');
     expect(html).toContain(en('library.summary.openFolder'));
     expect(html).toContain(en('library.summary.retryFailed', { count: 1 }));
   });
