@@ -611,3 +611,53 @@ func TestRetryStatus(t *testing.T) {
 		t.Errorf("an aborted wait = %v, want ErrClosed", err)
 	}
 }
+
+// waitsForTimeout runs a load in a visible window with no timeout of its own
+// and returns how long it ran before its timeout cancelled it
+func waitsForTimeout(t *testing.T) time.Duration {
+	t.Helper()
+	abort := lock()
+	defer mu.Unlock()
+	began := time.Now()
+	err := runPage(abort, "https://www.example.com/series/1", 0, false, func(ctx context.Context, _ hooks) error {
+		<-ctx.Done()
+		return &challengeError{url: "https://www.example.com/series/1", selector: "#list"}
+	})
+	if err == nil {
+		t.Fatal("the load in the window succeeded, want its timeout to end it")
+	}
+	return time.Since(began)
+}
+
+func TestUnattendedCapsVisibleTimeout(t *testing.T) {
+	_, _ = withFake(t)
+	prevVisible, prevUnattended := visibleTimeout, unattendedTimeout
+	visibleTimeout, unattendedTimeout = 10*time.Second, 50*time.Millisecond
+	t.Cleanup(func() {
+		visibleTimeout, unattendedTimeout = prevVisible, prevUnattended
+		SetUnattended(false)
+	})
+	SetUnattended(true)
+	SetVisible(true)
+
+	if took := waitsForTimeout(t); took >= visibleTimeout {
+		t.Errorf("an unattended visible load ran %s, want it capped at %s", took, unattendedTimeout)
+	}
+}
+
+func TestAttendedKeepsVisibleTimeout(t *testing.T) {
+	_, _ = withFake(t)
+	prevVisible, prevUnattended := visibleTimeout, unattendedTimeout
+	visibleTimeout, unattendedTimeout = 150*time.Millisecond, 10*time.Second
+	t.Cleanup(func() {
+		visibleTimeout, unattendedTimeout = prevVisible, prevUnattended
+		SetUnattended(false)
+	})
+	SetUnattended(false)
+	SetVisible(true)
+
+	took := waitsForTimeout(t)
+	if took < visibleTimeout || took >= unattendedTimeout {
+		t.Errorf("an attended visible load ran %s, want it to end at %s", took, visibleTimeout)
+	}
+}

@@ -73,6 +73,18 @@ const (
 // need solving by hand. A var for the tests, guarded by mu.
 var visibleTimeout = 5 * time.Minute
 
+// unattendedTimeout replaces visibleTimeout in an unattended run, where no one
+// is there to solve a check the window waits for. A var for the tests.
+var unattendedTimeout = time.Minute
+
+// visibleLimit is how long a load in a visible window may wait, see SetUnattended
+func visibleLimit() time.Duration {
+	if unattended.Load() {
+		return unattendedTimeout
+	}
+	return visibleTimeout
+}
+
 // StatusError is a page answered with 429 or 5xx, as rate limiters send.
 // RetryAfter is the server's Retry-After, capped; zero if it sent none.
 type StatusError struct {
@@ -297,7 +309,7 @@ func GetReaderHTML(seriesURL, tabSelector, paginationSelector, linkSelector, img
 
 	t := timeout
 	if t <= 0 {
-		t = visibleTimeout
+		t = visibleLimit()
 	}
 	var html string
 	err := runPage(abort, seriesURL, t, false, func(ctx context.Context, h hooks) error {

@@ -3,10 +3,12 @@
 package browser
 
 import (
+	"errors"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/network"
@@ -131,5 +133,23 @@ func TestCollectorIgnoresSubFrameDocuments(t *testing.T) {
 
 	if got := c.snapshot(); len(got) != 2 {
 		t.Errorf("requests = %+v, want the two images kept", got)
+	}
+}
+
+func TestUnattendedPuzzleFailsAtOnce(t *testing.T) {
+	SetUnattended(true)
+	t.Cleanup(func() { SetUnattended(false) })
+
+	attentions := 0
+	h := hooks{
+		attention: func() { attentions++ },
+		rearm:     func(time.Duration) { t.Error("an unattended puzzle re-armed the timeout") },
+	}
+	err := onPuzzle(h, "https://www.example.com/series/1")
+	if !errors.Is(err, ErrNeedsPerson) {
+		t.Errorf("onPuzzle = %v, want ErrNeedsPerson", err)
+	}
+	if attentions != 0 {
+		t.Errorf("an unattended puzzle called for attention %d times", attentions)
 	}
 }
