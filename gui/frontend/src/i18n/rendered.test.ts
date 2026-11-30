@@ -633,7 +633,8 @@ describe('the rendered window in the pseudo catalog', () => {
       for (const { name: component, element } of components(screen)) {
         const html = render(element);
         expect(html, component).toContain('⟦');
-        const text = untranslated(html);
+        // the log's lines are English by design (see the gui skill), so they aren't a leak
+        const text = screen.log.reduce((rest, line) => rest.split(line.text).join(' '), untranslated(html));
         const leaked = englishLeaks.filter((english) => new RegExp(`\\b${escapeRegExp(english)}\\b`).test(text));
         expect(leaked, `${component} in ${name}`).toEqual([]);
       }

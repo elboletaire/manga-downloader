@@ -92,7 +92,8 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
 5. **Press Download.** The *Activity* tab shows each chapter as it's fetched and
    packed. *Cancel* lets the chapters already downloading finish, and starts no
    new ones. A log is one click away in the status bar, and its *Clear* button
-   empties it without touching a download that's running.
+   empties it without touching a download that's running. The log is always in
+   English, whatever the app's language, so it can be pasted into an issue as it is.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/04-downloading-dark.webp">

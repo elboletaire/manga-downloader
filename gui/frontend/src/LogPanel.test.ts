@@ -2,7 +2,7 @@ import { createElement, type MouseEvent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider } from './i18n/react';
-import { logShown, LogDrawer, StatusBar, updateClick } from './LogPanel';
+import { logShown, LogDrawer, logText, StatusBar, updateClick } from './LogPanel';
 import { KOFI_URL } from './links';
 import type { LogLine, Update } from './types';
 
@@ -174,7 +174,16 @@ describe('StatusBar translations', () => {
 });
 
 describe('LogDrawer messages', () => {
-  const drawer = (log: LogLine[]) =>
+  const log: LogLine[] = [
+    {
+      level: 'info',
+      text: 'Loaded Naruto: 2 chapters',
+      msg: { key: 'log.loaded', args: { title: 'Naruto', count: 2 }, text: 'Loaded Naruto: 2 chapters' },
+    },
+    { level: 'warn', text: 'site check: timed out' },
+  ];
+
+  const drawer = () =>
     renderToStaticMarkup(
       createElement(
         I18nProvider,
@@ -183,18 +192,16 @@ describe('LogDrawer messages', () => {
       ),
     );
 
-  it('shows a message line in the chosen language, and the plain text without one', () => {
-    const html = drawer([
-      {
-        level: 'info',
-        text: 'Loaded Naruto: 2 chapters',
-        msg: { key: 'log.loaded', args: { title: 'Naruto', count: 2 }, text: 'Loaded Naruto: 2 chapters' },
-      },
-      { level: 'warn', text: 'site check: timed out' },
-    ]);
-    expect(html).toContain('Se ha cargado Naruto: 2 capítulos');
+  it('shows the log in English in a Spanish window, while its labels are translated', () => {
+    const html = drawer();
+    expect(html).toContain('Loaded Naruto: 2 chapters');
     expect(html).toContain('site check: timed out');
-    expect(html).not.toContain('Loaded Naruto');
+    expect(html).not.toContain('Se ha cargado');
+    expect(html).toContain('<h2>Registro</h2>');
+  });
+
+  it('copies the English lines, a warning marked with its level', () => {
+    expect(logText(log)).toBe('Loaded Naruto: 2 chapters\nWARN: site check: timed out');
   });
 });
 
