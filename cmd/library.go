@@ -356,6 +356,24 @@ func missingLibraryMessage(path string) string {
 	return fmt.Sprintf(`No library file at %s: create one with a "series:" list (see docs/cli.md#library)`, path)
 }
 
+// resolveLibrary resolves the entries of f, then refuses an entry whose URL isn't
+// an http(s) URL as one with a problem, so the run reports it and skips it. The
+// app marks such a row invalid itself, through the same library.URLProblem.
+func resolveLibrary(f *library.File, typed []library.Setting) ([]library.Resolved, error) {
+	resolved, err := f.Resolve(typed)
+	if err != nil {
+		return nil, err
+	}
+	for i, res := range resolved {
+		e := res.Entry
+		if err := library.URLProblem(e.URL); err != nil && res.Err == nil {
+			resolved[i].Err = &library.EntryError{File: f.Path, Line: e.Line, Index: e.Index, URL: e.URL, Err: err}
+		}
+	}
+
+	return resolved, nil
+}
+
 // runLibrary loads the library file, updates its series and prints the outcome
 func runLibrary(cmd *cobra.Command, args []string) {
 	path := ""
@@ -375,7 +393,7 @@ func runLibrary(cmd *cobra.Command, args []string) {
 	cerr(err, "")
 
 	// a bad default or a refused typed flag fails the run before anything is fetched
-	resolved, err := f.Resolve(library.FromFlags(cmd.Flags()))
+	resolved, err := resolveLibrary(f, library.FromFlags(cmd.Flags()))
 	cerr(err, "")
 	if len(resolved) == 0 {
 		yellow("%s lists no series, so there is nothing to update", path)

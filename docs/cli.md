@@ -148,10 +148,11 @@ file), `skip-existing` (it's always on, so `false` would be ignored), and
 command line, not in a series.
 
 A bad series is reported and skipped, at its turn, while the others still
-update. A problem with the file as a whole, or with its defaults or the flags
-typed, stops the run before anything is fetched. Keys are the long flag names:
-an unknown one is an error, and so is a `filename-template` that isn't quoted,
-as an unquoted `{{.Series}}` is a YAML flow map.
+update. A series whose URL isn't an http or https address is one too. A problem
+with the file as a whole, or with its defaults or the flags typed, stops the run
+before anything is fetched. Keys are the long flag names: an unknown one is an
+error, and so is a `filename-template` that isn't quoted, as an unquoted
+`{{.Series}}` is a YAML flow map.
 
 A relative `output-dir` in the file is relative to the file's folder, not to
 the working directory, and `~` is your home folder.

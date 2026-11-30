@@ -714,18 +714,12 @@ func invalidOf(r library.Resolved) *LibraryInvalidDTO {
 	if r.Err != nil {
 		return &LibraryInvalidDTO{Reason: r.Err.Reason(), Key: r.Err.Key, Editable: r.Entry.Err == nil}
 	}
-	if !validURL(r.Entry.URL) {
+	if library.URLProblem(r.Entry.URL) != nil {
 		m := msg("library.invalid.notURL", nil)
 		return &LibraryInvalidDTO{Reason: m.Text, ReasonMsg: &m, Editable: true}
 	}
 
 	return nil
-}
-
-// validURL is whether s is an http or https address with a host
-func validURL(s string) bool {
-	u, err := url.Parse(s)
-	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 // hostOf is the host of s, "" when it has none

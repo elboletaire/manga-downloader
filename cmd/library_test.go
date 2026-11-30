@@ -200,6 +200,57 @@ func TestLibrarySkipsABadEntryAndRunsTheRest(t *testing.T) {
 	}
 }
 
+func TestLibraryRefusesANonURLEntryAndCachesNothingOfIt(t *testing.T) {
+	buf := plainLibraryOutput(t)
+	f, err := library.Parse([]byte("series:\n  - https://example.com/a\n  - url: notaurl\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := resolveLibrary(f, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+	update := func(ctx context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		for i, e := range entries {
+			got = append(got, e.URL)
+			ev.SeriesStart(i, len(entries), e)
+			ev.SeriesOpened(i, &core.Series{Title: "Title"}, nil, nil)
+			ev.SeriesDone(i, core.SeriesResult{URL: e.URL, Title: "Title", Saved: 1})
+		}
+		return nil
+	}
+	path := filepath.Join(t.TempDir(), "series.cache.json")
+	cache := &libraryCache{Cache: library.LoadCache(path), path: path}
+	rows := updateResolved(context.Background(), resolved, cache, update)
+	printLibrarySummary(color.Output, rows)
+
+	if want := []string{"https://example.com/a"}; !slices.Equal(got, want) {
+		t.Errorf("series updated = %v, want %v", got, want)
+	}
+	if code := libraryExitCode(rows); code != 1 {
+		t.Errorf("exit code = %d, want 1", code)
+	}
+	out := buf.String()
+	if !strings.Contains(out, "series.yaml:3: series 2 (notaurl): not a URL") {
+		t.Errorf("bad entry not reported with its line and reason:\n%s", out)
+	}
+	if !strings.Contains(out, "Library: 2 series, 1 failed") {
+		t.Errorf("summary does not count the bad entry:\n%s", out)
+	}
+	if _, ok := cache.Get("notaurl", ""); ok {
+		t.Error("the cache holds the bad entry")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "notaurl") {
+		t.Errorf("cache file names the bad entry:\n%s", data)
+	}
+}
+
 // oneSeriesReport parses a library file with one valid entry and returns its report
 func oneSeriesReport(t *testing.T, url string) *libraryReport {
 	t.Helper()
