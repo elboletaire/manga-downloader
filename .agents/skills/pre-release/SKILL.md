@@ -79,4 +79,4 @@ One commit, conventional, like the earlier ones (`docs: retake the screenshots a
 docs: retake the screenshots and re-record the demo gifs
 ```
 
-Add the `mock.ts`/`mock.test.ts`/`website` changes in it when they were needed. No `Co-authored-by`. Then the release goes on as `AGENTS.md` describes ("Releases").
+Add the `mock.ts`/`mock.test.ts`/`website` changes in it when they were needed. Then the release goes on as `AGENTS.md` describes ("Releases").

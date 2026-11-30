@@ -47,6 +47,10 @@ From v23.0.0 the tags stay `vX.Y.Z` but the numbers mean: major for new CLI/GUI 
 - **Homebrew**: `packaging/homebrew/tap/` holds the formula (`manga-downloader`, CLI) and cask (`manga-downloader-app`, desktop app; `Casks/manga-downloader.rb` is its deprecated old-name alias) for `elboletaire/homebrew-tap`. Each published release runs a `homebrew` job in `release.yaml` and `release-gui.yaml`, which copies them into the tap and sets the version and sha256s with `scripts/update-homebrew.sh`. Both jobs share one concurrency group. Keep the asset names in those files in step with the release workflows. See `packaging/homebrew/README.md`.
 - **Update-check Worker**: `worker/` is a Cloudflare Worker (`manga-downloader-updates`, pnpm, vitest with the Workers plugin) serving `GET /v1/latest` for the apps' update check, with a monthly-salted hash per IP and no logs. `worker-deploy.yaml` deploys it from master after `make test/worker`; the first deploy is by hand. See `worker/README.md`.
 
+## Commits
+
+Every commit is authored by the person running you, with their own `user.name` and `user.email`: never set an AI as the author, and never add a `Co-authored-by` trailer for one. Use Conventional Commits. `master` takes only signed commits, which squash merges get from GitHub. Fix a pull request in place (new commits, or a rebase and force-push), never by opening a new one. See `CONTRIBUTING.md`.
+
 ## Architecture
 
 The download flow lives in `core` (`core/download.go`, `Series.Download`), UI-agnostic so the CLI and the GUI share it. `cmd/root.go` (`Run`) is the CLI shell around it: it parses flags and renders the `core.Events` through `cmd/progress.go`.
