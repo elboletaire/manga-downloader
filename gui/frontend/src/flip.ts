@@ -46,10 +46,19 @@ export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
 
+/**
+ * The elements marked data-flip under root that are showing: a view kept
+ * mounted but hidden (the Library's header beside the Series one) has marks of
+ * its own, which must neither overwrite the visible ones nor be moved.
+ */
+function marked(root: ParentNode): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>('[data-flip]')].filter((el) => el.closest?.('[hidden]') == null);
+}
+
 /** The boxes of the elements marked data-flip under root, by their mark */
 export function measure(root: ParentNode): Map<string, Box> {
   const boxes = new Map<string, Box>();
-  root.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => {
+  marked(root).forEach((el) => {
     boxes.set(el.dataset.flip!, el.getBoundingClientRect());
   });
   return boxes;
@@ -61,7 +70,7 @@ const resets = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 /** Moves each element still marked under root from its box in `first` to where it is now */
 export function play(root: ParentNode, first: Map<string, Box>, modes: Record<string, FlipMode>): void {
   const ms = glideMs();
-  root.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => {
+  marked(root).forEach((el) => {
     const key = el.dataset.flip!;
     const from = first.get(key);
     if (from === undefined) return;
@@ -95,7 +104,7 @@ export function play(root: ParentNode, first: Map<string, Box>, modes: Record<st
 
 /** Ends a glide under root at once: the pending resets are dropped and the inline styles removed */
 export function stop(root: ParentNode): void {
-  root.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => {
+  marked(root).forEach((el) => {
     clearTimeout(resets.get(el));
     el.style.transition = el.style.transform = el.style.flex = el.style.width = '';
   });

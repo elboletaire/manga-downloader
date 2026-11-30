@@ -45,7 +45,9 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const [actionError, setActionError] = useState('');
   const [optionError, setOptionError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // each view has its own gear; the dialog hands focus back to the one showing
   const gear = useRef<HTMLButtonElement>(null);
+  const libraryGear = useRef<HTMLButtonElement>(null);
   const wasSettingsOpen = useRef(false);
   // null until the first State, which picks the view the window opens on
   const [view, setView] = useState<View | null>(null);
@@ -57,6 +59,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   // bumped by each switch the user makes, so the new view's tab takes the focus
   const [focusRequest, setFocusRequest] = useState(0);
   const [libraryError, setLibraryError] = useState('');
+  const [libraryErrorCount, setLibraryErrorCount] = useState(0);
   if (view === null && state !== null) {
     setView(bootView(state));
     setSection(state.library.running ? 'library' : 'series');
@@ -113,7 +116,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   // the gear takes the focus back once the dialog has gone, unless the browser alert took it
   useEffect(() => {
     if (wasSettingsOpen.current && !settingsOpen && browserAlert === '') {
-      gear.current?.focus();
+      (section === 'library' ? libraryGear : gear).current?.focus();
     }
     wasSettingsOpen.current = settingsOpen;
   }, [settingsOpen, browserAlert]);
@@ -219,7 +222,10 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const runLibrary = (action: () => Promise<unknown>) => {
     action().then(
       () => setLibraryError(''),
-      (e: unknown) => setLibraryError(errorMessage(e, t)),
+      (e: unknown) => {
+        setLibraryError(errorMessage(e, t));
+        setLibraryErrorCount((n) => n + 1);
+      },
     );
   };
 
@@ -352,9 +358,10 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             failure={library.failure}
             state={state.library}
             error={libraryError}
+            errorCount={libraryErrorCount}
             nav={nav}
             settingsOpen={settingsOpen}
-            settingsRef={gear}
+            settingsRef={libraryGear}
             onOpenSettings={() => setSettingsOpen(true)}
             onReload={() => runLibrary(library.reload)}
             onDismiss={() => runLibrary(library.dismissNotice)}

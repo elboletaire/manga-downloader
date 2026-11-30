@@ -17,10 +17,14 @@ interface Props {
   running: boolean;
   /** The last action's failure, translated; '' when none */
   error: string;
+  /** Counts the failures, so one repeating the last text is announced again */
+  errorCount?: number;
   nav: ReactNode;
   onReload: () => void;
   settingsOpen: boolean;
   settingsRef?: Ref<HTMLButtonElement>;
+  /** Reload's button, where focus lands when a strip it was in goes away */
+  reloadRef?: Ref<HTMLButtonElement>;
   onOpenSettings: () => void;
 }
 
@@ -29,10 +33,12 @@ export function LibraryBar({
   reading,
   running,
   error,
+  errorCount = 0,
   nav,
   onReload,
   settingsOpen,
   settingsRef,
+  reloadRef,
   onOpenSettings,
 }: Props) {
   const { t } = useI18n();
@@ -59,6 +65,7 @@ export function LibraryBar({
             )}
           </div>
           <button
+            ref={reloadRef}
             type="button"
             className="btn load-btn"
             onClick={onReload}
@@ -77,7 +84,7 @@ export function LibraryBar({
         </span>
       </div>
       {error !== '' && (
-        <div className="banner danger" role="alert">
+        <div key={errorCount} className="banner danger" role="alert">
           <AlertIcon />
           <span>{error}</span>
         </div>

@@ -128,7 +128,7 @@ function EntryRow({ entry }: { entry: LibraryEntry }) {
           <ErrorIcon size={14} />
         </span>
         <span className="entry-what">
-          {invalidReason(entry.invalid, t)}
+          <span id={`library-why-${entry.id}`}>{invalidReason(entry.invalid, t)}</span>
           {failedSpan}
         </span>
       </>
@@ -174,6 +174,8 @@ function EntryRow({ entry }: { entry: LibraryEntry }) {
             readOnly
             spellCheck={false}
             value={entry.url}
+            aria-invalid={entry.invalid !== null ? true : undefined}
+            aria-describedby={entry.invalid !== null ? `library-why-${entry.id}` : undefined}
             aria-label={t('library.entry.urlLabel', { name: entry.title || entry.host || entry.url })}
           />
         </div>

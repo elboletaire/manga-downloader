@@ -2,7 +2,7 @@
 // series on the left and the side panel on the right. The side panel's tabs,
 // Defaults and Activity, are placeholders until their changes land.
 
-import { useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { LibraryBar } from './LibraryBar';
 import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
@@ -22,6 +22,8 @@ interface Props {
   state: LibraryState;
   /** The last action's failure, translated; '' when none */
   error: string;
+  /** Counts the failures, so a repeated text is announced again */
+  errorCount?: number;
   nav: ReactNode;
   settingsOpen: boolean;
   settingsRef?: Ref<HTMLButtonElement>;
@@ -36,6 +38,7 @@ export function LibraryView({
   failure,
   state,
   error,
+  errorCount = 0,
   nav,
   settingsOpen,
   settingsRef,
@@ -46,6 +49,16 @@ export function LibraryView({
 }: Props) {
   const { t } = useI18n();
   const [tab, setTab] = useState<SideTab>('defaults');
+  // a strip going away takes its focused button with it: focus goes to the file bar's Reload
+  const reload = useRef<HTMLButtonElement>(null);
+  const strip = library !== null && (library.notice !== null || library.error !== null);
+  const hadStrip = useRef(false);
+  useEffect(() => {
+    if (hadStrip.current && !strip && (document.activeElement === document.body || document.activeElement === null)) {
+      reload.current?.focus();
+    }
+    hadStrip.current = strip;
+  }, [strip]);
 
   return (
     <>
@@ -54,10 +67,12 @@ export function LibraryView({
         reading={library === null && failure === null}
         running={state.running}
         error={error}
+        errorCount={errorCount}
         nav={nav}
         onReload={onReload}
         settingsOpen={settingsOpen}
         settingsRef={settingsRef}
+        reloadRef={reload}
         onOpenSettings={onOpenSettings}
       />
 

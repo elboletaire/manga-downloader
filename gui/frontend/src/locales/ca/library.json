@@ -40,7 +40,7 @@
     "failedLastPlain": "Va fallar l'última vegada",
     "tagAdded": "Afegit al fitxer",
     "tagChanged": "Canviat al fitxer",
-    "urlLabel": "URL de {{name}}"
+    "urlLabel": "URL: {{name}}"
   },
   "changed": {
     "text": "<strong>series.yaml ha canviat al disc</strong> i s'ha tornat a llegir: {{changes}}.",
