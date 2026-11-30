@@ -297,7 +297,7 @@ summary ends with *Open folder* and *Retry N failed*. Before any update, the tab
 says "No update yet." The summary isn't kept across a restart.
 
 While the Library is open, the status bar and its log show the update's own
-lines, such as why a chapter failed. Back on Series they show that screen's log.
+lines, such as why a chapter failed, in English as the Series log is. Back on Series they show that screen's log.
 
 The Library tab shows a spinner while an update runs. Afterwards it shows how many
 series failed in the last update, except while the Library is open. The Activity

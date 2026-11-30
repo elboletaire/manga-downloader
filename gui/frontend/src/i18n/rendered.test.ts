@@ -635,7 +635,7 @@ describe('the rendered window in the pseudo catalog', () => {
         expect(html, component).toContain('⟦');
         // the log's lines are English by design (see the gui skill), so they aren't a leak where
         // the log renders; elsewhere the same text (an Activity failure) still counts
-        const showsLog = file === 'LogPanel.tsx' || file === 'App.tsx';
+        const showsLog = file === 'LogPanel.tsx';
         const text = showsLog
           ? screen.log.reduce((rest, line) => rest.split(line.text).join(' '), untranslated(html))
           : untranslated(html);
