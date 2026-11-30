@@ -515,12 +515,6 @@ func truncateString(input string, maxLength int) string {
 	return truncated[:truncationPoint] + "..."
 }
 
-func toMetaFunc(c *color.Color) func(string) string {
-	return func(s string) string {
-		return c.Sprint(s)
-	}
-}
-
 // linkedRanges returns the range of the release a link names and its text,
 // which names a bundle of it as a typed range would
 func linkedRanges(chosen grabber.Filterable) ([]ranges.Range, string) {
