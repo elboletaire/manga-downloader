@@ -7,6 +7,7 @@ import { App } from '../App';
 import { BrowserAlert } from '../BrowserAlert';
 import { ChapterPanel } from '../ChapterPanel';
 import { DownloadDock } from '../DownloadDock';
+import { EntryOptions } from '../EntryOptions';
 import { Check, SelectField, Segmented, Switch, TextField } from '../fields';
 import { LibraryBar } from '../LibraryBar';
 import { LibraryDefaults } from '../LibraryDefaults';
@@ -22,7 +23,7 @@ import { SettingsDialog } from '../SettingsDialog';
 import { SourceBar } from '../SourceBar';
 import type { Chapter, Library, LibraryKey, LogLine, State } from '../types';
 import { UpdateDialog } from '../UpdateDialog';
-import type { DefaultWrites, LibraryWrites } from '../useLibrary';
+import type { DefaultWrites, EntryWrites, LibraryWrites } from '../useLibrary';
 import { ViewSwitch } from '../ViewSwitch';
 import { CATALOG, createT, LANG_INFO, say, type Catalog } from './index';
 import { I18nProvider } from './react';
@@ -93,6 +94,7 @@ const SCREENS: Array<[string, Partial<MockSetup>]> = [
   ['library: entries that are invalid', { scenario: 'library-invalid' }],
   ['library: the file changed on disk', { scenario: 'library-changed' }],
   ["library: the file can't be read", { scenario: 'library-broken' }],
+  ['library: own options', { scenario: 'library-options' }],
 ];
 
 interface Snapshot {
@@ -120,7 +122,7 @@ async function snapshot(setup: Partial<MockSetup>): Promise<Snapshot> {
 const noop = () => undefined;
 // the renders take no change: a write would be a test bug
 const refuse = () => Promise.reject(new Error('the render takes no change'));
-const writes: LibraryWrites & DefaultWrites = {
+const writes: LibraryWrites & DefaultWrites & EntryWrites = {
   addEntry: refuse,
   setEntryURL: refuse,
   removeEntry: refuse,
@@ -128,6 +130,9 @@ const writes: LibraryWrites & DefaultWrites = {
   setDefault: refuse,
   clearDefault: refuse,
   chooseFolder: refuse,
+  setOption: refuse,
+  clearOption: refuse,
+  clearOptions: refuse,
 };
 const later = async () => undefined;
 
@@ -218,15 +223,27 @@ function components({ state, chapters, selected, log, library, keys }: Snapshot)
         onGripCancel: noop,
         onGripLost: noop,
         onGripKey: noop,
+        open: false,
+        onToggle: noop,
+        options: null,
       }),
+    })),
+    // an entry that sets its own options shows them open, as the list does
+    ...library.entries.slice(1, 2).map((entry) => ({
+      file: 'EntryOptions.tsx',
+      name: 'EntryOptions',
+      element: createElement(EntryOptions, { library, entry, keys, updating: false, writes, onError: noop }),
     })),
     {
       file: 'LibraryList.tsx',
       name: 'LibraryList',
       element: createElement(LibraryList, {
         library,
+        keys,
         running: state.library.running,
         writes,
+        open: [],
+        onToggle: noop,
         onReload: noop,
         onDismiss: noop,
         onOpenFile: noop,

@@ -39,6 +39,7 @@ const RETURNED_VALUES: Record<string, string> = {
   parts: 'a Pack as choice, the value the options file stores',
   volumes: 'a Pack as choice, the value the options file stores',
   auto: 'a volumes setting, the value the options file stores',
+  no: 'a volumes setting, the value a series writes to pack chapters',
   'avif,webp': 'a convert-images setting, the value the options file stores',
   avif: 'a convert-images setting, the value the options file stores',
   webp: 'a convert-images setting, the value the options file stores',

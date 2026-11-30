@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AddEntry, LibraryEntry } from './LibraryEntry';
+import { EntryOptions } from './EntryOptions';
 import { Mascot } from './Mascot';
 import { T, useI18n } from './i18n/react';
 import { errorMessage } from './format';
@@ -25,6 +26,7 @@ import {
   changesText,
   countsOf,
   focusAfter,
+  isEditable,
   joinSentences,
   removedText,
   seriesName,
@@ -35,13 +37,18 @@ import {
   type PastedLine,
 } from './library';
 import { dropEdge, insideBox, keyTarget, movedText, targetIndex } from './reorder';
-import type { LibraryWrites } from './useLibrary';
-import type { Library, LibraryEntry as Entry } from './types';
+import type { EntryWrites, LibraryWrites } from './useLibrary';
+import type { Library, LibraryEntry as Entry, LibraryKey } from './types';
 
 interface Props {
   library: Library;
+  /** The keys a library file can hold, for the own options panels */
+  keys: LibraryKey[];
   running: boolean;
-  writes: LibraryWrites;
+  writes: LibraryWrites & EntryWrites;
+  /** The series whose own options panel is open, by entry id */
+  open: number[];
+  onToggle: (id: number) => void;
   onReload: () => void;
   onDismiss: () => void;
   onOpenFile: () => void;
@@ -75,7 +82,19 @@ interface Drag {
 /** How far from the list's top or bottom edge a drag scrolls it */
 const SCROLL_EDGE = 40;
 
-export function LibraryList({ library, running, writes, onReload, onDismiss, onOpenFile, onError, onAnnounce }: Props) {
+export function LibraryList({
+  library,
+  keys,
+  running,
+  writes,
+  open,
+  onToggle,
+  onReload,
+  onDismiss,
+  onOpenFile,
+  onError,
+  onAnnounce,
+}: Props) {
   const { t, lang } = useI18n();
   const counts = countsOf(library);
   const { error, notice, entries } = library;
@@ -381,6 +400,20 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
                   onGripCancel={() => finish(false)}
                   onGripLost={() => finish(false)}
                   onGripKey={(e) => gripKey(entry, index, e)}
+                  open={open.includes(entry.id)}
+                  onToggle={() => onToggle(entry.id)}
+                  options={
+                    open.includes(entry.id) && isEditable(entry) ? (
+                      <EntryOptions
+                        library={library}
+                        entry={entry}
+                        keys={keys}
+                        updating={running}
+                        writes={writes}
+                        onError={onError}
+                      />
+                    ) : null
+                  }
                 />
               ))}
               {addBox(false)}

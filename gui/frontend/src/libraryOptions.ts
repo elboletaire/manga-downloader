@@ -33,6 +33,37 @@ export function packAsOfVolumes(value: string): LibraryPackAs {
   return v === 'parts' ? 'parts' : 'volumes';
 }
 
+/**
+ * The volumes value an entry's Pack-as choice writes. Chapters writes "no" rather than clearing
+ * the key, so the series overrides a default that packs volumes; volumes writes its ranges, or auto.
+ */
+export function entryVolumesValue(packAs: LibraryPackAs, ranges: string): string {
+  switch (packAs) {
+    case 'chapters':
+      return 'no';
+    case 'parts':
+      return 'parts';
+    case 'volumes':
+      return ranges.trim() || 'auto';
+  }
+}
+
+/** The value in force for an option: the series' own when it sets one, else the library's default */
+export function inForce<F extends keyof Options>(
+  entry: { own: string[]; values: Options },
+  defaults: Options,
+  field: F,
+): Options[F] {
+  return entry.own.includes(field) ? entry.values[field] : defaults[field];
+}
+
+/** What a text box writes to a series: an empty box clears its own value, so the library's default applies */
+export function entryTextWrite(text: string): { clear: true } | { clear: false; value: string } {
+  const value = text.trim();
+
+  return value === '' ? { clear: true } : { clear: false, value };
+}
+
 /** A write to the file's defaults: the key is set to value, or removed so the built-in one applies */
 export type DefaultWrite = { clear: true; key: string } | { clear: false; key: string; value: string };
 

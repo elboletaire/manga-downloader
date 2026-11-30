@@ -5,10 +5,11 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { useI18n } from './i18n/react';
-import { ErrorIcon, GripIcon, LinkIcon, PlusIcon, SlidersIcon, Spinner, TrashIcon } from './icons';
+import { ChevronIcon, ErrorIcon, GripIcon, LinkIcon, PlusIcon, SlidersIcon, Spinner, TrashIcon } from './icons';
 import {
   failedLastLine,
   invalidReason,
+  isEditable,
   lockedAttrs,
   metaOf,
   seriesName,
@@ -41,6 +42,11 @@ export interface EntryProps {
   onGripCancel: (e: PointerEvent<HTMLButtonElement>) => void;
   onGripLost: (e: PointerEvent<HTMLButtonElement>) => void;
   onGripKey: (e: KeyboardEvent<HTMLButtonElement>) => void;
+  /** Whether the own options panel is open, and what opens or closes it */
+  open: boolean;
+  onToggle: () => void;
+  /** The own options panel, given only while it's open (the list renders it, as it has the library) */
+  options: ReactNode;
 }
 
 /** One series: its URL box, the handle and remove beside it, and under them what the cache knows, or why it can't run. */
@@ -60,6 +66,9 @@ export function LibraryEntry({
   onGripCancel,
   onGripLost,
   onGripKey,
+  open,
+  onToggle,
+  options,
 }: EntryProps) {
   const { t } = useI18n();
   const name = seriesName(entry);
@@ -71,7 +80,7 @@ export function LibraryEntry({
     setText(entry.url);
   }, [entry.url]);
 
-  const editable = entry.invalid === null || entry.invalid.editable;
+  const editable = isEditable(entry);
   const inputLocked = locked || busy || !editable;
   const refuse = (error: string) => {
     setText(entry.url);
@@ -167,6 +176,18 @@ export function LibraryEntry({
   }
 
   const own = entry.own.length;
+  const optsText =
+    own > 0 ? (
+      <>
+        <span className="own-count" aria-hidden="true">
+          {own}
+        </span>
+        <span>{t('library.entry.ownOptions', { count: own })}</span>
+        <span className="sr-only">({own})</span>
+      </>
+    ) : (
+      <span>{t('library.entry.usesDefaults')}</span>
+    );
   // locked controls stay focusable (aria-disabled, not disabled): a write that starts as focus
   // leaves a box must not drop focus to the page, so each handler ignores the event instead
   const off = locked || busy;
@@ -240,22 +261,28 @@ export function LibraryEntry({
             </span>
           )}
           {failure !== '' && <span className="error-text">{failure}</span>}
-          <span className={`entry-opts${own > 0 ? ' own' : ''}`}>
-            <SlidersIcon size={13} />
-            {own > 0 ? (
-              <>
-                <span className="own-count" aria-hidden="true">
-                  {own}
-                </span>
-                <span>{t('library.entry.ownOptions', { count: own })}</span>
-                <span className="sr-only">({own})</span>
-              </>
-            ) : (
-              <span>{t('library.entry.usesDefaults')}</span>
-            )}
-          </span>
+          {editable ? (
+            <button
+              type="button"
+              className={`btn small ghost entry-opts${own > 0 ? ' own' : ''}`}
+              aria-expanded={open}
+              aria-controls={`library-own-${entry.id}`}
+              title={t('library.entry.optionsTitle', { name })}
+              onClick={onToggle}
+            >
+              <SlidersIcon size={13} />
+              {optsText}
+              <ChevronIcon size={13} className="chev" />
+            </button>
+          ) : (
+            <span className={`entry-opts${own > 0 ? ' own' : ''}`}>
+              <SlidersIcon size={13} />
+              {optsText}
+            </span>
+          )}
         </div>
       </div>
+      {options}
     </li>
   );
 }

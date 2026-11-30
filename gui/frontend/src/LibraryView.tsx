@@ -9,12 +9,23 @@ import { LibraryDock } from './LibraryDock';
 import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
 import { ActivityIcon, SlidersIcon, Spinner } from './icons';
-import type { DefaultWrites, LibraryWrites } from './useLibrary';
+import type { DefaultWrites, EntryWrites, LibraryWrites } from './useLibrary';
 import type { Library, LibraryKey, LibraryState } from './types';
 import { LibraryBadge } from './ViewSwitch';
 
 type SideTab = 'defaults' | 'activity';
 const SIDE_TABS: SideTab[] = ['defaults', 'activity'];
+
+/** The series whose own options are open at start: ?open=<id,…> in dev and mock builds (the screenshots need no click) */
+function initialOpen(): number[] {
+  if (!(import.meta.env.DEV || import.meta.env.VITE_MOCK === '1') || typeof window === 'undefined') return [];
+
+  return (new URLSearchParams(window.location.search).get('open') ?? '')
+    .split(',')
+    .filter((id) => id !== '')
+    .map(Number)
+    .filter(Number.isInteger);
+}
 
 interface Props {
   /** null until the file has been read */
@@ -34,8 +45,8 @@ interface Props {
   onReload: () => void;
   onDismiss: () => void;
   onOpenFile: () => void;
-  /** The series writes, as the list calls them, and the defaults' writes */
-  writes: LibraryWrites & DefaultWrites;
+  /** The series writes, as the list calls them, the defaults' writes and the writes to a series' own options */
+  writes: LibraryWrites & DefaultWrites & EntryWrites;
   /** The keys a library file can hold, for the defaults' flags */
   keys: LibraryKey[];
   /** A Series download runs or loads: an update waits for it */
@@ -77,6 +88,8 @@ export function LibraryView({
 }: Props) {
   const { t } = useI18n();
   const [tab, setTab] = useState<SideTab>('defaults');
+  const [open, setOpen] = useState<number[]>(initialOpen);
+  const toggleOwn = (id: number) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   // one polite region for the list's moves, adds and removals; a repeated text is
   // a change to the region only when it differs, so every announcement alternates a no-break space
   const [announcement, setAnnouncement] = useState({ text: '', n: 0 });
@@ -118,8 +131,11 @@ export function LibraryView({
         {library !== null ? (
           <LibraryList
             library={library}
+            keys={keys}
             running={state.running}
             writes={writes}
+            open={open}
+            onToggle={toggleOwn}
             onReload={onReload}
             onDismiss={onDismiss}
             onOpenFile={onOpenFile}

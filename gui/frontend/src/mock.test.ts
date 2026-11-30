@@ -1153,3 +1153,103 @@ describe('the mock library writes', () => {
     expect(again.defaults.own.indexOf('format')).toBe(placed);
   });
 });
+
+describe("the mock library's own options", () => {
+  /** A refusal reaches the window as an error: the backend's message, or the mock's plain text */
+  async function refused(promise: Promise<unknown>): Promise<string> {
+    const error = await promise.then(
+      () => {
+        throw new Error('expected a refusal');
+      },
+      (e: unknown) => e,
+    );
+    return error instanceof Error ? error.message : (JSON.parse(error as string).key as string);
+  }
+
+  it('sets an option on one series, keeps the others on the defaults, and pushes the library', async () => {
+    const api = createMockApi('library-options');
+    const pushed = vi.fn();
+    api.onLibrary(pushed);
+    const op = (await api.library()).entries.find((e) => e.title === 'One Piece')!;
+    const library = await api.setLibraryOption(op.id, 'compress', 'true');
+    const changed = library.entries.find((e) => e.id === op.id)!;
+    expect(changed.own).toEqual(expect.arrayContaining(['language', 'compress']));
+    expect(changed.values.compress).toBe(true);
+    expect(library.text).toContain('    compress: true');
+    expect(library.entries.find((e) => e.title === 'Frieren: Beyond Journey\'s End')?.own).toEqual([]);
+    expect(pushed).toHaveBeenCalledTimes(1);
+  });
+
+  it('prints chapters on a series as volumes: "no", a quoted word YAML would read as a boolean', async () => {
+    const api = createMockApi('library-options');
+    const nm = (await api.library()).entries.find((e) => e.title === 'Nano Machine')!;
+    const library = await api.setLibraryOption(nm.id, 'volumes', 'no');
+    const changed = library.entries.find((e) => e.id === nm.id)!;
+    expect(changed.values.packAs).toBe('chapters');
+    expect(changed.own).toContain('packAs');
+    expect(library.text).toContain('    volumes: "no"');
+  });
+
+  it('writes the ranges of volumes on a series, and drops them when it packs auto', async () => {
+    const api = createMockApi('library-options');
+    const op = (await api.library()).entries.find((e) => e.title === 'One Piece')!;
+    const ranged = await api.setLibraryOption(op.id, 'volumes', '1-7/8-16');
+    const onRanges = ranged.entries.find((e) => e.id === op.id)!;
+    expect(onRanges.volumes).toBe('1-7/8-16');
+    expect(onRanges.own).toEqual(expect.arrayContaining(['packAs', 'volumes']));
+    expect(ranged.text).toContain('    volumes: 1-7/8-16');
+    const auto = await api.setLibraryOption(op.id, 'volumes', 'auto');
+    const onAuto = auto.entries.find((e) => e.id === op.id)!;
+    expect(onAuto.volumes).toBe('');
+    expect(onAuto.own).not.toContain('volumes');
+    expect(auto.text).toContain('    volumes: auto');
+  });
+
+  it('clears one option, and clears Pack as with its volumes key', async () => {
+    const api = createMockApi('library-options');
+    const bk = (await api.library()).entries.find((e) => e.title === 'Berserk')!;
+    const format = await api.clearLibraryOption(bk.id, 'format');
+    const cleared = format.entries.find((e) => e.id === bk.id)!;
+    expect(cleared.own).not.toContain('format');
+    expect(cleared.values.format).toBe('pdf');
+    expect(format.text).not.toContain('    format: epub');
+
+    const packAs = await api.clearLibraryOption(bk.id, 'volumes');
+    const unpacked = packAs.entries.find((e) => e.id === bk.id)!;
+    expect(unpacked.own).not.toEqual(expect.arrayContaining(['packAs', 'volumes']));
+    expect(unpacked.volumes).toBe('');
+    expect(unpacked.values.packAs).toBe('volumes');
+    expect(packAs.text).not.toContain('1-7/8-16');
+  });
+
+  it('clears every option a series has a control for, and keeps the keys it has none for', async () => {
+    const api = createMockApi('library-options');
+    const or = (await api.library()).entries.find((e) => e.title === 'Omniscient Reader')!;
+    await api.setLibraryOption(or.id, 'language', 'es');
+    const cleared = await api.clearLibraryOptions(or.id);
+    const series = cleared.entries.find((e) => e.id === or.id)!;
+    expect(series.own).toEqual([]);
+    expect(series.extra).toEqual([{ key: 'retry', value: '3', line: 0 }]);
+    expect(cleared.text).toContain('  - url: https://toonily.com/serie/omniscient-reader/\n    retry: 3');
+  });
+
+  it('refuses a value the setting refuses, and a defaults-only setting, and keeps the file as it was', async () => {
+    const api = createMockApi('library-options');
+    const before = await api.library();
+    const bc = before.entries.find((e) => e.title === 'Black Clover')!;
+    expect(await refused(api.setLibraryOption(bc.id, 'skip-pages', 'x'))).toBe('invalid skip-pages "x"');
+    expect(await refused(api.setLibraryOption(bc.id, 'browser-visible', 'true'))).toContain("can't be used in a library");
+    expect(await refused(api.setLibraryOption(bc.id, 'format', ''))).toContain('no value');
+    expect((await api.library()).text).toBe(before.text);
+  });
+
+  it('refuses a series that is gone, and every write while the file is unreadable', async () => {
+    const api = createMockApi('library-options');
+    expect(await refused(api.setLibraryOption(99, 'format', 'pdf'))).toBe('errors.libraryNoEntry');
+    expect(await refused(api.clearLibraryOption(99, 'format'))).toBe('errors.libraryNoEntry');
+    expect(await refused(api.clearLibraryOptions(99))).toBe('errors.libraryNoEntry');
+    const broken = createMockApi('library-broken');
+    const [first] = (await broken.library()).entries;
+    expect(await refused(broken.setLibraryOption(first.id, 'format', 'pdf'))).toBe('errors.libraryUnreadable');
+  });
+});

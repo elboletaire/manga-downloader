@@ -50,7 +50,8 @@
     "clearHint": "URL を消すとこの作品を削除します",
     "fixInFile": "ファイルで直してください",
     "addPlaceholder": "作品の URL を貼り付けて追加",
-    "addLabel": "作品を追加: その URL"
+    "addLabel": "作品を追加: その URL",
+    "optionsTitle": "{{name}}: 個別オプション"
   },
   "changed": {
     "text": "<strong>series.yaml がディスク上で変更</strong>されたため、読み直しました: {{changes}}。",
@@ -120,5 +121,25 @@
     "openFile": "ファイルを開く",
     "close": "閉じる",
     "notCreated": "ファイルはまだありません。最初のシリーズで作成されます"
+  },
+  "own": {
+    "hint": "この作品だけに適用されます。それ以外は既定の設定に従います。",
+    "setHere": "この作品で設定",
+    "libraryDefault": "ライブラリの既定",
+    "thisSeriesOnly": "この作品だけ",
+    "reset": "{{name}}: ライブラリの既定に戻す（{{value}}）",
+    "resetTitle": "ライブラリの既定に戻す（{{value}}）",
+    "resetAll": "すべて既定に戻す",
+    "resetAllTitle": "この作品の個別オプションを外します。アプリで操作できない項目はファイルに残ります。",
+    "alsoSet": "ファイルにも設定あり: {{keys}}。アプリからは操作できないため、そのまま残します。",
+    "advancedSet": "・{{count}}件をこの作品で設定",
+    "on": "オン",
+    "off": "オフ",
+    "siteDefault": "サイトの既定",
+    "all": "すべて",
+    "none": "なし",
+    "volumesLabel": "巻",
+    "volumesPlaceholder": "auto: サイトの巻",
+    "volumesHint": "この作品だけ: 巻を話の範囲で指定します（例: <code>1-7/8-16</code>）。"
   }
 }

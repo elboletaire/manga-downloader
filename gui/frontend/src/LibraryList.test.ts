@@ -4,11 +4,19 @@ import { describe, expect, it } from 'vitest';
 import { I18nProvider } from './i18n/react';
 import { LibraryList } from './LibraryList';
 import { createMockApi } from './mock';
-import type { LibraryWrites } from './useLibrary';
+import type { EntryWrites, LibraryWrites } from './useLibrary';
 
 const noop = () => undefined;
 const refuse = () => Promise.reject(new Error('the render takes no change'));
-const writes: LibraryWrites = { addEntry: refuse, setEntryURL: refuse, removeEntry: refuse, moveEntry: refuse };
+const writes: LibraryWrites & EntryWrites = {
+  addEntry: refuse,
+  setEntryURL: refuse,
+  removeEntry: refuse,
+  moveEntry: refuse,
+  setOption: refuse,
+  clearOption: refuse,
+  clearOptions: refuse,
+};
 
 function render(library: Awaited<ReturnType<ReturnType<typeof createMockApi>['library']>>): string {
   return renderToStaticMarkup(
@@ -17,8 +25,11 @@ function render(library: Awaited<ReturnType<ReturnType<typeof createMockApi>['li
       { pref: 'en', persist: async () => {}, systemLanguages: ['en-US'] },
       createElement(LibraryList, {
         library,
+        keys: [],
         running: false,
         writes,
+        open: [],
+        onToggle: noop,
         onReload: noop,
         onDismiss: noop,
         onOpenFile: noop,

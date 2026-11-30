@@ -51,7 +51,8 @@
 // The library-* scenarios (data in mock-library.ts) open on the series screen: the
 // start view's Library button (#start-library), or the Library tab, shows them.
 // library-changed and library-broken show the file's strips; &yaml (with a library
-// scenario) opens the YAML drawer as soon as the Library tab is shown.
+// scenario) opens the YAML drawer as soon as the Library tab is shown, and
+// ?open=<id,…> opens the own options of those series (library-options has them).
 
 import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';
@@ -75,6 +76,8 @@ import { OP_TITLES, OP_TITLES_JA } from './mock-onepiece';
 import {
   addSeries,
   clearDefaultOf,
+  clearOptionOf,
+  clearOptionsOf,
   isLibraryScenario,
   LIBRARY_SCENARIOS,
   mockLibrary,
@@ -83,6 +86,7 @@ import {
   Refusal,
   removeSeries,
   setDefaultOf,
+  setOptionOf,
   setSeriesURL,
 } from './mock-library';
 
@@ -1427,15 +1431,15 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async clearLibraryDefault(key) {
       return changeLibrary((library) => clearDefaultOf(library, key, LIBRARY_BASELINE));
     },
-    // the entries' own options are written by their own changes, which still return an empty library
-    async setLibraryOption() {
-      return emptyLibrary();
+    // a series' own options, as the backend writes them against the built-in values
+    async setLibraryOption(id, key, value) {
+      return changeLibrary((library) => setOptionOf(library, id, key, value, LIBRARY_BASELINE));
     },
-    async clearLibraryOption() {
-      return emptyLibrary();
+    async clearLibraryOption(id, key) {
+      return changeLibrary((library) => clearOptionOf(library, id, key));
     },
-    async clearLibraryOptions() {
-      return emptyLibrary();
+    async clearLibraryOptions(id) {
+      return changeLibrary((library) => clearOptionsOf(library, id));
     },
     // the mock's picker always answers with another folder, so the write is visible
     async chooseLibraryFolder() {

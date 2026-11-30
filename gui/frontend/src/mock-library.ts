@@ -14,6 +14,7 @@ export const LIBRARY_SCENARIOS = [
   'library-invalid',
   'library-changed',
   'library-broken',
+  'library-options',
 ] as const;
 
 export type LibraryScenario = (typeof LIBRARY_SCENARIOS)[number];
@@ -36,6 +37,8 @@ interface Seed {
   host: string;
   chapters: number;
   own?: Partial<Options>;
+  /** The series' own volume ranges, which it sets with its own packAs spec */
+  volumes?: string;
   extra?: Record<string, string>;
   last?: LibraryResult;
   invalid?: LibraryInvalid;
@@ -94,13 +97,14 @@ const SERIES = {
 const SIX: Seed[] = [SERIES.op, SERIES.bk, SERIES.or, SERIES.bc, SERIES.nm, SERIES.fr];
 
 /** The file's defaults the library shows: the baseline, with the folder and the language a first run would have set */
-function defaultsOf(baseline: Options, named: boolean): Options {
-  return named ? { ...baseline, outputDir: '/Users/reader/Manga', language: 'en' } : { ...baseline };
+function defaultsOf(baseline: Options, named: boolean, set: Partial<Options> = {}): Options {
+  return { ...baseline, ...(named ? { outputDir: '/Users/reader/Manga', language: 'en' } : {}), ...set };
 }
 
 /** An entry as the backend gives it: its values are the defaults with its own options set */
 function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
   const own = seed.own ?? {};
+  const ranges = seed.volumes ?? '';
   return {
     id,
     url: seed.url,
@@ -111,8 +115,8 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
     updated: seed.title === '' ? '' : UPDATED,
     last: seed.last ?? null,
     values: { ...defaults, ...own },
-    volumes: '',
-    own: Object.keys(own),
+    volumes: ranges,
+    own: [...Object.keys(own), ...(ranges === '' ? [] : ['volumes'])],
     extra: Object.entries(seed.extra ?? {}).map(([key, value]) => ({ key, value, line: 0 })),
     invalid: seed.invalid ?? null,
     probing: seed.probing ?? false,
@@ -202,18 +206,17 @@ function libraryOf(opts: {
   seeds: Seed[];
   named: boolean;
   baseline: Options;
+  /** Defaults the file sets on top of the named ones */
+  defaults?: Partial<Options>;
   unknown?: { key: string; value: string };
   notice?: LibraryNotice;
   tags?: Record<number, LibraryEntry['fileTag']>;
 }): Library {
-  const defaults = defaultsOf(opts.baseline, opts.named);
+  const defaults = defaultsOf(opts.baseline, opts.named, opts.defaults);
+  const defaultsOwn = [...(opts.named ? ['outputDir', 'language'] : []), ...Object.keys(opts.defaults ?? {})];
   const built = opts.seeds.map((seed, i) => entryOf(i + 1, seed, defaults));
   const entries = built.map((e) => ({ ...e, fileTag: opts.tags?.[e.id] ?? '' }));
-  const { text, entries: numbered } = fileOf(
-    { values: defaults, own: opts.named ? ['outputDir', 'language'] : [], volumes: '' },
-    entries,
-    opts.unknown,
-  );
+  const { text, entries: numbered } = fileOf({ values: defaults, own: defaultsOwn, volumes: '' }, entries, opts.unknown);
   // the error names the line the bad setting is on, in the text the file holds
   const error =
     opts.unknown === undefined
@@ -229,7 +232,7 @@ function libraryOf(opts: {
     defaults: {
       values: defaults,
       volumes: '',
-      own: opts.named ? ['outputDir', 'language'] : [],
+      own: defaultsOwn,
       extra: [],
     },
     outputDir: defaults.outputDir,
@@ -315,6 +318,22 @@ export function mockLibrary(scenario: LibraryScenario, baseline: Options): Libra
         named: true,
         baseline,
         unknown: { key: 'formt', value: 'pdf' },
+      });
+    case 'library-options':
+      // the defaults set a format and volumes, so the series' own values show as set here, and the rest as the default
+      return libraryOf({
+        exists: true,
+        named: true,
+        baseline,
+        defaults: { format: 'pdf', packAs: 'volumes' },
+        seeds: [
+          SERIES.op,
+          { ...SERIES.bk, volumes: '1-7/8-16' },
+          SERIES.or,
+          SERIES.bc,
+          { ...SERIES.nm, own: { packAs: 'chapters' } },
+          SERIES.fr,
+        ],
       });
   }
 }
@@ -425,10 +444,7 @@ function applyDefault(library: Library, key: string, value: string | null, basel
   }
 
   // a row keeps the options it sets itself, and takes every other one from the defaults
-  const entries = library.entries.map((e) => ({
-    ...e,
-    values: { ...values, ...Object.fromEntries(e.own.map((name) => [name, e.values[name as keyof Options]])) } as Options,
-  }));
+  const entries = library.entries.map((e) => resolveEntry(e, values, volumes));
   const { text, entries: numbered } = fileOf({ values, own, volumes }, entries);
 
   return {
@@ -440,6 +456,21 @@ function applyDefault(library: Library, key: string, value: string | null, basel
     entries: numbered,
     text,
   };
+}
+
+/** The range text a series' volumes take: its own ranges, none when its own spec is auto, parts or no, else the defaults' */
+function rangesOf(own: string[], volumes: string, defaultsVolumes: string): string {
+  if (own.includes('volumes')) return volumes;
+
+  return own.includes('packAs') ? '' : defaultsVolumes;
+}
+
+/** A series with its values taken from the defaults, except the options it sets itself, and its range text as rangesOf gives it */
+function resolveEntry(entry: LibraryEntry, defaults: Options, defaultsVolumes: string): LibraryEntry {
+  const own = entry.own.filter((name) => name in entry.values);
+  const values = { ...defaults, ...Object.fromEntries(own.map((name) => [name, entry.values[name as keyof Options]])) };
+
+  return { ...entry, values: values as Options, volumes: rangesOf(entry.own, entry.volumes, defaultsVolumes) };
 }
 
 /** Sets a default, as the backend's SetLibraryDefault does, against the mock's built-in values */
@@ -533,6 +564,84 @@ function positionOf(library: Library, id: number): number {
   }
 
   return at;
+}
+
+/** The settings a series may clear or set empty: the ones whose built-in value is "" (as the backend's emptyByDefault) */
+const EMPTY_OK = ['language', 'scanlator', 'skip-pages', 'volumes', 'output-dir'];
+
+/** Whether a volumes value names chapter ranges, rather than the spellings for the whole series (auto, parts) or for one file per chapter (no) */
+function isRanges(value: string): boolean {
+  const v = value.trim().toLowerCase();
+
+  return v !== '' && v !== 'auto' && v !== 'parts' && packAsOfVolumes(v) !== 'chapters';
+}
+
+/**
+ * A series' option set to value, as the backend's SetLibraryOption does: checked as a default is,
+ * a defaults-only setting refused, and volumes sets Pack as (and its ranges, when it names some).
+ */
+export function setOptionOf(library: Library, id: number, key: string, value: string, baseline: Options): Library {
+  const at = positionOf(library, id);
+  const known = MOCK_KEYS.find((k) => k.name === key);
+  if (!known) {
+    throw new Error(`unknown setting ${key}`);
+  }
+  if (known.defaultsOnly) {
+    throw new Error(`${key} can't be used in a library: it applies to every series of the run, so set it in defaults or on the command line`);
+  }
+  if (value === '' && !EMPTY_OK.includes(key)) {
+    throw new Error(`"${key}": no value`);
+  }
+  const refusal = refusalOf(key, value);
+  if (refusal !== null) {
+    throw new Error(refusal);
+  }
+  const entry = library.entries[at];
+  const field = known.field;
+  const values: Options = { ...entry.values };
+  let own = entry.own.filter((name) => name !== field);
+  let volumes = entry.volumes;
+  if (field === 'packAs') {
+    values.packAs = packAsOfVolumes(value);
+    own = [...own.filter((name) => name !== 'volumes'), 'packAs'];
+    volumes = isRanges(value) ? value.trim() : '';
+    if (isRanges(value)) own.push('volumes');
+  } else {
+    Object.assign(values, { [field]: fieldValue(field, value) });
+    own.push(field);
+  }
+  const next = { ...entry, values, own, volumes: rangesOf(own, volumes, library.defaults.volumes) };
+
+  return withEntries(
+    library,
+    library.entries.map((e, i) => (i === at ? next : e)),
+  );
+}
+
+/** A series' option removed, so the library's default applies; for Pack as, its volumes key goes with it */
+export function clearOptionOf(library: Library, id: number, key: string): Library {
+  const at = positionOf(library, id);
+  const known = MOCK_KEYS.find((k) => k.name === key);
+  if (!known) {
+    throw new Error(`unknown setting ${key}`);
+  }
+  const entry = library.entries[at];
+  const own = entry.own.filter((name) => name !== known.field && !(known.field === 'packAs' && name === 'volumes'));
+
+  return withEntries(
+    library,
+    library.entries.map((e, i) => (i === at ? resolveEntry({ ...entry, own }, library.defaults.values, library.defaults.volumes) : e)),
+  );
+}
+
+/** Every control's option of a series removed; the keys with no control stay in its entry */
+export function clearOptionsOf(library: Library, id: number): Library {
+  const at = positionOf(library, id);
+
+  return withEntries(
+    library,
+    library.entries.map((e, i) => (i === at ? resolveEntry({ ...e, own: [] }, library.defaults.values, library.defaults.volumes) : e)),
+  );
 }
 
 /** Adds the URL as the last series; a URL the library has is refused */

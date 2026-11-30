@@ -29,6 +29,10 @@ export interface LibraryData {
   /** Sets a default, by its flag name; the backend clears it instead when the value is the built-in one */
   setDefault: (key: string, value: string) => Promise<Library>;
   clearDefault: (key: string) => Promise<Library>;
+  /** Sets an option of one series, by its flag name, and clears one or all of them (the keys with no control stay) */
+  setOption: (id: number, key: string, value: string) => Promise<Library>;
+  clearOption: (id: number, key: string) => Promise<Library>;
+  clearOptions: (id: number) => Promise<Library>;
   /** Picks the defaults' folder with the picker titled title; a cancelled picker changes nothing */
   chooseFolder: (title: string) => Promise<Library>;
 }
@@ -38,6 +42,9 @@ export type LibraryWrites = Pick<LibraryData, 'addEntry' | 'setEntryURL' | 'remo
 
 /** The defaults' writes, for the Defaults form to call */
 export type DefaultWrites = Pick<LibraryData, 'setDefault' | 'clearDefault' | 'chooseFolder'>;
+
+/** The writes to one series' own options, for its options panel to call */
+export type EntryWrites = Pick<LibraryData, 'setOption' | 'clearOption' | 'clearOptions'>;
 
 /**
  * The library while the Library view is open: read on the first opening, checked
@@ -194,6 +201,9 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
     moveEntry: (id, to) => write(api.moveLibraryEntry(id, to)),
     setDefault: (key, value) => write(api.setLibraryDefault(key, value)),
     clearDefault: (key) => write(api.clearLibraryDefault(key)),
+    setOption: (id, key, value) => write(api.setLibraryOption(id, key, value)),
+    clearOption: (id, key) => write(api.clearLibraryOption(id, key)),
+    clearOptions: (id) => write(api.clearLibraryOptions(id)),
     chooseFolder: (title) => write(api.chooseLibraryFolder(title)),
   };
 }

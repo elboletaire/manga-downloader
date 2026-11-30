@@ -2897,6 +2897,141 @@ a.version:hover {
   color: var(--accent-text);
 }
 
+/* an entry's own options: the panel under its row, and the fields that show a value the series sets, or the default dashed */
+.entry-opts .chev {
+  transition: transform 0.15s var(--ease);
+}
+
+.entry-opts[aria-expanded='true'] .chev {
+  transform: rotate(90deg);
+}
+
+.entry-panel {
+  margin: 8px 0 4px 28px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  animation: pop-in 0.2s var(--ease);
+}
+
+.entry-panel > .hint {
+  margin: 0;
+}
+
+.own-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  margin-top: 10px;
+}
+
+.ofield {
+  align-content: start;
+  padding-left: 9px;
+  border-left: 2px solid transparent;
+  min-width: 0;
+}
+
+.ofield.own {
+  border-left-color: var(--accent);
+}
+
+.ofield.wide {
+  grid-column: 1 / -1;
+}
+
+.ofield:not(.own) .switch {
+  opacity: 0.6;
+}
+
+.ofield:not(.own) .check {
+  border-style: dashed;
+}
+
+.slot-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+
+.slot-row > label,
+.slot-row > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.own-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.own-tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.inherit-tag {
+  flex: none;
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.btn.reset {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+/* an inherited choice: the default shows as a dashed outline, not as a pressed pill */
+.segmented.inherited label.on {
+  background: transparent;
+  box-shadow: none;
+  outline: 1.5px dashed var(--border-strong);
+  outline-offset: -2px;
+  color: var(--text-2);
+}
+
+.own-adv {
+  margin-top: 12px;
+}
+
+.own-adv > summary {
+  padding-left: 9px;
+}
+
+.own-adv .own-grid {
+  margin-top: 12px;
+}
+
+.panel-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.panel-foot > .hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.also-set {
+  color: var(--text-2);
+}
+
 .entry-opts .own-count {
   display: inline-grid;
   place-items: center;

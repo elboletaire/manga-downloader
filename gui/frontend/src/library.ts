@@ -67,6 +67,11 @@ export function shortPath(path: string): string {
   return path.replace(/^(?:\/home\/[^/]+|\/Users\/[^/]+|[A-Za-z]:\\Users\\[^\\]+)(?=[\\/]|$)/, '~');
 }
 
+/** Whether a row can be edited: an entry the file can't parse is read-only, the rest can take a URL and options */
+export function isEditable(entry: Pick<LibraryEntry, 'invalid'>): boolean {
+  return entry.invalid === null || entry.invalid.editable;
+}
+
 /** Why an entry can't run: the backend's message translated when it sent one */
 export function invalidReason(invalid: LibraryInvalid, t: T): string {
   return say(t, invalid.reasonMsg, invalid.reason);

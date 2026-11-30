@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultWrite,
+  entryTextWrite,
+  entryVolumesValue,
   formatName,
+  inForce,
   jpegQualityOf,
   keyOf,
   othersOwn,
@@ -11,7 +14,7 @@ import {
   volumesValueOf,
 } from './libraryOptions';
 import { createT } from './i18n';
-import type { LibraryKey } from './types';
+import type { LibraryKey, Options } from './types';
 
 const en = createT('en');
 
@@ -112,5 +115,50 @@ describe('the JPEG quality box', () => {
     for (const text of ['0', '101', '1.5', 'abc', '-3']) {
       expect(jpegQualityOf(text)).toBeNull();
     }
+  });
+});
+
+describe('Pack as on a series', () => {
+  it('writes chapters as volumes: no, so a default that packs volumes is overridden', () => {
+    expect(entryVolumesValue('chapters', '')).toBe('no');
+    expect(entryVolumesValue('parts', '')).toBe('parts');
+  });
+
+  it('writes the volumes box ranges for volumes, or auto when the box is empty', () => {
+    expect(entryVolumesValue('volumes', ' 1-7/8-16 ')).toBe('1-7/8-16');
+    expect(entryVolumesValue('volumes', '  ')).toBe('auto');
+  });
+
+  it('reads each value it writes back as the choice it came from', () => {
+    for (const choice of ['chapters', 'parts', 'volumes'] as const) {
+      expect(packAsOfVolumes(entryVolumesValue(choice, '1-7'))).toBe(choice);
+    }
+  });
+});
+
+describe('the value in force', () => {
+  /** Options with only the given values set: the rest is for the test to ignore */
+  const opts = (values: Partial<Options>): Options => values as Options;
+
+  it('is the series own value when it sets one', () => {
+    const entry = { own: ['format'], values: opts({ format: 'epub' }) };
+    expect(inForce(entry, opts({ format: 'cbz' }), 'format')).toBe('epub');
+  });
+
+  it('is the library default when the series does not set it', () => {
+    const entry = { own: ['format'], values: opts({ format: 'epub', language: 'en' }) };
+    expect(inForce(entry, opts({ format: 'cbz', language: 'es' }), 'language')).toBe('es');
+    expect(inForce({ own: [], values: opts({ format: 'cbz' }) }, opts({ format: 'pdf' }), 'format')).toBe('pdf');
+  });
+});
+
+describe('a text box on a series', () => {
+  it('clears the own value when the box is empty or blank', () => {
+    expect(entryTextWrite('')).toEqual({ clear: true });
+    expect(entryTextWrite('   ')).toEqual({ clear: true });
+  });
+
+  it('sets the trimmed value otherwise', () => {
+    expect(entryTextWrite(' es ')).toEqual({ clear: false, value: 'es' });
   });
 });

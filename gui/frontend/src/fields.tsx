@@ -155,16 +155,25 @@ interface SwitchProps {
   checked: boolean;
   disabled?: boolean;
   locked?: boolean;
+  /** Shown after the label: the tag and reset button of an option the series sets itself */
+  slot?: ReactNode;
   onChange: (on: boolean) => void;
 }
 
 /** An on/off option, drawn as a switch but a real checkbox underneath */
-export function Switch({ label, description, checked, disabled, locked, onChange }: SwitchProps) {
+export function Switch({ label, description, checked, disabled, locked, slot, onChange }: SwitchProps) {
   const id = useId();
   return (
     <div className="switch-row">
       <div className="switch-text">
-        <label htmlFor={id}>{label}</label>
+        {slot === undefined ? (
+          <label htmlFor={id}>{label}</label>
+        ) : (
+          <div className="slot-row">
+            <label htmlFor={id}>{label}</label>
+            {slot}
+          </div>
+        )}
         {description && (
           <p className="hint" id={`${id}-desc`}>
             {description}
@@ -188,6 +197,22 @@ export function Switch({ label, description, checked, disabled, locked, onChange
   );
 }
 
+/** A group's legend, with the slot (the tag and reset of an own option) after the label when one is passed */
+export function Legend({ label, slot }: { label: ReactNode; slot?: ReactNode }) {
+  return (
+    <legend>
+      {slot === undefined ? (
+        label
+      ) : (
+        <span className="slot-row">
+          <span>{label}</span>
+          {slot}
+        </span>
+      )}
+    </legend>
+  );
+}
+
 interface SegmentedProps<T extends string> {
   label: string;
   value: T;
@@ -196,16 +221,30 @@ interface SegmentedProps<T extends string> {
   locked?: boolean;
   /** Shown under the choices, as a count of series that set the option themselves */
   note?: ReactNode;
+  /** Drawn dashed: the value shown is the library's default, not the series' own */
+  inherited?: boolean;
+  /** Shown after the label, on the legend's line: the tag and reset of an own option */
+  slot?: ReactNode;
   onChange: (value: T) => void;
 }
 
 /** A choice of a few, as radio buttons drawn side by side */
-export function Segmented<T extends string>({ label, value, options, disabled, locked, note, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  disabled,
+  locked,
+  note,
+  inherited,
+  slot,
+  onChange,
+}: SegmentedProps<T>) {
   const name = useId();
   return (
     <fieldset className="field segmented-field" disabled={disabled} aria-disabled={locked || undefined}>
-      <legend>{label}</legend>
-      <div className="segmented">
+      <Legend label={label} slot={slot} />
+      <div className={`segmented${inherited ? ' inherited' : ''}`}>
         {options.map((o) => (
           <label key={o.value} className={o.value === value ? 'on' : undefined}>
             <input
