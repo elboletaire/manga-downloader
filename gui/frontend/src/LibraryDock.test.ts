@@ -3,19 +3,29 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createT } from './i18n';
 import { I18nProvider } from './i18n/react';
-import { destinationText, LibraryDock, libraryBlocker, updatableCount } from './LibraryDock';
+import {
+  askStart,
+  destinationText,
+  LibraryDock,
+  libraryBlocker,
+  pushedStart,
+  refusedStart,
+  sentStart,
+  startLocked,
+  updatableCount,
+} from './LibraryDock';
 import { createMockApi } from './mock';
 import type { Library } from './types';
 
 const en = createT('en');
 const noop = () => undefined;
 
-function dock(library: Library, running = false, seriesBusy = false): string {
+function dock(library: Library, running = false, seriesBusy = false, starting = false): string {
   return renderToStaticMarkup(
     createElement(
       I18nProvider,
       { pref: 'en', persist: async () => {}, systemLanguages: ['en-US'] },
-      createElement(LibraryDock, { library, running, seriesBusy, onUpdate: noop }),
+      createElement(LibraryDock, { library, running, starting, seriesBusy, onUpdate: noop }),
     ),
   );
 }
@@ -89,5 +99,40 @@ describe('the dock markup', () => {
       'EPUB files in <dir>/Manga</dir>, a folder per series',
     );
     expect(destinationText({ format: 'raw', seriesFolder: false }, '', en)).toBe('Image folders in <dir>…</dir>');
+  });
+});
+
+describe('the update start', () => {
+  it('asks once: a second click while asking or sent does not ask again', () => {
+    expect(askStart('idle')).toBe('asking');
+    expect(askStart('asking')).toBe('asking');
+    expect(askStart('sent')).toBe('sent');
+  });
+
+  it('is sent once the call went through, and idle again when refused', () => {
+    expect(sentStart('asking')).toBe('sent');
+    expect(sentStart('idle')).toBe('idle');
+    expect(refusedStart()).toBe('idle');
+  });
+
+  it('ends on a push that shows the run, or one that came after the call', () => {
+    expect(pushedStart('asking', true)).toBe('idle');
+    expect(pushedStart('sent', false)).toBe('idle');
+    expect(pushedStart('asking', false)).toBe('asking');
+  });
+
+  it('locks the update while a run goes on or a start is in flight', () => {
+    expect(startLocked('idle', false)).toBe(false);
+    expect(startLocked('asking', false)).toBe(true);
+    expect(startLocked('sent', false)).toBe(true);
+    expect(startLocked('idle', true)).toBe(true);
+  });
+});
+
+describe('the update button while a start is in flight', () => {
+  it('is aria-disabled with no reason, so focus stays on it', async () => {
+    const html = dock(await library('library'), false, false, true);
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).not.toContain('id="library-dock-why"');
   });
 });

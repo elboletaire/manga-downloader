@@ -111,7 +111,7 @@
     "whyNone": "Ninguna de las entradas se puede actualizar.",
     "whyLeftOut_one": "{{count}} entrada tiene un problema y se dejará fuera.",
     "whyLeftOut_other": "{{count}} entradas tienen un problema y se dejarán fuera.",
-    "whyBusy": "Hay una descarga en curso. La biblioteca se actualizará cuando termine.",
+    "whyBusy": "Hay una descarga en curso. Puedes actualizar la biblioteca cuando termine.",
     "whyRunning": "La biblioteca se está actualizando."
   }
 }

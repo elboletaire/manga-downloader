@@ -79,6 +79,18 @@ describe('the Defaults form', () => {
     expect(markup).toContain('aria-disabled="true"');
   });
 
+  it('locks the controls silently until the keys have loaded', async () => {
+    const { library } = await fixture();
+    const markup = form(library, [], false);
+    expect(markup).toContain('aria-disabled="true"');
+    expect(markup).not.toContain('class="locked-note"');
+  });
+
+  it('shows no lock note while the file is readable and no update runs', async () => {
+    const { library, keys } = await fixture();
+    expect(form(library, keys)).not.toContain('class="locked-note"');
+  });
+
   it('leaves the controls open when nothing locks them', async () => {
     const { library, keys } = await fixture();
     const markup = form(library, keys);

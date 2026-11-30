@@ -3,7 +3,7 @@
 // as the file's flags are spelled.
 
 import { createT, type Vars } from './i18n';
-import { packAsOfVolumes, valueText } from './libraryOptions';
+import { jpegQualityOf, packAsOfVolumes, valueText } from './libraryOptions';
 import { moveTo } from './reorder';
 import type { Library, LibraryEntry, LibraryInvalid, LibraryKey, LibraryNotice, LibraryResult, Options } from './types';
 
@@ -295,6 +295,31 @@ function fieldValue(field: keyof Options, value: string): Options[keyof Options]
 }
 
 /**
+ * The reason the backend refuses a value it can't write, as its plain error gives it; null when the
+ * value is fine. The checks are the main ones only: a skip-pages range, convert-images tokens, the
+ * JPEG quality, and a template with its braces paired.
+ */
+function refusalOf(key: string, value: string): string | null {
+  switch (key) {
+    case 'skip-pages': {
+      const range = /^-?\d+(?:-(?:-?\d+))?$/;
+      return value.split(',').every((part) => range.test(part.trim())) ? null : `invalid skip-pages "${value}"`;
+    }
+    case 'convert-images': {
+      const tokens = value.split(',').map((token) => token.trim().toLowerCase());
+      const bad = tokens.find((token) => token !== '' && !['avif', 'webp', 'none'].includes(token));
+      return bad === undefined ? null : `"${bad}" isn't a convert-images value: avif, webp or none`;
+    }
+    case 'jpeg-quality':
+      return jpegQualityOf(value) === null ? 'jpeg-quality must be a whole number from 1 to 100' : null;
+    case 'filename-template':
+      return value.split('{{').length !== value.split('}}').length ? "filename-template isn't a valid template" : null;
+    default:
+      return null;
+  }
+}
+
+/**
  * The library with a default set (value) or removed (null), as the backend writes it: a built-in
  * value clears the key, except output-dir. The rows take the new defaults, keeping their own options.
  */
@@ -303,22 +328,33 @@ function applyDefault(library: Library, key: string, value: string | null, basel
   if (!known) {
     throw new Error(`unknown setting ${key}`);
   }
+  if (value !== null && value !== '') {
+    const refusal = refusalOf(key, value);
+    if (refusal !== null) {
+      throw new Error(refusal);
+    }
+  }
   const builtin = mockLibraryKeys(baseline).find((k) => k.name === key)?.default ?? '';
   const clear = value === null || (key !== 'output-dir' && value === builtin);
   const field = known.field;
-  const own = library.defaults.own.filter((name) => name !== field);
+  // a key set again keeps its place in the file; a cleared one leaves it
+  const own = clear
+    ? library.defaults.own.filter((name) => name !== field)
+    : library.defaults.own.includes(field)
+      ? [...library.defaults.own]
+      : [...library.defaults.own, field];
   let volumes = library.defaults.volumes;
   let values: Options;
   if (clear) {
     values = { ...library.defaults.values, [field]: baseline[field] } as Options;
-    volumes = '';
+    if (key === 'volumes') {
+      volumes = '';
+    }
   } else if (key === 'volumes') {
     values = { ...library.defaults.values, packAs: packAsOfVolumes(value) };
     volumes = packAsOfVolumes(value) === 'volumes' && value !== 'auto' ? value : '';
-    own.push(field);
   } else {
     values = { ...library.defaults.values, [field]: fieldValue(field, value) } as Options;
-    own.push(field);
   }
 
   // a row keeps the options it sets itself, and takes every other one from the defaults

@@ -1,8 +1,6 @@
-// The Defaults tab: the options every series of the library takes unless its own
-// settings say otherwise. Each control writes the file's defaults block at once
-// and takes the library the backend returns. The form is the Options panel's,
-// with Skip existing locked on, Pack as without "One file", a Filter group, and
-// a count of the series that set an option themselves.
+// The Defaults tab: the options every series takes unless its own settings say
+// otherwise, written to the file's defaults block at once. Skip existing is locked
+// on, Pack as has no "One file", and each field counts the series that set it.
 
 import { useRef, useState, type ReactNode } from 'react';
 import {
@@ -23,6 +21,7 @@ import { TEMPLATE_TOKENS } from './OptionsPanel';
 import {
   defaultWrite,
   formatName,
+  jpegQualityOf,
   keyOf,
   othersOwn,
   packAsWrite,
@@ -55,9 +54,10 @@ function packHintsOf(t: Translator): Record<LibraryPackAs, string> {
 export function LibraryDefaults({ library, keys, updating, writes, onError }: Props) {
   const { t } = useI18n();
   const o = library.defaults.values;
-  // a write in flight locks the form too, and keeps focus where it is (the controls are aria-disabled, not disabled)
+  // the file or an update locks the form, and says so; a write in flight, or keys not read yet, locks it too but silently
   const [pending, setPending] = useState(false);
-  const locked = updating || library.error !== null || pending;
+  const frozen = updating || library.error !== null;
+  const locked = frozen || pending || keys.length === 0;
   const busy = useRef(false);
   const hints = packHintsOf(t);
   const flags = convertFlagsOf(o.convertImages);
@@ -96,7 +96,7 @@ export function LibraryDefaults({ library, keys, updating, writes, onError }: Pr
   };
 
   const builtin = (field: keyof Options): string => keyOf(keys, field)?.default ?? '';
-  /** How many series set the option themselves, as a note on the field's line; undefined when none does */
+  /** How many series set the option themselves, as a note on the field (under the choices, for a choice); undefined when none does */
   const note = (field: keyof Options): ReactNode => {
     const count = othersOwn(library.entries, field);
 
@@ -117,7 +117,7 @@ export function LibraryDefaults({ library, keys, updating, writes, onError }: Pr
 
   return (
     <div className="options">
-      {locked && (
+      {frozen && (
         <p className="locked-note" role="status">
           {library.error !== null ? t('library.defaults.lockedUnreadable') : t('library.defaults.lockedUpdating')}
         </p>
@@ -309,11 +309,11 @@ export function LibraryDefaults({ library, keys, updating, writes, onError }: Pr
             note={note('jpegQuality')}
             hint={t('options.pages.quality.hint')}
             onCommit={(text) => {
-              const quality = Number(text);
-              if (!Number.isInteger(quality) || quality < 1 || quality > 100) {
+              const quality = jpegQualityOf(text);
+              if (quality === null) {
                 return Promise.reject(new Error(t('options.pages.quality.invalid')));
               }
-              return put('jpegQuality', String(quality));
+              return put('jpegQuality', quality);
             }}
             onError={onError}
           />

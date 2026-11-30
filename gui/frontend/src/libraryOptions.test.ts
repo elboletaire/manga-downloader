@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultWrite,
   formatName,
+  jpegQualityOf,
   keyOf,
   othersOwn,
   packAsOfVolumes,
@@ -92,5 +93,24 @@ describe('the flag of an option', () => {
     expect(valueText(90)).toBe('90');
     expect(valueText('epub')).toBe('epub');
     expect(formatName('pdf', en)).toBe('PDF');
+  });
+});
+
+describe('the JPEG quality box', () => {
+  it('reads a whole number from 1 to 100, trimmed', () => {
+    expect(jpegQualityOf('85')).toBe('85');
+    expect(jpegQualityOf(' 1 ')).toBe('1');
+    expect(jpegQualityOf('100')).toBe('100');
+  });
+
+  it('clears the key for an empty box, so the built-in quality applies', () => {
+    expect(jpegQualityOf('')).toBe('');
+    expect(jpegQualityOf('   ')).toBe('');
+  });
+
+  it('refuses anything else', () => {
+    for (const text of ['0', '101', '1.5', 'abc', '-3']) {
+      expect(jpegQualityOf(text)).toBeNull();
+    }
   });
 });

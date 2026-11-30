@@ -1,7 +1,6 @@
-// The Library view: its header (LibraryBar), then the workspace with the list of
-// series on the left and the side panel on the right: the Defaults tab, and the
-// dock under it with Update library. The Activity tab is a placeholder until its
-// change lands.
+// The Library view: its header (LibraryBar), then the list of series on the left
+// and the side panel on the right, with the Defaults tab and the dock under it.
+// The Activity tab is a placeholder until its change lands.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { LibraryBar } from './LibraryBar';
@@ -43,6 +42,8 @@ interface Props {
   seriesBusy: boolean;
   /** Runs an update of every series, unattended */
   onUpdate: () => void;
+  /** An update is being started: the dock's button stays locked until its run shows */
+  updateStarting: boolean;
   /** Sets the banner's failure, translated; '' clears it */
   onError: (text: string) => void;
 }
@@ -64,6 +65,7 @@ export function LibraryView({
   keys,
   seriesBusy,
   onUpdate,
+  updateStarting,
   onError,
 }: Props) {
   const { t } = useI18n();
@@ -170,7 +172,13 @@ export function LibraryView({
             </div>
           ))}
           {library !== null && (
-            <LibraryDock library={library} running={state.running} seriesBusy={seriesBusy} onUpdate={onUpdate} />
+            <LibraryDock
+              library={library}
+              running={state.running}
+              starting={updateStarting}
+              seriesBusy={seriesBusy}
+              onUpdate={onUpdate}
+            />
           )}
         </aside>
       </main>

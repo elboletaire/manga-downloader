@@ -111,7 +111,7 @@
     "whyNone": "None of the entries can be updated.",
     "whyLeftOut_one": "{{count}} entry has a problem and will be left out.",
     "whyLeftOut_other": "{{count}} entries have a problem and will be left out.",
-    "whyBusy": "A download is running. The library updates once it has finished.",
+    "whyBusy": "A download is running. You can update the library once it has finished.",
     "whyRunning": "The library is updating."
   }
 }

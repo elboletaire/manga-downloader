@@ -111,7 +111,7 @@
     "whyNone": "Cap de les entrades no es pot actualitzar.",
     "whyLeftOut_one": "{{count}} entrada té un problema i se'n deixarà fora.",
     "whyLeftOut_other": "{{count}} entrades tenen un problema i se'n deixaran fora.",
-    "whyBusy": "Hi ha una baixada en curs. La biblioteca s'actualitzarà quan acabi.",
+    "whyBusy": "Hi ha una baixada en curs. Pots actualitzar la biblioteca quan acabi.",
     "whyRunning": "La biblioteca s'està actualitzant."
   }
 }

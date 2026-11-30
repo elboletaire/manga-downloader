@@ -1,7 +1,6 @@
-// The Library's option helpers: how a Pack-as choice is written to the file's
-// volumes setting and read back, what a default write does against the built-in
-// value, and how many series set an option themselves. Pure, so the Defaults
-// form and its tests share one rule.
+// The Library's option helpers: Pack as in the file's volumes setting, a default
+// write against its built-in value, the JPEG quality box, and the count of series
+// that set an option themselves. Pure, so the form and its tests share one rule.
 
 import type { T } from './i18n';
 import type { LibraryKey, LibraryEntry, Options, PackAs } from './types';
@@ -58,6 +57,20 @@ export function packAsWrite(packAs: LibraryPackAs): DefaultWrite {
 /** The library key that writes an option the window shows as field, or undefined when no key does */
 export function keyOf(keys: LibraryKey[], field: keyof Options): LibraryKey | undefined {
   return keys.find((k) => k.field === field);
+}
+
+/**
+ * The JPEG quality a box holds, as the file writes it: '' when the box is empty
+ * (the key is cleared), null when it isn't a whole number from 1 to 100
+ */
+export function jpegQualityOf(text: string): string | null {
+  const value = text.trim();
+  if (value === '') {
+    return '';
+  }
+  const quality = Number(value);
+
+  return Number.isInteger(quality) && quality >= 1 && quality <= 100 ? String(quality) : null;
 }
 
 /** The text a setting's value is written as in the file, as the Options hold it */

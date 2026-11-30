@@ -8,10 +8,43 @@ import { lockedAttrs, unlessLocked } from './library';
 import { formatName } from './libraryOptions';
 import type { Library, LibraryEntry, Options } from './types';
 
+/**
+ * An update's start, from the click: 'asking' while the call is in flight, 'sent'
+ * once it went through and the library's push hasn't shown the run yet
+ */
+export type UpdateStart = 'idle' | 'asking' | 'sent';
+
+/** The click asks for the update, unless one is already being asked for or sent */
+export function askStart(start: UpdateStart): UpdateStart {
+  return start === 'idle' ? 'asking' : start;
+}
+
+/** The call went through: the start is sent */
+export function sentStart(start: UpdateStart): UpdateStart {
+  return start === 'asking' ? 'sent' : start;
+}
+
+/** The call was refused: nothing started */
+export function refusedStart(): UpdateStart {
+  return 'idle';
+}
+
+/** A library push ends the start once it shows the run, or once one came after the call */
+export function pushedStart(start: UpdateStart, running: boolean): UpdateStart {
+  return running || start === 'sent' ? 'idle' : start;
+}
+
+/** Whether the update button is locked: a run goes on, or a start is in flight */
+export function startLocked(start: UpdateStart, running: boolean): boolean {
+  return running || start !== 'idle';
+}
+
 interface Props {
   library: Library;
   /** An update runs: the dock shows the idle state in the meantime, which can't start one */
   running: boolean;
+  /** An update is being started (see UpdateStart): the button stays locked until the run shows */
+  starting: boolean;
   /** A Series download runs or loads: an update waits for it */
   seriesBusy: boolean;
   onUpdate: () => void;
@@ -64,9 +97,10 @@ export function destinationText(o: Pick<Options, 'format' | 'seriesFolder'>, dir
     : t('library.dock.destFlat', { format, dir: folder });
 }
 
-export function LibraryDock({ library, running, seriesBusy, onUpdate }: Props) {
+export function LibraryDock({ library, running, starting, seriesBusy, onUpdate }: Props) {
   const { t } = useI18n();
   const blocker = libraryBlocker(library, running, seriesBusy, t);
+  // a start in flight locks the button without a reason: the run shows the next state
   const count = updatableCount(library.entries);
   const leftOut = library.entries.length - count;
   const o = library.defaults.values;
@@ -74,6 +108,7 @@ export function LibraryDock({ library, running, seriesBusy, onUpdate }: Props) {
   const dest = destinationText(o, library.outputDir, t);
   // a problem a series has is said, and only it is left out: the update goes on without it
   const note = blocker !== '' ? blocker : leftOut > 0 ? t('library.dock.whyLeftOut', { count: leftOut }) : '';
+  const locked = blocker !== '' || starting;
 
   return (
     <div className="dock">
@@ -83,9 +118,9 @@ export function LibraryDock({ library, running, seriesBusy, onUpdate }: Props) {
       <button
         type="button"
         className="btn primary block big"
-        {...lockedAttrs(blocker !== '')}
+        {...lockedAttrs(locked)}
         aria-describedby={note !== '' ? 'library-dock-why' : undefined}
-        onClick={unlessLocked(blocker !== '', onUpdate)}
+        onClick={unlessLocked(locked, onUpdate)}
       >
         <RefreshIcon size={17} />{' '}
         {count > 0 ? t('library.dock.update', { count }) : t('library.dock.updateEmpty')}

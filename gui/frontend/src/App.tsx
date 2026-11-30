@@ -19,6 +19,7 @@ import { useI18n } from './i18n/react';
 import { Mascot } from './Mascot';
 import { LogDrawer, StatusBar } from './LogPanel';
 import { LibraryView } from './LibraryView';
+import { askStart, pushedStart, refusedStart, sentStart, type UpdateStart } from './LibraryDock';
 import { createOptionsWriter } from './optionsWriter';
 import { OptionsPanel } from './OptionsPanel';
 import { SettingsDialog } from './SettingsDialog';
@@ -60,6 +61,13 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const [focusRequest, setFocusRequest] = useState(0);
   const [libraryError, setLibraryError] = useState('');
   const [libraryErrorCount, setLibraryErrorCount] = useState(0);
+  // an update's start, from its click until the library's push shows the run (see LibraryDock's UpdateStart)
+  const [updateStart, setUpdateStart] = useState<UpdateStart>('idle');
+  // a push may show the run, which keeps the button locked on its own (see startLocked)
+  useEffect(() => {
+    if (state !== null) setUpdateStart((start) => pushedStart(start, state.library.running));
+  }, [state]);
+
   if (view === null && state !== null) {
     setView(bootView(state));
     setSection(state.library.running ? 'library' : 'series');
@@ -229,6 +237,20 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       (e: unknown) => libraryFailed(errorMessage(e, t)),
     );
   };
+  // a click asks for the update once; the call's outcome and the library's pushes move it on (see UpdateStart)
+  const startUpdate = () => {
+    setUpdateStart(askStart);
+    api.updateLibrary([], false).then(
+      () => {
+        setUpdateStart(sentStart);
+        libraryFailed('');
+      },
+      (e: unknown) => {
+        setUpdateStart(refusedStart);
+        libraryFailed(errorMessage(e, t));
+      },
+    );
+  };
 
   // the two views stay mounted, the hidden one with its state: the Series screen
   // keeps its typed URL, range and scroll; Library mounts on its first opening
@@ -370,7 +392,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             writes={library}
             keys={library.keys}
             seriesBusy={state.running || state.loading}
-            onUpdate={() => runLibrary(() => api.updateLibrary([], false))}
+            onUpdate={startUpdate}
+            updateStarting={updateStart !== 'idle'}
             onError={libraryFailed}
           />
         </div>

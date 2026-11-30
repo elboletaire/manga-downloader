@@ -1085,4 +1085,47 @@ describe('the mock library writes', () => {
     expect(format).toMatchObject({ field: 'format', default: 'cbz' });
     expect(keys.find((k) => k.name === 'browser-visible')?.defaultsOnly).toBe(true);
   });
+  it('refuses the values the backend refuses, and keeps the file as it was', async () => {
+    const api = createMockApi('library');
+    const before = await api.library();
+    const refused = async (key: string, value: string) => {
+      await expect(api.setLibraryDefault(key, value)).rejects.toThrow();
+    };
+    await refused('skip-pages', '2,x');
+    await refused('convert-images', 'png');
+    await refused('jpeg-quality', '0');
+    await refused('jpeg-quality', '101');
+    await refused('filename-template', '{{.Series} x');
+    expect((await api.library()).text).toBe(before.text);
+  });
+
+  it('accepts the skip-pages ranges the CLI does, and an empty box clears the quality', async () => {
+    const api = createMockApi('library');
+    expect((await api.setLibraryDefault('skip-pages', '2,-1')).defaults.values.skipPages).toBe('2,-1');
+    expect((await api.setLibraryDefault('skip-pages', '3--1')).defaults.values.skipPages).toBe('3--1');
+    const quality = await api.setLibraryDefault('jpeg-quality', '80');
+    expect(quality.text).toContain('  jpegQuality: 80');
+    // the form clears a blank box with clearLibraryDefault, as the backend does
+    const cleared = await api.clearLibraryDefault('jpeg-quality');
+    expect(cleared.defaults.own).not.toContain('jpegQuality');
+    expect(cleared.text).not.toContain('jpegQuality:');
+  });
+
+  it('keeps a volumes range when another default changes, and resets it only when volumes is cleared', async () => {
+    const api = createMockApi('library');
+    await api.setLibraryDefault('volumes', '1-7/8-16');
+    const formatted = await api.setLibraryDefault('format', 'epub');
+    expect(formatted.defaults.volumes).toBe('1-7/8-16');
+    const cleared = await api.setLibraryDefault('volumes', '');
+    expect(cleared.defaults.volumes).toBe('');
+  });
+
+  it('keeps the place of a default set again in the file', async () => {
+    const api = createMockApi('library');
+    const first = await api.setLibraryDefault('format', 'epub');
+    const placed = first.defaults.own.indexOf('format');
+    await api.setLibraryDefault('language', 'fr');
+    const again = await api.setLibraryDefault('format', 'pdf');
+    expect(again.defaults.own.indexOf('format')).toBe(placed);
+  });
 });

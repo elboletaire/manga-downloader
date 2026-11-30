@@ -19,7 +19,7 @@ import { createMockApi, type MockSetup } from '../mock';
 import { OptionsPanel } from '../OptionsPanel';
 import { SettingsDialog } from '../SettingsDialog';
 import { SourceBar } from '../SourceBar';
-import type { Chapter, Library, LogLine, State } from '../types';
+import type { Chapter, Library, LibraryKey, LogLine, State } from '../types';
 import { UpdateDialog } from '../UpdateDialog';
 import type { DefaultWrites, LibraryWrites } from '../useLibrary';
 import { ViewSwitch } from '../ViewSwitch';
@@ -100,18 +100,20 @@ interface Snapshot {
   selected: number[];
   log: LogLine[];
   library: Library;
+  keys: LibraryKey[];
 }
 
 async function snapshot(setup: Partial<MockSetup>): Promise<Snapshot> {
   const api = createMockApi(setup);
-  const [state, chapters, selected, log, library] = await Promise.all([
+  const [state, chapters, selected, log, library, keys] = await Promise.all([
     api.state(),
     api.chapters(),
     api.selection(),
     api.log(),
     api.library(),
+    api.libraryKeys(),
   ]);
-  return { state, chapters, selected, log, library };
+  return { state, chapters, selected, log, library, keys };
 }
 
 const noop = () => undefined;
@@ -136,7 +138,7 @@ interface Screen {
 }
 
 /** Each component the window renders, with the props App gives it. */
-function components({ state, chapters, selected, log, library }: Snapshot): Screen[] {
+function components({ state, chapters, selected, log, library, keys }: Snapshot): Screen[] {
   const nav = createElement(ViewSwitch, { section: 'library', library: state.library, onSelect: noop });
   const list: Screen[] = [
     { file: 'App.tsx', name: 'App', element: createElement(App, { api: {} as Api, initial: state }) },
@@ -174,21 +176,22 @@ function components({ state, chapters, selected, log, library }: Snapshot): Scre
         onDismiss: noop,
         onOpenFile: noop,
         writes,
-        keys: [],
+        keys,
         seriesBusy: false,
         onUpdate: noop,
+        updateStarting: false,
         onError: noop,
       }),
     },
     {
       file: 'LibraryDefaults.tsx',
       name: 'LibraryDefaults',
-      element: createElement(LibraryDefaults, { library, keys: [], updating: false, writes, onError: noop }),
+      element: createElement(LibraryDefaults, { library, keys, updating: false, writes, onError: noop }),
     },
     {
       file: 'LibraryDock.tsx',
       name: 'LibraryDock',
-      element: createElement(LibraryDock, { library, running: false, seriesBusy: false, onUpdate: noop }),
+      element: createElement(LibraryDock, { library, running: false, starting: false, seriesBusy: false, onUpdate: noop }),
     },
     // a row needs a series to show: the empty states have none
     ...library.entries.slice(0, 1).map((entry) => ({
@@ -412,7 +415,7 @@ const callers = Object.entries(
 describe('the Library view in each mock scenario', () => {
   // the Library screen as App renders it, from the scenario's own library, in English
   const libraryHtml = async (setup: Partial<MockSetup>) => {
-    const { state, library } = await snapshot(setup);
+    const { state, library, keys } = await snapshot(setup);
     return renderToStaticMarkup(
       createElement(
         I18nProvider,
@@ -429,9 +432,10 @@ describe('the Library view in each mock scenario', () => {
           onDismiss: noop,
           onOpenFile: noop,
           writes,
-          keys: [],
+          keys,
           seriesBusy: false,
           onUpdate: noop,
+          updateStarting: false,
           onError: noop,
         }),
       ),
