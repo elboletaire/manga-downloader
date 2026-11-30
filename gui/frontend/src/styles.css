@@ -3149,6 +3149,10 @@ a.version:hover {
   font-variant-numeric: tabular-nums;
 }
 
+.files-list .file-size {
+  text-align: right;
+}
+
 .panel-foot {
   display: flex;
   align-items: center;
