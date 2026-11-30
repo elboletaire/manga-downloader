@@ -139,6 +139,22 @@ func (f *File) DefaultSettings() (grabber.Settings, error) {
 	return a.settings, nil
 }
 
+// CheckSetting returns why key set to value is refused, nil when it's valid. The
+// value is checked on its own, against the baseline, so another setting's problem
+// never refuses it.
+func CheckSetting(key, value string) error {
+	_, err := apply(Entry{}, [][]Setting{baseline(), {{Key: key, Value: value}}})
+	if err == nil {
+		return nil
+	}
+	var sf *settingFailure
+	if errors.As(err, &sf) {
+		return sf.err
+	}
+
+	return err
+}
+
 // settingError is the FileError of a setting apply refused: at the setting's
 // own file and line, or, for one typed on the command line, named by its flag
 func (f *File) settingError(err error) error {

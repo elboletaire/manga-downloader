@@ -803,3 +803,174 @@ func TestLibraryOutputFolderNamedNoneIsRefusedAsNoFolder(t *testing.T) {
 		t.Errorf("OpenLibraryFolder() = %v, want errors.libraryNoFolder", err)
 	}
 }
+
+func TestSetLibraryDefaultFixesOneOfTwoBadDefaults(t *testing.T) {
+	const text = "defaults:\n  format: zip\n  jpeg-quality: 900\nseries:\n  - https://a.example/1\n"
+	a := newLibraryApp(t, text)
+	if _, err := a.SetLibraryDefault("format", "zip"); err == nil {
+		t.Fatal("the bad format was accepted again")
+	}
+	if _, err := a.SetLibraryDefault("format", "pdf"); err != nil {
+		t.Fatalf("fixing format while jpeg-quality is still bad: %v", err)
+	}
+	if !strings.Contains(libraryText(t, a), "format: pdf") {
+		t.Errorf("file %q, want format pdf", libraryText(t, a))
+	}
+
+	b := newLibraryApp(t, text)
+	if _, err := b.ClearLibraryDefault("format"); err != nil {
+		t.Fatalf("clearing format while jpeg-quality is still bad: %v", err)
+	}
+	if strings.Contains(libraryText(t, b), "format") {
+		t.Errorf("file %q, want format cleared", libraryText(t, b))
+	}
+}
+
+func TestSetLibraryEntryURLOnABadEntryIsAccepted(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: zip\n")
+	id := a.CheckLibrary().Entries[0].ID
+	dto, err := a.SetLibraryEntryURL(id, "https://b.example/2")
+	if err != nil {
+		t.Fatalf("changing the URL of a bad entry: %v", err)
+	}
+	if dto.Entries[0].ID != id || dto.Entries[0].URL != "https://b.example/2" || dto.Entries[0].Invalid == nil {
+		t.Errorf("entry %+v, want the same id, the new URL, and still invalid", dto.Entries[0])
+	}
+}
+
+func TestClearLibraryOptionOnABadEntryIsAccepted(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: zip\n    jpeg-quality: 900\n")
+	id := a.CheckLibrary().Entries[0].ID
+	if _, err := a.ClearLibraryOption(id, "format"); err != nil {
+		t.Fatalf("clearing the first of two bad keys: %v", err)
+	}
+	text := libraryText(t, a)
+	if strings.Contains(text, "format") || !strings.Contains(text, "jpeg-quality: 900") {
+		t.Errorf("file %q, want format gone and jpeg-quality kept", text)
+	}
+}
+
+func TestSecondBadValueOnABadEntryIsRefused(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: zip\n")
+	id := a.CheckLibrary().Entries[0].ID
+	before := libraryText(t, a)
+	if _, err := a.SetLibraryOption(id, "jpeg-quality", "900"); err == nil {
+		t.Fatal("a second bad value was accepted on an entry that already fails")
+	}
+	if libraryText(t, a) != before {
+		t.Errorf("a refused value changed the file to %q", libraryText(t, a))
+	}
+}
+
+func TestDuplicateThroughURLIsRefusedAndKeepsIDs(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n  - https://d.example/4\n")
+	before := libraryIDs(a.CheckLibrary())
+	dto, err := a.SetLibraryEntryURL(before["https://a.example/1"], "https://d.example/4")
+	if uiKey(err) != "errors.libraryDuplicate" {
+		t.Errorf("error %v, want errors.libraryDuplicate", err)
+	}
+	if !reflect.DeepEqual(libraryIDs(dto), before) {
+		t.Errorf("ids %v after a refused URL change, want %v", libraryIDs(dto), before)
+	}
+}
+
+func TestDuplicateThroughLanguageIsRefused(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    language: es\n  - url: https://a.example/1\n    language: en\n")
+	es := a.CheckLibrary().Entries[0].ID
+	before := libraryText(t, a)
+	if _, err := a.SetLibraryOption(es, "language", "en"); uiKey(err) != "errors.libraryDuplicate" {
+		t.Errorf("setting language en: error %v, want errors.libraryDuplicate", err)
+	}
+	if libraryText(t, a) != before {
+		t.Error("a refused language changed the file")
+	}
+
+	b := newLibraryApp(t, "series:\n  - https://a.example/1\n  - url: https://a.example/1\n    language: en\n")
+	second := b.CheckLibrary().Entries[1].ID
+	if _, err := b.ClearLibraryOption(second, "language"); uiKey(err) != "errors.libraryDuplicate" {
+		t.Errorf("clearing language: error %v, want errors.libraryDuplicate", err)
+	}
+}
+
+func TestLegitimateURLChangeKeepsTheID(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - https://b.example/2\n")
+	id := a.CheckLibrary().Entries[0].ID
+	dto, err := a.SetLibraryEntryURL(id, "https://z.example/9")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dto.Entries[0].ID != id {
+		t.Errorf("id %d after the URL change, want %d", dto.Entries[0].ID, id)
+	}
+}
+
+func TestAppRemovalOfAChangedEntryIsNoChange(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    language: es\n  - https://b.example/2\n")
+	writeLibrary(t, a, "series:\n  - url: https://a.example/1\n    language: en\n  - https://b.example/2\n")
+	dto := a.CheckLibrary()
+	if dto.Notice == nil || dto.Notice.Changed != 1 {
+		t.Fatalf("notice %+v, want one changed", dto.Notice)
+	}
+
+	dto, err := a.RemoveLibraryEntry(dto.Entries[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dto.Notice != nil {
+		t.Errorf("notice %+v after the app removed the changed series, want none", dto.Notice)
+	}
+}
+
+func TestMoveOutOfRangeMovesToTheNearestEnd(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n")
+	ids := libraryIDs(a.CheckLibrary())
+	dto, err := a.MoveLibraryEntry(ids["https://a.example/1"], 9)
+	if err != nil {
+		t.Fatalf("moving past the end: %v", err)
+	}
+	if dto.Entries[2].URL != "https://a.example/1" {
+		t.Errorf("order %+v, want the first at the end", dto.Entries)
+	}
+	dto, err = a.MoveLibraryEntry(ids["https://a.example/1"], -3)
+	if err != nil {
+		t.Fatalf("moving before the start: %v", err)
+	}
+	if dto.Entries[0].URL != "https://a.example/1" {
+		t.Errorf("order %+v, want it first again", dto.Entries)
+	}
+}
+
+func TestWriteFailingOnDiskShowsInTheLibrary(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("a read-only folder doesn't stop root")
+	}
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	dir := filepath.Dir(a.ctrl.lib.path)
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+
+	dto, err := a.AddLibraryEntry("https://b.example/2")
+	if uiKey(err) != "errors.librarySaveFailed" {
+		t.Fatalf("error %v, want errors.librarySaveFailed", err)
+	}
+	if strings.Contains(err.Error(), "series.yaml.") || !strings.Contains(err.Error(), "permission denied") {
+		t.Errorf("message %q, want the reason without the temp file's name", err.Error())
+	}
+	if dto.Error == nil || dto.Error.Reason != "permission denied" {
+		t.Errorf("library error %+v, want the reason in the view", dto.Error)
+	}
+}
+
+func TestAppWriteLeavesALaterOutsideWriteVisible(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	if _, err := a.AddLibraryEntry("https://b.example/2"); err != nil {
+		t.Fatal(err)
+	}
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n")
+	dto := a.CheckLibrary()
+	if dto.Notice == nil || dto.Notice.Added != 1 || dto.Entries[2].FileTag != "added" {
+		t.Errorf("notice %+v, want the later outside addition only", dto.Notice)
+	}
+}

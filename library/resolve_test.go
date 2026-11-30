@@ -509,3 +509,18 @@ func TestResolveSkippingWithNoFailureHasNoError(t *testing.T) {
 		t.Errorf("language %q, failure %v; want en and none", s.Language, first)
 	}
 }
+
+func TestCheckSettingJudgesTheValueAlone(t *testing.T) {
+	if err := CheckSetting("format", "pdf"); err != nil {
+		t.Errorf("format pdf refused: %v", err)
+	}
+	if err := CheckSetting("format", "zip"); err == nil {
+		t.Error("format zip accepted")
+	}
+	if err := CheckSetting("jpeg-quality", "900"); err == nil {
+		t.Error("jpeg-quality 900 accepted")
+	}
+	if err := CheckSetting("output-dir", "/tmp"); err != nil {
+		t.Errorf("output-dir refused: %v", err)
+	}
+}

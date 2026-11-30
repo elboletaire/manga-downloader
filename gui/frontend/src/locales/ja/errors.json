@@ -29,5 +29,6 @@
   "libraryNoURL": "先にURLを入力してください",
   "libraryDuplicate": "{{url}} はすでにライブラリにあります",
   "libraryNoEntry": "その作品はもうライブラリにありません",
-  "libraryChangedAgain": "保存中に series.yaml がまた変更されたため、何も書き込みませんでした。もう一度お試しください"
+  "libraryChangedAgain": "保存中に series.yaml がまた変更されたため、何も書き込みませんでした。もう一度お試しください",
+  "librarySaveFailed": "series.yaml を保存できませんでした: {{reason}}"
 }

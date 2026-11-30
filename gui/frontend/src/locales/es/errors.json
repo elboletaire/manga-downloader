@@ -29,5 +29,6 @@
   "libraryNoURL": "escribe primero una URL",
   "libraryDuplicate": "{{url}} ya está en la biblioteca",
   "libraryNoEntry": "esa serie ya no está en la biblioteca",
-  "libraryChangedAgain": "el series.yaml cambió de nuevo mientras se guardaba, así que no se escribió nada. Inténtalo de nuevo"
+  "libraryChangedAgain": "el series.yaml cambió de nuevo mientras se guardaba, así que no se escribió nada. Inténtalo de nuevo",
+  "librarySaveFailed": "no se pudo guardar el series.yaml: {{reason}}"
 }

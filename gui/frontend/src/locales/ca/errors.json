@@ -29,5 +29,6 @@
   "libraryNoURL": "escriu primer una URL",
   "libraryDuplicate": "{{url}} ja és a la biblioteca",
   "libraryNoEntry": "aquesta sèrie ja no és a la biblioteca",
-  "libraryChangedAgain": "el series.yaml ha canviat de nou mentre es desava, així que no s'ha escrit res. Torna-ho a provar"
+  "libraryChangedAgain": "el series.yaml ha canviat de nou mentre es desava, així que no s'ha escrit res. Torna-ho a provar",
+  "librarySaveFailed": "no s'ha pogut desar el series.yaml: {{reason}}"
 }
