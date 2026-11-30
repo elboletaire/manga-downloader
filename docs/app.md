@@ -15,7 +15,11 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
 1. **Paste the series' URL** into the box (or use its *Paste* button). The
    series loads on its own once you paste or stop typing; *Load* or Enter
    loads it at once. The window then turns into the full app, with the URL box
-   at the top and the chapter list below it. A chapter link opens the list on
+   at the top and the chapter list below it. The arrow at the end of the box
+   (or the down arrow key) lists the series you loaded before, with the date
+   of each, newest first; typing filters the list, and picking one loads it.
+   The app keeps the last 100 in `history.json`, next to `gui.json`.
+   A chapter link opens the list on
    that chapter, already selected (a volume link on mangafire.to, on that
    volume), on the sites that can tell which one it names; only that release
    is selected when several groups or languages released the chapter. The
