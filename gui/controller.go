@@ -193,8 +193,13 @@ type runState struct {
 	fetching map[grabber.Filterable]*Job
 	stats    runStats
 	summary  *Summary
-	// copies of the Controller's duplicate flags, taken when the run starts, so
-	// the run labels its releases with the list it downloads, not a later load's
+	dupFlags
+}
+
+// dupFlags tell which releases of a list repeat a chapter number, so their
+// labels name the language and group. The Controller holds the loaded series'
+// flags, and each run its own copies, as a run downloads the series it started with.
+type dupFlags struct {
 	hasDuplicates      bool
 	hasGroupDuplicates bool
 }
@@ -244,10 +249,8 @@ type Controller struct {
 	// linked is the position of the release the loaded URL names (a chapter or
 	// volume link), -1 when it names none or the list doesn't hold it
 	linked int
-	// hasDuplicates is core.HasDuplicateChapterNumbers for the loaded list, and
-	// hasGroupDuplicates is core.HasGroupDuplicates
-	hasDuplicates      bool
-	hasGroupDuplicates bool
+	// the duplicate flags of the loaded list (see dupFlags)
+	dupFlags
 	// loadedLanguage and loadedScanlator are the filters the list was fetched
 	// with, which Configure can make stale
 	loadedLanguage  string
@@ -1427,17 +1430,16 @@ func (c *Controller) Start() error {
 	c.cancelling = false
 	rng := bundleRange(numbers, selected)
 	r := &runState{
-		runinfo:            RunInfo{Chapters: len(chapters), Bundle: c.settings.Bundle, Volumes: volumes, Parts: parts, Rows: rows},
-		rng:                rng,
-		byChap:             map[*grabber.Chapter]*Job{},
-		failedC:            map[*grabber.Chapter]bool{},
-		byVolume:           map[*core.Volume]*Job{},
-		listedVol:          map[grabber.Filterable]*Job{},
-		chapVol:            map[*grabber.Chapter]*Job{},
-		fetching:           map[grabber.Filterable]*Job{},
-		hasDuplicates:      c.hasDuplicates,
-		hasGroupDuplicates: c.hasGroupDuplicates,
+		runinfo:   RunInfo{Chapters: len(chapters), Bundle: c.settings.Bundle, Volumes: volumes, Parts: parts, Rows: rows},
+		rng:       rng,
+		byChap:    map[*grabber.Chapter]*Job{},
+		failedC:   map[*grabber.Chapter]bool{},
+		byVolume:  map[*core.Volume]*Job{},
+		listedVol: map[grabber.Filterable]*Job{},
+		chapVol:   map[*grabber.Chapter]*Job{},
+		fetching:  map[grabber.Filterable]*Job{},
 	}
+	r.dupFlags = c.dupFlags
 	c.cur = r
 	if c.settings.Bundle {
 		r.bundle = &Job{}
@@ -1621,27 +1623,15 @@ func (r *runState) jobFor(ch *grabber.Chapter) *Job {
 }
 
 // releaseLabel names a release the way the chapter list does: the language and
-// group only when the loaded list has copies that need them. Callers hold mu.
-func (c *Controller) releaseLabel(f grabber.Filterable) string {
-	return core.ReleaseLabel(f, c.hasDuplicates, c.hasGroupDuplicates)
+// group only when the list has copies that need them. Callers hold mu.
+func (d dupFlags) releaseLabel(f grabber.Filterable) string {
+	return core.ReleaseLabel(f, d.hasDuplicates, d.hasGroupDuplicates)
 }
 
 // releaseTags is the bracketed part of releaseLabel, which a job row shows
 // apart from its title. Callers hold mu.
-func (c *Controller) releaseTags(f grabber.Filterable) string {
-	return core.ReleaseTags(f, c.hasDuplicates, c.hasGroupDuplicates)
-}
-
-// releaseLabel is Controller.releaseLabel for the run's own copies of the
-// duplicate flags, which the events label releases with. Callers hold mu.
-func (r *runState) releaseLabel(f grabber.Filterable) string {
-	return core.ReleaseLabel(f, r.hasDuplicates, r.hasGroupDuplicates)
-}
-
-// releaseTags is Controller.releaseTags for the run's flags (see releaseLabel).
-// Callers hold mu.
-func (r *runState) releaseTags(f grabber.Filterable) string {
-	return core.ReleaseTags(f, r.hasDuplicates, r.hasGroupDuplicates)
+func (d dupFlags) releaseTags(f grabber.Filterable) string {
+	return core.ReleaseTags(f, d.hasDuplicates, d.hasGroupDuplicates)
 }
 
 // live reports whether a chapter still accepts page progress: once it failed,

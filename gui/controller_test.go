@@ -32,6 +32,8 @@ type fakeChapter struct {
 	volume int
 	// locked lists the chapter as locked
 	locked bool
+	// group is the scanlation group the site lists the chapter under, "" for none
+	group string
 }
 
 // listing is a chapter as listed by the fake site
@@ -40,12 +42,14 @@ type listing struct {
 	title  string
 	volume int
 	locked bool
+	group  string
 }
 
 func (l listing) GetLocked() bool    { return l.locked }
 func (l listing) GetNumber() float64 { return l.number }
 func (l listing) GetVolume() int     { return l.volume }
 func (l listing) GetTitle() string   { return l.title }
+func (l listing) GetGroup() string   { return l.group }
 
 // fakeSite serves fakeChapters from an httptest server. When gate is set,
 // FetchChapter blocks until it's closed, so a test can cancel mid-run.
@@ -70,7 +74,7 @@ func (f *fakeSite) FetchTitle() (string, error) {
 func (f *fakeSite) FetchChapters() (grabber.Filterables, []error) {
 	out := grabber.Filterables{}
 	for _, c := range f.chapters {
-		out = append(out, listing{number: c.number, title: fmt.Sprintf("Chapter %g", c.number), volume: c.volume, locked: c.locked})
+		out = append(out, listing{number: c.number, title: fmt.Sprintf("Chapter %g", c.number), volume: c.volume, locked: c.locked, group: c.group})
 	}
 	return out, nil
 }
@@ -89,6 +93,7 @@ func (f *fakeSite) FetchChapter(l grabber.Filterable) (*grabber.Chapter, error) 
 			Number:     c.number,
 			PagesCount: int64(c.pages),
 		}
+		chapter.SetGroups(c.group)
 		for i := 0; i < c.pages; i++ {
 			url := fmt.Sprintf("%s/%g/%d", f.server.URL, c.number, i)
 			if c.fail[i] {
@@ -849,6 +854,33 @@ func TestSetSelectedManyRefusedWhileBusy(t *testing.T) {
 	}
 }
 
+// TestRunNamesGroupsOfItsLoadedList checks that a run takes the duplicate flags
+// of the list it was started from, so its job row names the group
+func TestRunNamesGroupsOfItsLoadedList(t *testing.T) {
+	c, _, _ := newTestController(t, false, nil,
+		fakeChapter{number: 1, pages: 1, group: "Alpha"},
+		fakeChapter{number: 1, pages: 1, group: "Beta"},
+	)
+	if err := c.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	if !c.HasGroupDuplicates() {
+		t.Fatal("the loaded list doesn't hold group copies")
+	}
+	if err := c.SetSelected(0, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitFinished(t, c)
+
+	jobs := c.Jobs()
+	if len(jobs) != 1 || jobs[0].Tags != " [Alpha]" {
+		t.Fatalf("jobs = %+v, want one row tagged \" [Alpha]\"", jobs)
+	}
+}
+
 // TestEventsNameTheReleaseWhenCopiesNeedAGroup checks that the job row and the
 // log name the group only when the loaded list has copies that need it
 func TestEventsNameTheReleaseWhenCopiesNeedAGroup(t *testing.T) {
@@ -1096,10 +1128,10 @@ func TestLogLinesCarryTheirMessage(t *testing.T) {
 			return "Cancelling: chapters already downloading will finish, no new ones start"
 		}},
 		{"error downloading", func(c *Controller) { events{c, c.cur}.DownloadFailed(ch, boom) }, "log.errorDownload", func(c *Controller) string {
-			return "error downloading " + c.releaseLabel(ch) + ": boom"
+			return "error downloading " + c.cur.releaseLabel(ch) + ": boom"
 		}},
 		{"skipping", func(c *Controller) { events{c, c.cur}.Skipped(ch) }, "log.skipping", func(c *Controller) string {
-			return "skipping " + c.releaseLabel(ch) + ": every page is excluded by --skip-pages"
+			return "skipping " + c.cur.releaseLabel(ch) + ": every page is excluded by --skip-pages"
 		}},
 		{"fallback", func(c *Controller) { c.addMsg(LogInfo, fallbackMessage("group", "Beta", "Alpha")) }, "log.groupFallbackValue", func(*Controller) string {
 			return `scanlation group "Beta" isn't in this series, loading "Alpha" instead`
@@ -1258,8 +1290,8 @@ func TestFailureLinesCarryTheirMessages(t *testing.T) {
 	}
 	for i, w := range want {
 		f := failures[i]
-		if f.Label != c.releaseLabel(ch) || f.Reason != w.reason {
-			t.Errorf("failure %d = %+v, want release %q reason %q", i, f, c.releaseLabel(ch), w.reason)
+		if f.Label != c.cur.releaseLabel(ch) || f.Reason != w.reason {
+			t.Errorf("failure %d = %+v, want release %q reason %q", i, f, c.cur.releaseLabel(ch), w.reason)
 		}
 		if (f.ReasonMsg == nil) != (w.key == "") || (w.key != "" && f.ReasonMsg.Key != w.key) {
 			t.Errorf("failure %d message = %+v, want key %q", i, f.ReasonMsg, w.key)
