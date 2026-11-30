@@ -131,10 +131,10 @@ func Run(cmd *cobra.Command, args []string) {
 		settings.Range = getRangesArg(args)
 		rngs, err = ranges.Parse(settings.Range)
 		cerr(err, "Error parsing ranges: ")
-		// the bundle is named by the range text, so an open end reads as the "all" name does
-		var open bool
-		if rngs, open = closeOpenRanges(rngs, core.AllChaptersRange(chapters).End); open {
-			settings.Range = ranges.Format(rngs)
+		// the range text names the bundle, so an open end is named up to the last chapter;
+		// rngs keeps the end open, as typed, for the filter below
+		if closed, open := closeOpenRanges(rngs, core.AllChaptersRange(chapters).End); open {
+			settings.Range = ranges.Format(closed)
 		}
 	}
 

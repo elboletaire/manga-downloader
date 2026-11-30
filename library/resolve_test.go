@@ -155,13 +155,13 @@ func TestResolveChaptersOnAnEntry(t *testing.T) {
 }
 
 func TestResolveChaptersRefusedOutsideAnEntry(t *testing.T) {
-	const reason = `"chapters" can't be used in a library: chapter numbers belong to one series, so set it on the series`
+	const reason = `"chapters" can't be set in defaults: chapter numbers belong to one series, so set it on the series`
 	_, err := Parse([]byte("defaults:\n  chapters: 1-10\n"), "series.yaml")
 	fileError(t, err, `series.yaml:2: `+reason)
 
 	f := mustParse(t, "series:\n  - https://a.example\n")
 	_, err = f.Resolve([]Setting{{Key: "chapters", Value: "1-10"}})
-	if err == nil || err.Error() != "--chapters can't be used in a library: chapter numbers belong to one series, so set it on the series" {
+	if err == nil || err.Error() != "--chapters can't be set in defaults: chapter numbers belong to one series, so set it on the series" {
 		t.Errorf("typed chapters: error = %v", err)
 	}
 }
@@ -199,7 +199,7 @@ func TestCheckSettingChapters(t *testing.T) {
 
 func TestResolveRejectsBrowserVisiblePerEntry(t *testing.T) {
 	r := resolveOne(t, mustParse(t, "series:\n  - url: https://a.example\n    browser-visible: true\n"), nil)
-	if r.Err == nil || !strings.Contains(r.Err.Reason(), `"browser-visible" can't be used in a library`) {
+	if r.Err == nil || !strings.Contains(r.Err.Reason(), `"browser-visible" can't be set on a series`) {
 		t.Fatalf("entry error = %v, want a rejection", r.Err)
 	}
 

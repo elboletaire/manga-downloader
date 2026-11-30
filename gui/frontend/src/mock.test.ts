@@ -1153,6 +1153,8 @@ describe('the mock library writes', () => {
     const format = keys.find((k) => k.name === 'format');
     expect(format).toMatchObject({ field: 'format', default: 'cbz' });
     expect(keys.find((k) => k.name === 'browser-visible')?.defaultsOnly).toBe(true);
+    // chapters is the series' own range, not a flag, so the CLI's key list leaves it out
+    expect(keys.find((k) => k.name === 'chapters')).toBeUndefined();
   });
   it('refuses the values the backend refuses, and keeps the file as it was', async () => {
     const api = createMockApi('library');
@@ -1294,7 +1296,7 @@ describe("the mock library's own options", () => {
     const before = await api.library();
     const bc = before.entries.find((e) => e.title === 'Black Clover')!;
     expect(await refused(api.setLibraryOption(bc.id, 'skip-pages', 'x'))).toBe('invalid skip-pages "x"');
-    expect(await refused(api.setLibraryOption(bc.id, 'browser-visible', 'true'))).toContain("can't be used in a library");
+    expect(await refused(api.setLibraryOption(bc.id, 'browser-visible', 'true'))).toContain("can't be set on a series");
     expect(await refused(api.setLibraryOption(bc.id, 'format', ''))).toContain('no value');
     expect((await api.library()).text).toBe(before.text);
   });

@@ -19,7 +19,6 @@ import { lockedAttrs, seriesName, unlessLocked } from './library';
 import { CountField, TEMPLATE_TOKENS } from './OptionsPanel';
 import {
   chaptersFirst,
-  chaptersSummary,
   entryTextWrite,
   entryVolumesValue,
   formatName,

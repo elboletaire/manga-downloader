@@ -428,11 +428,12 @@ const MOCK_KEYS: { name: string; field: string; type: string; defaultsOnly?: boo
 
 /** The keys a library file can hold, with the built-in value each one stands for (the mock's baseline) */
 export function mockLibraryKeys(baseline: Options): LibraryKey[] {
-  return MOCK_KEYS.map((k) => ({
+  // chapters isn't a flag, so the CLI's key list (library.Keys) leaves it out too
+  return MOCK_KEYS.filter((k) => !k.entryOnly).map((k) => ({
     name: k.name,
     field: k.field,
     type: k.type,
-    default: k.name === 'volumes' || k.entryOnly ? '' : valueText(baseline[k.field as keyof Options]),
+    default: k.name === 'volumes' ? '' : valueText(baseline[k.field as keyof Options]),
     defaultsOnly: k.defaultsOnly ?? false,
   }));
 }
@@ -508,7 +509,7 @@ function applyDefault(library: Library, key: string, value: string | null, basel
     throw new Error(`unknown setting ${key}`);
   }
   if (known.entryOnly) {
-    throw new Error(`${key} can't be set in defaults: it applies to one series, so set it on the series`);
+    throw new Error(`"${key}" can't be set in defaults: chapter numbers belong to one series, so set it on the series`);
   }
   if (value !== null && value !== '') {
     const refusal = refusalOf(key, value);
@@ -690,7 +691,7 @@ export function setOptionOf(library: Library, id: number, key: string, value: st
     throw new Error(`unknown setting ${key}`);
   }
   if (known.defaultsOnly) {
-    throw new Error(`${key} can't be used in a library: it applies to every series of the run, so set it in defaults or on the command line`);
+    throw new Error(`"${key}" can't be set on a series: it applies to every series of the run, so set it in defaults or on the command line`);
   }
   if (value === '' && !EMPTY_OK.includes(key)) {
     throw new Error(`"${key}": no value`);

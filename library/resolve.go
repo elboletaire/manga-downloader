@@ -280,7 +280,7 @@ func apply(e Entry, layers [][]Setting) (applied, error) {
 	for i, layer := range layers {
 		for _, st := range layer {
 			if reason, ok := refused(st.Key, i == own); ok {
-				return applied{}, &settingFailure{setting: st, err: &refusedError{key: st.Key, typed: st.File == "", reason: reason}}
+				return applied{}, &settingFailure{setting: st, err: &refusedError{key: st.Key, typed: st.File == "", entry: i == own, reason: reason}}
 			}
 			if st.Key == "chapters" {
 				// only an entry's own layer gets here, and it isn't a flag
@@ -337,6 +337,7 @@ func apply(e Entry, layers [][]Setting) (applied, error) {
 type refusedError struct {
 	key    string
 	typed  bool
+	entry  bool
 	reason string
 }
 
@@ -346,7 +347,21 @@ func (e *refusedError) Error() string {
 		name = "--" + e.key
 	}
 
-	return name + " can't be used in a library: " + e.reason
+	return refusalPrefix(name, e.key, e.entry) + ": " + e.reason
+}
+
+// refusalPrefix starts the message of a refused key, named as name: an entry-only
+// key refused in the defaults, or a defaults-only key refused on an entry, says
+// where it can be set; any other refusal says it can't be used at all
+func refusalPrefix(name, key string, entry bool) string {
+	if _, ok := entryOnly[key]; ok && !entry {
+		return name + " can't be set in defaults"
+	}
+	if _, ok := defaultsOnly[key]; ok && entry {
+		return name + " can't be set on a series"
+	}
+
+	return name + " can't be used in a library"
 }
 
 // baseline is the first layer of every resolve: series folders are on unless
@@ -458,7 +473,7 @@ func keyProblem(key string, entry bool) string {
 		return fmt.Sprintf("unknown setting %q; the settings are the command line's long flag names", key)
 	}
 	if reason, ok := refused(key, entry); ok {
-		return fmt.Sprintf("%q can't be used in a library: %s", key, reason)
+		return fmt.Sprintf("%s: %s", refusalPrefix(fmt.Sprintf("%q", key), key, entry), reason)
 	}
 
 	return ""
