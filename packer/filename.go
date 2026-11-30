@@ -208,13 +208,25 @@ func paddedChapterNumber(number float64) string {
 	return fmt.Sprintf("%04d%s", intVal, fracPart)
 }
 
-// SanitizeFilename sanitizes a filename
+// SanitizeFilename sanitizes a filename: it replaces the characters Windows
+// refuses in a name (and the path separators) with ones it accepts, and the
+// control characters (0x00-0x1F, 0x7F) with "_"
 func SanitizeFilename(filename string) string {
 	sanitized := strings.Replace(filename, "/", "_", -1)
 	sanitized = strings.Replace(sanitized, "\\", "_", -1)
 	sanitized = strings.Replace(sanitized, ":", ";", -1)
 	sanitized = strings.Replace(sanitized, "?", "¿", -1)
 	sanitized = strings.Replace(sanitized, `"`, "'", -1)
+	sanitized = strings.Replace(sanitized, "<", "_", -1)
+	sanitized = strings.Replace(sanitized, ">", "_", -1)
+	sanitized = strings.Replace(sanitized, "|", "_", -1)
+	sanitized = strings.Replace(sanitized, "*", "_", -1)
+	sanitized = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return '_'
+		}
+		return r
+	}, sanitized)
 
 	return sanitized
 }
@@ -284,4 +296,55 @@ func cutDirname(name string) string {
 		name = name[:len(name)-size]
 	}
 	return strings.TrimRight(name, " .")
+}
+
+// MaxNameBytes is the longest file or folder name, in UTF-8 bytes, that every
+// target takes: ext4 and f2fs (Linux, Android) cap a name at 255 bytes, and
+// NTFS, APFS and exFAT at 255 UTF-16 units, which 255 bytes never exceed
+const MaxNameBytes = 255
+
+// nameTail is how many bytes of a name's end a shortened name keeps, so the
+// " v2" suffix and the end of the title survive
+const nameTail = 40
+
+// portableName makes name, already through SanitizeFilename, valid on Windows,
+// macOS, Linux and Android (whose shared storage follows FAT's rules):
+//
+//   - a leading dot becomes "_", as Linux, macOS and Android hide dot names
+//   - with trimEnd, trailing spaces and dots go, as Windows and FAT drop them
+//     (only a name without an extension ends there)
+//   - a reserved Windows device name (CON, NUL, COM1, …) gets "_" after its stem
+//   - over maxBytes, the middle is cut and marked "…", keeping the start and
+//     the last nameTail bytes, on rune boundaries
+//
+// It's deterministic, so a rerun gives the same name and skip-existing finds it.
+func portableName(name string, maxBytes int, trimEnd bool) string {
+	if trimEnd {
+		name = strings.TrimRight(name, " .")
+	}
+	if strings.HasPrefix(name, ".") {
+		name = "_" + name[1:]
+	}
+	stem := name
+	if i := strings.IndexByte(stem, '.'); i >= 0 {
+		stem = stem[:i]
+	}
+	if windowsReserved[strings.ToUpper(strings.TrimRight(stem, " "))] {
+		// after the stem, as Windows reads "CON.x_" as CON too
+		name = stem + "_" + name[len(stem):]
+	}
+	if len(name) > maxBytes {
+		const mark = "…"
+		tail := name[len(name)-nameTail:]
+		for !utf8.ValidString(tail) {
+			tail = tail[1:]
+		}
+		head := name[:maxBytes-len(mark)-len(tail)]
+		for !utf8.ValidString(head) {
+			head = head[:len(head)-1]
+		}
+		name = head + mark + tail
+	}
+
+	return name
 }
