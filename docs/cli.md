@@ -374,6 +374,13 @@ series:
   reported, and the next one goes on. The run ends with a summary of each
   series (saved, already there, failed), and exit code 1 when anything
   failed.
+- **Checks:** the run doesn't wait for a person. A site whose check a
+  headless browser can't pass (a Cloudflare challenge) fails its series at
+  once instead of opening a browser window, and so does a page waiting for
+  you to solve a puzzle. Download that series once on its own to pass the
+  check, then update again: the browser keeps a passed check's cookies for
+  later runs, for as long as the site lets them last. A site that always
+  opens a window still opens it, and passes the checks it passes by itself.
 
 `library --list` prints each entry and the settings it would download with,
 saying where each came from, without downloading anything.

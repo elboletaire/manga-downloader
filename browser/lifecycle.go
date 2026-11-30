@@ -225,7 +225,8 @@ type hooks struct {
 // context from lock.
 //
 // If escalate is set and a headless attempt hits a challenge, it transparently
-// reopens a visible window and retries. After any failure the browser is
+// reopens a visible window and retries, or in an unattended run fails with a
+// *NeedsPersonError (see SetUnattended). After any failure the browser is
 // closed, so the next request starts a fresh one instead of reusing one that
 // may be dead or stuck. That's deliberate: a failed browser is always
 // discarded, at the cost of passing a check again. Callers must hold mu.
@@ -234,7 +235,10 @@ func runPage(abort context.Context, pageURL string, timeout time.Duration, escal
 
 	err := retryStatus(abort, host, func() error { return attempt(host, pageURL, timeout, abort, op) })
 	var ce *challengeError
-	if errors.As(err, &ce) && escalate && inst != nil && !inst.headed {
+	if errors.As(err, &ce) && escalate && inst != nil && !inst.headed && unattended.Load() {
+		// nobody is there to pass the check in a visible window
+		err = &NeedsPersonError{Host: host}
+	} else if errors.As(err, &ce) && escalate && inst != nil && !inst.headed {
 		notice.Warn("%s didn't load in a headless browser (probably a Cloudflare check).", host)
 		notice.Warn("Opening a visible browser window to pass the check: solve it there if asked...")
 		if err = goVisible(abort, host); err == nil {

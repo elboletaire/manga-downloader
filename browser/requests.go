@@ -94,6 +94,10 @@ func collectPage(ctx context.Context, h hooks, pageURL string, w PageWait) (stri
 		if raw, err := chromedp.Run(ctx, chromedp.Evaluate[string](js)); err == nil {
 			st, perr := parsePageState(raw)
 			if perr == nil {
+				if st.Puzzle && !puzzled && unattended.Load() {
+					// nobody is there to solve it
+					return "", nil, &NeedsPersonError{Host: hostOf(pageURL)}
+				}
 				if st.Puzzle && !puzzled {
 					puzzled = true
 					h.attention()

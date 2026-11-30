@@ -187,6 +187,10 @@ func runLibrary(out io.Writer, f *library.File, base grabber.Settings, over libr
 		fmt.Fprintf(out, "%s lists no series\n", f.Path)
 		return 0
 	}
+	// nobody may be watching (cron, Docker): a check that needs a person
+	// fails its series at once, and the next one goes on
+	browser.SetUnattended(true)
+	defer browser.SetUnattended(false)
 	results := make([]libraryResult, 0, len(f.Series))
 	for i, e := range f.Series {
 		name := e.URL
