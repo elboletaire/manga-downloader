@@ -396,7 +396,7 @@ func (l *libraryState) readLocked(reread bool) error {
 	doc, err := library.LoadDoc(l.path)
 	if doc == nil {
 		l.ioErr = true
-		l.fileErr = &LibraryFileErrorDTO{Reason: err.Error()}
+		l.fileErr = &LibraryFileErrorDTO{Reason: ioReason(err)}
 		return err
 	}
 	l.useDocLocked(doc, err)
@@ -936,8 +936,9 @@ func problemsOf(f *library.File) libraryProblems {
 }
 
 // refusedEdit refuses a write whose value is invalid on its own, and an in-place
-// write that gives a series a problem it didn't have. Other problems are left
-// alone, so a write that fixes or moves one is never refused for it.
+// write that gives the file a problem it didn't have or a series one it didn't
+// have. Other problems are left alone, so a write that fixes or moves one is
+// never refused for it.
 func refusedEdit(before, after *library.File, c libraryCheck) error {
 	if c.key != "" {
 		if err := library.CheckSetting(c.key, c.value); err != nil {
@@ -948,6 +949,10 @@ func refusedEdit(before, after *library.File, c libraryCheck) error {
 		return nil
 	}
 	b, a := problemsOf(before), problemsOf(after)
+	if b.file == "" && a.file != "" {
+		// the defaults stopped resolving, which locks every series
+		return errors.New(a.file)
+	}
 	if b.file != "" || a.file != "" || len(b.series) != len(a.series) {
 		return nil
 	}
@@ -994,6 +999,22 @@ func duplicateErr(before, after *library.File, i int) error {
 	return uiErr("errors.libraryDuplicate", map[string]any{"url": strings.TrimSpace(after.Series[i].URL)}, nil)
 }
 
+// newDuplicateErr refuses a defaults write that makes a series duplicate another
+// one's URL and language, which a language default can do to any of them. The
+// series that already were duplicates stay as they are.
+func newDuplicateErr(before, after *library.File) error {
+	if len(before.Series) != len(after.Series) {
+		return nil
+	}
+	for i := range after.Series {
+		if duplicateAt(after, i) && !duplicateAt(before, i) {
+			return uiErr("errors.libraryDuplicate", map[string]any{"url": strings.TrimSpace(after.Series[i].URL)}, nil)
+		}
+	}
+
+	return nil
+}
+
 // isBusy is whether a library update runs, which refuses the writes
 func (l *libraryState) isBusy() bool {
 	l.mu.Lock()
@@ -1006,14 +1027,21 @@ func (l *libraryState) busy() bool {
 	return l.updating
 }
 
-// ioFailed records that the file can't be read or written, so the library shows
-// it until a read works, and returns the window's error. The reason is the
-// cause's last part, so the path and a temp file's name stay out of the window.
-func (l *libraryState) ioFailed(err error) error {
+// ioReason is the last part of an IO error's message, without the path
+func ioReason(err error) string {
 	reason := err.Error()
 	if i := strings.LastIndex(reason, ": "); i >= 0 {
 		reason = reason[i+2:]
 	}
+
+	return reason
+}
+
+// ioFailed records that the file can't be read or written, so the library shows
+// it until a read works, and returns the window's error. The reason is the
+// cause's last part, so the path and a temp file's name stay out of the window.
+func (l *libraryState) ioFailed(err error) error {
+	reason := ioReason(err)
 	l.ioErr = true
 	l.fileErr = &LibraryFileErrorDTO{Reason: reason}
 
@@ -1191,18 +1219,28 @@ func (a *App) MoveLibraryEntry(id, to int) (LibraryDTO, error) {
 // written.
 func (a *App) SetLibraryDefault(key, value string) (LibraryDTO, error) {
 	return a.ctrl.lib.edit(func(d *library.Doc, _ []libraryRow) error {
+		before := d.File()
 		if def, ok := libraryDefault(key); ok && key != "output-dir" && value == def {
-			return libraryErr(d.ClearDefault(key))
+			if err := d.ClearDefault(key); err != nil {
+				return libraryErr(err)
+			}
+		} else if err := d.SetDefault(key, value); err != nil {
+			return libraryErr(err)
 		}
 
-		return libraryErr(d.SetDefault(key, value))
+		return newDuplicateErr(before, d.File())
 	}, libraryCheck{key: key, value: value, inPlace: true})
 }
 
 // ClearLibraryDefault removes key from the file's defaults
 func (a *App) ClearLibraryDefault(key string) (LibraryDTO, error) {
 	return a.ctrl.lib.edit(func(d *library.Doc, _ []libraryRow) error {
-		return libraryErr(d.ClearDefault(key))
+		before := d.File()
+		if err := d.ClearDefault(key); err != nil {
+			return libraryErr(err)
+		}
+
+		return newDuplicateErr(before, d.File())
 	}, libraryCheck{inPlace: true})
 }
 

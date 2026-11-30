@@ -974,3 +974,131 @@ func TestAppWriteLeavesALaterOutsideWriteVisible(t *testing.T) {
 		t.Errorf("notice %+v, want the later outside addition only", dto.Notice)
 	}
 }
+
+// assertRefusedUnchanged runs write and checks it was refused and left the file as it was
+func assertRefusedUnchanged(t *testing.T, a *App, name string, write func() (LibraryDTO, error)) LibraryDTO {
+	t.Helper()
+	before := libraryText(t, a)
+	dto, err := write()
+	if err == nil {
+		t.Fatalf("%s: accepted, want refused", name)
+	}
+	if got := libraryText(t, a); got != before {
+		t.Errorf("%s: refused but the file changed:\n%s\nwas:\n%s", name, got, before)
+	}
+
+	return dto
+}
+
+func TestDefaultsEditThatLocksTheLibraryIsRefused(t *testing.T) {
+	cases := []struct {
+		name, text, key, value string
+	}{
+		{"direction after epub", "defaults:\n  format: epub\nseries:\n  - https://a.example/1\n", "reading-direction", "up"},
+		{"epub after direction", "defaults:\n  reading-direction: up\nseries:\n  - https://a.example/1\n", "format", "epub"},
+		{"pdf with a bad entry", "defaults:\n  reading-direction: up\nseries:\n  - url: https://a.example/1\n    format: epub\n  - https://b.example/2\n", "format", "pdf"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			a := newLibraryApp(t, c.text)
+			a.CheckLibrary()
+			assertRefusedUnchanged(t, a, c.name, func() (LibraryDTO, error) { return a.SetLibraryDefault(c.key, c.value) })
+		})
+	}
+}
+
+func TestDefaultsEditOnAFileThatHasAnErrorIsAccepted(t *testing.T) {
+	a := newLibraryApp(t, "defaults:\n  reading-direction: up\n  format: epub\nseries:\n  - https://a.example/1\n")
+	a.CheckLibrary()
+	// still bad after it: another default changes, the direction stays wrong
+	if _, err := a.SetLibraryDefault("format", "pdf"); err != nil {
+		t.Fatalf("an edit that leaves the error: %v", err)
+	}
+	if _, err := a.SetLibraryDefault("reading-direction", "ltr"); err != nil {
+		t.Fatalf("an edit that fixes the error: %v", err)
+	}
+	if dto := a.CheckLibrary(); dto.Error != nil || len(dto.Entries) != 1 {
+		t.Errorf("after the fix: error %+v, entries %+v", dto.Error, dto.Entries)
+	}
+}
+
+func TestDefaultsLanguageThatCreatesADuplicateIsRefused(t *testing.T) {
+	set := "series:\n  - https://a.example/1\n  - url: https://a.example/1\n    language: en\n"
+	a := newLibraryApp(t, set)
+	was := a.CheckLibrary().Entries
+	var err error
+	dto := assertRefusedUnchanged(t, a, "set", func() (LibraryDTO, error) {
+		d, e := a.SetLibraryDefault("language", "en")
+		err = e
+		return d, e
+	})
+	if uiKey(err) != "errors.libraryDuplicate" {
+		t.Errorf("set: error %v, want errors.libraryDuplicate", err)
+	}
+	if dto.Entries[0].ID != was[0].ID || dto.Entries[1].ID != was[1].ID {
+		t.Errorf("set: ids moved: %+v, was %+v", dto.Entries, was)
+	}
+
+	b := newLibraryApp(t, "defaults:\n  language: es\nseries:\n  - https://a.example/1\n  - url: https://a.example/1\n    language: \"\"\n")
+	bids := b.CheckLibrary().Entries
+	dto = assertRefusedUnchanged(t, b, "clear", func() (LibraryDTO, error) { return b.ClearLibraryDefault("language") })
+	if dto.Entries[0].ID != bids[0].ID || dto.Entries[1].ID != bids[1].ID {
+		t.Errorf("clear: ids moved: %+v, was %+v", dto.Entries, bids)
+	}
+}
+
+func TestDefaultsLanguageOnAnExistingDuplicateIsAccepted(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n  - https://a.example/1\n  - https://b.example/2\n")
+	a.CheckLibrary()
+	if _, err := a.SetLibraryDefault("language", "es"); err != nil {
+		t.Fatalf("a language that creates no new duplicate: %v", err)
+	}
+}
+
+func TestReadErrorOfAnUnreadableFileHasNoPath(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs a file that can be made unreadable, which root and Windows can't")
+	}
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	if err := os.Chmod(a.ctrl.lib.path, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(a.ctrl.lib.path, 0o600) })
+	// no listing was read yet, so the read itself fails
+	a.ctrl.lib.mu.Lock()
+	a.ctrl.lib.doc = nil
+	a.ctrl.lib.mu.Unlock()
+	dto := a.CheckLibrary()
+	if dto.Error == nil || dto.Error.Reason != "permission denied" {
+		t.Errorf("error %+v, want the reason without the path", dto.Error)
+	}
+}
+
+func TestRefusedLibraryWritesLeaveTheFileUnchanged(t *testing.T) {
+	const text = "defaults:\n  format: epub\nseries:\n  - https://a.example/1\n  - https://b.example/2\n"
+	a := newLibraryApp(t, text)
+	ids := libraryIDs(a.CheckLibrary())
+	one := ids["https://a.example/1"]
+	writes := map[string]func() error{
+		"add duplicate":     func() error { _, err := a.AddLibraryEntry("https://a.example/1"); return err },
+		"add empty":         func() error { _, err := a.AddLibraryEntry(" "); return err },
+		"url duplicate":     func() error { _, err := a.SetLibraryEntryURL(one, "https://b.example/2"); return err },
+		"remove unknown":    func() error { _, err := a.RemoveLibraryEntry(999); return err },
+		"move unknown":      func() error { _, err := a.MoveLibraryEntry(999, 0); return err },
+		"default invalid":   func() error { _, err := a.SetLibraryDefault("format", "zip"); return err },
+		"default lock":      func() error { _, err := a.SetLibraryDefault("reading-direction", "up"); return err },
+		"option invalid":    func() error { _, err := a.SetLibraryOption(one, "jpeg-quality", "900"); return err },
+		"option direction":  func() error { _, err := a.SetLibraryOption(one, "reading-direction", "up"); return err },
+		"option unknown id": func() error { _, err := a.SetLibraryOption(999, "format", "pdf"); return err },
+		"clear option id":   func() error { _, err := a.ClearLibraryOption(999, "format"); return err },
+		"clear options id":  func() error { _, err := a.ClearLibraryOptions(999); return err },
+	}
+	for _, name := range slices.Sorted(maps.Keys(writes)) {
+		if err := writes[name](); err == nil {
+			t.Errorf("%s: accepted, want refused", name)
+		}
+		if got := libraryText(t, a); got != text {
+			t.Errorf("%s: refused but the file changed:\n%s", name, got)
+		}
+	}
+}

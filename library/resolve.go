@@ -140,10 +140,15 @@ func (f *File) DefaultSettings() (grabber.Settings, error) {
 }
 
 // CheckSetting returns why key set to value is refused, nil when it's valid. The
-// value is checked on its own, against the baseline, so another setting's problem
-// never refuses it.
+// value is judged alone, under the setting that makes core check it (reading-direction
+// as an EPUB), not where it's written: browser-visible passes, though an entry refuses it.
 func CheckSetting(key, value string) error {
-	_, err := apply(Entry{}, [][]Setting{baseline(), {{Key: key, Value: value}}})
+	layers := [][]Setting{baseline()}
+	if key == "reading-direction" {
+		// core.Validate checks the direction only for EPUB and PDF
+		layers = append(layers, []Setting{{Key: "format", Value: "epub"}})
+	}
+	_, err := apply(Entry{}, append(layers, []Setting{{Key: key, Value: value}}))
 	if err == nil {
 		return nil
 	}

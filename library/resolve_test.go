@@ -523,4 +523,17 @@ func TestCheckSettingJudgesTheValueAlone(t *testing.T) {
 	if err := CheckSetting("output-dir", "/tmp"); err != nil {
 		t.Errorf("output-dir refused: %v", err)
 	}
+	// core checks the direction only under epub and pdf, so it's judged under epub
+	if err := CheckSetting("reading-direction", "up"); err == nil {
+		t.Error("reading-direction up accepted")
+	}
+	for _, v := range []string{"rtl", "ltr"} {
+		if err := CheckSetting("reading-direction", v); err != nil {
+			t.Errorf("reading-direction %s refused: %v", v, err)
+		}
+	}
+	// the value is judged, not where it's written
+	if err := CheckSetting("browser-visible", "true"); err != nil {
+		t.Errorf("browser-visible refused: %v", err)
+	}
 }
