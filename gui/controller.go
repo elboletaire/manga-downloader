@@ -1439,7 +1439,7 @@ func (c *Controller) run(ctx context.Context, series *core.Series, settings *gra
 	}()
 
 	s := &Summary{
-		Dir:      settings.OutputDir,
+		Dir:      series.Dir(),
 		Bundled:  c.bundle != nil,
 		Saved:    c.stats.saved,
 		Volumes:  c.stats.volumes,
@@ -1449,10 +1449,14 @@ func (c *Controller) run(ctx context.Context, series *core.Series, settings *gra
 		Failures: c.stats.failures,
 	}
 	switch {
-	case errors.As(err, &serr) && serr.Setting == "output-dir":
+	case errors.As(err, &serr) && (serr.Setting == "output-dir" || serr.Setting == "series-folder"):
 		// raised before anything was fetched, so no chapter has a result to show
 		s.Err = err
-		m := msg("log.outputDirFailed", map[string]any{"folder": serr.Value, "error": serr.Err.Error()})
+		args := map[string]any{"folder": serr.Value, "error": serr.Err.Error()}
+		m := msg("log.outputDirFailed", args)
+		if serr.Setting == "series-folder" {
+			m = msg("log.seriesFolderFailed", args)
+		}
 		s.Failures = append(s.Failures, windowFailure("", m))
 		c.appendMsgLocked(LogError, m)
 	case err != nil && c.runinfo.Volumes && !errors.Is(err, context.Canceled):

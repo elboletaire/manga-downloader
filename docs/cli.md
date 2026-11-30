@@ -307,6 +307,24 @@ downloads (with `Capítulo` in place of `Chapter` for InManga):
 {{.Series}} {{.Number}} - Chapter {{pad .Number 4}}{{if .SiteTitle}} {{.SiteTitle}}{{end}}{{if .Group}} [{{.Group}}]{{end}}{{if gt .Version 1}} v{{.Version}}{{end}}
 ~~~
 
+## Series folders
+
+`--series-folder` saves each series in a folder named after its title, inside
+the output folder. The folder is created when it's missing and later runs of
+the series reuse it, so `--skip-existing` finds the files there. Off by default.
+
+The folder is named after the title the site gives, so a site that renames a
+series, or a title that differs by `--language`, lands in a different folder.
+Two downloads of one series in different languages share a folder, and their
+default file names, unless each has its own output folder or filename
+template. The name is made safe for every system: characters that Windows
+refuses are replaced, a name Windows reserves (such as `CON`) gets a `_`, and
+one longer than 255 bytes is cut.
+
+~~~bash
+manga-downloader --series-folder --skip-existing -o ~/Manga "<series url>" all
+~~~
+
 ## Skipping existing files
 
 `--skip-existing` leaves out a chapter, volume or bundle whose file is already
@@ -392,6 +410,7 @@ the check.
 | `--compress`          |       | Re-encode pages to JPEG when that's smaller (not GIF)          | off            |
 | `--jpeg-quality`      |       | JPEG quality of re-encoded pages (1-100); lower shrinks JPEG pages more | `90`           |
 | `--skip-pages`        |       | Pages to exclude from every chapter (`-1` is the last)         | none           |
+| `--series-folder`     |       | Save each series in a folder named after it inside the output folder | off            |
 | `--skip-existing`     |       | Skip chapters, volumes or bundles already in the output folder | off            |
 | `--concurrency`       | `-c`  | Number of chapters downloaded at once (max 5)                  | 5              |
 | `--concurrency-pages` | `-C`  | Number of pages downloaded at once per chapter (max 10)        | 10             |

@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/elboletaire/manga-downloader/grabber"
 )
@@ -215,4 +217,56 @@ func SanitizeFilename(filename string) string {
 	sanitized = strings.Replace(sanitized, `"`, "'", -1)
 
 	return sanitized
+}
+
+// seriesDirnameMax is the longest folder name in bytes: the 255 that ext4,
+// f2fs, NTFS, APFS and exFAT all take
+const seriesDirnameMax = 255
+
+// seriesDirnameUntitled names a series whose title leaves nothing usable
+const seriesDirnameUntitled = "Untitled"
+
+// windowsReserved are the device names Windows refuses as a file or folder
+// name, with or without an extension
+var windowsReserved = map[string]bool{
+	"CON": true, "PRN": true, "AUX": true, "NUL": true,
+	"COM1": true, "COM2": true, "COM3": true, "COM4": true, "COM5": true,
+	"COM6": true, "COM7": true, "COM8": true, "COM9": true,
+	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true,
+	"LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
+}
+
+// SeriesDirname turns a series title into the name of its folder
+// (--series-folder): one name valid on Windows, macOS, Linux and Android that
+// can't leave the output directory. It has no path separator and no leading
+// dot, so it's never "." or "..", and trailing dots and spaces are dropped.
+func SeriesDirname(title string) string {
+	name := strings.Map(func(r rune) rune {
+		if strings.ContainsRune(`<>|*`, r) || unicode.IsControl(r) {
+			return '_'
+		}
+		return r
+	}, SanitizeFilename(title))
+
+	for len(name) > seriesDirnameMax {
+		_, size := utf8.DecodeLastRuneInString(name)
+		name = name[:len(name)-size]
+	}
+	name = strings.TrimRight(name, " .")
+	if name == "" {
+		return seriesDirnameUntitled
+	}
+	if strings.HasPrefix(name, ".") {
+		name = "_" + name[1:]
+	}
+
+	base, ext, _ := strings.Cut(name, ".")
+	if windowsReserved[strings.ToUpper(base)] {
+		base += "_"
+	}
+	if ext != "" {
+		return base + "." + ext
+	}
+
+	return base
 }

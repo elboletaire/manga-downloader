@@ -5,6 +5,7 @@ package packer
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/elboletaire/manga-downloader/grabber"
 )
@@ -219,5 +220,59 @@ func TestTemplateWarning(t *testing.T) {
 		if got := TemplateWarning(templ) != ""; got != warn {
 			t.Errorf("TemplateWarning(%q) warns = %v, want %v", templ, got, warn)
 		}
+	}
+}
+
+func TestSeriesDirname(t *testing.T) {
+	tests := []struct {
+		name, in, want string
+	}{
+		{"plain title", "One Piece", "One Piece"},
+		{"unicode kept", "Ван-Пис", "Ван-Пис"},
+		{"separators and parent dirs", "../../etc", "_._.._etc"},
+		{"windows separators", `..\..\Windows`, "_._.._Windows"},
+		{"absolute path", "/abs/path", "_abs_path"},
+		{"drive letter", `C:\Users`, "C;_Users"},
+		{"windows-invalid characters", `What?: "Yes" <No> | *`, `What¿; 'Yes' _No_ _ _`},
+		{"control characters", "A\x01B", "A_B"},
+		{"trailing dots and spaces", "The End. . ", "The End"},
+		{"leading space kept", " Dr. Stone", " Dr. Stone"},
+		{"leading dot", ".hack//Sign", "_hack__Sign"},
+		{"leading dots", "...Hidden", "_..Hidden"},
+		{"reserved name", "CON", "CON_"},
+		{"reserved name in any case", "nul", "nul_"},
+		{"reserved COM and LPT", "Com1", "Com1_"},
+		{"reserved name with extension", "CON.txt", "CON_.txt"},
+		{"reserved name with a space", "PRN ", "PRN_"},
+		{"not reserved", "CONAN", "CONAN"},
+		{"not reserved (COM10)", "COM10", "COM10"},
+		{"empty", "", seriesDirnameUntitled},
+		{"only spaces and dots", " . . ", seriesDirnameUntitled},
+		{"dot", ".", seriesDirnameUntitled},
+		{"dot dot", "..", seriesDirnameUntitled},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := SeriesDirname(tt.in); got != tt.want {
+				t.Errorf("SeriesDirname(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+// the longest folder is 255 bytes, cut on a rune boundary, and a short title
+// is left alone
+func TestSeriesDirnameLength(t *testing.T) {
+	// 100 CJK runes are 300 UTF-8 bytes: too long for ext4 and NTFS
+	long := strings.Repeat("話", 100)
+	got := SeriesDirname(long)
+	if len(got) > 255 || !utf8.ValidString(got) {
+		t.Fatalf("len %d, valid %v", len(got), utf8.ValidString(got))
+	}
+	if want := strings.Repeat("話", 85); got != want {
+		t.Errorf("SeriesDirname kept %d runes, want 85", utf8.RuneCountInString(got))
+	}
+	if short := SeriesDirname("One Piece"); short != "One Piece" {
+		t.Errorf("short title changed to %q", short)
 	}
 }

@@ -38,9 +38,10 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
 
 4. **Set the options** in the *Options* tab: the folder the files go to (the
    app creates it if it's missing),
-   *Skip existing files* (chapters already in the folder aren't downloaded
-   again), the format (CBZ, CBR, Folder, EPUB or PDF; EPUB and PDF add a *Reading
-   direction*) and *Pack as*: *Chapters* (a file each), *Merged* (a chapter's
+   *Series folders* (each series goes in a folder named after it, inside the
+   folder, the same one each time), *Skip existing files* (chapters already in
+   the folder aren't downloaded again), the format (CBZ, CBR, Folder, EPUB or
+   PDF; EPUB and PDF add a *Reading direction*) and *Pack as*: *Chapters* (a file each), *Merged* (a chapter's
    parts in one file), *Volumes* (a file per volume) or *One file* (everything
    together). Under *Pages*, *Convert to JPEG* ticks *AVIF* (on by default,
    and always on for EPUB, since readers can't show it) and *WebP* (both *AVIF*

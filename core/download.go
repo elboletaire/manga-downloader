@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"sync"
 
 	"github.com/elboletaire/manga-downloader/downloader"
@@ -305,7 +306,7 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 	}
 	// settings are read once, here, rather than from the goroutines below
 	bundle := s.settings.Bundle
-	outDir := s.settings.OutputDir
+	outDir := s.Dir()
 	skipExisting := s.settings.SkipExisting
 	format := s.Site.GetFormat()
 
@@ -363,7 +364,12 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 	// is the working directory, which always exists
 	if outDir != "" {
 		if err := os.MkdirAll(outDir, 0o755); err != nil {
-			return "", &SettingError{Setting: "output-dir", Value: outDir, Err: err}
+			// with a series folder, what couldn't be created is that folder
+			setting := "output-dir"
+			if s.settings.SeriesFolder {
+				setting = "series-folder"
+			}
+			return "", &SettingError{Setting: setting, Value: outDir, Err: err}
 		}
 	}
 
@@ -681,4 +687,16 @@ func (s *Series) packVolume(ctx context.Context, r *volumeRun, outDir string, ev
 		name, err = packer.PackVolume(outDir, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress)
 	}
 	ev.VolumePacked(r.v, name, err)
+}
+
+// Dir is the folder the series' files are saved into: the output directory, or
+// with --series-folder the series' own folder inside it, named after its title
+// (packer.SeriesDirname). Every file of a download and every --skip-existing
+// check goes through it.
+func (s *Series) Dir() string {
+	if !s.settings.SeriesFolder {
+		return s.settings.OutputDir
+	}
+
+	return filepath.Join(s.settings.OutputDir, packer.SeriesDirname(s.Title))
 }

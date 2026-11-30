@@ -31,6 +31,8 @@ export interface Options {
   /** Re-encodes PNG pages to JPEG when that's smaller */
   compress: boolean;
   skipPages: string;
+  /** Saves each series into a folder named after it inside the output folder */
+  seriesFolder: boolean;
   /** Leaves out the chapters, volumes and bundles whose file is already in the folder */
   skipExisting: boolean;
   filenameTemplate: string;
