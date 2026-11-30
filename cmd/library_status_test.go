@@ -190,3 +190,19 @@ func TestLibraryStatusIsASubcommand(t *testing.T) {
 		t.Error("library status isn't a subcommand of library")
 	}
 }
+
+func TestLibraryStatusShowsTheChapterRange(t *testing.T) {
+	cache := statusCache(`{"title": "One Piece", "siteTitle": "One Piece", "files": 142,
+		"updated": "2026-11-29T06:00:00Z", "result": "ok"}`)
+
+	series := "series:\n  - url: " + statusURL + "\n    chapters: \"1000-\"\n"
+	got := statusOutput(t, series, cache, statusAt)
+	if !strings.Contains(got, "chapters 1000-\n  142 files\n") {
+		t.Errorf("output lacks the chapter range above the counts:\n%s", got)
+	}
+
+	got = statusOutput(t, "series:\n  - "+statusURL+"\n", cache, statusAt)
+	if strings.Contains(got, "chapters 1000") {
+		t.Errorf("a series without a range shows one:\n%s", got)
+	}
+}

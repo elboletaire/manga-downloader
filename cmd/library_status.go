@@ -13,6 +13,7 @@ import (
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/library"
 	"github.com/elboletaire/manga-downloader/options"
+	"github.com/elboletaire/manga-downloader/ranges"
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
@@ -77,16 +78,17 @@ func printLibraryStatus(w io.Writer, resolved []library.Resolved, cache *library
 		e, _ := cache.Get(res.Entry.URL, res.Settings.Language)
 		row := libraryRow{URL: res.Entry.URL, Title: e.Title}
 		fmt.Fprintf(w, "[%d/%d] %s\n", i+1, len(resolved), row.name())
-		for _, line := range libraryStatusLines(e, at) {
+		for _, line := range libraryStatusLines(e, res.Chapters, at) {
 			fmt.Fprintf(w, "  %s\n", line)
 		}
 	}
 }
 
-// libraryStatusLines describes a series' cache entry: its files or chapters, then its last
-// update and its folder. A series no run has recorded reads as never updated; one whose
-// first run failed before it opened keeps no chapter count, so only its last update shows.
-func libraryStatusLines(e library.CacheEntry, at time.Time) []string {
+// libraryStatusLines describes a series' cache entry: its chapter range when it has one,
+// its files or chapters, then its last update and its folder. A series no run has recorded
+// reads as never updated; one whose first run failed before it opened keeps no chapter
+// count, so only its last update shows.
+func libraryStatusLines(e library.CacheEntry, chapters []ranges.Range, at time.Time) []string {
 	var counts []string
 	switch {
 	case e.Files != nil:
@@ -103,6 +105,9 @@ func libraryStatusLines(e library.CacheEntry, at time.Time) []string {
 		counts = append(counts, fmt.Sprintf("%d locked", e.Locked))
 	}
 	var lines []string
+	if len(chapters) > 0 {
+		lines = append(lines, "chapters "+ranges.Format(chapters))
+	}
 	if len(counts) > 0 {
 		lines = append(lines, strings.Join(counts, ", "))
 	}

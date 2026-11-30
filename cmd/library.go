@@ -17,6 +17,7 @@ import (
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/library"
 	"github.com/elboletaire/manga-downloader/options"
+	"github.com/elboletaire/manga-downloader/ranges"
 	"github.com/fatih/color"
 	"github.com/mattn/go-runewidth"
 	"github.com/spf13/cobra"
@@ -208,7 +209,7 @@ func newLibraryReport(resolved []library.Resolved, cache *libraryCache) *library
 		if res.Err != nil {
 			continue
 		}
-		entry := core.LibraryEntry{URL: res.Entry.URL, Settings: res.Settings}
+		entry := core.LibraryEntry{URL: res.Entry.URL, Settings: res.Settings, Chapters: res.Chapters}
 		if cache != nil {
 			if c, ok := cache.Get(entry.URL, res.Settings.Language); ok {
 				entry.Title, entry.Folder = c.Title, c.Folder
@@ -281,7 +282,12 @@ func (r *libraryReport) SeriesProgress(i, done, total int) {
 	row := &r.rows[r.at[i]]
 	if !row.planned {
 		row.planned = true
-		fmt.Fprintf(color.Output, "%d of %d chapters to download\n", total, row.listed)
+		// the range says why fewer chapters are listed than the series has
+		line := fmt.Sprintf("%d of %d chapters to download", total, row.listed)
+		if len(r.entries[i].Chapters) > 0 {
+			line += fmt.Sprintf(" (chapters %s)", ranges.Format(r.entries[i].Chapters))
+		}
+		fmt.Fprintln(color.Output, line)
 		return
 	}
 	dim("%d/%d chapters done", done, total)

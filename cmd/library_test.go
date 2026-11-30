@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,6 +20,7 @@ import (
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/library"
 	"github.com/elboletaire/manga-downloader/options"
+	"github.com/elboletaire/manga-downloader/ranges"
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -412,4 +414,37 @@ func TestLibraryEarlyExits(t *testing.T) {
 			t.Errorf("output = %q", buf.String())
 		}
 	})
+}
+
+// a run hands each series its chapter range, and the progress line names it
+func TestLibraryRunPassesTheEntryChapters(t *testing.T) {
+	buf := plainLibraryOutput(t)
+	f, err := library.Parse([]byte("series:\n  - url: https://example.com/a\n    chapters: \"1000-\"\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := resolveLibrary(f, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []ranges.Range
+	update := func(ctx context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		for i, e := range entries {
+			got = e.Chapters
+			ev.SeriesStart(i, len(entries), e)
+			ev.SeriesOpened(i, &core.Series{Title: "Title"}, core.SeriesPlan{Open: grabber.Filterables{&grabber.Chapter{Number: 1000}, &grabber.Chapter{Number: 1001}}})
+			ev.SeriesProgress(i, 0, 2)
+			ev.SeriesDone(i, core.SeriesResult{URL: e.URL, Title: "Title", Saved: 2})
+		}
+		return nil
+	}
+	updateResolved(context.Background(), resolved, nil, update)
+
+	if want := []ranges.Range{{Begin: 1000, End: math.Inf(1)}}; !slices.Equal(got, want) {
+		t.Errorf("entry chapters = %v, want %v", got, want)
+	}
+	if out := buf.String(); !strings.Contains(out, "2 of 2 chapters to download (chapters 1000-)\n") {
+		t.Errorf("plan line doesn't name the range:\n%s", out)
+	}
 }

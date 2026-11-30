@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"regexp"
 	"strings"
@@ -130,6 +131,11 @@ func Run(cmd *cobra.Command, args []string) {
 		settings.Range = getRangesArg(args)
 		rngs, err = ranges.Parse(settings.Range)
 		cerr(err, "Error parsing ranges: ")
+		// the bundle is named by the range text, so an open end reads as the "all" name does
+		var open bool
+		if rngs, open = closeOpenRanges(rngs, core.AllChaptersRange(chapters).End); open {
+			settings.Range = ranges.Format(rngs)
+		}
 	}
 
 	// some sites prune old chapters (they soft-404 to the series page), so a
@@ -512,6 +518,22 @@ func truncateString(input string, maxLength int) string {
 func linkedRanges(chosen grabber.Filterable) ([]ranges.Range, string) {
 	rngs := []ranges.Range{{Begin: chosen.GetNumber(), End: chosen.GetNumber()}}
 	return rngs, rngs[0].String()
+}
+
+// closeOpenRanges clamps the open ends ("1000-") of rngs to last, the last listed
+// chapter, and reports whether it found one. Named that way a bundle's file name
+// grows with the series instead of staying "1000-".
+func closeOpenRanges(rngs []ranges.Range, last float64) ([]ranges.Range, bool) {
+	open := false
+	out := make([]ranges.Range, len(rngs))
+	for i, r := range rngs {
+		if math.IsInf(r.End, 1) {
+			r.End = max(last, r.Begin)
+			open = true
+		}
+		out[i] = r
+	}
+	return out, open
 }
 
 // allChaptersRanges returns the range of every listed chapter and its text, which

@@ -19,6 +19,7 @@ import (
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
+	"github.com/elboletaire/manga-downloader/ranges"
 	"github.com/fatih/color"
 	"github.com/mattn/go-runewidth"
 )
@@ -1145,5 +1146,24 @@ func TestExitSettingErrorExitsOne(t *testing.T) {
 	exitSettingError(&core.SettingError{Setting: "output-dir", Value: "/x/out", Err: errors.New("not a directory")})
 	if want := []string{"close", "exit 1"}; fmt.Sprint(*calls) != fmt.Sprint(want) {
 		t.Errorf("calls %q, want %q", *calls, want)
+	}
+}
+
+func TestCloseOpenRangesNamesTheBundleUpToTheLastChapter(t *testing.T) {
+	rngs, err := ranges.Parse("1000-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed, open := closeOpenRanges(rngs, 1150)
+	if !open || ranges.Format(closed) != "1000-1150" {
+		t.Errorf("closeOpenRanges(1000-) = %q, open %v; want 1000-1150, true", ranges.Format(closed), open)
+	}
+
+	rngs, err = ranges.Parse("1-10,12")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, open := closeOpenRanges(rngs, 1150); open {
+		t.Error("closeOpenRanges reports an open end in 1-10,12")
 	}
 }
