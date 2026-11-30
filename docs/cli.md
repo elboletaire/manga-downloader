@@ -193,6 +193,36 @@ docker run --rm -v "$PWD:/downloads" \
     elboletaire/manga-downloader library
 ~~~
 
+### Library status
+
+`library status [file]` prints each series of the `series.yaml` with what the
+library holds, from the `series.cache.json` next to it. It makes no request and
+downloads nothing, so it's the quick way to see the state of a library. The file
+is the argument, or the config folder's `series.yaml`, as for `library`. A file
+named `status` is given with a path, such as `library ./status`, since the word
+itself is this subcommand.
+
+~~~bash
+manga-downloader library status
+~~~
+
+Each series prints its index, its title (or its URL until a run names it) and
+host, then what the cache holds: its files, or its chapters listed when no file
+count is known yet, its latest chapter and its locked chapters, when it was last
+updated and how that went, and its folder. A series the cache doesn't know reads
+`never updated`, and an invalid entry is printed with its reason, as a run
+prints it. A missing cache is the same as an empty one. The command exits with
+`0` unless the file can't be read.
+
+~~~text
+[1/2] One Piece (mangadex.org)
+  142 files, latest ch. 1100.5, 2 locked
+  last update 1 day ago: ok
+  folder One-Piece
+[2/2] https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935
+  never updated
+~~~
+
 ## Language and scanlation group
 
 Some sites, such as MangaDex, list each chapter once per language. Use

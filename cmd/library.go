@@ -402,16 +402,20 @@ func resolveLibrary(f *library.File, typed []library.Setting) ([]library.Resolve
 	return resolved, nil
 }
 
+// libraryFile is the series.yaml a library command reads: the argument, or the config folder's
+func libraryFile(args []string) string {
+	if len(args) == 1 {
+		return args[0]
+	}
+	p, err := library.DefaultPath()
+	cerr(err, "")
+
+	return p
+}
+
 // runLibrary loads the library file, updates its series and prints the outcome
 func runLibrary(cmd *cobra.Command, args []string) {
-	path := ""
-	if len(args) == 1 {
-		path = args[0]
-	} else {
-		p, err := library.DefaultPath()
-		cerr(err, "")
-		path = p
-	}
+	path := libraryFile(args)
 
 	f, err := library.Load(path)
 	if errors.Is(err, fs.ErrNotExist) {
