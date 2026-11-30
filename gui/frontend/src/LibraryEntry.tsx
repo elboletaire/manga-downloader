@@ -399,7 +399,7 @@ export function LibraryEntry({
             </span>
           )}
         </div>
-        {row !== null && row.state === 'downloading' && (
+        {row !== null && row.state === 'downloading' ? (
           <div
             className="bar entry-bar"
             role="progressbar"
@@ -410,6 +410,9 @@ export function LibraryEntry({
           >
             <span style={{ transform: `scaleX(${row.fraction})` }} />
           </div>
+        ) : (
+          // a series in an update keeps the bar's room, so the list doesn't jump as downloads start and end
+          row !== null && <div className="bar entry-bar bar-idle" aria-hidden="true" />
         )}
       </div>
       {options}
