@@ -1644,3 +1644,27 @@ func TestDocRemovalKeepsCommentedOutContentAboveTheItem(t *testing.T) {
 		})
 	}
 }
+
+func TestDocChaptersOnAnEntry(t *testing.T) {
+	d, _ := docAt(t, "series:\n  - https://a.example\n")
+	mustDo(t, d.SetEntryOption(0, "chapters", "1000"))
+	if !strings.Contains(d.Text(), `chapters: "1000"`) {
+		t.Fatalf("chapters is not written as a quoted string:\n%s", d.Text())
+	}
+	if s := d.File().Series[0].Settings; len(s) != 1 || s[0].Value != "1000" {
+		t.Fatalf("re-parsed settings = %+v", s)
+	}
+
+	before := d.Text()
+	if err := d.SetDefault("chapters", "1-10"); !errors.Is(err, ErrKey) || d.Text() != before {
+		t.Errorf("chapters as a default: error = %v, want ErrKey and no change", err)
+	}
+	if err := d.SetEntryOption(0, "chapters", ""); !errors.Is(err, ErrNoValue) {
+		t.Errorf("empty chapters: error = %v, want ErrNoValue", err)
+	}
+
+	mustDo(t, d.ClearEntryOption(0, "chapters"))
+	if strings.Contains(d.Text(), "chapters") {
+		t.Errorf("chapters not cleared:\n%s", d.Text())
+	}
+}

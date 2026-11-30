@@ -356,3 +356,13 @@ func TestParseUnnamedBufferIsAFile(t *testing.T) {
 		t.Errorf("got %v, want a file error at line 2 that names no flag", err)
 	}
 }
+
+func TestParseChaptersIntegerReadsAsString(t *testing.T) {
+	f, err := Parse([]byte("series:\n  - url: https://a.example\n    chapters: 1000\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := f.Series[0].Settings; len(s) != 1 || s[0].Key != "chapters" || s[0].Value != "1000" {
+		t.Errorf("settings = %+v, want chapters 1000 as a string", s)
+	}
+}

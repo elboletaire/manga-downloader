@@ -18,7 +18,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-const everyChapter = "a library run always downloads every chapter"
+const everyChapter = `a library downloads every chapter; to limit one series, set chapters on it (chapters: "1000-")`
 
 // rejected are refused in every layer: a library run can't use them at all
 var rejected = map[string]string{
@@ -26,13 +26,18 @@ var rejected = map[string]string{
 	"skip-existing": "always on in a library, so false would be silently ignored",
 	"range":         everyChapter,
 	"ranges":        everyChapter,
-	"chapters":      everyChapter,
 }
 
 // defaultsOnly are refused on an entry, as they apply to the whole run: the
 // defaults and the command line still set them
 var defaultsOnly = map[string]string{
 	"browser-visible": "it applies to every series of the run, so set it in defaults or on the command line",
+}
+
+// entryOnly are refused in the defaults and on the command line, as they name
+// one series: only an entry's own settings hold them
+var entryOnly = map[string]string{
+	"chapters": "chapter numbers belong to one series, so set it on the series",
 }
 
 // Key is a setting a file can hold. Name, Type and Usage are its flag's, Default
@@ -89,11 +94,13 @@ func FromFlags(fs *pflag.FlagSet) []Setting {
 
 // Resolved is an entry with the settings it runs with. Err is set when the
 // entry is skipped. Settings has no Range: the runner computes the listing's
-// chapters, so a library run downloads every one
+// chapters, and Chapters (the entry's chapters key, nil for every chapter)
+// limits them
 type Resolved struct {
 	Entry     Entry
 	Settings  grabber.Settings
 	SkipPages []ranges.Range
+	Chapters  []ranges.Range
 	Err       *EntryError
 }
 
@@ -108,7 +115,7 @@ func (f *File) Resolve(typed []Setting) ([]Resolved, error) {
 	for _, e := range f.Series {
 		r := Resolved{Entry: e, Err: e.Err}
 		if e.Err == nil {
-			s, skip, err := resolveEntry(e, f.Defaults, typed)
+			a, err := resolveEntry(e, f.Defaults, typed)
 			var ee *EntryError
 			if errors.As(err, &ee) {
 				if ee.File == "" {
@@ -118,7 +125,7 @@ func (f *File) Resolve(typed []Setting) ([]Resolved, error) {
 				}
 				r.Err = ee
 			} else {
-				r.Settings, r.SkipPages = s, skip
+				r.Settings, r.SkipPages, r.Chapters = a.settings, a.skip, a.chapters
 			}
 		}
 		out = append(out, r)
@@ -148,7 +155,15 @@ func CheckSetting(key, value string) error {
 		// core.Validate checks the direction only for EPUB and PDF
 		layers = append(layers, []Setting{{Key: "format", Value: "epub"}})
 	}
-	_, err := apply(Entry{}, append(layers, []Setting{{Key: key, Value: value}}))
+	setting := Setting{Key: key, Value: value}
+	var e Entry
+	if _, ok := entryOnly[key]; ok {
+		// an entry-only key is valid on an entry alone, so it's checked there
+		e.Settings = []Setting{setting}
+	} else {
+		layers = append(layers, []Setting{setting})
+	}
+	_, err := apply(e, layers)
 	if err == nil {
 		return nil
 	}
@@ -187,9 +202,9 @@ func (f *File) ResolveSkipping(e Entry) (grabber.Settings, *EntryError) {
 	for range len(own) + 1 {
 		trial := e
 		trial.Settings = own
-		s, _, err := resolveEntry(trial, f.Defaults)
+		a, err := resolveEntry(trial, f.Defaults)
 		if err == nil {
-			return s, first
+			return a.settings, first
 		}
 		var ee *EntryError
 		if !errors.As(err, &ee) {
@@ -212,12 +227,12 @@ func (f *File) ResolveSkipping(e Entry) (grabber.Settings, *EntryError) {
 // resolveEntry returns the settings e runs with: the baseline (series folders
 // on), then each of layers in order, then e's own settings, so later ones win.
 // A refused or invalid setting is an *EntryError naming it.
-func resolveEntry(e Entry, layers ...[]Setting) (grabber.Settings, []ranges.Range, error) {
+func resolveEntry(e Entry, layers ...[]Setting) (applied, error) {
 	a, err := apply(e, append([][]Setting{baseline()}, layers...))
 	if err != nil {
 		var sf *settingFailure
 		errors.As(err, &sf)
-		return grabber.Settings{}, nil, &EntryError{
+		return applied{}, &EntryError{
 			File:  sf.setting.File,
 			Line:  sf.setting.Line,
 			Index: e.Index,
@@ -227,14 +242,16 @@ func resolveEntry(e Entry, layers ...[]Setting) (grabber.Settings, []ranges.Rang
 		}
 	}
 
-	return a.settings, a.skip, nil
+	return a, nil
 }
 
 // applied is the outcome of applying layers: the settings, their --skip-pages
-// ranges, and the flag set they were set on
+// ranges, the entry's chapters (nil for every chapter), and the flag set they
+// were set on
 type applied struct {
 	settings grabber.Settings
 	skip     []ranges.Range
+	chapters []ranges.Range
 	flags    *pflag.FlagSet
 }
 
@@ -259,10 +276,20 @@ func apply(e Entry, layers [][]Setting) (applied, error) {
 	own := len(layers) - 1
 	// the last setting applied for each key is the one that wins
 	last := map[string]Setting{}
+	var chapters []ranges.Range
 	for i, layer := range layers {
 		for _, st := range layer {
 			if reason, ok := refused(st.Key, i == own); ok {
 				return applied{}, &settingFailure{setting: st, err: &refusedError{key: st.Key, typed: st.File == "", reason: reason}}
+			}
+			if st.Key == "chapters" {
+				// only an entry's own layer gets here, and it isn't a flag
+				rngs, err := ranges.Parse(st.Value)
+				if err != nil {
+					return applied{}, &settingFailure{setting: st, err: &core.SettingError{Setting: st.Key, Value: st.Value, Err: errors.New("write them like 1-10,12 or 1000-")}}
+				}
+				chapters = rngs
+				continue
 			}
 
 			value := st.Value
@@ -303,7 +330,7 @@ func apply(e Entry, layers [][]Setting) (applied, error) {
 		return applied{}, &settingFailure{setting: st, err: err}
 	}
 
-	return applied{settings: s, skip: skip, flags: fs}, nil
+	return applied{settings: s, skip: skip, chapters: chapters, flags: fs}, nil
 }
 
 // refusedError is a setting a library can't use; typed names it as a flag
@@ -419,8 +446,9 @@ func knownKey(name string) bool {
 	}
 	_, isRejected := rejected[name]
 	_, isDefaultsOnly := defaultsOnly[name]
+	_, isEntryOnly := entryOnly[name]
 
-	return isRejected || isDefaultsOnly
+	return isRejected || isDefaultsOnly || isEntryOnly
 }
 
 // keyProblem returns why key can't be a setting, or "" when it can. entry is
@@ -437,12 +465,15 @@ func keyProblem(key string, entry bool) string {
 }
 
 // refused reports whether key is refused, and why: a key refused everywhere,
-// or one refused on an entry (entry is true there)
+// one refused on an entry (entry is true there), or one only an entry can hold
 func refused(key string, entry bool) (string, bool) {
 	if reason, ok := rejected[key]; ok {
 		return reason, true
 	}
 	if reason, ok := defaultsOnly[key]; ok && entry {
+		return reason, true
+	}
+	if reason, ok := entryOnly[key]; ok && !entry {
 		return reason, true
 	}
 

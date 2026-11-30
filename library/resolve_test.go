@@ -116,12 +116,84 @@ func TestResolveRejectsSkipExistingInDefaults(t *testing.T) {
 }
 
 func TestResolveRejectsRangeKey(t *testing.T) {
-	for _, key := range []string{"range", "ranges", "chapters"} {
+	for _, key := range []string{"range", "ranges"} {
 		f := mustParse(t, "series:\n  - url: https://a.example\n    "+key+": 1-10\n")
 		r := resolveOne(t, f, nil)
 		if r.Err == nil || r.Err.Key != key || r.Err.Reason() != fmt.Sprintf("%q can't be used in a library: %s", key, everyChapter) {
 			t.Errorf("%s: error = %+v, want a rejection", key, r.Err)
 		}
+	}
+	want := `"range" can't be used in a library: a library downloads every chapter; to limit one series, set chapters on it (chapters: "1000-")`
+	f := mustParse(t, "series:\n  - url: https://a.example\n    range: 1-10\n")
+	if r := resolveOne(t, f, nil); r.Err == nil || r.Err.Reason() != want {
+		t.Errorf("range: error = %v, want %q", r.Err, want)
+	}
+}
+
+func TestResolveChaptersOnAnEntry(t *testing.T) {
+	for _, c := range []struct {
+		value, want string
+	}{
+		{`"1000-"`, "[1000-]"},
+		{"1000", "[1000]"},
+		{"1-10,12", "[1-10 12]"},
+	} {
+		f := mustParse(t, "series:\n  - url: https://a.example\n    chapters: "+c.value+"\n")
+		r := resolveOne(t, f, nil)
+		if r.Err != nil {
+			t.Fatalf("chapters %s: %v", c.value, r.Err)
+		}
+		if got := fmt.Sprint(r.Chapters); got != c.want {
+			t.Errorf("chapters %s = %s, want %s", c.value, got, c.want)
+		}
+	}
+
+	r := resolveOne(t, mustParse(t, "series:\n  - https://a.example\n"), nil)
+	if r.Err != nil || r.Chapters != nil {
+		t.Errorf("no chapters key: %v, %v; want every chapter (nil)", r.Chapters, r.Err)
+	}
+}
+
+func TestResolveChaptersRefusedOutsideAnEntry(t *testing.T) {
+	const reason = `"chapters" can't be used in a library: chapter numbers belong to one series, so set it on the series`
+	_, err := Parse([]byte("defaults:\n  chapters: 1-10\n"), "series.yaml")
+	fileError(t, err, `series.yaml:2: `+reason)
+
+	f := mustParse(t, "series:\n  - https://a.example\n")
+	_, err = f.Resolve([]Setting{{Key: "chapters", Value: "1-10"}})
+	if err == nil || err.Error() != "--chapters can't be used in a library: chapter numbers belong to one series, so set it on the series" {
+		t.Errorf("typed chapters: error = %v", err)
+	}
+}
+
+func TestResolveChaptersInvalid(t *testing.T) {
+	for _, value := range []string{`"abc"`, `""`} {
+		f := mustParse(t, "series:\n  - url: https://a.example\n    chapters: "+value+"\n")
+		r := resolveOne(t, f, nil)
+		want := `invalid chapters "` + strings.Trim(value, `"`) + `": write them like 1-10,12 or 1000-`
+		if r.Err == nil || r.Err.Key != "chapters" || r.Err.Reason() != want {
+			t.Errorf("chapters %s: error = %+v, want %q", value, r.Err, want)
+		}
+	}
+}
+
+func TestResolveSkippingDropsABadChaptersEntry(t *testing.T) {
+	f := mustParse(t, "series:\n  - url: https://a.example\n    chapters: abc\n    language: en\n")
+	s, first := f.ResolveSkipping(f.Series[0])
+	if first == nil || first.Key != "chapters" {
+		t.Fatalf("first failure %v, want the chapters key", first)
+	}
+	if s.Language != "en" {
+		t.Errorf("language %q, want en", s.Language)
+	}
+}
+
+func TestCheckSettingChapters(t *testing.T) {
+	if err := CheckSetting("chapters", "1000-"); err != nil {
+		t.Errorf("chapters 1000-: %v", err)
+	}
+	if err := CheckSetting("chapters", "abc"); err == nil || err.Error() != `invalid chapters "abc": write them like 1-10,12 or 1000-` {
+		t.Errorf("chapters abc: %v", err)
 	}
 }
 
@@ -307,6 +379,9 @@ func TestKeys(t *testing.T) {
 		if _, ok := byName[name]; ok {
 			t.Errorf("Keys() holds the rejected %q", name)
 		}
+	}
+	if _, ok := byName["chapters"]; ok {
+		t.Error("Keys() holds chapters, which is an entry's own setting and no flag")
 	}
 }
 
