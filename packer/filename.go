@@ -219,9 +219,10 @@ func SanitizeFilename(filename string) string {
 	return sanitized
 }
 
-// seriesDirnameMax is the longest folder name in bytes: the 255 that ext4,
-// f2fs, NTFS, APFS and exFAT all take
-const seriesDirnameMax = 255
+// seriesDirnameMax is the longest folder name in bytes. A chapter file repeats
+// the title under the folder, so it's kept well short of Windows' 260-character
+// paths
+const seriesDirnameMax = 150
 
 // seriesDirnameUntitled names a series whose title leaves nothing usable
 const seriesDirnameUntitled = "Untitled"
@@ -229,17 +230,19 @@ const seriesDirnameUntitled = "Untitled"
 // windowsReserved are the device names Windows refuses as a file or folder
 // name, with or without an extension
 var windowsReserved = map[string]bool{
-	"CON": true, "PRN": true, "AUX": true, "NUL": true,
+	"CON": true, "PRN": true, "AUX": true, "NUL": true, "CONIN$": true, "CONOUT$": true,
 	"COM1": true, "COM2": true, "COM3": true, "COM4": true, "COM5": true,
 	"COM6": true, "COM7": true, "COM8": true, "COM9": true,
+	"COM¹": true, "COM²": true, "COM³": true,
 	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true,
 	"LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
+	"LPT¹": true, "LPT²": true, "LPT³": true,
 }
 
-// SeriesDirname turns a series title into the name of its folder
-// (--series-folder): one name valid on Windows, macOS, Linux and Android that
-// can't leave the output directory. It has no path separator and no leading
-// dot, so it's never "." or "..", and trailing dots and spaces are dropped.
+// SeriesDirname turns a series title into its folder name (--series-folder),
+// one that's valid on Windows, macOS, Linux and Android and at most
+// seriesDirnameMax bytes. It has no path separator or leading dot, and no
+// trailing dot or space.
 func SeriesDirname(title string) string {
 	name := strings.Map(func(r rune) rune {
 		if strings.ContainsRune(`<>|*`, r) || unicode.IsControl(r) {
@@ -248,25 +251,25 @@ func SeriesDirname(title string) string {
 		return r
 	}, SanitizeFilename(title))
 
+	name = strings.TrimRight(name, " .")
+	if strings.HasPrefix(name, ".") {
+		name = "_" + name[1:]
+	}
+	// Windows ignores the spaces before a device name's dot, so "CON .txt" is CON
+	if base, ext, dotted := strings.Cut(name, "."); windowsReserved[strings.ToUpper(strings.TrimRight(base, " "))] {
+		name = strings.TrimRight(base, " ") + "_"
+		if dotted {
+			name += "." + ext
+		}
+	}
+
 	for len(name) > seriesDirnameMax {
 		_, size := utf8.DecodeLastRuneInString(name)
 		name = name[:len(name)-size]
 	}
-	name = strings.TrimRight(name, " .")
-	if name == "" {
+	if name = strings.TrimRight(name, " ."); name == "" {
 		return seriesDirnameUntitled
 	}
-	if strings.HasPrefix(name, ".") {
-		name = "_" + name[1:]
-	}
 
-	base, ext, _ := strings.Cut(name, ".")
-	if windowsReserved[strings.ToUpper(base)] {
-		base += "_"
-	}
-	if ext != "" {
-		return base + "." + ext
-	}
-
-	return base
+	return name
 }

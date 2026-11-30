@@ -1404,17 +1404,38 @@ func TestSeriesDirOff(t *testing.T) {
 func TestDownloadSeriesFolderUnderAFileFailsBeforeFetching(t *testing.T) {
 	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
 	series, dir := newSeries(t, site, false)
-	blocker := filepath.Join(dir, "blocker")
-	if err := os.WriteFile(blocker, nil, 0o644); err != nil {
+	// a file where the series folder goes
+	if err := os.WriteFile(filepath.Join(dir, "Test Series"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	site.Settings.OutputDir = blocker
 	site.Settings.SeriesFolder = true
 
 	_, err := series.Download(context.Background(), listed(site), nil, "", &recorder{})
 	var se *SettingError
 	if !errors.As(err, &se) || se.Setting != "series-folder" {
 		t.Fatalf("Download error %v, want a series-folder SettingError", err)
+	}
+	if site.fetches != 0 {
+		t.Errorf("FetchChapter called %d times, want none", site.fetches)
+	}
+}
+
+// with --series-folder an output directory that can't be created is still
+// reported as --output-dir, before anything is fetched
+func TestDownloadOutputDirUnderAFileWithSeriesFolderFailsBeforeFetching(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
+	series, dir := newSeries(t, site, false)
+	blocker := filepath.Join(dir, "blocker")
+	if err := os.WriteFile(blocker, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	site.Settings.OutputDir = filepath.Join(blocker, "out")
+	site.Settings.SeriesFolder = true
+
+	_, err := series.Download(context.Background(), listed(site), nil, "", &recorder{})
+	var se *SettingError
+	if !errors.As(err, &se) || se.Setting != "output-dir" {
+		t.Fatalf("Download error %v, want an output-dir SettingError", err)
 	}
 	if site.fetches != 0 {
 		t.Errorf("FetchChapter called %d times, want none", site.fetches)

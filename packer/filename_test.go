@@ -244,6 +244,12 @@ func TestSeriesDirname(t *testing.T) {
 		{"reserved COM and LPT", "Com1", "Com1_"},
 		{"reserved name with extension", "CON.txt", "CON_.txt"},
 		{"reserved name with a space", "PRN ", "PRN_"},
+		{"reserved name with spaces before the dot", "CON .txt", "CON_.txt"},
+		{"reserved superscript COM", "COM¹", "COM¹_"},
+		{"reserved superscript LPT with extension", "LPT³.log", "LPT³_.log"},
+		{"reserved CONIN$", "CONIN$", "CONIN$_"},
+		{"reserved CONOUT$ with extension", "conout$.txt", "conout$_.txt"},
+		{"spaces before a dot kept when not reserved", "Dr . Stone", "Dr . Stone"},
 		{"not reserved", "CONAN", "CONAN"},
 		{"not reserved (COM10)", "COM10", "COM10"},
 		{"empty", "", seriesDirnameUntitled},
@@ -260,19 +266,43 @@ func TestSeriesDirname(t *testing.T) {
 	}
 }
 
-// the longest folder is 255 bytes, cut on a rune boundary, and a short title
+// the longest folder is 150 bytes, cut on a rune boundary, and a short title
 // is left alone
 func TestSeriesDirnameLength(t *testing.T) {
-	// 100 CJK runes are 300 UTF-8 bytes: too long for ext4 and NTFS
+	// 100 CJK runes are 300 UTF-8 bytes: too long
 	long := strings.Repeat("話", 100)
 	got := SeriesDirname(long)
-	if len(got) > 255 || !utf8.ValidString(got) {
+	if len(got) > 150 || !utf8.ValidString(got) {
 		t.Fatalf("len %d, valid %v", len(got), utf8.ValidString(got))
 	}
-	if want := strings.Repeat("話", 85); got != want {
-		t.Errorf("SeriesDirname kept %d runes, want 85", utf8.RuneCountInString(got))
+	if want := strings.Repeat("話", 50); got != want {
+		t.Errorf("SeriesDirname kept %d runes, want 50", utf8.RuneCountInString(got))
 	}
 	if short := SeriesDirname("One Piece"); short != "One Piece" {
 		t.Errorf("short title changed to %q", short)
+	}
+}
+
+// the reserved-name suffix and the cut both count against the cap, and a cut
+// that ends on a space or dot is trimmed again
+func TestSeriesDirnameLengthAfterFixes(t *testing.T) {
+	tests := []struct {
+		name, in, want string
+	}{
+		// the "_" for CON would make 256 bytes if added after the cut
+		{"reserved name then a long rest", "CON." + strings.Repeat("a", 251), "CON_." + strings.Repeat("a", 145)},
+		// the cut lands on a space, which is trimmed
+		{"cut ends on a space", strings.Repeat("a", 149) + " bbbb", strings.Repeat("a", 149)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := SeriesDirname(tt.in)
+			if len(got) > 150 {
+				t.Errorf("len %d, want at most 150", len(got))
+			}
+			if got != tt.want {
+				t.Errorf("SeriesDirname = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

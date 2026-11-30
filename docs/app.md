@@ -37,11 +37,11 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    </picture>
 
 4. **Set the options** in the *Options* tab: the folder the files go to (the
-   app creates it if it's missing),
-   *Series folders* (each series goes in a folder named after it, inside the
-   folder, the same one each time), *Skip existing files* (chapters already in
-   the folder aren't downloaded again), the format (CBZ, CBR, Folder, EPUB or
-   PDF; EPUB and PDF add a *Reading direction*) and *Pack as*: *Chapters* (a file each), *Merged* (a chapter's
+   app creates it if it's missing), *Series folders* (each series goes in a
+   folder named after it, inside the folder, the same one each time), *Skip
+   existing files* (chapters already in the folder aren't downloaded again), the
+   format (CBZ, CBR, Folder, EPUB or PDF; EPUB and PDF add a *Reading
+   direction*) and *Pack as*: *Chapters* (a file each), *Merged* (a chapter's
    parts in one file), *Volumes* (a file per volume) or *One file* (everything
    together). Under *Pages*, *Convert to JPEG* ticks *AVIF* (on by default,
    and always on for EPUB, since readers can't show it) and *WebP* (both *AVIF*
@@ -117,6 +117,13 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    With *Skip existing files*, a chapter whose file is already in the folder is
    left out before anything is fetched: it shows as skipped in the Activity tab,
    and the summary says how many were there.
+
+   With *Series folders*, each series goes in a folder named after its title as
+   the site gives it, so a site that renames the series, or a title that changes
+   with the language, lands in another folder. Two languages of one series share
+   that folder and the default file names, unless each has its own output folder
+   or filename template. Titles that differ only in characters a file name can't
+   hold, or only in letter case on Windows and macOS, share a folder too.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/14-skip-existing-dark.webp">

@@ -308,6 +308,8 @@ func exitSettingError(err error) {
 		red("Error: invalid --volumes value: %s", se.Err)
 	case "output-dir":
 		red("Error: can't create --output-dir %q: %s", se.Value, se.Err)
+	case "series-folder":
+		red("Error: can't create the series folder %q: %s", se.Value, se.Err)
 	case "filename-template":
 		// a parts run names its files by the chapter template
 		what := "the volume filename template"

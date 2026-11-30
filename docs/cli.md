@@ -317,9 +317,10 @@ The folder is named after the title the site gives, so a site that renames a
 series, or a title that differs by `--language`, lands in a different folder.
 Two downloads of one series in different languages share a folder, and their
 default file names, unless each has its own output folder or filename
-template. The name is made safe for every system: characters that Windows
-refuses are replaced, a name Windows reserves (such as `CON`) gets a `_`, and
-one longer than 255 bytes is cut.
+template. Titles that differ only in characters a file name can't hold, or only
+in letter case on Windows and macOS, share a folder too. The name is made safe
+for every system: characters that Windows refuses are replaced, a name Windows
+reserves (such as `CON`) gets a `_`, and one longer than 150 bytes is cut.
 
 ~~~bash
 manga-downloader --series-folder --skip-existing -o ~/Manga "<series url>" all

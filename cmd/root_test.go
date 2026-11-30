@@ -1124,6 +1124,20 @@ func TestAllChaptersRangeNamesTheBundle(t *testing.T) {
 	}
 }
 
+// a series folder that can't be created is named as that folder, not as --output-dir
+func TestExitSettingErrorNamesTheSeriesFolder(t *testing.T) {
+	stubExit(t)
+	var buf bytes.Buffer
+	prev := color.Output
+	color.Output = &buf
+	t.Cleanup(func() { color.Output = prev })
+
+	exitSettingError(&core.SettingError{Setting: "series-folder", Value: "/x/out/Series", Err: errors.New("not a directory")})
+	if got := buf.String(); !strings.Contains(got, `can't create the series folder "/x/out/Series"`) {
+		t.Errorf("output = %q, want the series folder named", got)
+	}
+}
+
 // a setting the core refuses before anything is fetched exits 1, whichever
 // path (TTY or plain) reports it
 func TestExitSettingErrorExitsOne(t *testing.T) {

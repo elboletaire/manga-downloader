@@ -359,17 +359,17 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 		}
 	}
 
-	// the output directory is created before anything is fetched, so a missing
-	// one can't fail every chapter after its pages are downloaded. An empty one
-	// is the working directory, which always exists
-	if outDir != "" {
+	// both are created before anything is fetched, so a missing one can't fail
+	// every chapter after its pages are downloaded; an empty output directory
+	// is the working directory
+	if s.settings.OutputDir != "" {
+		if err := os.MkdirAll(s.settings.OutputDir, 0o755); err != nil {
+			return "", &SettingError{Setting: "output-dir", Value: s.settings.OutputDir, Err: err}
+		}
+	}
+	if s.settings.SeriesFolder {
 		if err := os.MkdirAll(outDir, 0o755); err != nil {
-			// with a series folder, what couldn't be created is that folder
-			setting := "output-dir"
-			if s.settings.SeriesFolder {
-				setting = "series-folder"
-			}
-			return "", &SettingError{Setting: setting, Value: outDir, Err: err}
+			return "", &SettingError{Setting: "series-folder", Value: outDir, Err: err}
 		}
 	}
 
@@ -689,10 +689,8 @@ func (s *Series) packVolume(ctx context.Context, r *volumeRun, outDir string, ev
 	ev.VolumePacked(r.v, name, err)
 }
 
-// Dir is the folder the series' files are saved into: the output directory, or
-// with --series-folder the series' own folder inside it, named after its title
-// (packer.SeriesDirname). Every file of a download and every --skip-existing
-// check goes through it.
+// Dir is the folder a download writes to and --skip-existing checks: the output
+// directory, or with --series-folder the series' folder in it (packer.SeriesDirname).
 func (s *Series) Dir() string {
 	if !s.settings.SeriesFolder {
 		return s.settings.OutputDir
