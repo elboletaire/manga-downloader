@@ -209,7 +209,8 @@ manga-downloader library status --language es
 
 A series without a language of its own is kept under the language the update
 was run with, so give the same `--language` the update was run with (`-l`, or
-the `language` of the file's `defaults`, which needs no flag) to see its names.
+the `language` of the file's `defaults`, which needs no flag) to see what that
+update recorded.
 
 Each series prints its index, its title (or its URL until a run names it) and
 host, then what the cache holds: its files, or its chapters listed when no file

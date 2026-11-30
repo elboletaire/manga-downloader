@@ -34,7 +34,7 @@ Would print the series of ./library.yaml.
 
   manga-downloader library status --language es
 
-Would print the series of the config folder's series.yaml with the Spanish names the Spanish update kept.`),
+Would print the series of the config folder's series.yaml as the update run with --language es left them.`),
 	Args: cobra.MaximumNArgs(1),
 	Run:  runLibraryStatus,
 }
@@ -148,6 +148,8 @@ func libraryAgo(t, at time.Time) string {
 
 func init() {
 	// the run's --language names the cache entry of a series without its own, so status takes it too
-	libraryStatusCmd.Flags().AddFlag(options.Flags(&grabber.Settings{}).Lookup("language"))
+	language := *options.Flags(&grabber.Settings{}).Lookup("language")
+	language.Usage = "read each series' cache entry for this language, as the update was run with it"
+	libraryStatusCmd.Flags().AddFlag(&language)
 	libraryCmd.AddCommand(libraryStatusCmd)
 }
