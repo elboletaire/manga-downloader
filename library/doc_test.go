@@ -861,6 +861,14 @@ func unindentComments(text string) string {
 	return strings.Join(lines, "\n")
 }
 
+// sortedCopy returns s sorted, leaving s as it was
+func sortedCopy(s []string) []string {
+	s = slices.Clone(s)
+	slices.Sort(s)
+
+	return s
+}
+
 // lineOf is the index of the first line of text that contains s, or -1
 func lineOf(text, s string) int {
 	for i, line := range strings.Split(text, "\n") {
@@ -969,6 +977,7 @@ series:
   - url: https://s/3
     format: pdf # E3v-format
     # Fo2 - volumes: auto
+  - {url: https://s/5, language: es} # E5l
   - https://s/4
   # Fs3 - https://s/p3
 
@@ -1011,7 +1020,11 @@ func TestDocEditsKeepEveryCommentThroughManyOperations(t *testing.T) {
 		k := strings.Index(fixture, "\n# Fe1")
 		return fixture[:i] + fixture[j:k+1] + fixture[i:j] + fixture[k+1:]
 	}
-	for i, fixture := range []string{propertyFixture, after(propertyFixture)} {
+	flowDefaults := func(fixture string) string {
+		i, j := strings.Index(fixture, "defaults:"), strings.Index(fixture, "series:")
+		return fixture[:i] + "defaults: {format: epub, language: en} # Dl-defaults\n" + fixture[j:]
+	}
+	for i, fixture := range []string{propertyFixture, after(propertyFixture), flowDefaults(propertyFixture), after(flowDefaults(propertyFixture))} {
 		for _, seed := range []uint32{7, 11, 23} {
 			t.Run(fmt.Sprintf("layout %d seed %d", i, seed), func(t *testing.T) {
 				runPropertySequence(t, fixture, seed)
@@ -1135,8 +1148,11 @@ func runPropertySequence(t *testing.T, fixture string, seed uint32) {
 		alive[tag] = true
 	}
 	order := tagsIn(fixture)
-	ids := []int{0, 1, 2, 3} // the fixture's entries, as they stand in the list
-	nextID := 4
+	ids := make([]int, len(d.File().Series)) // the fixture's entries, as they stand in the list
+	for i := range ids {
+		ids[i] = i
+	}
+	nextID := len(ids)
 	kill := func(owner string, prefix bool) {
 		for tag, o := range origin {
 			if o == owner || (prefix && strings.HasPrefix(o, owner+"|")) {
@@ -1166,7 +1182,7 @@ func runPropertySequence(t *testing.T, fixture string, seed uint32) {
 	}()
 
 	for step := 0; step < 400; step++ {
-		n := len(ids)
+		n, prev := len(ids), d.Text()
 		var desc string
 		var err error
 		carried, movedTo := []string(nil), -1
@@ -1225,7 +1241,7 @@ func runPropertySequence(t *testing.T, fixture string, seed uint32) {
 			continue
 		}
 		if err != nil {
-			t.Fatalf("step %d %s: %v", step, desc, err)
+			t.Fatalf("step %d %s: %v\nbefore:\n%s", step, desc, err, prev)
 		}
 		done[strings.FieldsFunc(desc, func(r rune) bool { return r == 0x28 || r == 0x20 })[0]]++
 		text := d.Text()
@@ -1311,7 +1327,7 @@ func checkSections(t *testing.T, step int, desc, text string) {
 			switch c := tag[:2]; {
 			case c == "Fh" && i > first:
 				t.Fatalf("step %d %s: %s is below the first key\n%s", step, desc, tag, text)
-			case (c == "Fd" || c == "Dk" || c == "Dv") && (i < ds || i >= de):
+			case (c == "Fd" || c == "Dk" || c == "Dv" || c == "Dl") && (i < ds || i >= de):
 				t.Fatalf("step %d %s: %s left the defaults\n%s", step, desc, tag, text)
 			case (c == "Fo" || c == "Fs" || tag[0] == 'E') && (i < ss || (ds > ss && i >= ds) || (i >= ds && i < de)):
 				t.Fatalf("step %d %s: %s left the series\n%s", step, desc, tag, text)
@@ -1444,4 +1460,74 @@ func TestDocSetEntryOptionOnABareEntryBeforeAMap(t *testing.T) {
 	if got, want := commentsIn(d.Text()), commentsIn(text); !slices.Equal(got, want) {
 		t.Errorf("comments = %q, want %q", got, want)
 	}
+}
+
+func TestDocLineCommentOfAFlowCollectionSurvivesBlockStyle(t *testing.T) {
+	for _, c := range []struct {
+		name, text, want string
+		edit             func(d *Doc) error
+	}{
+		{"last entry", "series:\n  - https://b/2\n  - {url: https://a/1} # keep me\n",
+			"series:\n  - https://b/2\n  - url: https://a/1 # keep me\n    format: cbz\n",
+			func(d *Doc) error { return d.SetEntryOption(1, "format", "cbz") }},
+		{"entry before another", "series:\n  - {url: https://a/1} # keep me\n  - https://b/2\n",
+			"series:\n  - url: https://a/1 # keep me\n    format: cbz\n  - https://b/2\n",
+			func(d *Doc) error { return d.SetEntryOption(0, "format", "cbz") }},
+		{"entry with a foot", "series:\n  - {url: https://a/1, language: es} # E1l\n  # paused\n\n  - https://b/2\n",
+			"series:\n  - url: https://a/1 # E1l\n    language: es\n    format: cbz\n  - https://b/2\n  # paused\n",
+			func(d *Doc) error { return d.SetEntryOption(0, "format", "cbz") }},
+		{"defaults before a key", "defaults: {format: epub, language: en} # about defaults\nseries:\n  - https://a/1\n",
+			"defaults: # about defaults\n  format: epub\n  language: en\n  retry: 2\nseries:\n  - https://a/1\n",
+			func(d *Doc) error { return d.SetDefault("retry", "2") }},
+		{"series before a key", "series: [https://a/1, https://b/2] # my list\ndefaults:\n  format: epub\n",
+			"series: # my list\n  - https://b/2\ndefaults:\n  format: epub\n",
+			func(d *Doc) error { return d.RemoveEntry(0) }},
+		{"series last", "series: [https://a/1, https://b/2] # my list\n",
+			"series: # my list\n  - https://a/1\n  - https://b/2\n  - https://c/3\n",
+			func(d *Doc) error { _, err := d.AddEntry("https://c/3"); return err }},
+		{"empty flow series", "series: [] # my list\n",
+			"series: # my list\n  - https://c/3\n",
+			func(d *Doc) error { _, err := d.AddEntry("https://c/3"); return err }},
+		{"flow list of flow entries", "series: [{url: https://a/1} # one\n  , {url: https://b/2}] # my list\n",
+			"series: # my list\n  - url: https://a/1 # one\n    language: en\n  - {url: 'https://b/2'}\n",
+			func(d *Doc) error { return d.SetEntryOption(0, "language", "en") }},
+		{"list entry", "series:\n  - [https://a/1, https://b/2] # a list\n  - https://c/3\n  # paused\n",
+			"series:\n  - - https://a/1 # a list\n    - https://b/2\n    # paused\n",
+			func(d *Doc) error { return d.RemoveEntry(1) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, _ := docAt(t, c.text)
+			before := commentsIn(c.text)
+			slices.Sort(before)
+			mustDo(t, c.edit(d))
+			if got := commentsIn(d.Text()); !slices.Equal(sortedCopy(got), before) {
+				t.Errorf("comments = %q, want %q\n%s", got, before, d.Text())
+			}
+			if c.want != "" {
+				wantText(t, d, c.want)
+			}
+			// a later edit keeps it too
+			n := len(d.File().Series)
+			if n > 0 {
+				mustDo(t, d.MoveEntry(0, n-1))
+				if got := commentsIn(d.Text()); !slices.Equal(sortedCopy(got), before) {
+					t.Errorf("a move changed the comments to %q\n%s", got, d.Text())
+				}
+			}
+		})
+	}
+}
+
+func TestDocKeyCommentSurvivesItsCollectionEmptying(t *testing.T) {
+	d, _ := docAt(t, "defaults: # about defaults\n  volumes: auto\nseries:\n  - https://a/1\n")
+	mustDo(t, d.ClearDefault("volumes"))
+	mustDo(t, d.RemoveEntry(0))
+	wantText(t, d, "defaults: {} # about defaults\nseries: []\n")
+
+	d, _ = docAt(t, "series: # my list\n  - https://a/1\n")
+	mustDo(t, d.RemoveEntry(0))
+	wantText(t, d, "series: [] # my list\n")
+	_, err := d.AddEntry("https://b/2")
+	mustDo(t, err)
+	wantText(t, d, "series: # my list\n  - https://b/2\n")
 }

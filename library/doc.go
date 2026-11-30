@@ -361,10 +361,12 @@ func (d *Doc) edit(change func(top *yaml.Node) (bool, error)) error {
 		head = commentLines(d.raw)
 		doc.HeadComment, doc.FootComment = "", ""
 	}
-	changed, err := change(topMapping(doc))
+	top := topMapping(doc)
+	changed, err := change(top)
 	if err != nil || !changed {
 		return err
 	}
+	settleEmpty(top)
 
 	var buf bytes.Buffer
 	enc := yaml.NewEncoder(&buf)
@@ -567,7 +569,7 @@ func block(m *yaml.Node, key string, kind yaml.Kind, tag string) *yaml.Node {
 	if isNull(v) {
 		v.Kind, v.Tag, v.Value = kind, tag, ""
 	}
-	v.Style = 0
+	unflow(v, m.Content[i])
 
 	return v
 }
@@ -594,7 +596,7 @@ func setPair(m *yaml.Node, key, flagType, value string) {
 		// trailing commented options stay trailing: the last key's foot moves down
 		last := tail(m, false)
 		k.FootComment, last.FootComment = last.FootComment, ""
-		m.Style &^= yaml.FlowStyle
+		unflow(m, nil)
 	}
 	m.Content = append(m.Content, k, valueNode(flagType, value))
 }
@@ -653,23 +655,61 @@ func putFoot(n *yaml.Node, text string, first bool) {
 }
 
 // tail is the node that carries the comment trailing n: n itself for a scalar,
-// the last key of a map, the tail of a list's last item. unflow also switches
+// the last key of a map, the tail of a list's last item. opened also switches
 // the collections on the way to block style
-func tail(n *yaml.Node, unflow bool) *yaml.Node {
+func tail(n *yaml.Node, opened bool) *yaml.Node {
 	if len(n.Content) == 0 {
 		return n
 	}
-	if unflow {
-		n.Style &^= yaml.FlowStyle
+	if opened {
+		unflow(n, nil)
 	}
 	switch n.Kind {
 	case yaml.MappingNode:
 		return n.Content[len(n.Content)-2]
 	case yaml.SequenceNode:
-		return tail(n.Content[len(n.Content)-1], unflow)
+		return tail(n.Content[len(n.Content)-1], opened)
 	}
 
 	return n
+}
+
+// settleEmpty moves a key's line comment onto its value when that is an empty
+// collection: it is written "{}" or "[]", which can't follow "key: # c" on its own line
+func settleEmpty(n *yaml.Node) {
+	if n.Kind == yaml.MappingNode {
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			k, v := n.Content[i], n.Content[i+1]
+			if (v.Kind == yaml.MappingNode || v.Kind == yaml.SequenceNode) && len(v.Content) == 0 && k.LineComment != "" {
+				v.LineComment = strings.TrimSpace(k.LineComment + " " + v.LineComment)
+				k.LineComment = ""
+			}
+		}
+	}
+	for _, c := range n.Content {
+		settleEmpty(c)
+	}
+}
+
+// unflow switches a collection to block style, the one way to do it: a block
+// collection has no place for its line comment ("{url: x} # c"), so that goes
+// to anchor, else to the collection's first value, where block style keeps it
+func unflow(n, anchor *yaml.Node) {
+	if n.Style&yaml.FlowStyle == 0 {
+		return
+	}
+	n.Style &^= yaml.FlowStyle
+	if n.LineComment == "" || (anchor == nil && len(n.Content) == 0) {
+		return
+	}
+	if anchor == nil {
+		anchor = n.Content[0]
+		if n.Kind == yaml.MappingNode && len(n.Content) > 1 {
+			anchor = n.Content[1]
+		}
+	}
+	anchor.LineComment = strings.TrimSpace(anchor.LineComment + " " + n.LineComment)
+	n.LineComment = ""
 }
 
 // takeFeet appends the foot comments in n's subtree to lines, in file order,
