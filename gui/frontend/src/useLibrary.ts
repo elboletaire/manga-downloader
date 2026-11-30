@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
 import { errorText } from './format';
+import { focusGate } from './focusGate';
 import type { Library, LibraryKey, LibraryRun, LogLine } from './types';
+
+/** A burst of focus events within this many ms makes one check */
+const FOCUS_CHECK_MS = 1000;
 
 export interface LibraryData {
   /** null until the file has been read */
@@ -49,6 +53,9 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
   const [keys, setKeys] = useState<LibraryKey[]>([]);
   // set by the first successful read, so a failed one is read again on the next opening
   const read = useRef(false);
+  // writes in flight: a check that lands during one would hand back the library from before it
+  const pending = useRef(0);
+  const [gate] = useState(() => focusGate(FOCUS_CHECK_MS));
 
   useEffect(() => {
     if (!open) return;
@@ -69,7 +76,9 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
       logPushed = true;
       setLog(lines);
     });
+    // the file is checked when the view opens and when the window regains focus, at most once a burst
     const check = () => {
+      if (pending.current > 0 || !gate()) return;
       api.checkLibrary().then(
         (l) => {
           if (alive) setLibrary(l);
@@ -125,11 +134,17 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
   };
 
   // each write applies the library it returns, so the list doesn't wait for the push
-  const write = (call: Promise<Library>) =>
-    call.then((l) => {
-      setLibrary(l);
-      return l;
-    });
+  const write = (call: Promise<Library>) => {
+    pending.current++;
+    return call
+      .then((l) => {
+        setLibrary(l);
+        return l;
+      })
+      .finally(() => {
+        pending.current--;
+      });
+  };
 
   return {
     library,
