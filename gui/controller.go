@@ -89,6 +89,8 @@ type Job struct {
 	StatusMsg *Message
 	// Volume is set on the row of a volume
 	Volume bool
+	// existing is set when the file was already there, so the job cost no work
+	existing bool
 }
 
 // setTitle, setStatus and setReason set a row's text the GUI wrote, with its message
@@ -194,8 +196,11 @@ type runState struct {
 	// fetching holds the rows of the chapters whose page list is being
 	// fetched, by listed chapter, until Fetched moves them to byChap
 	fetching map[grabber.Filterable]*Job
-	stats    runStats
-	summary  *Summary
+	// planned counts the units a library series takes (a volume is one), 0
+	// when no run planned it; see progressLocked
+	planned int
+	stats   runStats
+	summary *Summary
 	dupFlags
 }
 
@@ -1827,11 +1832,12 @@ func (e events) Exists(listed grabber.Filterable, name string) {
 	}
 	if j != nil {
 		j.State = JobSkipped
+		j.existing = true
 		j.setReason(reason)
 		j.clearStatus()
 		delete(r.fetching, listed)
 	} else if r.bundle == nil {
-		j = &Job{Title: grabber.ChapterLabel(listed), Tags: r.releaseTags(listed), Number: listed.GetNumber(), State: JobSkipped}
+		j = &Job{Title: grabber.ChapterLabel(listed), Tags: r.releaseTags(listed), Number: listed.GetNumber(), State: JobSkipped, existing: true}
 		j.setReason(reason)
 		r.jobs = append(r.jobs, j)
 	}
@@ -2001,6 +2007,10 @@ func (e events) VolumeStart(v *core.Volume) {
 	}
 	r.jobs = append(r.jobs, j)
 	r.byVolume[v] = j
+	// a volume is one unit of the plan, whatever its chapters
+	if r.planned > 0 {
+		r.planned += 1 - len(v.Chapters)
+	}
 	for _, chap := range v.Chapters {
 		r.listedVol[chap] = j
 	}
@@ -2067,6 +2077,7 @@ func (e events) VolumePacked(v *core.Volume, name string, err error) {
 		r.stats.existing += len(v.Chapters)
 		if j != nil {
 			j.State = JobSkipped
+			j.existing = true
 			j.setReason(msg("job.reason.exists", map[string]any{"name": name}))
 		}
 		c.appendMsgLocked(LogInfo, msg("log.exists", map[string]any{"name": name}))

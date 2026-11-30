@@ -132,20 +132,48 @@ func jobProgress(j *Job) float64 {
 	return min(1, float64(j.Done)/float64(j.Total))
 }
 
-// progressLocked is the row's fraction: 1 once its series is over, else the mean
-// of its jobs' fractions. It never goes back, so a job that starts later
-// doesn't lower the bar.
+// progress is the share of the series' work done. With a planned count, the
+// chapters already on disk are left out of both sides, as they cost no work;
+// without one (the Series screen's run), it's the mean of the jobs.
+func (r *runState) progress() float64 {
+	sum := 0.0
+	if r.planned == 0 {
+		if len(r.jobs) == 0 {
+			return 0
+		}
+		for _, j := range r.jobs {
+			sum += jobProgress(j)
+		}
+		return sum / float64(len(r.jobs))
+	}
+	existing, fresh := 0, 0
+	for _, j := range r.jobs {
+		if j.existing {
+			existing++
+			continue
+		}
+		fresh++
+		sum += jobProgress(j)
+	}
+	// jobs can outnumber the plan, so the denominator never drops below them
+	denom := max(r.planned-existing, fresh)
+	if denom == 0 {
+		return 0
+	}
+
+	return sum / float64(denom)
+}
+
+// progressLocked is the row's fraction: 1 once its series is over, else its
+// run's progress. It never goes back, so a job that starts later doesn't lower
+// the bar.
 func (row *libraryRowState) progressLocked() float64 {
 	f := 0.0
 	switch {
 	case finishedState(row.state):
 		f = 1
-	case row.rs != nil && len(row.rs.jobs) > 0:
-		sum := 0.0
-		for _, j := range row.rs.jobs {
-			sum += jobProgress(j)
-		}
-		f = sum / float64(len(row.rs.jobs))
+	case row.rs != nil:
+		f = row.rs.progress()
 	}
 	f = max(f, row.fraction)
 	row.fraction = f
@@ -570,6 +598,7 @@ func (e libEvents) SeriesOpened(i int, s *core.Series, open, locked grabber.Filt
 	row.title = s.Title
 	row.state = libDownloading
 	rs := newRunState()
+	rs.planned = len(open)
 	rs.dupFlags = dupFlags{
 		hasDuplicates:      core.HasDuplicateChapterNumbers(open),
 		hasGroupDuplicates: core.HasGroupDuplicates(open),

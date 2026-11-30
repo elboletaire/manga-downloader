@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/elboletaire/manga-downloader/browser"
+	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/library"
 )
@@ -655,4 +656,67 @@ func TestReloadLibraryRefusedWhileItUpdates(t *testing.T) {
 	}
 	close(gate)
 	waitLibrary(t, c)
+}
+
+// the chapters already on disk cost no work, so 300 of them skipped don't put
+// the bar most of the way: it reads the 2 of the 40 chapters left
+func TestLibraryRowProgressLeavesExistingChaptersOut(t *testing.T) {
+	c := NewController(&grabber.Settings{}, nil)
+	rs := newRunState()
+	rs.planned = 340
+	for range 300 {
+		rs.jobs = append(rs.jobs, &Job{State: JobSkipped, existing: true})
+	}
+	for range 5 {
+		rs.jobs = append(rs.jobs, &Job{State: JobDownloading, Total: 10})
+	}
+	rs.jobs[300].State, rs.jobs[301].State = JobDone, JobDone
+	c.libRun = &libraryRun{rows: []*libraryRowState{{id: 1, state: libDownloading, rs: rs}}}
+	if got, want := c.libraryRunDTO().Rows[0].Fraction, 2.0/40; got != want {
+		t.Errorf("fraction = %v, want %v", got, want)
+	}
+}
+
+// with nothing on disk, the bar reads the chapters done out of all of them,
+// not out of the ones created so far
+func TestLibraryRowProgressCountsAgainstThePlan(t *testing.T) {
+	c := NewController(&grabber.Settings{}, nil)
+	rs := newRunState()
+	rs.planned = 340
+	for range 5 {
+		rs.jobs = append(rs.jobs, &Job{State: JobDownloading, Total: 10})
+	}
+	rs.jobs[0].State, rs.jobs[1].State = JobDone, JobDone
+	c.libRun = &libraryRun{rows: []*libraryRowState{{id: 1, state: libDownloading, rs: rs}}}
+	if got, want := c.libraryRunDTO().Rows[0].Fraction, 2.0/340; got != want {
+		t.Errorf("fraction = %v, want %v", got, want)
+	}
+}
+
+// a volume is one unit of the plan, and an existing volume leaves that unit out
+func TestLibraryRowProgressCountsVolumesAsOneUnit(t *testing.T) {
+	c := NewController(&grabber.Settings{}, nil)
+	rs := newRunState()
+	rs.planned = 4
+	chapters := func(nums ...float64) grabber.Filterables {
+		var out grabber.Filterables
+		for _, n := range nums {
+			out = append(out, &grabber.Chapter{Number: n})
+		}
+		return out
+	}
+	existing := &core.Volume{Number: 1, Chapters: chapters(1, 2, 3)}
+	half := &core.Volume{Number: 2, Chapters: chapters(4)}
+	ev := events{c: c, r: rs}
+	ev.VolumeStart(existing)
+	ev.VolumeStart(half)
+	if rs.planned != 2 {
+		t.Fatalf("planned = %d, want one unit per volume (2)", rs.planned)
+	}
+	ev.VolumePacked(existing, "Series Vol. 01", core.ErrExists)
+	ev.VolumeProgress(half, 0.5)
+	c.libRun = &libraryRun{rows: []*libraryRowState{{id: 1, state: libDownloading, rs: rs}}}
+	if got := c.libraryRunDTO().Rows[0].Fraction; got != 0.5 {
+		t.Errorf("fraction = %v, want the second volume's half (0.5)", got)
+	}
 }
