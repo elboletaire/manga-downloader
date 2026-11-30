@@ -293,6 +293,8 @@ type Controller struct {
 	// cur is the current or last run's progress, never nil (see runState)
 	cur *runState
 	log []LogLine
+	// lib is the library the window shows, read from its own file (see libraryState)
+	lib *libraryState
 }
 
 // NewController returns a controller that works on its own copy of settings
@@ -312,6 +314,7 @@ func NewController(settings *grabber.Settings, notifyFn func()) *Controller {
 		linked:       -1,
 		cur:          &runState{},
 	}
+	c.lib = newLibraryState(func() { c.emit() })
 	notice.SetHandler(func(level notice.Level, msg string) {
 		lvl := LogInfo
 		if level == notice.LevelWarn {

@@ -150,20 +150,22 @@ export namespace main {
 		    return a;
 		}
 	}
-	export class LogDTO {
-	    level: string;
-	    text: string;
-	    msg?: Message;
+	export class LibraryInvalidDTO {
+	    reason: string;
+	    reasonMsg?: Message;
+	    key: string;
+	    editable: boolean;
 	
 	    static createFrom(source: any = {}) {
-	        return new LogDTO(source);
+	        return new LibraryInvalidDTO(source);
 	    }
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.level = source["level"];
-	        this.text = source["text"];
-	        this.msg = this.convertValues(source["msg"], Message);
+	        this.reason = source["reason"];
+	        this.reasonMsg = this.convertValues(source["reasonMsg"], Message);
+	        this.key = source["key"];
+	        this.editable = source["editable"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -184,7 +186,100 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class LibraryResultDTO {
+	    result: string;
+	    saved: number;
+	    failed: number;
+	    error: string;
 	
+	    static createFrom(source: any = {}) {
+	        return new LibraryResultDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.result = source["result"];
+	        this.saved = source["saved"];
+	        this.failed = source["failed"];
+	        this.error = source["error"];
+	    }
+	}
+	export class LibraryEntryDTO {
+	    id: number;
+	    url: string;
+	    host: string;
+	    line: number;
+	    title: string;
+	    chapters: number;
+	    updated: string;
+	    last?: LibraryResultDTO;
+	    values: OptionsDTO;
+	    volumes: string;
+	    own: string[];
+	    extra: SettingDTO[];
+	    invalid?: LibraryInvalidDTO;
+	    probing: boolean;
+	    probeError: string;
+	    fileTag: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryEntryDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.url = source["url"];
+	        this.host = source["host"];
+	        this.line = source["line"];
+	        this.title = source["title"];
+	        this.chapters = source["chapters"];
+	        this.updated = source["updated"];
+	        this.last = this.convertValues(source["last"], LibraryResultDTO);
+	        this.values = this.convertValues(source["values"], OptionsDTO);
+	        this.volumes = source["volumes"];
+	        this.own = source["own"];
+	        this.extra = this.convertValues(source["extra"], SettingDTO);
+	        this.invalid = this.convertValues(source["invalid"], LibraryInvalidDTO);
+	        this.probing = source["probing"];
+	        this.probeError = source["probeError"];
+	        this.fileTag = source["fileTag"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class SettingDTO {
+	    key: string;
+	    value: string;
+	    line: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new SettingDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.key = source["key"];
+	        this.value = source["value"];
+	        this.line = source["line"];
+	    }
+	}
 	export class OptionsDTO {
 	    outputDir: string;
 	    format: string;
@@ -229,6 +324,337 @@ export namespace main {
 	        this.browserVisible = source["browserVisible"];
 	    }
 	}
+	export class LibraryValuesDTO {
+	    values: OptionsDTO;
+	    own: string[];
+	    extra: SettingDTO[];
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryValuesDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.values = this.convertValues(source["values"], OptionsDTO);
+	        this.own = source["own"];
+	        this.extra = this.convertValues(source["extra"], SettingDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class LibraryNoticeDTO {
+	    added: number;
+	    changed: number;
+	    removed: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryNoticeDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.added = source["added"];
+	        this.changed = source["changed"];
+	        this.removed = source["removed"];
+	    }
+	}
+	export class LibraryFileErrorDTO {
+	    line: number;
+	    reason: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryFileErrorDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.line = source["line"];
+	        this.reason = source["reason"];
+	    }
+	}
+	export class LibraryDTO {
+	    path: string;
+	    exists: boolean;
+	    rev: string;
+	    error?: LibraryFileErrorDTO;
+	    notice?: LibraryNoticeDTO;
+	    defaults: LibraryValuesDTO;
+	    outputDir: string;
+	    entries: LibraryEntryDTO[];
+	    text: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.exists = source["exists"];
+	        this.rev = source["rev"];
+	        this.error = this.convertValues(source["error"], LibraryFileErrorDTO);
+	        this.notice = this.convertValues(source["notice"], LibraryNoticeDTO);
+	        this.defaults = this.convertValues(source["defaults"], LibraryValuesDTO);
+	        this.outputDir = source["outputDir"];
+	        this.entries = this.convertValues(source["entries"], LibraryEntryDTO);
+	        this.text = source["text"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
+	
+	export class LibraryKeyDTO {
+	    name: string;
+	    field: string;
+	    type: string;
+	    default: string;
+	    defaultsOnly: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryKeyDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.field = source["field"];
+	        this.type = source["type"];
+	        this.default = source["default"];
+	        this.defaultsOnly = source["defaultsOnly"];
+	    }
+	}
+	
+	
+	export class LibraryRowDTO {
+	    id: number;
+	    title: string;
+	    state: string;
+	    saved: number;
+	    failed: number;
+	    existing: number;
+	    locked: number;
+	    fraction: number;
+	    reason: string;
+	    reasonMsg?: Message;
+	    needsPerson: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryRowDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.state = source["state"];
+	        this.saved = source["saved"];
+	        this.failed = source["failed"];
+	        this.existing = source["existing"];
+	        this.locked = source["locked"];
+	        this.fraction = source["fraction"];
+	        this.reason = source["reason"];
+	        this.reasonMsg = this.convertValues(source["reasonMsg"], Message);
+	        this.needsPerson = source["needsPerson"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class LibrarySummaryDTO {
+	    cancelled: boolean;
+	    updated: number;
+	    upToDate: number;
+	    failed: number;
+	    saved: number;
+	    leftOut: number;
+	    dir: string;
+	    failures: FailureDTO[];
+	    failedIDs: number[];
+	
+	    static createFrom(source: any = {}) {
+	        return new LibrarySummaryDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.cancelled = source["cancelled"];
+	        this.updated = source["updated"];
+	        this.upToDate = source["upToDate"];
+	        this.failed = source["failed"];
+	        this.saved = source["saved"];
+	        this.leftOut = source["leftOut"];
+	        this.dir = source["dir"];
+	        this.failures = this.convertValues(source["failures"], FailureDTO);
+	        this.failedIDs = source["failedIDs"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class LibraryRunDTO {
+	    running: boolean;
+	    cancelling: boolean;
+	    attended: boolean;
+	    done: number;
+	    total: number;
+	    fraction: number;
+	    rows: LibraryRowDTO[];
+	    summary?: LibrarySummaryDTO;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryRunDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.running = source["running"];
+	        this.cancelling = source["cancelling"];
+	        this.attended = source["attended"];
+	        this.done = source["done"];
+	        this.total = source["total"];
+	        this.fraction = source["fraction"];
+	        this.rows = this.convertValues(source["rows"], LibraryRowDTO);
+	        this.summary = this.convertValues(source["summary"], LibrarySummaryDTO);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class LibraryStateDTO {
+	    count: number;
+	    running: boolean;
+	    failed: number;
+	    finished: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new LibraryStateDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.count = source["count"];
+	        this.running = source["running"];
+	        this.failed = source["failed"];
+	        this.finished = source["finished"];
+	    }
+	}
+	
+	
+	export class LogDTO {
+	    level: string;
+	    text: string;
+	    msg?: Message;
+	
+	    static createFrom(source: any = {}) {
+	        return new LogDTO(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.level = source["level"];
+	        this.text = source["text"];
+	        this.msg = this.convertValues(source["msg"], Message);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
 	export class PrefsDTO {
 	    uiLanguage?: string;
 	    checkUpdates: boolean;
@@ -263,6 +689,7 @@ export namespace main {
 	        this.rows = source["rows"];
 	    }
 	}
+	
 	export class UpdateDTO {
 	    latest: string;
 	    url: string;
@@ -377,6 +804,7 @@ export namespace main {
 	    browserVisibleAuto: boolean;
 	    browserAlert: string;
 	    browserAlertMsg?: Message;
+	    library: LibraryStateDTO;
 	    filenameTemplateDefault: string;
 	    filenameTemplateWarning: string;
 	
@@ -415,6 +843,7 @@ export namespace main {
 	        this.browserVisibleAuto = source["browserVisibleAuto"];
 	        this.browserAlert = source["browserAlert"];
 	        this.browserAlertMsg = this.convertValues(source["browserAlertMsg"], Message);
+	        this.library = this.convertValues(source["library"], LibraryStateDTO);
 	        this.filenameTemplateDefault = source["filenameTemplateDefault"];
 	        this.filenameTemplateWarning = source["filenameTemplateWarning"];
 	    }

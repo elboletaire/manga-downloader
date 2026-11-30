@@ -1,0 +1,5 @@
+{
+  "invalid": {
+    "notURL": "URLではありません。http://かhttps://で始めてください"
+  }
+}

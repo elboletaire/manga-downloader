@@ -41,7 +41,8 @@ type Key struct {
 	DefaultsOnly               bool
 }
 
-// Keys returns every setting a file can hold, in flag name order
+// Keys returns every setting a file can hold, in flag name order. Default is
+// what a series runs with when nothing sets it, the baseline's value first
 func Keys() []Key {
 	var keys []Key
 	flagSet(&grabber.Settings{}).VisitAll(func(f *pflag.Flag) {
@@ -49,10 +50,21 @@ func Keys() []Key {
 			return
 		}
 		_, onlyDefaults := defaultsOnly[f.Name]
-		keys = append(keys, Key{Name: f.Name, Type: f.Value.Type(), Default: f.DefValue, Usage: f.Usage, DefaultsOnly: onlyDefaults})
+		keys = append(keys, Key{Name: f.Name, Type: f.Value.Type(), Default: defaultOf(f), Usage: f.Usage, DefaultsOnly: onlyDefaults})
 	})
 
 	return keys
+}
+
+// defaultOf is the value a series runs with for f when nothing sets it
+func defaultOf(f *pflag.Flag) string {
+	for _, s := range baseline() {
+		if s.Key == f.Name {
+			return s.Value
+		}
+	}
+
+	return f.DefValue
 }
 
 // RejectedReason returns why an entry can't set key, and whether it can't
@@ -87,18 +99,7 @@ type Resolved struct {
 // problem with those is one FileError; a bad entry only fails its own Resolved.
 func (f *File) Resolve(typed []Setting) ([]Resolved, error) {
 	if _, err := apply(Entry{}, [][]Setting{baseline(), f.Defaults, typed}); err != nil {
-		var sf *settingFailure
-		errors.As(err, &sf)
-		file, cause := f.Path, sf.err
-		if sf.setting.Key != "" {
-			file = sf.setting.File
-			var rf *refusedError
-			if file == "" && !errors.As(cause, &rf) {
-				// typed on the command line, so name the flag as it was typed
-				cause = fmt.Errorf("--%s: %w", sf.setting.Key, cause)
-			}
-		}
-		return nil, &FileError{File: file, Line: sf.setting.Line, Err: cause}
+		return nil, f.settingError(err)
 	}
 
 	out := make([]Resolved, 0, len(f.Series))
@@ -122,6 +123,36 @@ func (f *File) Resolve(typed []Setting) ([]Resolved, error) {
 	}
 
 	return out, nil
+}
+
+// DefaultSettings returns the settings a series with none of its own runs with:
+// the baseline, then the file's defaults. A problem with the defaults is the
+// FileError Resolve returns.
+func (f *File) DefaultSettings() (grabber.Settings, error) {
+	a, err := apply(Entry{}, [][]Setting{baseline(), f.Defaults})
+	if err != nil {
+		return grabber.Settings{}, f.settingError(err)
+	}
+
+	return a.settings, nil
+}
+
+// settingError is the FileError of a setting apply refused: at the setting's
+// own file and line, or, for one typed on the command line, named by its flag
+func (f *File) settingError(err error) error {
+	var sf *settingFailure
+	errors.As(err, &sf)
+	file, cause := f.Path, sf.err
+	if sf.setting.Key != "" {
+		file = sf.setting.File
+		var rf *refusedError
+		if file == "" && !errors.As(cause, &rf) {
+			// typed on the command line, so name the flag as it was typed
+			cause = fmt.Errorf("--%s: %w", sf.setting.Key, cause)
+		}
+	}
+
+	return &FileError{File: file, Line: sf.setting.Line, Err: cause}
 }
 
 // resolveEntry returns the settings e runs with: the baseline (series folders

@@ -463,3 +463,31 @@ func TestResolveVolumesNo(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultSettingsAreTheDefaultsOnTheBaseline(t *testing.T) {
+	f := mustParse(t, "defaults:\n  format: epub\nseries:\n  - https://a.example\n")
+	s, err := f.DefaultSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Format != "epub" || !s.SeriesFolder {
+		t.Errorf("format %q, series folder %t; want epub and series folder on", s.Format, s.SeriesFolder)
+	}
+}
+
+func TestDefaultSettingsBadDefaultIsAFileError(t *testing.T) {
+	f := mustParse(t, "defaults:\n  format: zip\nseries: []\n")
+	_, err := f.DefaultSettings()
+	var fe *FileError
+	if !errors.As(err, &fe) || fe.Line == 0 {
+		t.Fatalf("err = %v, want a FileError with a line", err)
+	}
+}
+
+func TestKeysDefaultIsTheBaseline(t *testing.T) {
+	for _, k := range Keys() {
+		if k.Name == "series-folder" && k.Default != "true" {
+			t.Errorf("series-folder default %q, want the baseline true", k.Default)
+		}
+	}
+}

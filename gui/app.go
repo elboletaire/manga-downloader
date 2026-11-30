@@ -130,7 +130,7 @@ func (a *App) launch() {
 // push, because they can be thousands of entries long while the rest of the
 // state is small.
 func (a *App) pump() {
-	var sentSel, sentLog uint64
+	var sentSel, sentLog, sentLib uint64
 	for {
 		select {
 		case <-a.dirty:
@@ -148,6 +148,10 @@ func (a *App) pump() {
 		if g := a.ctrl.LogGen(); g != sentLog {
 			sentLog = g
 			a.sink.Emit("log", a.Log())
+		}
+		if g := a.ctrl.lib.generation(); g != sentLib {
+			sentLib = g
+			a.sink.Emit("library", a.ctrl.lib.snapshot())
 		}
 
 		select {
@@ -242,6 +246,8 @@ type State struct {
 	BrowserAlert string `json:"browserAlert"`
 	// BrowserAlertMsg is BrowserAlert as a message, when there's an alert
 	BrowserAlertMsg *Message `json:"browserAlertMsg,omitempty"`
+	// Library is the library's summary: its entry count and the update's state
+	Library LibraryStateDTO `json:"library"`
 	// FilenameTemplateDefault is the template a blank option stands for, and
 	// FilenameTemplateWarning what is wrong with the current one, "" when nothing
 	FilenameTemplateDefault string `json:"filenameTemplateDefault"`
@@ -394,6 +400,7 @@ func (a *App) State() State {
 		BrowserVisibleAuto: c.BrowserVisibleAuto(),
 
 		FilenameTemplateDefault: packer.FilenameTemplateDefault,
+		Library:                 c.lib.stateDTO(),
 	}
 	// a bundle's name is always distinct, and a volume template needs .Volume;
 	// a parts run names its files as chapters
@@ -684,20 +691,17 @@ func (a *App) OpenFolder() error {
 	if s := a.ctrl.Summary(); s != nil && s.Dir != "" {
 		dir = s.Dir
 	}
-	abs, err := filepath.Abs(dir)
+	abs, err := folderPath(dir)
 	if err != nil {
 		return err
 	}
-	if fi, err := os.Stat(abs); err != nil || !fi.IsDir() {
-		return uiErr("errors.folderMissing", map[string]any{"path": abs}, nil)
-	}
 
-	return openInFileManager(abs)
+	return openPath(abs)
 }
 
-// openInFileManager starts the platform's file manager on dir without waiting
-// for it, since some of them (explorer) never exit with a clean status
-func openInFileManager(dir string) error {
+// openPath opens a folder in the system's file manager, or a file in its
+// handler, without waiting for it, since some of them (explorer) never exit with a clean status
+func openPath(path string) error {
 	name := "xdg-open"
 	switch runtime.GOOS {
 	case "windows":
@@ -705,7 +709,7 @@ func openInFileManager(dir string) error {
 	case "darwin":
 		name = "open"
 	}
-	cmd := exec.Command(name, dir)
+	cmd := exec.Command(name, path)
 	if err := cmd.Start(); err != nil {
 		return err
 	}

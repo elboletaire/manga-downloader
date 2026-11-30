@@ -5,7 +5,7 @@
 import * as app from '../wailsjs/go/main/App';
 import { BrowserOpenURL, ClipboardGetText, EventsOn } from '../wailsjs/runtime/runtime';
 import type { LangPref } from './i18n';
-import type { Chapter, LogLine, Options, State } from './types';
+import type { Chapter, Library, LibraryKey, LibraryRun, LogLine, Options, State } from './types';
 
 export type Unsubscribe = () => void;
 
@@ -56,11 +56,26 @@ export interface Api {
   /** Saves whether the window shows the simple view while nothing is loaded; a load started keeps the full one */
   setSimpleStart(on: boolean): Promise<void>;
 
+  // The library, read side: the file and its entries, as the backend reads them
+  library(): Promise<Library>;
+  libraryRun(): Promise<LibraryRun>;
+  libraryKeys(): Promise<LibraryKey[]>;
+  /** Reads the file and the cache again, whether or not the file changed */
+  reloadLibrary(): Promise<Library>;
+  /** Looks at the file and the cache, reading the file again only when it changed on disk */
+  checkLibrary(): Promise<Library>;
+  dismissLibraryNotice(): Promise<void>;
+  /** Opens series.yaml in the system's handler for it */
+  openLibraryFile(): Promise<void>;
+  /** Opens the folder the file's defaults write to */
+  openLibraryFolder(): Promise<void>;
+
   // Pushes. Each returns a function that stops the callback.
   onState(cb: (s: State) => void): Unsubscribe;
   onChapters(cb: (c: Chapter[]) => void): Unsubscribe;
   onSelection(cb: (indices: number[]) => void): Unsubscribe;
   onLog(cb: (lines: LogLine[]) => void): Unsubscribe;
+  onLibrary(cb: (l: Library) => void): Unsubscribe;
 }
 
 /** Events are registered once each; callbacks are fanned out from a set */
@@ -92,6 +107,7 @@ export function createWailsApi(): Api {
   const chapters = fanOut<Chapter[]>('chapters');
   const selection = fanOut<number[]>('selection');
   const log = fanOut<LogLine[]>('log');
+  const library = fanOut<Library>('library');
 
   return {
     // The bindings' types are structurally the same as ours; the cast only
@@ -127,9 +143,19 @@ export function createWailsApi(): Api {
     setCheckUpdates: (on) => app.SetCheckUpdates(on),
     setSimpleStart: (on) => app.SetSimpleStart(on),
 
+    library: () => app.Library() as unknown as Promise<Library>,
+    libraryRun: () => app.LibraryRun() as unknown as Promise<LibraryRun>,
+    libraryKeys: () => app.LibraryKeys() as unknown as Promise<LibraryKey[]>,
+    reloadLibrary: () => app.ReloadLibrary() as unknown as Promise<Library>,
+    checkLibrary: () => app.CheckLibrary() as unknown as Promise<Library>,
+    dismissLibraryNotice: () => app.DismissLibraryNotice(),
+    openLibraryFile: () => app.OpenLibraryFile(),
+    openLibraryFolder: () => app.OpenLibraryFolder(),
+
     onState: (cb) => state.subscribe(cb),
     onChapters: (cb) => chapters.subscribe(cb),
     onSelection: (cb) => selection.subscribe(cb),
     onLog: (cb) => log.subscribe(cb),
+    onLibrary: (cb) => library.subscribe(cb),
   };
 }

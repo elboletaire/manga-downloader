@@ -50,7 +50,21 @@
 
 import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';
-import type { Chapter, FilterChoice, Job, LogLine, Message, Options, Prefs, State, Summary, Update } from './types';
+import type {
+  Chapter,
+  FilterChoice,
+  Job,
+  Library,
+  LibraryKey,
+  LibraryRun,
+  LogLine,
+  Message,
+  Options,
+  Prefs,
+  State,
+  Summary,
+  Update,
+} from './types';
 import { groupChapters, groupParts, listedVolumes, parseVolumes, siteVolumes } from './volumes';
 import { OP_TITLES, OP_TITLES_JA } from './mock-onepiece';
 
@@ -578,6 +592,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateDefault: TEMPLATE_DEFAULT,
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
+    // the library isn't in the mock yet: no entries, no update
+    library: { count: 0, running: false, failed: 0, finished: false },
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
       prefs.uiLanguage === ''
@@ -1317,6 +1333,25 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       prefs.simpleStart = on;
       push();
     },
+    // the library tab's read side: an empty library, as a first run has
+    async library(): Promise<Library> {
+      return emptyLibrary(options);
+    },
+    async libraryRun(): Promise<LibraryRun> {
+      return { running: false, cancelling: false, attended: false, done: 0, total: 0, fraction: 0, rows: [], summary: null };
+    },
+    async libraryKeys(): Promise<LibraryKey[]> {
+      return [];
+    },
+    async reloadLibrary() {
+      return emptyLibrary(options);
+    },
+    async checkLibrary() {
+      return emptyLibrary(options);
+    },
+    async dismissLibraryNotice() {},
+    async openLibraryFile() {},
+    async openLibraryFolder() {},
     async cancel() {
       if (!running || cancelling) {
         return;
@@ -1330,9 +1365,26 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     onChapters: (cb) => chaptersBus.subscribe(cb),
     onSelection: (cb) => selectionBus.subscribe(cb),
     onLog: (cb) => logBus.subscribe(cb),
+    // nothing pushes the library in the mock
+    onLibrary: () => () => {},
   };
 
   return api;
+}
+
+/** The library a first run has: no file, no entries, the defaults the options show */
+function emptyLibrary(options: Options): Library {
+  return {
+    path: '',
+    exists: false,
+    rev: '',
+    error: null,
+    notice: null,
+    defaults: { values: { ...options }, own: [], extra: [] },
+    outputDir: options.outputDir,
+    entries: [],
+    text: '',
+  };
 }
 
 export { scenarioFrom };

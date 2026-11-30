@@ -164,6 +164,7 @@ export interface State {
   /** What is wrong with options.filenameTemplate; "" when nothing */
   filenameTemplateWarning: string;
   prefs: Prefs;
+  library: LibraryState;
 }
 
 /** App-only preferences: what the CLI has no flag for, so they aren't Options */
@@ -226,4 +227,144 @@ export interface LogLine {
   text: string;
   /** The line as a translatable message, when the Go side sent one (see say() in i18n) */
   msg?: Message;
+}
+
+/** The library's part of State: its entry count and the update's state */
+export interface LibraryState {
+  count: number;
+  running: boolean;
+  failed: number;
+  finished: boolean;
+}
+
+/** A setting a library file holds that the window has no control for, as the file writes it */
+export interface LibrarySetting {
+  key: string;
+  value: string;
+  line: number;
+}
+
+/** A set of settings: the file's defaults, which every entry takes, or an entry's own */
+export interface LibraryValues {
+  /** The options the settings give */
+  values: Options;
+  /** The options the file sets (their names in Options; "volumes" for a range spec) */
+  own: string[];
+  extra: LibrarySetting[];
+}
+
+/** Why the library file can't be read or resolved; line is 0 when it has none */
+export interface LibraryFileError {
+  line: number;
+  reason: string;
+}
+
+/** What changed in the file since the window last looked */
+export interface LibraryNotice {
+  added: number;
+  changed: number;
+  removed: number;
+}
+
+/** The outcome of an entry's last update, from the cache */
+export interface LibraryResult {
+  result: string;
+  saved: number;
+  failed: number;
+  error: string;
+}
+
+/** Why an entry can't run; editable is false for an entry the file can't parse */
+export interface LibraryInvalid {
+  reason: string;
+  reasonMsg?: Message;
+  key: string;
+  editable: boolean;
+}
+
+export interface LibraryEntry {
+  /** The window's ID, kept across reloads */
+  id: number;
+  url: string;
+  host: string;
+  line: number;
+  title: string;
+  chapters: number;
+  /** RFC 3339, "" when the cache has none */
+  updated: string;
+  last: LibraryResult | null;
+  values: Options;
+  /** The range text of the entry's volumes, "" for auto, parts or none */
+  volumes: string;
+  own: string[];
+  extra: LibrarySetting[];
+  invalid: LibraryInvalid | null;
+  probing: boolean;
+  probeError: string;
+  /** "added" or "changed" after a change on disk, "" otherwise */
+  fileTag: string;
+}
+
+/** The library as the window shows it: the file, its entries and what the cache knows of them */
+export interface Library {
+  path: string;
+  exists: boolean;
+  /** The file's sha256 as it was read */
+  rev: string;
+  /** Set when the file can't be read; the entries are then the last good ones, locked */
+  error: LibraryFileError | null;
+  notice: LibraryNotice | null;
+  defaults: LibraryValues;
+  outputDir: string;
+  entries: LibraryEntry[];
+  /** The file as it is on disk */
+  text: string;
+}
+
+/** A setting a library file can hold */
+export interface LibraryKey {
+  name: string;
+  /** The option it is shown as ("" for none) */
+  field: string;
+  type: string;
+  default: string;
+  defaultsOnly: boolean;
+}
+
+export interface LibraryRow {
+  id: number;
+  title: string;
+  state: string;
+  saved: number;
+  failed: number;
+  existing: number;
+  locked: number;
+  fraction: number;
+  reason: string;
+  reasonMsg?: Message;
+  needsPerson: boolean;
+}
+
+export interface LibrarySummary {
+  cancelled: boolean;
+  updated: number;
+  upToDate: number;
+  failed: number;
+  saved: number;
+  leftOut: number;
+  dir: string;
+  failures: Failure[];
+  failedIDs: number[];
+}
+
+/** The library update in progress, or the last one */
+export interface LibraryRun {
+  running: boolean;
+  cancelling: boolean;
+  attended: boolean;
+  done: number;
+  total: number;
+  fraction: number;
+  rows: LibraryRow[];
+  summary: LibrarySummary | null;
 }

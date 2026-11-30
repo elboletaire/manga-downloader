@@ -160,6 +160,8 @@ func newTestController(t *testing.T, bundle bool, gate chan struct{}, chapters .
 	}
 
 	c := NewController(settings, nil)
+	// the library is kept apart from the user's config folder
+	c.lib.path = filepath.Join(t.TempDir(), "series.yaml")
 	// like core.Identify, the site reads the settings it's given
 	c.identify = func(_ string, s *grabber.Settings) (grabber.Site, []error) {
 		site.Settings = s

@@ -1,0 +1,5 @@
+{
+  "invalid": {
+    "notURL": "No es una URL: debe empezar por http:// o https://"
+  }
+}

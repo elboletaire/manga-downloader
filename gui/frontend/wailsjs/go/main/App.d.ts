@@ -6,6 +6,8 @@ export function Cancel():Promise<void>;
 
 export function Chapters():Promise<Array<main.ChapterDTO>>;
 
+export function CheckLibrary():Promise<main.LibraryDTO>;
+
 export function ChooseFolder(arg1:string):Promise<string>;
 
 export function Clear():Promise<void>;
@@ -14,13 +16,27 @@ export function ClearLog():Promise<void>;
 
 export function DismissBrowserAlert():Promise<void>;
 
+export function DismissLibraryNotice():Promise<void>;
+
+export function Library():Promise<main.LibraryDTO>;
+
+export function LibraryKeys():Promise<Array<main.LibraryKeyDTO>>;
+
+export function LibraryRun():Promise<main.LibraryRunDTO>;
+
 export function Load(arg1:string):Promise<void>;
 
 export function Log():Promise<Array<main.LogDTO>>;
 
 export function OpenFolder():Promise<void>;
 
+export function OpenLibraryFile():Promise<void>;
+
+export function OpenLibraryFolder():Promise<void>;
+
 export function Options():Promise<main.OptionsDTO>;
+
+export function ReloadLibrary():Promise<main.LibraryDTO>;
 
 export function SelectRange(arg1:string):Promise<number>;
 
