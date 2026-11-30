@@ -6,7 +6,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { useI18n } from './i18n/react';
 import { ErrorIcon, GripIcon, LinkIcon, PlusIcon, SlidersIcon, Spinner, TrashIcon } from './icons';
-import { failedLastLine, invalidReason, metaOf, seriesName, splitPaste, urlCommit } from './library';
+import {
+  failedLastLine,
+  invalidReason,
+  metaOf,
+  seriesName,
+  urlCommit,
+  type CommitTrigger,
+} from './library';
 import type { LibraryEntry as Entry } from './types';
 
 export interface EntryProps {
@@ -16,12 +23,12 @@ export interface EntryProps {
   count: number;
   /** The library can't be changed: its file has an error, or an update runs */
   locked: boolean;
-  /** A write is pending somewhere in the list */
+  /** A write is pending somewhere in the list: nothing can change until it settles */
   busy: boolean;
   /** This row's own write is pending */
   saving: boolean;
-  /** The row a drag would drop on */
-  dropTarget: boolean;
+  /** Which edge the drop line is drawn on, when a drag would drop this row's place */
+  dropEdge: 'top' | 'bottom' | null;
   /** Saves the URL (trimmed); resolves with the refusal, '' when saved */
   onSetURL: (url: string) => Promise<string>;
   /** Removes the series; resolves with the refusal, '' when removed */
@@ -29,6 +36,8 @@ export interface EntryProps {
   onGripDown: (e: PointerEvent<HTMLButtonElement>) => void;
   onGripMove: (e: PointerEvent<HTMLButtonElement>) => void;
   onGripUp: (e: PointerEvent<HTMLButtonElement>) => void;
+  onGripCancel: (e: PointerEvent<HTMLButtonElement>) => void;
+  onGripLost: (e: PointerEvent<HTMLButtonElement>) => void;
   onGripKey: (e: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
@@ -40,12 +49,14 @@ export function LibraryEntry({
   locked,
   busy,
   saving,
-  dropTarget,
+  dropEdge,
   onSetURL,
   onRemove,
   onGripDown,
   onGripMove,
   onGripUp,
+  onGripCancel,
+  onGripLost,
   onGripKey,
 }: EntryProps) {
   const { t } = useI18n();
@@ -59,17 +70,20 @@ export function LibraryEntry({
   }, [entry.url]);
 
   const editable = entry.invalid === null || entry.invalid.editable;
-  const inputLocked = locked || !editable;
+  const inputLocked = locked || busy || !editable;
   const refuse = (error: string) => {
     setText(entry.url);
     setFailure(error);
   };
 
-  /** Commits the text as the box holds it: a change saves or removes, the same text does nothing */
-  const commit = async () => {
-    if (inputLocked || busy || inFlight.current) return;
-    const change = urlCommit(entry.url, text);
-    if (change.do === 'none') return;
+  /** Commits the box as the trigger leaves it: Enter may remove, leaving the box never does */
+  const commit = async (trigger: CommitTrigger) => {
+    if (inputLocked || inFlight.current) return;
+    const change = urlCommit(entry.url, text, trigger);
+    if (change.do === 'none') {
+      if (change.restore) setText(entry.url);
+      return;
+    }
     inFlight.current = true;
     setFailure('');
     const error = change.do === 'remove' ? await onRemove() : await onSetURL(change.url);
@@ -89,7 +103,7 @@ export function LibraryEntry({
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      void commit();
+      void commit('enter');
     } else if (e.key === 'Escape') {
       setText(entry.url);
       setFailure('');
@@ -153,18 +167,22 @@ export function LibraryEntry({
   const own = entry.own.length;
 
   return (
-    <li className={`entry${invalid ? ' invalid' : ''}${dropTarget ? ' drop-target' : ''}`} data-entry={entry.id}>
+    <li
+      className={`entry${invalid ? ' invalid' : ''}${dropEdge !== null ? ` drop-target drop-${dropEdge}` : ''}`}
+      data-entry={entry.id}
+    >
       <div className="entry-main">
         <button
           type="button"
           className="grip"
-          disabled={locked}
+          disabled={locked || busy}
           aria-label={t('library.entry.gripLabel', { name, position, count })}
           title={t('library.entry.gripTitle')}
           onPointerDown={onGripDown}
           onPointerMove={onGripMove}
           onPointerUp={onGripUp}
-          onPointerCancel={onGripUp}
+          onPointerCancel={onGripCancel}
+          onLostPointerCapture={onGripLost}
           onKeyDown={onGripKey}
         >
           <GripIcon size={14} />
@@ -187,13 +205,13 @@ export function LibraryEntry({
               setFailure('');
             }}
             onKeyDown={onKeyDown}
-            onBlur={() => void commit()}
+            onBlur={() => void commit(document.hasFocus() ? 'blur' : 'window')}
           />
         </div>
         <button
           type="button"
           className="btn small ghost icon-only entry-del"
-          disabled={locked}
+          disabled={locked || busy}
           onClick={() => void removeNow()}
           aria-label={t('library.entry.remove', { name })}
           title={t('library.entry.removeTitle')}
@@ -241,19 +259,19 @@ export interface AddProps {
   onChange: (text: string) => void;
   /** The one box of an empty library: larger, centred under the mascot */
   big: boolean;
+  /** The library can't be changed, or a write is pending */
   locked: boolean;
-  saving: boolean;
   /** The refusal of the last add, '' when none */
   error: string;
-  /** Adds the box's text, on Enter or when the box is left */
-  onCommit: () => void;
-  /** Adds each non-empty line of a paste, when the paste has a line break */
-  onPaste: (lines: string[]) => void;
+  /** Adds the box's text, on Enter or when the box is left inside the window */
+  onCommit: (trigger: CommitTrigger) => void;
+  /** Takes the paste's text when it has a line break, which adds each of its lines */
+  onPaste: (text: string) => void;
   inputRef: Ref<HTMLInputElement>;
 }
 
 /** The empty last row: a URL box that adds the series it holds, and keeps the focus for the next one */
-export function AddEntry({ value, onChange, big, locked, saving, error, onCommit, onPaste, inputRef }: AddProps) {
+export function AddEntry({ value, onChange, big, locked, error, onCommit, onPaste, inputRef }: AddProps) {
   const { t } = useI18n();
   const box = (
     <div className={`url-box entry-url${big ? ' big' : ''}`}>
@@ -266,23 +284,22 @@ export function AddEntry({ value, onChange, big, locked, saving, error, onCommit
         spellCheck={false}
         autoComplete="off"
         placeholder={t('library.entry.addPlaceholder')}
-        aria-busy={saving || undefined}
         aria-invalid={error !== '' ? true : undefined}
         aria-label={t('library.entry.addLabel')}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            onCommit();
+            onCommit('enter');
           }
         }}
-        onBlur={onCommit}
+        onBlur={() => onCommit(document.hasFocus() ? 'blur' : 'window')}
         onPaste={(e) => {
           const text = e.clipboardData.getData('text');
           // one line pastes into the box as usual; a line break adds each line
           if (!/[\r\n]/.test(text)) return;
           e.preventDefault();
-          onPaste(splitPaste(text));
+          onPaste(text);
         }}
       />
     </div>

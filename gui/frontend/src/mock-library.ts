@@ -211,6 +211,14 @@ export function mockLibrary(scenario: LibraryScenario, baseline: Options): Libra
           },
           { ...SERIES.nm, probing: true },
           SERIES.fr,
+          // an unknown setting in the entry: the file can't say which, so the row is read-only and says to fix it there
+          {
+            url: 'https://example.net/manga/typo-series',
+            title: '',
+            host: 'example.net',
+            chapters: 0,
+            invalid: { reason: 'unknown option "formt"', key: 'entry', editable: false },
+          },
         ],
       });
     case 'library-changed': {
@@ -328,6 +336,7 @@ export function addSeries(library: Library, url: string): Library {
   if (typed === '') {
     throw new Refusal('errors.libraryNoURL');
   }
+  // the backend refuses a URL the library has for the same language too; the mock has no language to compare
   if (library.entries.some((e) => e.url === typed)) {
     throw new Refusal('errors.libraryDuplicate', { url: typed });
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createT } from './i18n';
-import { keyTarget, movedText, moveTo, targetIndex } from './reorder';
+import { dropEdge, insideBox, keyTarget, movedText, moveTo, targetIndex } from './reorder';
 
 // three rows of uneven height: 0-40, 40-100, 100-120
 const rows = [
@@ -94,5 +94,36 @@ describe('movedText', () => {
 
   it('is translated', () => {
     expect(movedText(createT('es'), 'One Piece', 3, 6)).toBe('One Piece movida a la posición 3 de 6');
+  });
+});
+
+describe('dropEdge', () => {
+  it('draws the line under the target when a row moves down, since it lands after it', () => {
+    // from row 0 down over rows 1, 2 and 3: the target is row to, the line goes under it
+    expect(dropEdge(0, 1, 1)).toBe('bottom');
+    expect(dropEdge(0, 3, 3)).toBe('bottom');
+  });
+
+  it('draws the line over the target when a row moves up, since it lands before it', () => {
+    expect(dropEdge(3, 2, 2)).toBe('top');
+    expect(dropEdge(3, 0, 0)).toBe('top');
+  });
+
+  it('draws nothing on any other row, nor where the row stays', () => {
+    expect(dropEdge(0, 3, 2)).toBeNull();
+    expect(dropEdge(2, 2, 2)).toBeNull();
+  });
+});
+
+describe('insideBox', () => {
+  const box = { top: 100, bottom: 300, left: 16, right: 540 };
+
+  it('is inside its edges, and outside beyond them', () => {
+    expect(insideBox(box, 16, 100)).toBe(true);
+    expect(insideBox(box, 540, 300)).toBe(true);
+    expect(insideBox(box, 300, 200)).toBe(true);
+    expect(insideBox(box, 15, 200)).toBe(false);
+    expect(insideBox(box, 300, 301)).toBe(false);
+    expect(insideBox(box, 300, 99)).toBe(false);
   });
 });

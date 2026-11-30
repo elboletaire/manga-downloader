@@ -25,7 +25,7 @@
     "withOwn_other": "{{count}} con opciones propias",
     "cantUpdate_one": "{{count}} no se puede actualizar",
     "cantUpdate_other": "{{count}} no se pueden actualizar",
-    "foot": "<kbd>Intro</kbd> guarda una URL · <kbd>↑</kbd> <kbd>↓</kbd> en un asa mueve su serie · rellenar la última casilla añade una nueva"
+    "foot": "<kbd>Intro</kbd> guarda una URL · <kbd>↑</kbd> <kbd>↓</kbd> en un tirador mueve su serie · rellenar la última casilla añade una nueva"
   },
   "empty": {
     "title": "Tu biblioteca está vacía",
@@ -74,11 +74,14 @@
     "soon": "Próximamente"
   },
   "add": {
-    "refusedLine": "La línea {{line}} no se añadió, y tampoco las siguientes: {{error}}"
+    "refusedLine": "La línea {{line}} no se añadió: {{error}}",
+    "later_one": "Tampoco se añadió {{count}} línea posterior.",
+    "later_other": "Tampoco se añadieron {{count}} líneas posteriores."
   },
   "live": {
     "moved": "{{name}} movida a la posición {{position}} de {{count}}",
     "added": "{{name}} añadida",
-    "removed": "{{name}} quitada"
+    "removed": "{{name}} quitada",
+    "addedCount": "{{count}} series añadidas"
   }
 }

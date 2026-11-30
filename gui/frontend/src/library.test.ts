@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createT } from './i18n';
 import {
+  addPasted,
   addedText,
   changesText,
   countsOf,
   failedLastLine,
+  focusAfter,
   fileStateLabel,
   fileStateOf,
   invalidReason,
@@ -16,7 +18,7 @@ import {
   urlCommit,
 } from './library';
 import { createMockApi } from './mock';
-import type { LibraryEntry } from './types';
+import type { Library, LibraryEntry } from './types';
 
 const en = createT('en');
 const es = createT('es');
@@ -52,7 +54,7 @@ describe('metaOf', () => {
 describe('countsOf', () => {
   it('counts the series, those with own options, and those that can not be updated', async () => {
     const library = await createMockApi('library-invalid').library();
-    expect(countsOf(library)).toEqual({ series: 6, own: 2, invalid: 3 });
+    expect(countsOf(library)).toEqual({ series: 7, own: 2, invalid: 4 });
   });
 
   it('counts nothing for an empty library', () => {
@@ -149,40 +151,107 @@ describe('changesText', () => {
 });
 
 describe('urlCommit', () => {
-  it('does nothing when the text is the URL it was saved as, spaces aside', () => {
-    expect(urlCommit('https://a.example/x', 'https://a.example/x')).toEqual({ do: 'none' });
-    expect(urlCommit('https://a.example/x', '  https://a.example/x ')).toEqual({ do: 'none' });
+  const SAVED = 'https://a.example/x';
+  const TYPED = 'https://a.example/y';
+
+  // every trigger against unchanged, changed, empty and spaced-only text
+  it.each([
+    ['enter', SAVED, { do: 'none', restore: false }],
+    ['enter', '  ', { do: 'remove' }],
+    ['enter', TYPED, { do: 'set', url: TYPED }],
+    ['blur', SAVED, { do: 'none', restore: false }],
+    ['blur', '  ', { do: 'none', restore: true }],
+    ['blur', TYPED, { do: 'set', url: TYPED }],
+    ['window', SAVED, { do: 'none', restore: false }],
+    ['window', '  ', { do: 'none', restore: false }],
+    ['window', TYPED, { do: 'none', restore: false }],
+  ] as const)('on %s with %j does the right thing', (trigger, typed, expected) => {
+    expect(urlCommit(SAVED, typed, trigger)).toEqual(expected);
   });
 
-  it('removes the series when the text is cleared', () => {
-    expect(urlCommit('https://a.example/x', '')).toEqual({ do: 'remove' });
-    expect(urlCommit('https://a.example/x', '   ')).toEqual({ do: 'remove' });
+  it('never removes a series on a blur: leaving an empty box puts the saved URL back', () => {
+    expect(urlCommit(SAVED, '', 'blur')).toEqual({ do: 'none', restore: true });
   });
 
-  it('saves a changed URL, trimmed', () => {
-    expect(urlCommit('https://a.example/x', ' https://a.example/y ')).toEqual({
-      do: 'set',
-      url: 'https://a.example/y',
-    });
+  it('commits nothing when the window lost focus, so the typed text stays in the box', () => {
+    expect(urlCommit(SAVED, '', 'window')).toEqual({ do: 'none', restore: false });
+    expect(urlCommit('', 'https://a.example/half', 'window')).toEqual({ do: 'none', restore: false });
   });
 
-  it('adds a URL typed into the empty box, and nothing for an empty one', () => {
-    expect(urlCommit('', 'https://a.example/x')).toEqual({ do: 'set', url: 'https://a.example/x' });
-    expect(urlCommit('', '  ')).toEqual({ do: 'none' });
+  it('adds a URL typed into the empty box on Enter or a blur, and nothing for an empty one', () => {
+    expect(urlCommit('', 'https://a.example/x', 'enter')).toEqual({ do: 'set', url: 'https://a.example/x' });
+    expect(urlCommit('', 'https://a.example/x', 'blur')).toEqual({ do: 'set', url: 'https://a.example/x' });
+    expect(urlCommit('', '  ', 'enter')).toEqual({ do: 'none', restore: false });
   });
 });
 
 describe('splitPaste', () => {
-  it('gives each non-empty line, trimmed and in order', () => {
+  it('gives each non-blank line, trimmed, with its number in the paste', () => {
     expect(splitPaste('https://a.example/x\r\n\n  https://b.example/y  \nhttps://c.example/z')).toEqual([
-      'https://a.example/x',
-      'https://b.example/y',
-      'https://c.example/z',
+      { line: 1, url: 'https://a.example/x' },
+      { line: 3, url: 'https://b.example/y' },
+      { line: 4, url: 'https://c.example/z' },
     ]);
   });
 
   it('gives nothing for a paste of blank lines', () => {
     expect(splitPaste('\n  \r\n')).toEqual([]);
+  });
+});
+
+describe('addPasted', () => {
+  const lines = splitPaste('https://a.example/1\n\nhttps://b.example/2\nhttps://dup.example/3\nhttps://c.example/4');
+
+  /** A library with the given series, as the backend returns it after an add */
+  const libraryWith = (count: number) =>
+    ({
+      entries: Array.from({ length: count }, (_, i) => ({ title: '', host: `h${i}.example`, url: `https://h${i}.example` })),
+    }) as unknown as Library;
+
+  it('adds every line in order when none is refused, counting the adds', async () => {
+    const seen: string[] = [];
+    const run = await addPasted(lines.slice(0, 2), async (url) => {
+      seen.push(url);
+      return libraryWith(seen.length);
+    }, () => 'refused');
+    expect(seen).toEqual(['https://a.example/1', 'https://b.example/2']);
+    expect(run).toEqual({ added: 2, name: 'h1.example', refusal: null });
+  });
+
+  it('stops at the first refusal, names its line in the paste, and counts the lines after it', async () => {
+    const run = await addPasted(lines, async (url) => {
+      if (url.includes('dup')) throw new Error('is already in the library');
+      return libraryWith(1);
+    }, (e) => (e as Error).message);
+    expect(run.added).toBe(2);
+    expect(run.refusal).toEqual({
+      line: 4,
+      url: 'https://dup.example/3',
+      reason: 'is already in the library',
+      after: 1,
+    });
+  });
+
+  it('calls no later line once one is refused', async () => {
+    const add = vi.fn(async () => {
+      throw new Error('no');
+    });
+    const run = await addPasted(lines, add, () => 'no');
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(run.refusal?.after).toBe(lines.length - 1);
+    expect(run.added).toBe(0);
+  });
+});
+
+describe('focusAfter', () => {
+  it('puts focus in the add box after an add or a removal', () => {
+    expect(focusAfter({ kind: 'add' })).toBe('add');
+    expect(focusAfter({ kind: 'remove' })).toBe('add');
+  });
+
+  it("puts focus on a moved row's handle, and leaves it where it is after an edit", () => {
+    expect(focusAfter({ kind: 'move', id: 4 })).toBe(4);
+    expect(focusAfter({ kind: 'url', id: 4 })).toBeNull();
   });
 });
 
@@ -195,8 +264,9 @@ describe('seriesName', () => {
 });
 
 describe('the live region texts', () => {
-  it('say what was added and removed', () => {
-    expect(addedText(createT('en'), 'One Piece')).toBe('One Piece added');
+  it('say what was added and removed, and how many when several were added', () => {
+    expect(addedText(createT('en'), 'One Piece', 1)).toBe('One Piece added');
+    expect(addedText(createT('en'), 'One Piece', 2)).toBe('2 series added');
     expect(removedText(createT('en'), 'One Piece')).toBe('One Piece removed');
   });
 });

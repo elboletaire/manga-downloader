@@ -74,11 +74,14 @@
     "soon": "Coming soon"
   },
   "add": {
-    "refusedLine": "Line {{line}} was not added, and the lines after it weren't either: {{error}}"
+    "refusedLine": "Line {{line}} was not added: {{error}}",
+    "later_one": "{{count}} line after it was not added either.",
+    "later_other": "{{count}} lines after it were not added either."
   },
   "live": {
     "moved": "{{name}} moved to {{position}} of {{count}}",
     "added": "{{name}} added",
-    "removed": "{{name}} removed"
+    "removed": "{{name}} removed",
+    "addedCount": "{{count}} series added"
   }
 }

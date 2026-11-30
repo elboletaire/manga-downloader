@@ -26,6 +26,7 @@ const ALLOWED: Record<string, string> = {
 
 // Values a helper returns for the code to compare, not text the window shows.
 const RETURNED_VALUES: Record<string, string> = {
+  add: 'a focus target, the add box that follows an add or a removal',
   saved: 'a file state, the key the Library bar words',
   new: 'a file state, the key the Library bar words',
   bad: 'a file state, the key the Library bar words',

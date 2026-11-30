@@ -26,12 +26,14 @@ function row(overrides: Partial<EntryProps> & { entry: Entry }): string {
     locked: false,
     busy: false,
     saving: false,
-    dropTarget: false,
+    dropEdge: null,
     onSetURL: never,
     onRemove: never,
     onGripDown: noop,
     onGripMove: noop,
     onGripUp: noop,
+    onGripCancel: noop,
+    onGripLost: noop,
     onGripKey: noop,
     ...overrides,
   };
@@ -45,7 +47,6 @@ function add(overrides: Partial<AddProps> = {}): string {
     onChange: noop,
     big: false,
     locked: false,
-    saving: false,
     error: '',
     onCommit: noop,
     onPaste: noop,
@@ -80,9 +81,30 @@ describe('a series row', () => {
     expect(row({ entry: onePiece, saving: true })).toContain('aria-busy="true"');
   });
 
-  it('marks the row as a drop target while a drag is over it', async () => {
+  it('draws the drop line on the edge the row lands on', async () => {
     const [onePiece] = await entries('library');
-    expect(row({ entry: onePiece, dropTarget: true })).toContain('class="entry drop-target"');
+    expect(row({ entry: onePiece, dropEdge: 'bottom' })).toContain('class="entry drop-target drop-bottom"');
+    expect(row({ entry: onePiece, dropEdge: 'top' })).toContain('class="entry drop-target drop-top"');
+    expect(row({ entry: onePiece, dropEdge: null })).toContain('class="entry"');
+  });
+
+  it('locks every box, handle and button while any write is pending, and says which row is saving', async () => {
+    const [onePiece, berserk] = await entries('library');
+    const other = row({ entry: berserk, busy: true });
+    expect(other).toContain('class="url-input" readOnly=""');
+    expect(other).toContain('class="grip" disabled=""');
+    expect(other).toContain('class="btn small ghost icon-only entry-del" disabled=""');
+    expect(other).not.toContain('Saving…');
+    const saving = row({ entry: onePiece, busy: true, saving: true });
+    expect(saving).toContain('Saving…');
+    expect(saving).toContain('aria-busy="true"');
+  });
+
+  it('unlocks the row once nothing is pending', async () => {
+    const [onePiece] = await entries('library');
+    const html = row({ entry: onePiece, busy: false });
+    expect(html).not.toContain('readOnly');
+    expect(html).not.toContain('disabled');
   });
 
   it('locks the handle, the remove button and the URL box while the library is locked', async () => {
@@ -143,7 +165,8 @@ describe('the add box', () => {
     );
   });
 
-  it('is locked while the library is', () => {
+  it('is locked while the library is, or a write is pending', () => {
     expect(add({ locked: true })).toContain('readOnly=""');
+    expect(add({ locked: false })).not.toContain('readOnly');
   });
 });

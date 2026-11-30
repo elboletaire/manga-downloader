@@ -2894,19 +2894,22 @@ a.version:hover {
   cursor: default;
 }
 
-.entry.drop-target {
+.entry.drop-target.drop-top {
   box-shadow: inset 0 2px 0 var(--accent);
 }
 
-/* the add box is dashed until it has focus: it's the place a new series goes */
-.entry.new .entry-url,
-.empty-lib .entry-url {
+/* a row moving down lands under its target, a row moving up over it */
+.entry.drop-target.drop-bottom {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* the add row is dashed until it has focus: it's the place a new series goes */
+.entry.new .entry-url {
   border-style: dashed;
   background: transparent;
 }
 
-.entry.new .entry-url:focus-within,
-.empty-lib .entry-url:focus-within {
+.entry.new .entry-url:focus-within {
   border-style: solid;
 }
 

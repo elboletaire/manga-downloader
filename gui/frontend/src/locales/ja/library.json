@@ -74,11 +74,14 @@
     "soon": "準備中"
   },
   "add": {
-    "refusedLine": "{{line}} 行目は追加されず、それ以降の行も追加されませんでした: {{error}}"
+    "refusedLine": "{{line}} 行目は追加されませんでした: {{error}}",
+    "later_one": "その後の {{count}} 行も追加されませんでした。",
+    "later_other": "その後の {{count}} 行も追加されませんでした。"
   },
   "live": {
     "moved": "{{name}} を {{count}} 件中 {{position}} 番目に移動しました",
     "added": "{{name}} を追加しました",
-    "removed": "{{name}} を削除しました"
+    "removed": "{{name}} を削除しました",
+    "addedCount": "{{count}} 件の作品を追加しました"
   }
 }

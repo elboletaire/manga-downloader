@@ -99,25 +99,81 @@ export function changesText(notice: LibraryNotice, t: T, lang: string): string {
   return new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(parts);
 }
 
-/** What committing a URL box does: nothing, remove the series, or save this URL (trimmed) */
-export type UrlCommit = { do: 'none' } | { do: 'remove' } | { do: 'set'; url: string };
+/** What made a box commit: Enter, leaving the box inside the window, or the window losing focus */
+export type CommitTrigger = 'enter' | 'blur' | 'window';
 
-/** A box's text against the URL it was saved as: unchanged does nothing, empty removes, anything else is saved */
-export function urlCommit(saved: string, typed: string): UrlCommit {
+/**
+ * What a URL box does when it's committed. remove only on Enter: leaving a box
+ * never deletes a series. restore puts the saved URL back in a box left empty.
+ * A window losing focus commits nothing, so the typed text stays in the box.
+ */
+export type UrlCommit = { do: 'none'; restore: boolean } | { do: 'remove' } | { do: 'set'; url: string };
+
+export function urlCommit(saved: string, typed: string, trigger: CommitTrigger): UrlCommit {
   const url = typed.trim();
-  if (url === saved.trim()) {
-    return { do: 'none' };
+  if (trigger === 'window' || url === saved.trim()) {
+    return { do: 'none', restore: false };
+  }
+  if (url !== '') {
+    return { do: 'set', url };
+  }
+  if (trigger === 'enter') {
+    return { do: 'remove' };
   }
 
-  return url === '' ? { do: 'remove' } : { do: 'set', url };
+  return { do: 'none', restore: trigger === 'blur' };
 }
 
-/** The non-empty lines of a paste, trimmed, in order */
-export function splitPaste(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line !== '');
+/** A line of a paste with its number in the paste, counting the blank lines too */
+export interface PastedLine {
+  line: number;
+  url: string;
+}
+
+/** The non-blank lines of a paste, trimmed, each with its line number in the paste */
+export function splitPaste(text: string): PastedLine[] {
+  return text.split(/\r?\n/).flatMap((raw, i) => {
+    const url = raw.trim();
+
+    return url === '' ? [] : [{ line: i + 1, url }];
+  });
+}
+
+/** Where a refused line stopped a paste: the line, its URL, the reason, and how many lines came after it */
+export interface AddRefusal {
+  line: number;
+  url: string;
+  reason: string;
+  after: number;
+}
+
+export interface AddRun {
+  added: number;
+  /** the name of the last series added, '' when none was */
+  name: string;
+  refusal: AddRefusal | null;
+}
+
+/** Adds the lines in order, stopping at the first refusal, which keeps what comes after it unadded */
+export async function addPasted(
+  lines: PastedLine[],
+  add: (url: string) => Promise<Library>,
+  describe: (e: unknown) => string,
+): Promise<AddRun> {
+  let added = 0;
+  let name = '';
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    try {
+      const next = await add(line.url);
+      added++;
+      name = seriesName(next.entries[next.entries.length - 1]);
+    } catch (e) {
+      return { added, name, refusal: { line: line.line, url: line.url, reason: describe(e), after: lines.length - i - 1 } };
+    }
+  }
+
+  return { added, name, refusal: null };
 }
 
 /** A series' name for the words around it: its title, else its host, else its URL */
@@ -125,9 +181,25 @@ export function seriesName(entry: Pick<LibraryEntry, 'title' | 'host' | 'url'>):
   return entry.title || entry.host || entry.url;
 }
 
-/** What the live region says after a series is added */
-export function addedText(t: T, name: string): string {
-  return t('library.live.added', { name });
+/** A write the list makes, for where focus goes once it settles */
+export type WriteKind = { kind: 'add' } | { kind: 'remove' } | { kind: 'move'; id: number } | { kind: 'url'; id: number };
+
+/** Where focus goes after a write went through: the add box after an add or a removal, the handle after a move, nowhere after an edit */
+export function focusAfter(write: WriteKind): 'add' | number | null {
+  switch (write.kind) {
+    case 'add':
+    case 'remove':
+      return 'add';
+    case 'move':
+      return write.id;
+    case 'url':
+      return null;
+  }
+}
+
+/** What the live region says after a series is added, or several */
+export function addedText(t: T, name: string, count: number): string {
+  return count === 1 ? t('library.live.added', { name }) : t('library.live.addedCount', { count });
 }
 
 /** What the live region says after a series is removed */

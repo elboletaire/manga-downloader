@@ -1,17 +1,38 @@
 // The library's list: the head with its counts, the strips about the file, the
 // rows with the add box under them, and the footer; or, for a library with no
 // series yet, the empty state with the happy mascot and the one box that adds
-// the first. The list owns the writes: one at a time, each refusal in the banner
-// and by the row, moves by drag or by key, and where focus goes after a write.
+// the first. The list owns the writes: one at a time, locked while one is
+// pending, each refusal in the banner and by the row, moves by drag or by key,
+// and where focus goes once a write settles.
 
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { AddEntry, LibraryEntry } from './LibraryEntry';
 import { Mascot } from './Mascot';
 import { T, useI18n } from './i18n/react';
 import { errorMessage } from './format';
 import { ErrorIcon, FileIcon, RefreshIcon } from './icons';
-import { addedText, changesText, countsOf, removedText, seriesName, urlCommit } from './library';
-import { keyTarget, movedText, moveTo, targetIndex, type Extent } from './reorder';
+import {
+  addPasted,
+  addedText,
+  changesText,
+  countsOf,
+  focusAfter,
+  removedText,
+  seriesName,
+  splitPaste,
+  urlCommit,
+  type AddRefusal,
+  type CommitTrigger,
+  type PastedLine,
+} from './library';
+import { dropEdge, insideBox, keyTarget, movedText, targetIndex } from './reorder';
 import type { LibraryWrites } from './useLibrary';
 import type { Library, LibraryEntry as Entry } from './types';
 
@@ -31,12 +52,26 @@ interface Props {
 /** What is being written: a row's id, the add box, or a move */
 type Writing = number | 'add' | 'move' | null;
 
+/** A drag in progress: the row, where it started and where the pointer is over now */
+interface Target {
+  id: number;
+  from: number;
+  to: number;
+}
+
+/** A drag's state outside React: the grip holding the pointer, and the frame loop that follows it */
 interface Drag {
   id: number;
   from: number;
-  /** the rows' extents when the drag began; the list doesn't move while it runs */
-  rows: Extent[];
+  grip: HTMLButtonElement;
+  pointer: number;
+  y: number;
+  frame: number;
+  onKey: (e: KeyboardEvent) => void;
 }
+
+/** How far from the list's top or bottom edge a drag scrolls it */
+const SCROLL_EDGE = 40;
 
 export function LibraryList({ library, running, writes, onReload, onDismiss, onOpenFile, onError, onAnnounce }: Props) {
   const { t, lang } = useI18n();
@@ -50,15 +85,17 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
   const busy = useRef(false);
   const [draft, setDraft] = useState('');
   const [addError, setAddError] = useState('');
-  const [target, setTarget] = useState<{ id: number; to: number } | null>(null);
+  const [target, setTarget] = useState<Target | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const addInput = useRef<HTMLInputElement>(null);
   const drag = useRef<Drag | null>(null);
-  // where focus goes once the next library arrives: a row's handle, or the add box
+  // where focus goes once the pending write settles: a row's handle, or the add box
   const refocus = useRef<number | 'add' | null>(null);
 
-  // a write moves or removes the element that had focus, so focus is put back on the new one
+  // a write moves or removes the element that had focus, so focus goes back once the write has settled,
+  // when the buttons are enabled again (a disabled button can't take focus)
   useLayoutEffect(() => {
+    if (writing !== null) return;
     const next = refocus.current;
     if (next === null) return;
     refocus.current = null;
@@ -67,7 +104,7 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
         ? addInput.current
         : list.current?.querySelector<HTMLButtonElement>(`li[data-entry="${next}"] .grip`);
     el?.focus();
-  }, [library]);
+  }, [library, writing]);
 
   /** One write at a time: its refusal goes to the banner and comes back for the row to show */
   const write = async (who: Writing, op: () => Promise<unknown>): Promise<string> => {
@@ -91,9 +128,7 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
 
   const removeRow = async (entry: Entry): Promise<string> => {
     if (locked || busy.current) return '';
-    // a removed row's focus would be lost; the add box takes it when the focus was in the row
-    const focused = list.current?.querySelector(`li[data-entry="${entry.id}"]`)?.contains(document.activeElement);
-    if (focused) refocus.current = 'add';
+    refocus.current = focusAfter({ kind: 'remove' });
     const failure = await write(entry.id, () => writes.removeEntry(entry.id));
     if (failure !== '') {
       refocus.current = null;
@@ -106,7 +141,7 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
 
   const moveRow = async (entry: Entry, to: number) => {
     if (locked || busy.current || to === entries.findIndex((e) => e.id === entry.id)) return;
-    refocus.current = entry.id;
+    refocus.current = focusAfter({ kind: 'move', id: entry.id });
     const failure = await write('move', () => writes.moveEntry(entry.id, to));
     if (failure !== '') {
       refocus.current = null;
@@ -115,65 +150,113 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
     }
   };
 
-  /** Adds each URL in order, stopping at the first refusal; a paste of several lines says which one */
-  const addLines = async (urls: string[], fromDraft: boolean) => {
-    if (locked || busy.current) return;
-    refocus.current = 'add';
+  /** The line the banner and the add box show for a refused add: a paste names its line and what came after it */
+  const refusalText = (refusal: AddRefusal, pasted: boolean): string => {
+    if (!pasted) return refusal.reason;
+    const head = t('library.add.refusedLine', { line: refusal.line, error: refusal.reason });
+
+    return refusal.after > 0 ? `${head} ${t('library.add.later', { count: refusal.after })}` : head;
+  };
+
+  /** Adds the lines in order. A refusal keeps its URL in the box, and the lines after it are not added. */
+  const addLines = async (lines: PastedLine[], fromDraft: boolean) => {
+    if (locked || busy.current || lines.length === 0) return;
     busy.current = true;
     setWriting('add');
-    let added = '';
-    let refusal = '';
-    for (let i = 0; i < urls.length; i++) {
-      try {
-        const next = await writes.addEntry(urls[i]);
-        added = seriesName(next.entries[next.entries.length - 1]);
-      } catch (e) {
-        const reason = errorMessage(e, t);
-        refusal = urls.length > 1 ? t('library.add.refusedLine', { line: i + 1, error: reason }) : reason;
-        break;
-      }
-    }
-    // nothing was added, so no library arrives to take the focus
-    if (added === '') refocus.current = null;
+    refocus.current = focusAfter({ kind: 'add' });
+    const run = await addPasted(lines, (url) => writes.addEntry(url), (e) => errorMessage(e, t));
     busy.current = false;
     setWriting(null);
-    setAddError(refusal);
-    onError(refusal);
-    if (added !== '') onAnnounce(addedText(t, added));
-    if (refusal === '' && fromDraft) setDraft('');
+    if (run.added === 0) refocus.current = null;
+
+    const message = run.refusal === null ? '' : refusalText(run.refusal, !fromDraft);
+    setAddError(message);
+    onError(message);
+    if (run.added > 0) onAnnounce(addedText(t, run.name, run.added));
+    if (run.refusal !== null) setDraft(run.refusal.url);
+    else if (fromDraft) setDraft('');
   };
 
-  const commitDraft = () => {
-    const change = urlCommit('', draft);
-    if (change.do === 'set') void addLines([change.url], true);
+  const commitDraft = (trigger: CommitTrigger) => {
+    const change = urlCommit('', draft, trigger);
+    if (change.do === 'set') void addLines([{ line: 1, url: change.url }], true);
   };
 
-  const grab = (entry: Entry, index: number, e: PointerEvent<HTMLButtonElement>) => {
-    if (e.button !== 0 || locked || busy.current) return;
-    const rows = list.current ? [...list.current.querySelectorAll<HTMLElement>(':scope > li[data-entry]')] : [];
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { id: entry.id, from: index, rows: rows.map((row) => row.getBoundingClientRect()) };
-    setTarget({ id: entry.id, to: index });
-  };
+  /** The rows' extents as they are now: scrolling, and the drag's own moves, can change them */
+  const rowRects = (): DOMRect[] =>
+    list.current
+      ? [...list.current.querySelectorAll<HTMLElement>(':scope > li[data-entry]')].map((row) => row.getBoundingClientRect())
+      : [];
 
-  const drop = (e: PointerEvent<HTMLButtonElement>, release: boolean) => {
+  /** Ends the drag: a drop moves the row where the pointer is, anything else leaves every row where it was */
+  const finish = (drop: boolean) => {
     const d = drag.current;
     if (d === null) return;
     drag.current = null;
+    cancelAnimationFrame(d.frame);
+    window.removeEventListener('keydown', d.onKey, true);
+    if (d.grip.hasPointerCapture(d.pointer)) d.grip.releasePointerCapture(d.pointer);
     setTarget(null);
-    if (!release) return;
-    const to = targetIndex(d.rows, e.clientY);
-    const entry = entries.find((x) => x.id === d.id);
-    if (entry !== undefined && to !== d.from) void moveRow(entry, to);
+    const entry = drop ? library.entries.find((x) => x.id === d.id) : undefined;
+    if (entry === undefined) {
+      d.grip.focus();
+      return;
+    }
+    const to = targetIndex(rowRects(), d.y);
+    if (to === d.from) {
+      d.grip.focus();
+    } else {
+      void moveRow(entry, to);
+    }
   };
 
-  const dragOver = (e: PointerEvent<HTMLButtonElement>) => {
+  /** Follows the pointer while the drag runs: scrolls the list when the pointer is near its edge, and re-finds the row under the pointer, so scrolling by wheel counts too */
+  const followDrag = () => {
     const d = drag.current;
     if (d === null) return;
-    setTarget({ id: d.id, to: targetIndex(d.rows, e.clientY) });
+    const scroller = list.current?.parentElement;
+    if (scroller) {
+      const box = scroller.getBoundingClientRect();
+      const up = box.top + SCROLL_EDGE - d.y;
+      const down = d.y - (box.bottom - SCROLL_EDGE);
+      if (up > 0) scroller.scrollTop -= Math.ceil(up / 4);
+      else if (down > 0) scroller.scrollTop += Math.ceil(down / 4);
+    }
+    const to = targetIndex(rowRects(), d.y);
+    setTarget((prev) => (prev !== null && prev.id === d.id && prev.to === to ? prev : { id: d.id, from: d.from, to }));
+    d.frame = requestAnimationFrame(followDrag);
   };
 
-  const gripKey = (entry: Entry, index: number, e: KeyboardEvent<HTMLButtonElement>) => {
+  const grab = (entry: Entry, index: number, e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 || locked || busy.current || drag.current !== null) return;
+    const grip = e.currentTarget;
+    grip.setPointerCapture(e.pointerId);
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.preventDefault();
+      finish(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    drag.current = { id: entry.id, from: index, grip, pointer: e.pointerId, y: e.clientY, frame: 0, onKey };
+    setTarget({ id: entry.id, from: index, to: index });
+    drag.current.frame = requestAnimationFrame(followDrag);
+  };
+
+  const moveDrag = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (d !== null) d.y = e.clientY;
+  };
+
+  /** Releasing inside the list drops the row; releasing outside it cancels the drag */
+  const release = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (d === null) return;
+    d.y = e.clientY;
+    const box = list.current?.parentElement?.getBoundingClientRect();
+    finish(box !== undefined && insideBox(box, e.clientX, e.clientY));
+  };
+
+  const gripKey = (entry: Entry, index: number, e: ReactKeyboardEvent<HTMLButtonElement>) => {
     const to = keyTarget(e.key, index, entries.length);
     if (to === undefined) return;
     e.preventDefault();
@@ -186,13 +269,10 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
       value={draft}
       onChange={setDraft}
       big={big}
-      locked={locked}
-      saving={writing === 'add'}
+      locked={locked || writing !== null}
       error={addError}
       onCommit={commitDraft}
-      onPaste={(lines) => {
-        if (lines.length > 0) void addLines(lines, false);
-      }}
+      onPaste={(text) => void addLines(splitPaste(text), false)}
       inputRef={addInput}
     />
   );
@@ -279,12 +359,14 @@ export function LibraryList({ library, running, writes, onReload, onDismiss, onO
                   locked={locked}
                   busy={writing !== null}
                   saving={writing === entry.id}
-                  dropTarget={target !== null && target.id !== entry.id && target.to === index}
+                  dropEdge={target !== null ? dropEdge(target.from, target.to, index) : null}
                   onSetURL={(url) => setURL(entry, url)}
                   onRemove={() => removeRow(entry)}
                   onGripDown={(e) => grab(entry, index, e)}
-                  onGripMove={dragOver}
-                  onGripUp={(e) => drop(e, e.type === 'pointerup')}
+                  onGripMove={moveDrag}
+                  onGripUp={release}
+                  onGripCancel={() => finish(false)}
+                  onGripLost={() => finish(false)}
                   onGripKey={(e) => gripKey(entry, index, e)}
                 />
               ))}

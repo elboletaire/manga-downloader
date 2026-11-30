@@ -899,7 +899,7 @@ describe('the mock library', () => {
 
   it('lists invalid entries, a file changed on disk, and an unreadable file in their scenarios', async () => {
     const invalid = await createMockApi('library-invalid').library();
-    expect(invalid.entries.filter((e) => e.invalid !== null)).toHaveLength(3);
+    expect(invalid.entries.filter((e) => e.invalid !== null)).toHaveLength(4);
     const changed = await createMockApi('library-changed').library();
     expect(changed.notice).toEqual({ added: 1, changed: 1, removed: 0 });
     expect(changed.entries.map((e) => e.fileTag)).toContain('added');

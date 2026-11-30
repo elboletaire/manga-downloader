@@ -25,12 +25,12 @@
     "withOwn_other": "{{count}} amb opcions pròpies",
     "cantUpdate_one": "{{count}} no es pot actualitzar",
     "cantUpdate_other": "{{count}} no es poden actualitzar",
-    "foot": "<kbd>Intro</kbd> desa un URL · <kbd>↑</kbd> <kbd>↓</kbd> en un mànec mou la seva sèrie · omplir l'última casella n'afegeix una de nova"
+    "foot": "<kbd>Intro</kbd> desa una URL · <kbd>↑</kbd> <kbd>↓</kbd> en un tirador mou la seva sèrie · omplir l'última casella n'afegeix una de nova"
   },
   "empty": {
     "title": "La biblioteca és buida",
     "note": "La llista es desa a <code>series.yaml</code>, que també llegeix <code>manga-downloader library</code> des de la línia d'ordres.",
-    "text": "Afegeix les sèries que segueixes, un URL alhora."
+    "text": "Afegeix les sèries que segueixes, una URL alhora."
   },
   "entry": {
     "usesDefaults": "Fa servir els valors per defecte",
@@ -74,11 +74,14 @@
     "soon": "Properament"
   },
   "add": {
-    "refusedLine": "La línia {{line}} no s'ha afegit, ni les següents: {{error}}"
+    "refusedLine": "La línia {{line}} no s'ha afegit: {{error}}",
+    "later_one": "Tampoc s'ha afegit {{count}} línia posterior.",
+    "later_other": "Tampoc s'han afegit {{count}} línies posteriors."
   },
   "live": {
-    "moved": "{{name}} mogut a la posició {{position}} de {{count}}",
+    "moved": "{{name}}: nova posició {{position}} de {{count}}",
     "added": "{{name}} afegida",
-    "removed": "{{name}} treta"
+    "removed": "{{name}} treta",
+    "addedCount": "{{count}} sèries afegides"
   }
 }

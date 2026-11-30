@@ -56,8 +56,10 @@ export function LibraryView({
 }: Props) {
   const { t } = useI18n();
   const [tab, setTab] = useState<SideTab>('defaults');
-  // one polite region for the list's moves, adds and removals
-  const [announcement, setAnnouncement] = useState('');
+  // one polite region for the list's moves, adds and removals; a repeated text is
+  // a change to the region only when it differs, so every announcement alternates a no-break space
+  const [announcement, setAnnouncement] = useState({ text: '', n: 0 });
+  const announce = (text: string) => setAnnouncement((a) => ({ text, n: a.n + 1 }));
   // a strip going away takes its focused button with it: focus goes to the file bar's Reload
   const reload = useRef<HTMLButtonElement>(null);
   const strip = library !== null && (library.notice !== null || library.error !== null);
@@ -87,7 +89,7 @@ export function LibraryView({
 
       <main className="workspace">
         <div className="sr-only" aria-live="polite">
-          {announcement}
+          {announcement.n % 2 === 1 ? `${announcement.text}\u00a0` : announcement.text}
         </div>
         {library !== null ? (
           <LibraryList
@@ -98,7 +100,7 @@ export function LibraryView({
             onDismiss={onDismiss}
             onOpenFile={onOpenFile}
             onError={onError}
-            onAnnounce={setAnnouncement}
+            onAnnounce={announce}
           />
         ) : (
           <section className="panel empty-state">

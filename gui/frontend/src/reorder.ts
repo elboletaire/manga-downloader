@@ -61,3 +61,28 @@ export function keyTarget(key: string, from: number, count: number): number | un
 export function movedText(t: T, name: string, position: number, count: number): string {
   return t('library.live.moved', { name, position, count });
 }
+
+/**
+ * The edge of row index that a drop line is drawn on, for a row moving from from
+ * to to: a row moving down lands after its target, so the line goes under it; a
+ * row moving up lands before it, so the line goes over it. null for every other
+ * row, and where the row stays.
+ */
+export function dropEdge(from: number, to: number, index: number): 'top' | 'bottom' | null {
+  if (index !== to || to === from) {
+    return null;
+  }
+
+  return to > from ? 'bottom' : 'top';
+}
+
+/** A rectangle, as getBoundingClientRect gives it */
+export interface Box extends Extent {
+  left: number;
+  right: number;
+}
+
+/** Whether a point is inside a box, its edges included */
+export function insideBox(box: Box, x: number, y: number): boolean {
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
