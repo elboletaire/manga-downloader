@@ -123,9 +123,8 @@ func (m *Baozimh) FetchTitle() (string, error) {
 		// real one lives in the .comics-detail__title element
 		m.title = sanitizeTitle(doc.Find(".comics-detail__title").Text())
 		if m.title == "" {
-			// don't cache an empty title: root.go calls FetchTitle again per
-			// goroutine (each chapter's PackSingle), and a cached empty string
-			// would silently produce " 123 - ..." filenames
+			// don't cache an empty title: FetchTitle can be called again for each
+			// chapter, and a cached empty string would silently produce " 123 - ..." filenames
 			m.titleErr = errors.New("no series title found (selector drift?)")
 		}
 	})

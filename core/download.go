@@ -7,7 +7,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/elboletaire/manga-downloader/downloader"
 	"github.com/elboletaire/manga-downloader/grabber"
@@ -555,7 +557,7 @@ loop:
 				ev.Downloaded(chapter)
 				kept = d
 			case !bundle:
-				name, err := packer.PackSingle(outDir, s.Site, d, func(_, _ int) {
+				name, err := packer.PackSingle(outDir, s.Title, s.Site, d, func(_, _ int) {
 					ev.Archived(chapter)
 				})
 				ev.Packed(chapter, name, err)
@@ -598,7 +600,7 @@ loop:
 	}
 
 	ev.BundlePacking()
-	return packer.PackBundle(outDir, s.Site, dc, rng, func(page, _ int) {
+	return packer.PackBundle(outDir, s.Title, s.Site, dc, rng, func(page, _ int) {
 		ev.BundleArchived(page)
 	})
 }
@@ -675,7 +677,7 @@ func (s *Series) packVolume(ctx context.Context, r *volumeRun, outDir string, ev
 	var name string
 	var err error
 	if r.v.Parts {
-		name, err = packer.PackParts(outDir, s.Site, dc, progress)
+		name, err = packer.PackParts(outDir, s.Title, s.Site, dc, progress)
 	} else {
 		// the name's range is the runs the packed chapters form in the full listing
 		var packed []float64
@@ -684,7 +686,7 @@ func (s *Series) packVolume(ctx context.Context, r *volumeRun, outDir string, ev
 				packed = append(packed, chap.GetNumber())
 			}
 		}
-		name, err = packer.PackVolume(outDir, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress)
+		name, err = packer.PackVolume(outDir, s.Title, s.Site, r.v.Number, volumeRangeText(s.Chapters, packed), dc, progress)
 	}
 	ev.VolumePacked(r.v, name, err)
 }
@@ -699,11 +701,10 @@ func (s *Series) Dir() string {
 	return filepath.Join(s.settings.OutputDir, s.Folder())
 }
 
-// Folder is the name of the series' folder in the output directory, "" when
-// series folders are off. It's the folder a library pinned when that is a usable
-// name, else packer.SeriesDirname of the title in use.
+// Folder is the series folder's name in the output directory, "" when series
+// folders are off: the folder a library pinned if usable, else the title's.
 func (s *Series) Folder() string {
-	if !s.settings.SeriesFolder {
+	if s.settings == nil || !s.settings.SeriesFolder {
 		return ""
 	}
 	if usableFolder(s.folder) {
@@ -713,10 +714,20 @@ func (s *Series) Folder() string {
 	return packer.SeriesDirname(s.Title)
 }
 
-// usableFolder reports whether a pinned folder name is one packer.SeriesDirname
-// would make: a single path element, so a tampered cache can't write outside
-// the output directory. A pinned title needs no such check, as every name built
-// from a title goes through the sanitiser.
+// usableFolder reports whether a pinned folder is one SeriesDirname makes, a
+// single path element, so a tampered cache can't leave the output directory.
 func usableFolder(name string) bool {
 	return name != "" && name == packer.SeriesDirname(name)
+}
+
+// usableTitle reports whether a pinned title can name files: not empty, not only
+// dots and spaces, and no path separator or control character.
+func usableTitle(title string) bool {
+	if strings.TrimFunc(title, func(r rune) bool { return r == '.' || unicode.IsSpace(r) }) == "" {
+		return false
+	}
+
+	return !strings.ContainsFunc(title, func(r rune) bool {
+		return r == '/' || r == '\\' || unicode.IsControl(r)
+	})
 }

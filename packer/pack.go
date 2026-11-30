@@ -30,9 +30,9 @@ type DownloadedChapter struct {
 	Files []*downloader.File
 }
 
-// PackSingle packs a single downloaded chapter
-func PackSingle(outputdir string, s grabber.Site, chapter *DownloadedChapter, progress func(page, progress int)) (string, error) {
-	title, _ := s.FetchTitle()
+// PackSingle packs a single downloaded chapter. title is the series' title for
+// its name and book metadata, as the caller names the series.
+func PackSingle(outputdir, title string, s grabber.Site, chapter *DownloadedChapter, progress func(page, progress int)) (string, error) {
 	format := s.GetFormat()
 	var info BookInfo
 	if format == FormatEPUB || format == FormatPDF {
@@ -54,8 +54,7 @@ func PackSingle(outputdir string, s grabber.Site, chapter *DownloadedChapter, pr
 // PackBundle packs a bundle of downloaded chapters, grouping each chapter's
 // pages into its own folder inside the archive (Chapter 0001/000.jpg, ...)
 // so chapter boundaries survive bundling instead of a single flat renumbering.
-func PackBundle(outputdir string, s grabber.Site, chapters []*DownloadedChapter, rng string, progress func(page, progress int)) (string, error) {
-	title, _ := s.FetchTitle()
+func PackBundle(outputdir, title string, s grabber.Site, chapters []*DownloadedChapter, rng string, progress func(page, progress int)) (string, error) {
 	format := s.GetFormat()
 	files, labels := chapterFolders(chapters, format, s)
 	var info BookInfo
@@ -75,8 +74,7 @@ func PackBundle(outputdir string, s grabber.Site, chapters []*DownloadedChapter,
 // PackVolume packs the downloaded chapters of a volume into one file, laid out as a
 // bundle is, and named with VolumeTemplate. rng is the name's range, see
 // NewVolumeFileTemplateParts; chapters must be sorted by number.
-func PackVolume(outputdir string, s grabber.Site, volume int, rng string, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
-	title, _ := s.FetchTitle()
+func PackVolume(outputdir, title string, s grabber.Site, volume int, rng string, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
 	format := s.GetFormat()
 	files, labels := chapterFolders(chapters, format, s)
 	var info BookInfo
@@ -96,8 +94,7 @@ func PackVolume(outputdir string, s grabber.Site, volume int, rng string, chapte
 
 // PackParts packs a chapter's parts, in the order given (their part order), into
 // one file named as the chapter without its part.
-func PackParts(outputdir string, s grabber.Site, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
-	title, _ := s.FetchTitle()
+func PackParts(outputdir, title string, s grabber.Site, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
 	format := s.GetFormat()
 	files, labels := chapterFolders(chapters, format, s)
 	number := formatChapterNumber(chapters[0].GetNumber())

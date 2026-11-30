@@ -126,13 +126,16 @@ command, off). Turn it off with `series-folder: false` in the file, or
 `--series-folder=false` on the command line.
 
 A library keeps each series' first name, for its folder and its file names,
-even if the site later renames the series. The run writes `series.cache.json`
-next to the `series.yaml`, which holds for each series its title, the site's
-current title, its folder, its chapter count and the result of its last run.
-The program writes it, never you, and it's safe to delete: a missing or
-unreadable file is rebuilt by the next run. But deleting it forgets those
-names, so a series the site has renamed follows the new name again and
-downloads its chapters once more into a new folder, under the new name.
+even if the site later renames it. The run writes `series.cache.json` next to
+the `series.yaml`: for each series, by its URL and language, the name it's kept
+under, the site's current title, its folder, its chapter count and the result
+of its last run. The program writes it, never you. A missing or unreadable file
+is rebuilt by the next run, and a cache written by a newer version is left alone.
+Deleting it is safe, but forgets those names: a series the site has renamed then
+takes the new name and downloads its chapters again, into a new folder. Editing
+an entry's URL or its `language` forgets that series' name in the same way. The
+URL is compared as written, with its spaces trimmed, so another spelling of it
+is another series.
 
 Some flags make no sense for a library, so a library refuses them, in the file
 and on the command line: `bundle` (a bundle's file name holds its chapter

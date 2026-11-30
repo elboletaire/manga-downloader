@@ -406,7 +406,7 @@ func TestPackBundleEPUBConvertsAVIF(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	filename, err := PackBundle(dir, site, chapters, "1", func(page, progress int) {})
+	filename, err := PackBundle(dir, titleOf(site), site, chapters, "1", func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackBundle: %v", err)
 	}
@@ -727,7 +727,7 @@ func TestPackBundleEPUBLabelsChapters(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	filename, err := PackBundle(dir, site, chapters, "265-266", func(page, progress int) {})
+	filename, err := PackBundle(dir, titleOf(site), site, chapters, "265-266", func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackBundle: %v", err)
 	}
@@ -763,7 +763,7 @@ func TestPackBundleEPUBRetryReportsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	pages := 0
-	filename, err := PackBundle(dir, site, chapters, "1", func(page, _ int) { pages += page })
+	filename, err := PackBundle(dir, titleOf(site), site, chapters, "1", func(page, _ int) { pages += page })
 	if err != nil {
 		t.Fatalf("PackBundle: %v", err)
 	}
@@ -786,7 +786,7 @@ func TestPackBundleEPUBLabelsRepeatedNumbers(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	filename, err := PackBundle(dir, site, chapters, "1", func(page, progress int) {})
+	filename, err := PackBundle(dir, titleOf(site), site, chapters, "1", func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackBundle: %v", err)
 	}
@@ -811,7 +811,7 @@ func TestPackPartsNamesChapterAndLabelsParts(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	filename, err := PackParts(dir, site, []*DownloadedChapter{part("1"), part("2")}, func(page, progress int) {})
+	filename, err := PackParts(dir, titleOf(site), site, []*DownloadedChapter{part("1"), part("2")}, func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackParts: %v", err)
 	}
@@ -876,11 +876,11 @@ func TestEPUBIdentifierDiffersForSameTitle(t *testing.T) {
 	}
 
 	first, second := t.TempDir(), t.TempDir()
-	name1, err := PackSingle(first, site, chapter(1), func(page, progress int) {})
+	name1, err := PackSingle(first, titleOf(site), site, chapter(1), func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackSingle: %v", err)
 	}
-	name2, err := PackSingle(second, site, chapter(2), func(page, progress int) {})
+	name2, err := PackSingle(second, titleOf(site), site, chapter(2), func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackSingle: %v", err)
 	}
@@ -902,11 +902,11 @@ func TestEPUBIdentifierStableAcrossRepacks(t *testing.T) {
 	// packed twice into the same folder, the second copy is named with a
 	// version suffix: the names differ, the books don't
 	dir := t.TempDir()
-	name1, err := PackSingle(dir, site, chapter, func(page, progress int) {})
+	name1, err := PackSingle(dir, titleOf(site), site, chapter, func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackSingle: %v", err)
 	}
-	name2, err := PackSingle(dir, site, chapter, func(page, progress int) {})
+	name2, err := PackSingle(dir, titleOf(site), site, chapter, func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackSingle: %v", err)
 	}
@@ -948,15 +948,15 @@ func TestEPUBIdentifierTellsKindsApart(t *testing.T) {
 	progress := func(page, progress int) {}
 
 	dirs := map[string]string{"chapter": t.TempDir(), "volume": t.TempDir(), "bundle": t.TempDir()}
-	chapterName, err := PackSingle(dirs["chapter"], site, chapters[0], progress)
+	chapterName, err := PackSingle(dirs["chapter"], titleOf(site), site, chapters[0], progress)
 	if err != nil {
 		t.Fatalf("PackSingle: %v", err)
 	}
-	volumeName, err := PackVolume(dirs["volume"], site, 5, "", chapters, progress)
+	volumeName, err := PackVolume(dirs["volume"], titleOf(site), site, 5, "", chapters, progress)
 	if err != nil {
 		t.Fatalf("PackVolume: %v", err)
 	}
-	bundleName, err := PackBundle(dirs["bundle"], site, chapters, "5", progress)
+	bundleName, err := PackBundle(dirs["bundle"], titleOf(site), site, chapters, "5", progress)
 	if err != nil {
 		t.Fatalf("PackBundle: %v", err)
 	}
@@ -994,7 +994,7 @@ func TestPackVolumeEPUB(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	name, err := PackVolume(dir, site, 2, "", chapters, func(page, progress int) {})
+	name, err := PackVolume(dir, titleOf(site), site, 2, "", chapters, func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackVolume: %v", err)
 	}
@@ -1036,7 +1036,7 @@ func TestPackSingleEPUB(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	name, err := PackSingle(dir, site, chapter, func(page, progress int) {})
+	name, err := PackSingle(dir, titleOf(site), site, chapter, func(page, progress int) {})
 	if err != nil {
 		t.Fatalf("PackSingle: %v", err)
 	}
@@ -1090,10 +1090,10 @@ func identityOf(t *testing.T, pack func(dir string, site *fakeSite) (string, err
 func TestEPUBIdentifierBundlePermutation(t *testing.T) {
 	a, b := editionChapter(t, 1, "Start"), editionChapter(t, 2, "Next")
 	forward := identityOf(t, func(dir string, site *fakeSite) (string, error) {
-		return PackBundle(dir, site, []*DownloadedChapter{a, b}, "1-2", func(page, progress int) {})
+		return PackBundle(dir, titleOf(site), site, []*DownloadedChapter{a, b}, "1-2", func(page, progress int) {})
 	})
 	backward := identityOf(t, func(dir string, site *fakeSite) (string, error) {
-		return PackBundle(dir, site, []*DownloadedChapter{b, a}, "1-2", func(page, progress int) {})
+		return PackBundle(dir, titleOf(site), site, []*DownloadedChapter{b, a}, "1-2", func(page, progress int) {})
 	})
 	if forward != backward {
 		t.Errorf("the same chapters in another order gave %q, want %q", backward, forward)
@@ -1103,10 +1103,10 @@ func TestEPUBIdentifierBundlePermutation(t *testing.T) {
 func TestEPUBIdentifierBundleMembership(t *testing.T) {
 	a, b := editionChapter(t, 1, "Start"), editionChapter(t, 2, "Next")
 	both := identityOf(t, func(dir string, site *fakeSite) (string, error) {
-		return PackBundle(dir, site, []*DownloadedChapter{a, b}, "1-2", func(page, progress int) {})
+		return PackBundle(dir, titleOf(site), site, []*DownloadedChapter{a, b}, "1-2", func(page, progress int) {})
 	})
 	only := identityOf(t, func(dir string, site *fakeSite) (string, error) {
-		return PackBundle(dir, site, []*DownloadedChapter{a}, "1", func(page, progress int) {})
+		return PackBundle(dir, titleOf(site), site, []*DownloadedChapter{a}, "1", func(page, progress int) {})
 	})
 	if both == only {
 		t.Error("a bundle of two chapters and a bundle of one share the identifier")
@@ -1120,7 +1120,7 @@ func TestEPUBIdentifierEditionsDiffer(t *testing.T) {
 
 	single := func(c *DownloadedChapter) string {
 		return identityOf(t, func(dir string, site *fakeSite) (string, error) {
-			return PackSingle(dir, site, c, func(page, progress int) {})
+			return PackSingle(dir, titleOf(site), site, c, func(page, progress int) {})
 		})
 	}
 	if single(plain) == single(group) {
@@ -1129,7 +1129,7 @@ func TestEPUBIdentifierEditionsDiffer(t *testing.T) {
 
 	bundle := func(c *DownloadedChapter) string {
 		return identityOf(t, func(dir string, site *fakeSite) (string, error) {
-			return PackBundle(dir, site, []*DownloadedChapter{c}, "1", func(page, progress int) {})
+			return PackBundle(dir, titleOf(site), site, []*DownloadedChapter{c}, "1", func(page, progress int) {})
 		})
 	}
 	if bundle(plain) == bundle(group) {
@@ -1138,7 +1138,7 @@ func TestEPUBIdentifierEditionsDiffer(t *testing.T) {
 
 	volume := func(c *DownloadedChapter) string {
 		return identityOf(t, func(dir string, site *fakeSite) (string, error) {
-			return PackVolume(dir, site, 1, "", []*DownloadedChapter{c}, func(page, progress int) {})
+			return PackVolume(dir, titleOf(site), site, 1, "", []*DownloadedChapter{c}, func(page, progress int) {})
 		})
 	}
 	if volume(plain) == volume(group) {
@@ -1152,7 +1152,7 @@ func TestEPUBIdentifierVolumeMembers(t *testing.T) {
 	second := []*DownloadedChapter{editionChapter(t, 3, "C"), editionChapter(t, 4, "D")}
 	idOf := func(chapters []*DownloadedChapter) string {
 		return identityOf(t, func(dir string, site *fakeSite) (string, error) {
-			return PackVolume(dir, site, 2, "", chapters, func(page, progress int) {})
+			return PackVolume(dir, titleOf(site), site, 2, "", chapters, func(page, progress int) {})
 		})
 	}
 	if idOf(first) == idOf(second) {
@@ -1172,12 +1172,14 @@ func identifiersOf(t *testing.T, c *DownloadedChapter) [3]string {
 	t.Helper()
 	progress := func(page, progress int) {}
 	return [3]string{
-		identityOf(t, func(dir string, site *fakeSite) (string, error) { return PackSingle(dir, site, c, progress) }),
 		identityOf(t, func(dir string, site *fakeSite) (string, error) {
-			return PackBundle(dir, site, []*DownloadedChapter{c}, "1", progress)
+			return PackSingle(dir, titleOf(site), site, c, progress)
 		}),
 		identityOf(t, func(dir string, site *fakeSite) (string, error) {
-			return PackVolume(dir, site, 1, "", []*DownloadedChapter{c}, progress)
+			return PackBundle(dir, titleOf(site), site, []*DownloadedChapter{c}, "1", progress)
+		}),
+		identityOf(t, func(dir string, site *fakeSite) (string, error) {
+			return PackVolume(dir, titleOf(site), site, 1, "", []*DownloadedChapter{c}, progress)
 		}),
 	}
 }

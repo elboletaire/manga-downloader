@@ -22,21 +22,17 @@ var ErrSiteNotRecognised = errors.New("site not recognised")
 type LibraryEntry struct {
 	URL      string
 	Settings grabber.Settings
-	// Title is the series title pinned at its first open. When set, the series
-	// names its files and folder with it, whatever the site calls it now. Empty for none.
+	// Title is the series title pinned at its first open, which names the files
+	// and folder when usable (see usableTitle). Empty for none.
 	Title string
-	// Folder is the series folder name pinned at its first open, used when it is
-	// a usable name (see core.Series.Folder). Empty for none.
+	// Folder is the series folder pinned at its first open, used when usable (see
+	// Series.Folder). Empty for none.
 	Folder string
 }
 
-// SeriesResult is how one library entry went. Err is set when the entry failed
-// as a whole (invalid settings, an unrecognised or unopenable site, an empty
-// listing, a cancelled or failed download); Warnings are the site's non-fatal test errors.
-// Title is the title in use (the pinned one when there is a pin), SiteTitle what
-// the site calls the series now; they're equal without a pin. Folder is the
-// folder name in use, empty when series folders are off, and Chapters counts the
-// chapters the listing held after the filters, open and locked.
+// SeriesResult is how one library entry went: Err is set when it failed as a
+// whole, Warnings are the site's non-fatal test errors. Title is the title in use
+// (the pin when there is one), SiteTitle the site's, Folder the folder in use.
 type SeriesResult struct {
 	URL, Title, SiteTitle, Dir, Folder string
 	Chapters                           int
@@ -120,10 +116,10 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 		r.Err = err
 		return r
 	}
-	// a pinned title names the files and folder; the site's one is kept aside
+	// a usable pinned title names the files and folder; the site's one is kept aside
 	series.folder = e.Folder
 	series.SiteTitle = series.Title
-	if e.Title != "" {
+	if usableTitle(e.Title) {
 		series.Title = e.Title
 	}
 	r.SiteTitle = series.SiteTitle

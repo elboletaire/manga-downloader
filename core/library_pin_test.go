@@ -192,3 +192,23 @@ func TestPinnedTitleCannotLeaveTheOutputDir(t *testing.T) {
 		t.Errorf("no archive in %s", r.Dir)
 	}
 }
+
+func TestUnusablePinnedTitleFallsBackToTheSite(t *testing.T) {
+	const url = "https://example.com/a"
+	for _, pin := range []string{"..", " . ", "", "a/b", `a\b`, "bad\x00name"} {
+		t.Run(strings.ReplaceAll(pin, "\x00", "NUL"), func(t *testing.T) {
+			dir := t.TempDir()
+			useSites(t, map[string]libSite{url: {fakeSite: newFakeSite(t, fakeChapter{number: 1, pages: 1}), title: "Site Name"}})
+			r := UpdateSeries(context.Background(), pinnedEntry(url, dir, pin, ""), 0, 1, nil)
+			if !r.OK() || r.Saved != 1 {
+				t.Fatalf("run = %+v, want one file saved", r)
+			}
+			if r.Title != "Site Name" || r.SiteTitle != "Site Name" || r.Folder != "Site Name" {
+				t.Errorf("names = %q, %q, %q; want the site's name for all three", r.Title, r.SiteTitle, r.Folder)
+			}
+			if got := seriesDirs(t, dir); len(got) != 1 || got[0] != "Site Name" {
+				t.Errorf("folders = %v, want only Site Name", got)
+			}
+		})
+	}
+}

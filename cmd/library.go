@@ -54,11 +54,31 @@ func libraryDefaultPath() string {
 // now is the clock of the cache's Updated times, a variable so the tests can fix it
 var now = time.Now
 
-// libraryCache is the series.cache.json of a run: the pins its entries start
-// with, and the file each series' result is saved to after it
+// libraryCache is the series.cache.json of a run, saved to path after each series
 type libraryCache struct {
 	*library.Cache
 	path string
+	// warned is set by the run's first warning, so a cache that can't be saved warns once
+	warned bool
+}
+
+// save writes the cache. A failure warns once per run, and the run goes on without the cache.
+func (c *libraryCache) save() {
+	err := c.Save(c.path)
+	if err == nil || c.warned {
+		return
+	}
+	c.warned = true
+	if errors.Is(err, library.ErrCacheNewer) {
+		yellow("series.cache.json was written by a newer version: leaving it alone")
+		return
+	}
+	yellow("could not save %s, the run goes on without it: %v", c.path, err)
+}
+
+// dim prints a line in the faint style the library uses for notes under a series
+func dim(format string, a ...any) {
+	color.New(color.Faint).Fprintf(color.Output, format+"\n", a...)
 }
 
 // libraryUpdate is the signature of core.UpdateLibrary, so the tests can serve
@@ -195,7 +215,7 @@ func newLibraryReport(resolved []library.Resolved, cache *libraryCache) *library
 		}
 		entry := core.LibraryEntry{URL: res.Entry.URL, Settings: res.Settings}
 		if cache != nil {
-			if c, ok := cache.Get(entry.URL); ok {
+			if c, ok := cache.Get(entry.URL, res.Settings.Language); ok {
 				entry.Title, entry.Folder = c.Title, c.Folder
 				r.rows[p].Title = c.Title
 			}
@@ -214,15 +234,13 @@ func (r *libraryReport) remember(i int, res core.SeriesResult) {
 	if r.cache == nil {
 		return
 	}
-	url := r.entries[i].URL
-	e, _ := r.cache.Get(url)
+	url, language := r.entries[i].URL, r.entries[i].Settings.Language
+	e, _ := r.cache.Get(url, language)
 	if res.SiteTitle != "" {
-		// the title and folder are pinned at the first open and never moved after
+		// the title in use is the pin itself unless the pin was unusable, which repairs it
 		e.SiteTitle = res.SiteTitle
-		if e.Title == "" {
-			e.Title = res.Title
-		}
-		if e.Folder == "" {
+		e.Title = res.Title
+		if res.Folder != "" {
 			e.Folder = res.Folder
 		}
 		e.Chapters = res.Chapters
@@ -234,18 +252,8 @@ func (r *libraryReport) remember(i int, res core.SeriesResult) {
 	}
 	e.Saved, e.Failed = res.Saved, res.Failed
 	e.Error = cacheError(res)
-	r.cache.Set(url, e)
-	r.save()
-}
-
-// save writes the cache, and a failure is one warning: the run goes on without it
-func (r *libraryReport) save() {
-	if r.cache == nil {
-		return
-	}
-	if err := r.cache.Save(r.cache.path); err != nil {
-		yellow("could not save %s, the run goes on without it: %v", r.cache.path, err)
-	}
+	r.cache.Set(url, language, e)
+	r.cache.save()
 }
 
 // cacheError is the one-line failure a cache entry keeps: the series' error, or
@@ -282,8 +290,15 @@ func (r *libraryReport) SeriesStart(i, _ int, e core.LibraryEntry) {
 func (r *libraryReport) SeriesOpened(i int, s *core.Series, open, locked grabber.Filterables) core.Events {
 	r.rows[r.at[i]].Title = s.Title
 	color.New(color.Bold).Fprintln(color.Output, s.Title)
+	pinned := r.entries[i]
+	if pinned.Title != "" && s.Title != pinned.Title {
+		dim("ignoring the cached title %q: not a safe name", pinned.Title)
+	}
+	if pinned.Folder != "" && s.Folder() != "" && s.Folder() != pinned.Folder {
+		dim("ignoring the cached folder %q: not a safe folder name", pinned.Folder)
+	}
 	if s.SiteTitle != "" && s.SiteTitle != s.Title {
-		color.New(color.Faint).Fprintf(color.Output, "keeping the name %q (the site now calls it %q)\n", s.Title, s.SiteTitle)
+		dim("keeping the name %q (the site now calls it %q)", s.Title, s.SiteTitle)
 	}
 	if len(locked) > 0 {
 		yellow("%s", core.LockedMessage(locked))
@@ -310,24 +325,33 @@ func (r *libraryReport) SeriesDone(i int, res core.SeriesResult) {
 	}
 }
 
-// updateResolved updates the valid entries of resolved through update and
-// returns a row per entry of the file, in file order. At the end the cache drops
-// the URLs the file no longer lists; an invalid entry's URL is still listed, so
-// its cache entry is left alone.
+// updateResolved updates the valid entries of resolved through update and returns
+// a row per entry of the file. Then the cache drops the keys the file no longer lists.
 func updateResolved(ctx context.Context, resolved []library.Resolved, cache *libraryCache, update libraryUpdate) []libraryRow {
 	report := newLibraryReport(resolved, cache)
 	update(ctx, report.entries, report)
 	report.flush(len(resolved))
 	if cache != nil {
-		urls := make([]string, 0, len(report.rows))
-		for _, row := range report.rows {
-			urls = append(urls, row.URL)
-		}
-		cache.Prune(urls)
-		report.save()
+		cache.Prune(fileKeys(resolved, cache.Cache))
+		cache.save()
 	}
 
 	return report.rows
+}
+
+// fileKeys are the cache keys of the file's entries. An invalid entry has no
+// resolved language, so it keeps every key its URL has.
+func fileKeys(resolved []library.Resolved, cache *library.Cache) []library.CacheKey {
+	var keys []library.CacheKey
+	for _, res := range resolved {
+		if res.Err != nil {
+			keys = append(keys, cache.Keys(res.Entry.URL)...)
+			continue
+		}
+		keys = append(keys, library.CacheKey{URL: res.Entry.URL, Language: res.Settings.Language})
+	}
+
+	return keys
 }
 
 // libraryExitCode is 1 when any row failed, which covers an invalid entry, a
