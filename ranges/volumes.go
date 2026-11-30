@@ -5,6 +5,7 @@ package ranges
 import (
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -28,7 +29,8 @@ var wholeNumber = regexp.MustCompile(`^\d+$`)
 // without continues from the previous group's number, so "1-7/5:30/31-40" is
 // volumes 1, 5 and 6. An empty group keeps the count going ("1-7//20-30" has
 // no volume 2), while trailing empty groups are dropped. Spaces around "/"
-// and ":" are fine. Neither clashes with Parse, which takes neither. A volume can't
+// and ":" are fine. Neither clashes with Parse, which takes neither. Groups take
+// closed ranges only, so "8-" is refused: a volume has to end somewhere. A volume can't
 // be given twice, and groups can't overlap, as a chapter can only go into one
 // volume; ranges within the same group can.
 func ParseVolumes(s string) ([][]Range, error) {
@@ -63,7 +65,7 @@ func ParseVolumes(s string) ([][]Range, error) {
 		if number > maxVolume {
 			return nil, fmt.Errorf("volume %d: volume numbers go up to %d", number, maxVolume)
 		}
-		rngs, err := Parse(seg)
+		rngs, err := parse(seg, closed)
 		if err != nil {
 			return nil, fmt.Errorf("volume %d: %w", number, err)
 		}
@@ -114,12 +116,24 @@ func overlap(a, b []Range) (string, string, bool) {
 	return "", "", false
 }
 
-// String formats the range in Parse's syntax ("5", "1-7", "10.5-12")
+// String formats the range in Parse's syntax ("5", "1-7", "10.5-12", "1000-")
 func (r Range) String() string {
 	if r.Begin == r.End {
 		return formatNumber(r.Begin)
 	}
+	if math.IsInf(r.End, 1) {
+		return formatNumber(r.Begin) + "-"
+	}
 	return formatNumber(r.Begin) + "-" + formatNumber(r.End)
+}
+
+// Format joins the ranges in Parse's syntax: "1-10,12,1000-"
+func Format(rngs []Range) string {
+	parts := make([]string, len(rngs))
+	for i, r := range rngs {
+		parts[i] = r.String()
+	}
+	return strings.Join(parts, ",")
 }
 
 func formatNumber(n float64) string {

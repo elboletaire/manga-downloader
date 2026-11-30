@@ -1317,7 +1317,7 @@ func (c *Controller) SelectRange(text string) (int, error) {
 	n := 0
 	if c.series != nil {
 		for i, chap := range c.series.Chapters {
-			if inRanges(chap.GetNumber(), rngs) && c.selectable(i) {
+			if ranges.Contains(rngs, chap.GetNumber()) && c.selectable(i) {
 				c.selected[i] = true
 				n++
 			}
@@ -1327,15 +1327,6 @@ func (c *Controller) SelectRange(text string) (int, error) {
 	c.mu.Unlock()
 	c.emit()
 	return n, nil
-}
-
-func inRanges(n float64, rngs []ranges.Range) bool {
-	for _, r := range rngs {
-		if n >= r.Begin && n <= r.End {
-			return true
-		}
-	}
-	return false
 }
 
 // Volumes returns the Volumes box, the site's volumes in --volumes' syntax
