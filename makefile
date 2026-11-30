@@ -367,6 +367,7 @@ grabber: \
 	grabber/mangahere \
 	grabber/mangak \
 	grabber/mangalib \
+	grabber/senkuro \
 	grabber/mangalivre \
 	grabber/mangalt \
 	grabber/mangapark \
@@ -602,6 +603,11 @@ grabber/mangalib:
 	go run . https://mangalib.me/ru/manga/206--one-piece 1188
 grabber/mangadenizi:
 	go run . https://www.mangadenizi.net/manga/one-piece 1188
+
+# its GraphQL api, the one its pages call: every chapter, 100 at a time (the
+# page shows the first 100 only), and the pages per chapter
+grabber/senkuro:
+	go run . https://senkuro.com/manga/spy-x-family 64.5
 
 # Manga Plus talks to the app API, which rate limits hard (see AGENTS.md).
 # Any chapter of this series is free; an old one keeps the target stable.
