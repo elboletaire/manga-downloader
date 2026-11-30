@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
 import { errorText } from './format';
-import { focusGate } from './focusGate';
+import { focusGate, writeClock } from './focusGate';
 import type { Library, LibraryKey, LibraryRun, LogLine } from './types';
 
 /** A burst of focus events within this many ms makes one check */
@@ -40,10 +40,13 @@ export type LibraryWrites = Pick<LibraryData, 'addEntry' | 'setEntryURL' | 'remo
 export type DefaultWrites = Pick<LibraryData, 'setDefault' | 'clearDefault' | 'chooseFolder'>;
 
 /**
- * The library while the Library view is open. The first opening reads it, and
- * later openings and window focus only look at it (checkLibrary reads the file
- * again when it changed), and each opening takes the run and its log again.
- * Pushes are subscribed while it's open.
+ * The library while the Library view is open. The first opening reads it. Each
+ * later opening, each window focus and each return to a visible page checks the
+ * file (checkLibrary reads it again when it changed), at most once per burst:
+ * a check the gate holds runs once at the end of its wait. No check runs while a
+ * write is pending, and a check's result is dropped when a write started after
+ * the check did, so an older library never overwrites the write's. Each opening
+ * takes the run and its log again. Pushes are subscribed while it's open.
  */
 export function useLibrary(api: Api, open: boolean): LibraryData {
   const [library, setLibrary] = useState<Library | null>(null);
@@ -53,9 +56,13 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
   const [keys, setKeys] = useState<LibraryKey[]>([]);
   // set by the first successful read, so a failed one is read again on the next opening
   const read = useRef(false);
-  // writes in flight: a check that lands during one would hand back the library from before it
+  // writes in flight: no check runs during one
   const pending = useRef(0);
   const [gate] = useState(() => focusGate(FOCUS_CHECK_MS));
+  const [writes] = useState(() => writeClock());
+  // a check held by a pending write, to run when the last one settles
+  const held = useRef(false);
+  const afterWrites = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -76,15 +83,35 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
       logPushed = true;
       setLog(lines);
     });
-    // the file is checked when the view opens and when the window regains focus, at most once a burst
+    // a check the gate or a write holds is run once afterwards: by the timer at the end of the wait, or when the last write settles
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const check = () => {
-      if (pending.current > 0 || !gate()) return;
+      if (!alive) return;
+      if (pending.current > 0) {
+        held.current = true;
+        return;
+      }
+      const wait = gate.take();
+      if (wait > 0) {
+        if (timer === undefined) {
+          timer = setTimeout(() => {
+            timer = undefined;
+            check();
+          }, wait);
+        }
+        return;
+      }
+      const fresh = writes.since();
       api.checkLibrary().then(
         (l) => {
-          if (alive) setLibrary(l);
+          if (alive && fresh()) setLibrary(l);
         },
         () => undefined,
       );
+    };
+    afterWrites.current = check;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check();
     };
 
     if (read.current) {
@@ -114,6 +141,7 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
         });
     }
     window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', onVisible);
 
     return () => {
       alive = false;
@@ -121,14 +149,19 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
       offRun();
       offLog();
       window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', onVisible);
+      clearTimeout(timer);
+      afterWrites.current = null;
     };
   }, [api, open]);
 
   const reload = async () => {
+    writes.wrote();
     setLibrary(await api.reloadLibrary());
     setFailure(null);
   };
   const dismissNotice = async () => {
+    writes.wrote();
     await api.dismissLibraryNotice();
     setLibrary((l) => l && { ...l, notice: null, entries: l.entries.map((e) => ({ ...e, fileTag: '' })) });
   };
@@ -136,6 +169,7 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
   // each write applies the library it returns, so the list doesn't wait for the push
   const write = (call: Promise<Library>) => {
     pending.current++;
+    writes.wrote();
     return call
       .then((l) => {
         setLibrary(l);
@@ -143,6 +177,10 @@ export function useLibrary(api: Api, open: boolean): LibraryData {
       })
       .finally(() => {
         pending.current--;
+        if (pending.current === 0 && held.current) {
+          held.current = false;
+          afterWrites.current?.();
+        }
       });
   };
 
