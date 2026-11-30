@@ -616,7 +616,8 @@ func removePair(m *yaml.Node, key string) bool {
 
 // keepFoot hands the foot comments of content[from:to] (width 1 for items, 2 for
 // pairs) to the previous or next item as feet, as ahead of an item they'd read as
-// its head; a moved map (own) keeps its inner ones. In a map they sit at option indent
+// its head; a moved map (own) keeps its inner ones, at option indent in a map.
+// A removal splits head comments: prose goes with the item, commented-out content is kept
 func keepFoot(content []*yaml.Node, from, to, width int, owner *yaml.Node, own bool) {
 	var lines []string
 	for _, n := range content[from:to] {
@@ -625,7 +626,7 @@ func keepFoot(content []*yaml.Node, from, to, width int, owner *yaml.Node, own b
 			lines = joinLines(lines, takeOne(n))
 			continue
 		}
-		lines = takeFeet(n, lines)
+		lines = takeFeet(n, lines, !own)
 	}
 	if len(lines) == 0 {
 		return
@@ -716,14 +717,69 @@ func unflow(n, anchor *yaml.Node) {
 	n.LineComment = ""
 }
 
-// takeFeet appends the foot comments in n's subtree to lines, in file order,
-// and clears them
-func takeFeet(n *yaml.Node, lines []string) []string {
+// takeFeet appends the foot comments in n's subtree to lines, and clears them;
+// with heads it also takes the commented-out content of head comments
+func takeFeet(n *yaml.Node, lines []string, heads bool) []string {
+	if heads && n.HeadComment != "" {
+		if kept := keptHead(n.HeadComment); kept != "" {
+			lines = append(lines, kept)
+		}
+		n.HeadComment = ""
+	}
 	for _, c := range n.Content {
-		lines = takeFeet(c, lines)
+		lines = takeFeet(c, lines, heads)
 	}
 
 	return joinLines(lines, takeOne(n))
+}
+
+// commentedPair matches "key:" or "key: value", the text of a commented-out pair
+var commentedPair = regexp.MustCompile(`^([A-Za-z0-9_-]+):(\s.*)?$`)
+
+// keptHead returns the lines of a head comment that are commented-out content,
+// plus the prose that is not plainly about the item: prose is dropped only in the
+// block directly above the item with no content line after it. Content is a "- "
+// item, a pair whose key the library holds, or an indented line after content
+func keptHead(head string) string {
+	lines := strings.Split(head, "\n")
+	content := make([]bool, len(lines))
+	prev := false
+	for i, l := range lines {
+		t := strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(l), "#"), " ")
+		raw := strings.TrimPrefix(strings.TrimSpace(l), "#")
+		switch {
+		case strings.TrimSpace(t) == "":
+			prev = false
+		case t == "-" || strings.HasPrefix(t, "- "):
+			content[i], prev = true, true
+		default:
+			m := commentedPair.FindStringSubmatch(strings.TrimSpace(t))
+			indented := strings.HasPrefix(raw, "  ") || strings.HasPrefix(raw, "\t")
+			if m != nil && ((indented && prev) || m[1] == "url" || m[1] == "series" || m[1] == "defaults" || knownKey(m[1])) {
+				content[i], prev = true, true
+			} else {
+				prev = false
+			}
+		}
+	}
+
+	// the block directly above the item: lines after the last blank one, up to the
+	// first content line from its end; a trailing blank line leaves nothing to drop
+	drop := make([]bool, len(lines))
+	for i := len(lines) - 1; i >= 0; i-- {
+		if content[i] || strings.TrimSpace(lines[i]) == "" {
+			break
+		}
+		drop[i] = true
+	}
+	var kept []string
+	for i, l := range lines {
+		if !drop[i] {
+			kept = append(kept, l)
+		}
+	}
+	// blank edges say nothing once the prose is gone
+	return strings.Trim(strings.Join(kept, "\n"), "\n")
 }
 
 // takeOne returns and clears n's foot comment

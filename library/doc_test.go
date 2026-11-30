@@ -962,6 +962,7 @@ const propertyFixture = `# Fh1 header one
 defaults:
   # Dk-format head
   format: epub # Dv-format
+  # retry: 3 # Kk2
   language: en
   # Fd1 - language: es
 series:
@@ -972,9 +973,11 @@ series:
     volumes: auto
     # Fo1 - jpeg-quality: 70
   # Fs1 - https://s/p1
+  # - https://s/k1 # Kc1
   - https://s/2 # E2l
   # Fs2 - https://s/p2
   - url: https://s/3
+    # language: es # Kk1
     format: pdf # E3v-format
     # Fo2 - volumes: auto
   - {url: https://s/5, language: es} # E5l
@@ -1079,6 +1082,13 @@ func commentOrigins(t *testing.T, text string) map[string]string {
 					walk(item.Content[j+1], owner)
 				}
 			}
+		}
+	}
+
+	// commented-out content is user data: it never goes with a removed item
+	for tag := range origin {
+		if tag[0] == 'K' {
+			origin[tag] = ""
 		}
 	}
 
@@ -1567,6 +1577,50 @@ func TestDocFootOfAFlowEntrySurvivesBlockStyle(t *testing.T) {
 			}
 			if _, err := Parse([]byte(text), "series.yaml"); err != nil {
 				t.Errorf("the result doesn't parse: %v\n%s", err, text)
+			}
+		})
+	}
+}
+
+func TestDocRemovalKeepsCommentedOutContentAboveTheItem(t *testing.T) {
+	rm := func(i int) func(d *Doc) error { return func(d *Doc) error { return d.RemoveEntry(i) } }
+	for _, c := range []struct {
+		name, text, want string
+		edit             func(d *Doc) error
+	}{
+		{"a paused series above", "series:\n  - https://a.example/1\n  # - https://commented.example/x\n  - https://b.example/2\n",
+			"series:\n  - https://a.example/1\n  # - https://commented.example/x\n", rm(1)},
+		{"a multi-line paused entry", "series:\n  - https://a/1\n  # - url: https://x/1\n  #   language: es\n  - https://b/2\n",
+			"series:\n  - https://a/1\n  # - url: https://x/1\n  #   language: es\n", rm(1)},
+		{"prose directly above goes with the item", "series:\n  - https://a/1\n  # describes b\n  - https://b/2\n",
+			"series:\n  - https://a/1\n", rm(1)},
+		{"prose above a paused entry is not obviously about the item", "series:\n  - https://a/1\n  # about b\n  # - https://x/1\n  - https://b/2\n",
+			"series:\n  - https://a/1\n  # about b\n  # - https://x/1\n", rm(1)},
+		{"prose below a paused entry is directly above the item", "series:\n  - https://a/1\n  # - https://x/1\n  # about b\n  - https://b/2\n",
+			"series:\n  - https://a/1\n  # - https://x/1\n", rm(1)},
+		{"a colon alone does not make content", "series:\n  - https://a/1\n  # note: reads right to left\n  # TODO: check this\n  - https://b/2\n",
+			"series:\n  - https://a/1\n", rm(1)},
+		{"prose separated by a blank line is kept", "series:\n  - https://a/1\n  # about b\n\n  - https://b/2\n",
+			"series:\n  - https://a/1\n  # about b\n", rm(1)},
+		{"a line comment still goes", "series:\n  - https://a/1\n  # about b\n  - https://b/2 # line\n",
+			"series:\n  - https://a/1\n", rm(1)},
+		{"a default option above a cleared one", "defaults:\n  # language: es\n  format: epub\n  retry: 2\n",
+			"defaults:\n  retry: 2\n  # language: es\n", func(d *Doc) error { return d.ClearDefault("format") }},
+		{"an entry option above a cleared one", "series:\n  - url: https://a/1\n    # language: es\n    format: epub\n",
+			"series:\n  - url: https://a/1\n    # language: es\n", func(d *Doc) error { return d.ClearEntryOption(0, "format") }},
+		{"the first entry", "series:\n  # - https://x/1\n  - https://a/1\n  - https://b/2\n",
+			"series:\n  - https://b/2\n  # - https://x/1\n", rm(0)},
+		{"the only entry", "series:\n  # - https://x/1\n  - https://a/1\n",
+			"series: []\n# - https://x/1\n", rm(0)},
+		{"a move takes head comments along", "series:\n  - https://a/1\n  # - https://x/1\n  - https://b/2\n",
+			"series:\n  # - https://x/1\n  - https://b/2\n  - https://a/1\n", func(d *Doc) error { return d.MoveEntry(1, 0) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, _ := docAt(t, c.text)
+			mustDo(t, c.edit(d))
+			wantText(t, d, c.want)
+			if _, err := Parse([]byte(d.Text()), d.Path()); err != nil {
+				t.Fatal(err)
 			}
 		})
 	}
