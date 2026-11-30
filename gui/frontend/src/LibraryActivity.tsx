@@ -169,8 +169,8 @@ function SummaryCard({
 }
 
 function JobRow({ row, packAs, title, style }: { row: LibraryRow; packAs: PackAs; title: string; style: CSSProperties }) {
-  const { t, lang } = useI18n();
-  const { head, rest } = rowStatus(row, packAs, t, lang);
+  const { t } = useI18n();
+  const { head, rest } = rowStatus(row, packAs, t);
 
   return (
     <div role="listitem" className={`job ${JOB_CLASS[row.state] ?? 'job-skipped'}`} style={style}>

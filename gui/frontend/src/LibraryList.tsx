@@ -19,7 +19,6 @@ import { EntryOptions } from './EntryOptions';
 import { Mascot } from './Mascot';
 import { T, useI18n } from './i18n/react';
 import { errorMessage } from './format';
-import { count as formatCount } from './i18n/format';
 import { ErrorIcon, FileIcon, RefreshIcon } from './icons';
 import {
   addPasted,
@@ -330,17 +329,17 @@ export function LibraryList({
           <div className="series-id">
             <h2 className="series-title">{t('library.list.title')}</h2>
             <p className="series-meta">
-              <span className="host">{t('library.list.series', { count: formatCount(counts.series, lang) })}</span>
+              <span className="host">{t('library.list.series', { count: counts.series })}</span>
               {counts.own > 0 && (
                 <>
                   <span>·</span>
-                  <span>{t('library.list.withOwn', { count: formatCount(counts.own, lang) })}</span>
+                  <span>{t('library.list.withOwn', { count: counts.own })}</span>
                 </>
               )}
               {counts.invalid > 0 && (
                 <>
                   <span>·</span>
-                  <span className="error-text">{t('library.list.cantUpdate', { count: formatCount(counts.invalid, lang) })}</span>
+                  <span className="error-text">{t('library.list.cantUpdate', { count: counts.invalid })}</span>
                 </>
               )}
             </p>

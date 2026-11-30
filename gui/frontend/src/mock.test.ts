@@ -1599,3 +1599,25 @@ describe('the mock library writes, folder and lookups', () => {
     expect((await api.library()).entries[0].probing).toBe(false);
   });
 });
+
+describe('the first add of a library file names the app folder', () => {
+  it('lets an update run after the first add from the Series screen, as the backend does', async () => {
+    const api = createMockApi('loaded');
+    await api.addLoadedToLibrary();
+    expect((await api.library()).defaults.values.outputDir).toBe('/home/reader/Downloads');
+    await expect(api.updateLibrary([], false)).resolves.toBeUndefined();
+  });
+
+  it('lets an update run after the first add from the library, as the backend does', async () => {
+    const api = createMockApi('library-empty');
+    await api.addLibraryEntry('https://mangadex.org/title/801513ba-a712-498c-8f57-cae55b38cc92/berserk');
+    await expect(api.updateLibrary([], false)).resolves.toBeUndefined();
+  });
+
+  it('leaves the folder of a file that already exists as it is', async () => {
+    const api = createMockApi('library');
+    await api.addLibraryEntry('https://example.com/series/new');
+    expect((await api.library()).defaults.values.outputDir).toBe('/Users/reader/Manga');
+  });
+});
+

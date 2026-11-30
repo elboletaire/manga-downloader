@@ -1,6 +1,8 @@
 // The desktop app's languages and translator. Catalogs are the JSON files in
 // locales/<lang>/<namespace>.json, flattened to `namespace.key` keys.
 
+import { count as formatCount } from './format';
+
 export const LANGS = ['en', 'es', 'ca', 'ja'] as const;
 export type Lang = (typeof LANGS)[number];
 
@@ -62,7 +64,12 @@ export function createTemplate(lang: Lang, catalog: Catalog = CATALOG): Template
 /** A translator for `lang`: the template with its placeholders filled. */
 export function createT(lang: Lang, catalog: Catalog = CATALOG): T {
   const template = createTemplate(lang, catalog);
-  return (key, vars = {}) => fill(template(key, vars), vars);
+  return (key, vars = {}) => fill(template(key, vars), shownVars(lang, vars));
+}
+
+/** The values as the text shows them: a numeric count gets the language's digit grouping, while the plural still reads the number. */
+export function shownVars(lang: Lang, vars: Vars = {}): Vars {
+  return typeof vars.count === 'number' ? { ...vars, count: formatCount(vars.count, lang) } : vars;
 }
 
 /**

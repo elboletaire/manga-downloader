@@ -14,7 +14,6 @@ import { DownloadDock } from './DownloadDock';
 import { glideMs, measure, play, prefersReducedMotion, stop, type Box, type FlipMode } from './flip';
 import { errorMessage } from './format';
 import { say } from './i18n';
-import { count as formatCount } from './i18n/format';
 import { ActivityIcon, LibraryIcon, SlidersIcon, Spinner } from './icons';
 import { useI18n } from './i18n/react';
 import { Mascot } from './Mascot';
@@ -40,7 +39,7 @@ type Tab = 'options' | 'activity';
 const FLIP_MODES: Record<string, FlipMode> = { mascot: 'scale', wordmark: 'scale', form: 'width', settings: 'move' };
 
 export function App({ api, initial }: { api: Api; initial?: State }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { state, chapters, selected, log, failure } = useWindow(api, initial);
   const [tab, setTab] = useState<Tab>('options');
   const [logOpen, setLogOpen] = useState(false);
@@ -308,7 +307,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
             <LibraryIcon size={15} />
             <span>
               {state.library.count > 0
-                ? t('app.startLibraryCount', { count: formatCount(state.library.count, lang) })
+                ? t('app.startLibraryCount', { count: state.library.count })
                 : t('app.startLibrary')}
             </span>
           </button>
@@ -459,6 +458,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       )}
       {logOpen && (
         <LogDrawer
+          key={section}
           log={shownLog}
           onClose={() => setLogOpen(false)}
           onClear={

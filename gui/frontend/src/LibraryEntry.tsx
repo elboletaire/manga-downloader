@@ -4,7 +4,6 @@
 // only decides what its text means and shows the outcome.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
-import { count as formatCount } from './i18n/format';
 import { useI18n } from './i18n/react';
 import {
   CheckIcon,
@@ -194,12 +193,12 @@ export function LibraryEntry({
       </>
     );
   } else if (row !== null) {
-    const status = rowStatus(row, entry.values.packAs, t, lang);
+    const status = rowStatus(row, entry.values.packAs, t);
     what = (
       <span className="entry-what">
         {entry.title !== '' ? <span className="entry-title">{entry.title}</span> : <span className="host">{entry.host}</span>}
         {/* the head (the state, or what was saved) never shrinks; the reason after it does, with the whole text in title */}
-        <span className={`st st-row ${rowClass(row)}`} title={rowText(row, entry.values.packAs, t, lang)}>
+        <span className={`st st-row ${rowClass(row)}`} title={rowText(row, entry.values.packAs, t)}>
           <span className="st-lead">
             <RowIcon state={row.state} />
             <span className="st-head">{status.head}</span>
@@ -249,7 +248,7 @@ export function LibraryEntry({
             <span className="entry-title">{meta.title}</span>
             <span className="host">{meta.host}</span>
             {meta.chapters !== undefined && (
-              <span className="rest count">· {t('count.chapter', { count: formatCount(meta.chapters, lang) })}</span>
+              <span className="rest count">· {t('count.chapter', { count: meta.chapters })}</span>
             )}
           </>
         )}

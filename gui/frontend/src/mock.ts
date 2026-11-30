@@ -519,6 +519,11 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     lib = next;
     libraryBus.emit(structuredClone(next));
   };
+  // the first add to a file that doesn't exist yet names the app's download folder, as the backend's addEntry does
+  const nameFolder = (library: Library): Library =>
+    !library.exists && options.outputDir !== ''
+      ? setDefaultOf(library, 'output-dir', options.outputDir, LIBRARY_BASELINE)
+      : library;
   // a series write: refused while the file can't be read, as the backend refuses it; the change is pushed at once
   const changeLibrary = (change: (library: Library) => Library): Library => {
     if (lib.error !== null) {
@@ -1543,12 +1548,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async addLibraryEntry(url) {
       const cached = titles.get(url.trim());
       const library = changeLibrary((library) => {
-        // a file that doesn't exist yet takes the app's download folder as its output-dir, as the backend does
-        const base =
-          !library.exists && options.outputDir !== ''
-            ? setDefaultOf(library, 'output-dir', options.outputDir, LIBRARY_BASELINE)
-            : library;
-        const next = addSeries(base, url);
+        const next = addSeries(nameFolder(library), url);
         const id = next.entries[next.entries.length - 1].id;
         return cached === undefined ? next : withTitleOf(next, id, cached);
       });
@@ -1567,7 +1567,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       const found = { title, chapters: chapters.length };
       titles.set(url.trim(), found);
       return changeLibrary((library) =>
-        addLoadedSeries(library, url, { ...found, language, scanlator: applied.scanlator }),
+        addLoadedSeries(nameFolder(library), url, { ...found, language, scanlator: applied.scanlator }),
       );
     },
     async removeLibraryEntry(id) {

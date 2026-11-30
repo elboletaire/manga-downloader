@@ -3,7 +3,6 @@
 // through the translator the caller passes in.
 
 import { say, type T } from './i18n';
-import { count as formatCount } from './i18n/format';
 import type { Tone } from './run';
 import type {
   Library,
@@ -109,13 +108,13 @@ export function failedLastLine(last: LibraryResult | null, t: T): string {
 export function changesText(notice: LibraryNotice, t: T, lang: string): string {
   const parts: string[] = [];
   if (notice.added > 0) {
-    parts.push(t('library.changed.added', { count: formatCount(notice.added, lang) }));
+    parts.push(t('library.changed.added', { count: notice.added }));
   }
   if (notice.changed > 0) {
-    parts.push(t('library.changed.changed', { count: formatCount(notice.changed, lang) }));
+    parts.push(t('library.changed.changed', { count: notice.changed }));
   }
   if (notice.removed > 0) {
-    parts.push(t('library.changed.removed', { count: formatCount(notice.removed, lang) }));
+    parts.push(t('library.changed.removed', { count: notice.removed }));
   }
 
   return new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(parts);
@@ -253,8 +252,7 @@ export function unlessLocked<A extends unknown[]>(off: boolean, handler: (...arg
 }
 
 /** A row's saved files, counted in what the series packs: chapters, volumes, or the bundle's one file */
-export function savedText(n: number, packAs: PackAs, t: T, lang: string): string {
-  const count = formatCount(n, lang);
+export function savedText(count: number, packAs: PackAs, t: T): string {
   switch (packAs) {
     case 'volumes':
       return t('library.row.savedVolumes', { count });
@@ -265,8 +263,11 @@ export function savedText(n: number, packAs: PackAs, t: T, lang: string): string
   }
 }
 
-/** A reason or an end that follows a status: capitalised where it stands alone, as the messages are written mid-sentence */
+/** A reason on its own line starts with a capital, as messages are written mid-sentence; a URL or file name leads as written */
 export function capitalised(text: string): string {
+  const first = text.split(/\s/, 1)[0];
+  if (/[:/.]/.test(first)) return text;
+
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -277,7 +278,7 @@ export interface RowStatus {
 }
 
 /** What a row says of its run: its status in words, with a reason or an end after it */
-export function rowStatus(row: LibraryRow, packAs: PackAs, t: T, lang: string): RowStatus {
+export function rowStatus(row: LibraryRow, packAs: PackAs, t: T): RowStatus {
   switch (row.state) {
     case 'queued':
       return { head: t('library.row.waiting'), rest: '' };
@@ -286,19 +287,19 @@ export function rowStatus(row: LibraryRow, packAs: PackAs, t: T, lang: string): 
     case 'downloading':
       return { head: t('library.row.downloading'), rest: '' };
     case 'done':
-      return { head: savedText(row.saved, packAs, t, lang), rest: '' };
+      return { head: savedText(row.saved, packAs, t), rest: '' };
     case 'uptodate':
       return { head: t('library.row.upToDate'), rest: '' };
     case 'failed': {
       const reason = row.reasonMsg !== undefined || row.reason !== '' ? say(t, row.reasonMsg, row.reason) : '';
       // a series that saved files before it failed says both
       return row.saved > 0
-        ? { head: savedText(row.saved, packAs, t, lang), rest: reason }
+        ? { head: savedText(row.saved, packAs, t), rest: reason }
         : { head: t('library.row.failed'), rest: reason };
     }
     case 'cancelled':
       return row.saved > 0
-        ? { head: savedText(row.saved, packAs, t, lang), rest: t('library.row.cancelled') }
+        ? { head: savedText(row.saved, packAs, t), rest: t('library.row.cancelled') }
         : { head: t('library.row.cancelled'), rest: '' };
     default:
       // a state this window doesn't know is shown as Go named it
@@ -307,8 +308,8 @@ export function rowStatus(row: LibraryRow, packAs: PackAs, t: T, lang: string): 
 }
 
 /** A row's status in one line: the head, then the rest after a dot */
-export function rowText(row: LibraryRow, packAs: PackAs, t: T, lang: string): string {
-  const { head, rest } = rowStatus(row, packAs, t, lang);
+export function rowText(row: LibraryRow, packAs: PackAs, t: T): string {
+  const { head, rest } = rowStatus(row, packAs, t);
 
   return rest === '' ? head : t('library.row.joined', { head, rest });
 }
@@ -321,9 +322,9 @@ export function rowClass(row: LibraryRow): string {
 /** The summary's headline: each outcome that happened, counted, and the cancel when there was one */
 export function headlineOf(s: LibrarySummary, t: T, lang: string): string {
   const counted = [
-    s.updated > 0 ? t('library.summary.updated', { count: formatCount(s.updated, lang) }) : '',
-    s.upToDate > 0 ? t('library.summary.upToDate', { count: formatCount(s.upToDate, lang) }) : '',
-    s.failed > 0 ? t('library.summary.failed', { count: formatCount(s.failed, lang) }) : '',
+    s.updated > 0 ? t('library.summary.updated', { count: s.updated }) : '',
+    s.upToDate > 0 ? t('library.summary.upToDate', { count: s.upToDate }) : '',
+    s.failed > 0 ? t('library.summary.failed', { count: s.failed }) : '',
   ].filter((part) => part !== '');
   // the cancel is capitalised only when it leads the list
   const cancel = counted.length === 0 ? t('library.summary.cancelled') : t('library.summary.cancelledInList');
@@ -348,13 +349,13 @@ export function libraryTone(s: LibrarySummary): Tone {
 export function sentenceOf(s: LibrarySummary, t: T, lang: string): string {
   const saved =
     s.saved > 0
-      ? t('library.summary.sentence', { count: formatCount(s.saved, lang), dir: s.dir || '…' })
+      ? t('library.summary.sentence', { count: s.saved, dir: s.dir || '…' })
       : t('library.summary.sentenceNone');
   if (s.leftOut === 0) {
     return saved;
   }
 
-  return joinSentences(saved, t('library.summary.leftOut', { count: formatCount(s.leftOut, lang) }), lang);
+  return joinSentences(saved, t('library.summary.leftOut', { count: s.leftOut }), lang);
 }
 
 const MINUTE = 60;
