@@ -24,6 +24,8 @@ import {
   isEditable,
   lockedAttrs,
   metaOf,
+  rowClass,
+  rowStatus,
   rowText,
   seriesName,
   unlessLocked,
@@ -197,12 +199,15 @@ export function LibraryEntry({
       </>
     );
   } else if (row !== null) {
+    const status = rowStatus(row, entry.values.packAs, t);
     what = (
       <span className="entry-what">
         {entry.title !== '' ? <span className="entry-title">{entry.title}</span> : <span className="host">{entry.host}</span>}
-        <span className={`st st-${row.state}`}>
+        {/* the head (the state, or what was saved) never shrinks; the reason after it does, with the whole text in title */}
+        <span className={`st st-row ${rowClass(row)}`} title={rowText(row, entry.values.packAs, t)}>
           <RowIcon state={row.state} />
-          <span>{rowText(row, entry.values.packAs, t)}</span>
+          <span className="st-head">{status.head}</span>
+          {status.rest !== '' && <span className="st-rest">· {status.rest}</span>}
         </span>
       </span>
     );
@@ -311,7 +316,8 @@ export function LibraryEntry({
             </span>
           )}
           {failure !== '' && <span className="error-text">{failure}</span>}
-          {row !== null && row.state === 'failed' && (
+          {/* a Retry is for a series that failed in the last run, and only once that run is over */}
+          {row !== null && row.state === 'failed' && !locked && entry.invalid === null && (
             <button
               type="button"
               className="btn small entry-opts"
@@ -326,7 +332,8 @@ export function LibraryEntry({
           {editable ? (
             <button
               type="button"
-              className={`btn small ghost entry-opts${own > 0 ? ' own' : ''}`}
+              // with a run's status beside it, the options button keeps its icon and count, so the status has the room
+              className={`btn small ghost entry-opts${own > 0 ? ' own' : ''}${row !== null ? ' compact' : ''}`}
               aria-expanded={open}
               aria-controls={`library-own-${entry.id}`}
               title={t('library.entry.optionsTitle', { name })}

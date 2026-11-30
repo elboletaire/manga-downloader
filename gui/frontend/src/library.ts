@@ -265,36 +265,64 @@ export function savedText(count: number, packAs: PackAs, t: T): string {
   }
 }
 
-/** What a row says of its run: the state in words, the saved count, or the failure's reason */
-export function rowText(row: LibraryRow, packAs: PackAs, t: T): string {
+/** A row's status: what it saved or is doing, and the reason or the end that follows it ('' when none) */
+export interface RowStatus {
+  head: string;
+  rest: string;
+}
+
+/** What a row says of its run: its status in words, with a reason or an end after it */
+export function rowStatus(row: LibraryRow, packAs: PackAs, t: T): RowStatus {
   switch (row.state) {
     case 'queued':
-      return t('library.row.waiting');
+      return { head: t('library.row.waiting'), rest: '' };
     case 'checking':
-      return t('library.row.checking');
+      return { head: t('library.row.checking'), rest: '' };
     case 'downloading':
-      return t('library.row.downloading', { saved: t('count.saved', { count: row.saved }) });
+      return { head: t('library.row.downloading'), rest: '' };
     case 'done':
-      return savedText(row.saved, packAs, t);
+      return { head: savedText(row.saved, packAs, t), rest: '' };
     case 'uptodate':
-      return t('library.row.upToDate');
-    case 'failed':
-      return row.reasonMsg !== undefined || row.reason !== ''
-        ? say(t, row.reasonMsg, row.reason)
-        : t('library.row.failed');
+      return { head: t('library.row.upToDate'), rest: '' };
+    case 'failed': {
+      const reason = row.reasonMsg !== undefined || row.reason !== '' ? say(t, row.reasonMsg, row.reason) : '';
+      // a series that saved files before it failed says both
+      return row.saved > 0
+        ? { head: savedText(row.saved, packAs, t), rest: reason }
+        : { head: t('library.row.failed'), rest: reason };
+    }
     case 'cancelled':
-      return t('library.row.cancelled');
+      return row.saved > 0
+        ? { head: savedText(row.saved, packAs, t), rest: t('library.row.cancelled') }
+        : { head: t('library.row.cancelled'), rest: '' };
+    default:
+      // a state this window doesn't know is shown as Go named it
+      return { head: row.state, rest: '' };
   }
+}
+
+/** A row's status in one line: the head, then the rest after a dot */
+export function rowText(row: LibraryRow, packAs: PackAs, t: T): string {
+  const { head, rest } = rowStatus(row, packAs, t);
+
+  return rest === '' ? head : t('library.row.joined', { head, rest });
+}
+
+/** The class that colours a row's status: a failure that saved files is a warning, not a danger */
+export function rowClass(row: LibraryRow): string {
+  return row.state === 'failed' && row.saved > 0 ? 'st-warning' : `st-${row.state}`;
 }
 
 /** The summary's headline: each outcome that happened, counted, and the cancel when there was one */
 export function headlineOf(s: LibrarySummary, t: T, lang: string): string {
-  const parts = [
+  const counted = [
     s.updated > 0 ? t('library.summary.updated', { count: s.updated }) : '',
     s.upToDate > 0 ? t('library.summary.upToDate', { count: s.upToDate }) : '',
     s.failed > 0 ? t('library.summary.failed', { count: s.failed }) : '',
-    s.cancelled ? t('library.summary.cancelled') : '',
   ].filter((part) => part !== '');
+  // the cancel is capitalised only when it leads the list
+  const cancel = counted.length === 0 ? t('library.summary.cancelled') : t('library.summary.cancelledInList');
+  const parts = s.cancelled ? [...counted, cancel] : counted;
 
   return new Intl.ListFormat(lang, { style: 'short', type: 'unit' }).format(parts);
 }
@@ -311,11 +339,17 @@ export function libraryTone(s: LibrarySummary): Tone {
   return s.updated > 0 ? 'success' : 'neutral';
 }
 
-/** The summary's sentence: the new files and the folder they went to, or that none were new */
-export function sentenceOf(s: LibrarySummary, t: T): string {
-  return s.saved > 0
-    ? t('library.summary.sentence', { count: s.saved, dir: s.dir || '…' })
-    : t('library.summary.sentenceNone');
+/** The summary's sentence: the new files and the folder they went to, or that none were new, then the entries left out */
+export function sentenceOf(s: LibrarySummary, t: T, lang: string): string {
+  const saved =
+    s.saved > 0
+      ? t('library.summary.sentence', { count: s.saved, dir: s.dir || '…' })
+      : t('library.summary.sentenceNone');
+  if (s.leftOut === 0) {
+    return saved;
+  }
+
+  return joinSentences(saved, t('library.dock.whyLeftOut', { count: s.leftOut }), lang);
 }
 
 const MINUTE = 60;
@@ -336,7 +370,8 @@ export function updatedAgo(updated: string, now: number, lang: string): string {
   if (Number.isNaN(then)) {
     return '';
   }
-  const seconds = Math.trunc((then - now) / 1000);
+  // a time ahead of this clock (a skewed one, or a file from elsewhere) reads as now, never as the future
+  const seconds = Math.min(0, Math.trunc((then - now) / 1000));
   const format = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
   for (const [unit, size] of AGO_UNITS) {
     if (Math.abs(seconds) >= size) {

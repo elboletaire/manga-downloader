@@ -153,7 +153,7 @@
   "row": {
     "waiting": "En espera",
     "checking": "Comprobando…",
-    "downloading": "Descargando · {{saved}}",
+    "downloading": "Descargando…",
     "saved_one": "{{count}} capítulo guardado",
     "saved_other": "{{count}} capítulos guardados",
     "savedVolumes_one": "{{count}} volumen guardado",
@@ -165,7 +165,8 @@
     "cancelled": "Cancelada",
     "retry": "Reintentar",
     "retryLabel": "Reintentar {{name}}",
-    "progress": "Progreso de {{name}}"
+    "progress": "Progreso de {{name}}",
+    "joined": "{{head}} · {{rest}}"
   },
   "activity": {
     "empty": "Todavía no hay ninguna actualización.",
@@ -191,6 +192,7 @@
     "failuresLabel": "Series fallidas",
     "openFolder": "Abrir carpeta",
     "retryFailed_one": "Reintentar {{count}} fallida",
-    "retryFailed_other": "Reintentar {{count}} fallidas"
+    "retryFailed_other": "Reintentar {{count}} fallidas",
+    "cancelledInList": "cancelada"
   }
 }

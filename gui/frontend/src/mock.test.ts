@@ -1356,7 +1356,8 @@ describe('the mock library update', () => {
     const run = await api.libraryRun();
     expect(run.running).toBe(false);
     expect(run.summary?.cancelled).toBe(true);
-    expect(run.rows[0].state).toBe('done');
+    // the series in progress ends cancelled, with the chapter it had in flight saved
+    expect(run.rows[0]).toMatchObject({ state: 'cancelled', saved: 1 });
     expect(run.rows.slice(1).every((r) => r.state === 'cancelled')).toBe(true);
   });
 

@@ -53,10 +53,9 @@
 // library-changed and library-broken show the file's strips; &yaml (with a library
 // scenario) opens the YAML drawer as soon as the Library tab is shown, and
 // ?open=<id,…> opens the own options of those series (library-options has them).
-// library-updating opens on an update part-way (the list locked, the dock's Cancel),
-// which ticks on its own unless &freeze holds it; library-finished opens on an update
-// that ended (three updated, two up to date, one failed). &tab=activity opens the
-// Library's Activity tab. Update on a library scenario runs the same timed update.
+// library-updating is an update part-way, which ticks unless &freeze holds it, and
+// library-finished one that ended; both open on the Library view. &tab=activity
+// opens its Activity tab.
 
 import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';
@@ -78,7 +77,18 @@ import type {
 } from './types';
 import { groupChapters, groupParts, listedVolumes, parseVolumes, siteVolumes } from './volumes';
 import { OP_TITLES, OP_TITLES_JA } from './mock-onepiece';
-import { endedResult, midRun, planRun, runDTO, RUN_TICK_MS, tickRun, type MockRow, type MockRun } from './mock-library-run';
+import {
+  cancelRun,
+  endedResult,
+  isCancelled,
+  midRun,
+  planRun,
+  runDTO,
+  RUN_TICK_MS,
+  tickRun,
+  type MockRow,
+  type MockRun,
+} from './mock-library-run';
 import {
   addSeries,
   clearDefaultOf,
@@ -670,8 +680,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   const busy = () => loading || running || libraryRunning();
   const busyRefusal = () => reject(libraryRunning() ? 'errors.libraryUpdating' : 'errors.busy');
 
-  // a series that ended: the cache keeps its result and the time, as the backend's cache does
+  // a series that ended: the cache keeps its result and the time, but not for a cancelled series
   const recordEnded = (row: MockRow) => {
+    if (isCancelled(row)) return;
     const updated = new Date().toISOString();
     setLibrary({ ...lib, entries: lib.entries.map((e) => (e.id === row.id ? { ...e, updated, last: endedResult(row) } : e)) });
   };
@@ -1458,7 +1469,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     // the series in progress ends, and no series after it starts
     async cancelLibrary() {
       if (libRun === null || !libRun.running || libRun.cancelling) return;
-      libRun.cancelling = true;
+      cancelRun(libRun);
       pushRun();
     },
     async libraryLog(): Promise<LogLine[]> {

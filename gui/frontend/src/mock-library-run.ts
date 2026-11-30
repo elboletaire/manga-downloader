@@ -1,7 +1,6 @@
 // The mock's library update, as the backend runs it: the series in file order, each
-// checked, downloaded and ended before the next one starts. A tick is one step of
-// that, so the window sees the same rows and summary as from the backend. The mock
-// keeps no timer here: mock.ts calls tickRun on its own.
+// checked, downloaded and ended before the next starts. A tick is one step of that,
+// so the window sees the rows and summary the backend sends; mock.ts drives the ticks.
 
 import { createT } from './i18n';
 import type { LibraryEntry, LibraryRow, LibraryRowState, LibraryRun, LibrarySummary, Message } from './types';
@@ -49,7 +48,10 @@ export interface MockRow {
   /** Ticks since the series started */
   ticks: number;
   started: boolean;
+  /** Not started when the run was cancelled */
   cancelled: boolean;
+  /** Set by a cancel: the tick at which the series in progress stops, after its chapter in flight */
+  cutAt?: number;
 }
 
 /** A run as the mock keeps it: its rows in order, and its summary once it has ended */
@@ -100,6 +102,11 @@ export function midRun(entries: LibraryEntry[], defaultDir: string): MockRun | n
   return run;
 }
 
+/** Whether a series ended cancelled: the backend leaves the cache as it was for it */
+export function isCancelled(row: MockRow): boolean {
+  return stateOf(row) === 'cancelled';
+}
+
 function isEnded(row: MockRow): boolean {
   const state = stateOf(row);
 
@@ -110,6 +117,7 @@ function stateOf(row: MockRow): LibraryRowState {
   if (row.cancelled) return 'cancelled';
   if (!row.started) return 'queued';
   const { chapters, outcome } = row.script;
+  if (row.cutAt !== undefined && row.ticks >= row.cutAt) return 'cancelled';
   if (row.ticks < CHECK_TICKS) return 'checking';
   if (outcome === 'uptodate') return 'uptodate';
   if (outcome === 'failed') return 'failed';
@@ -117,10 +125,13 @@ function stateOf(row: MockRow): LibraryRowState {
   return row.ticks < CHECK_TICKS + chapters * CHAPTER_TICKS ? 'downloading' : 'done';
 }
 
+/** The files a series has saved: the backend counts them only once the series ends */
 function savedOf(row: MockRow): number {
-  if (row.script.outcome !== 'saved') return 0;
+  const state = stateOf(row);
+  if (row.script.outcome !== 'saved' || (state !== 'done' && state !== 'cancelled')) return 0;
+  const ticks = Math.min(row.ticks, row.cutAt ?? row.ticks);
 
-  return Math.max(0, Math.min(row.script.chapters, Math.floor((row.ticks - CHECK_TICKS) / CHAPTER_TICKS)));
+  return Math.max(0, Math.min(row.script.chapters, Math.floor((ticks - CHECK_TICKS) / CHAPTER_TICKS)));
 }
 
 function fractionOf(row: MockRow): number {
@@ -201,6 +212,23 @@ function summaryOf(run: MockRun): LibrarySummary {
   }
 
   return summary;
+}
+
+/**
+ * A cancel: the series in progress stops after the chapter it has in flight, as the
+ * backend's does, and no series after it starts. A series that has no chapter left
+ * to save ends as it would have.
+ */
+export function cancelRun(run: MockRun): void {
+  run.cancelling = true;
+  const active = run.rows.find((row) => row.started && !isEnded(row));
+  if (active === undefined || active.script.outcome !== 'saved') return;
+  const end = CHECK_TICKS + active.script.chapters * CHAPTER_TICKS;
+  const next =
+    active.ticks < CHECK_TICKS
+      ? CHECK_TICKS
+      : CHECK_TICKS + (Math.floor((active.ticks - CHECK_TICKS) / CHAPTER_TICKS) + 1) * CHAPTER_TICKS;
+  active.cutAt = Math.min(next, end);
 }
 
 /**

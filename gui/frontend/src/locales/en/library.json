@@ -153,7 +153,7 @@
   "row": {
     "waiting": "Waiting",
     "checking": "Checking…",
-    "downloading": "Downloading · {{saved}}",
+    "downloading": "Downloading…",
     "saved_one": "Saved {{count}} chapter",
     "saved_other": "Saved {{count}} chapters",
     "savedVolumes_one": "Saved {{count}} volume",
@@ -165,7 +165,8 @@
     "cancelled": "Cancelled",
     "retry": "Retry",
     "retryLabel": "Retry {{name}}",
-    "progress": "Progress of {{name}}"
+    "progress": "Progress of {{name}}",
+    "joined": "{{head}} · {{rest}}"
   },
   "activity": {
     "empty": "No update yet.",
@@ -191,6 +192,7 @@
     "failuresLabel": "Failed series",
     "openFolder": "Open folder",
     "retryFailed_one": "Retry {{count}} failed",
-    "retryFailed_other": "Retry {{count}} failed"
+    "retryFailed_other": "Retry {{count}} failed",
+    "cancelledInList": "cancelled"
   }
 }

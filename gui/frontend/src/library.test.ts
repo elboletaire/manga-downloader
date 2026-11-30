@@ -3,6 +3,7 @@ import { createT } from './i18n';
 import {
   keepOpen,
   joinSentences,
+  rowClass,
   lockedAttrs,
   unlessLocked,
   addPasted,
@@ -351,8 +352,21 @@ describe('the row text of an update', () => {
     expect(rowText(row({ state: 'checking' }), 'chapters', en)).toBe('Checking…');
   });
 
-  it('counts what a downloading row has saved so far', () => {
-    expect(rowText(row({ state: 'downloading', saved: 2 }), 'chapters', en)).toBe('Downloading · 2 saved');
+  it('says a downloading row is downloading, with no count: Go counts the files when the series ends', () => {
+    expect(rowText(row({ state: 'downloading', saved: 2 }), 'chapters', en)).toBe('Downloading…');
+  });
+
+  it('says what a series saved before it failed or was cancelled, and why', () => {
+    expect(rowText(row({ state: 'failed', saved: 3, reason: '1 chapter failed' }), 'chapters', en)).toBe(
+      'Saved 3 chapters · 1 chapter failed',
+    );
+    expect(rowText(row({ state: 'cancelled', saved: 2 }), 'chapters', en)).toBe('Saved 2 chapters · Cancelled');
+    expect(rowClass(row({ state: 'failed', saved: 3 }))).toBe('st-warning');
+    expect(rowClass(row({ state: 'failed' }))).toBe('st-failed');
+  });
+
+  it('shows a state Go sends that the window does not know as Go named it', () => {
+    expect(rowText(row({ state: 'partial' as LibraryRow['state'] }), 'chapters', en)).toBe('partial');
   });
 
   it('counts a saved row in chapters, volumes or files, as its series packs', () => {
@@ -368,14 +382,16 @@ describe('the row text of an update', () => {
   });
 
   it('gives a failed row its reason in English when Go sent no key for it', () => {
-    expect(rowText(row({ state: 'failed', reason: '2 chapters failed' }), 'chapters', en)).toBe('2 chapters failed');
+    expect(rowText(row({ state: 'failed', reason: '2 chapters failed' }), 'chapters', en)).toBe(
+      'Failed · 2 chapters failed',
+    );
     expect(rowText(row({ state: 'failed' }), 'chapters', en)).toBe('Failed');
   });
 
   it('translates a failed row by the reason key Go sent', () => {
     const reasonMsg = { key: 'library.reason.needsPerson', text: 'needs a person' };
     expect(rowText(row({ state: 'failed', reason: reasonMsg.text, reasonMsg }), 'chapters', en)).toBe(
-      en('library.reason.needsPerson'),
+      `Failed · ${en('library.reason.needsPerson')}`,
     );
   });
 });
@@ -400,7 +416,11 @@ describe('the summary of an update', () => {
   });
 
   it('adds the cancel to the headline, and leaves out the outcomes that did not happen', () => {
-    expect(headlineOf(summary({ updated: 1, cancelled: true }), en, 'en')).toBe('1 updated, Cancelled');
+    expect(headlineOf(summary({ updated: 1, cancelled: true }), en, 'en')).toBe('1 updated, cancelled');
+    expect(headlineOf(summary({ cancelled: true }), en, 'en')).toBe('Cancelled');
+    expect(headlineOf(summary({ upToDate: 1, updated: 1, cancelled: true }), en, 'en')).toBe(
+      '1 updated, 1 up to date, cancelled',
+    );
   });
 
   it('warns when something failed beside what was updated, and is a danger when nothing was', () => {
@@ -411,9 +431,15 @@ describe('the summary of an update', () => {
   });
 
   it('says how many new files went where, and that none were new otherwise', () => {
-    expect(sentenceOf(summary({ saved: 6 }), en)).toBe('Saved 6 new files to /Manga.');
-    expect(sentenceOf(summary({ saved: 1 }), en)).toBe('Saved 1 new file to /Manga.');
-    expect(sentenceOf(summary({}), en)).toBe('No new files were saved.');
+    expect(sentenceOf(summary({ saved: 6 }), en, 'en')).toBe('Saved 6 new files to /Manga.');
+    expect(sentenceOf(summary({ saved: 1 }), en, 'en')).toBe('Saved 1 new file to /Manga.');
+    expect(sentenceOf(summary({}), en, 'en')).toBe('No new files were saved.');
+  });
+
+  it('says how many entries were left out, after the sentence', () => {
+    expect(sentenceOf(summary({ saved: 6, leftOut: 2 }), en, 'en')).toBe(
+      'Saved 6 new files to /Manga. 2 entries have a problem and will be left out.',
+    );
   });
 });
 
@@ -427,6 +453,10 @@ describe('how long ago an entry was updated', () => {
     expect(updatedAgo(new Date(now - DAY).toISOString(), now, 'en')).toBe('yesterday');
     expect(updatedAgo(new Date(now - 2 * 60 * 60 * 1000).toISOString(), now, 'en')).toBe('2 hours ago');
     expect(updatedAgo(new Date(now - 3 * DAY).toISOString(), now, 'es')).toBe('hace 3 días');
+  });
+
+  it('never reads as in the future: a time ahead of this clock is now', () => {
+    expect(updatedAgo(new Date(now + 5 * 60 * 1000).toISOString(), now, 'en')).toBe('now');
   });
 
   it('is empty for a time that does not parse', () => {

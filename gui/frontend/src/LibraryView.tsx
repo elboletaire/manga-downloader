@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type R
 import { LibraryActivity } from './LibraryActivity';
 import { LibraryBar } from './LibraryBar';
 import { LibraryDefaults } from './LibraryDefaults';
-import { LibraryDock, type UpdateStart } from './LibraryDock';
+import { LibraryDock, startLocked, type UpdateStart } from './LibraryDock';
 import { LibraryList } from './LibraryList';
 import { useI18n } from './i18n/react';
 import { ActivityIcon, SlidersIcon, Spinner } from './icons';
@@ -114,10 +114,20 @@ export function LibraryView({
   const [tab, setTab] = useState<SideTab>(initialTab);
   // a run that starts shows its Activity, where its progress is listed (and its summary after it)
   const wasRunning = useRef(false);
+  // a Retry that starts a run takes its focus with it (the summary or the row unmounts): the dock's Cancel gets it
+  const retrying = useRef(false);
   useEffect(() => {
     if (state.running && !wasRunning.current) setTab('activity');
     wasRunning.current = state.running;
+    if (state.running && retrying.current) {
+      retrying.current = false;
+      document.querySelector<HTMLButtonElement>('.dock.running .danger-outline')?.focus();
+    }
   }, [state.running]);
+  const retry = (ids: number[]) => {
+    retrying.current = true;
+    onRetry(ids);
+  };
   const [open, setOpen] = useState<number[]>(initialOpen);
   const toggleOwn = (id: number) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   // an id the library no longer holds is dropped, so a series added later under the same id stays closed
@@ -172,7 +182,7 @@ export function LibraryView({
           <LibraryList
             library={library}
             keys={keys}
-            running={state.running}
+            running={startLocked(updateStart, state.running)}
             run={run}
             writes={writes}
             open={shownOpen}
@@ -183,7 +193,7 @@ export function LibraryView({
             onOpenFile={onOpenFile}
             onError={onError}
             onAnnounce={announce}
-            onRetry={onRetry}
+            onRetry={retry}
           />
         ) : (
           <section className="panel empty-state">
@@ -231,8 +241,9 @@ export function LibraryView({
                 <LibraryActivity
                   run={run}
                   entries={library?.entries ?? []}
+                  start={updateStart}
                   onOpenFolder={onOpenFolder}
-                  onRetry={onRetry}
+                  onRetry={retry}
                 />
               ) : (
                 library !== null && (

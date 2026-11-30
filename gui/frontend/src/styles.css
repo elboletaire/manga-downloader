@@ -2875,6 +2875,33 @@ a.version:hover {
   grid-column: 2 / 4;
 }
 
+/* a row's status: the head keeps its words, the reason after it shrinks with an ellipsis, and the title keeps its room */
+.entry-what .st-row {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: visible;
+}
+
+.st-head {
+  flex: none;
+  white-space: nowrap;
+}
+
+.st-rest {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-warning {
+  color: var(--warning);
+}
+
+.entry-opts.compact > span:not(.own-count):not(.sr-only) {
+  display: none;
+}
+
 .dock-actions {
   display: flex;
   flex-wrap: wrap;

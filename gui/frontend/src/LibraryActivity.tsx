@@ -1,14 +1,14 @@
-// The Library's Activity tab: during an update, one line per series it has started,
-// with its state; after it, the summary (the counts, the failures, Open folder and
-// Retry for the failed series) above the same lines. Nothing shows before the first
-// update, as the summary isn't kept across a restart.
+// The Library's Activity tab: during an update, one line per series it has started;
+// after it, the summary above the same lines, with Open folder and Retry for the failed.
+// Nothing shows before the first update, since the summary isn't kept across a restart.
 
 import type { CSSProperties } from 'react';
 import { say } from './i18n';
 import { useI18n } from './i18n/react';
 import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, RefreshIcon, XIcon } from './icons';
+import { startLocked, type UpdateStart } from './LibraryDock';
 import { RowIcon } from './LibraryEntry';
-import { headlineOf, libraryTone, rowText, seriesName, sentenceOf } from './library';
+import { headlineOf, libraryTone, lockedAttrs, rowStatus, seriesName, sentenceOf, unlessLocked } from './library';
 import type { LibraryEntry as Entry, LibraryRow, LibraryRowState, LibraryRun, LibrarySummary, PackAs } from './types';
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
   run: LibraryRun | null;
   /** The library's entries, for each series' Pack as (what its saved count is counted in) */
   entries: Entry[];
+  /** An update is being started (see UpdateStart): the Retry buttons stay locked until its run shows */
+  start: UpdateStart;
   onOpenFolder: () => void;
   /** Retries the series whose ids are given, attended */
   onRetry: (ids: number[]) => void;
@@ -24,8 +26,8 @@ interface Props {
 /** A job line's height: the rows are placed at fixed offsets, as the Series' job list places them */
 const JOB_HEIGHT = 50;
 
-/** A row's job line class: the Series' job rows, by state */
-const JOB_CLASS: Record<LibraryRowState, string> = {
+/** A row's job line class: the Series' job rows, by state; a state Go adds later reads as a neutral line */
+const JOB_CLASS: Partial<Record<LibraryRowState, string>> = {
   queued: 'job-queued',
   checking: 'job-fetching',
   downloading: 'job-downloading',
@@ -35,7 +37,7 @@ const JOB_CLASS: Record<LibraryRowState, string> = {
   cancelled: 'job-skipped',
 };
 
-export function LibraryActivity({ run, entries, onOpenFolder, onRetry }: Props) {
+export function LibraryActivity({ run, entries, start, onOpenFolder, onRetry }: Props) {
   const { t } = useI18n();
   if (run === null || run.rows.length === 0) {
     return (
@@ -51,10 +53,14 @@ export function LibraryActivity({ run, entries, onOpenFolder, onRetry }: Props) 
   const waiting = run.rows.length - started.length;
   const lines = started.length + (waiting > 0 ? 1 : 0);
   const summary = run.running ? null : run.summary;
+  // a Retry waits for the start in flight, as the dock's button does, and for the run it asks for
+  const locked = startLocked(start, run.running);
 
   return (
     <div className="activity">
-      {summary !== null && <SummaryCard summary={summary} onOpenFolder={onOpenFolder} onRetry={onRetry} />}
+      {summary !== null && (
+        <SummaryCard summary={summary} locked={locked} onOpenFolder={onOpenFolder} onRetry={onRetry} />
+      )}
       <section className="jobs-section" aria-label={t('library.activity.label')}>
         <h3 className="jobs-title">
           {run.running ? t('library.activity.thisUpdate') : t('library.activity.lastUpdate')}
@@ -99,10 +105,12 @@ function titleOf(row: LibraryRow, entry: Entry | undefined): string {
 
 function SummaryCard({
   summary,
+  locked,
   onOpenFolder,
   onRetry,
 }: {
   summary: LibrarySummary;
+  locked: boolean;
   onOpenFolder: () => void;
   onRetry: (ids: number[]) => void;
 }) {
@@ -118,7 +126,7 @@ function SummaryCard({
         </span>
         <h3>{headlineOf(summary, t, lang)}</h3>
       </div>
-      <p className="summary-text">{sentenceOf(summary, t)}</p>
+      <p className="summary-text">{sentenceOf(summary, t, lang)}</p>
       {summary.failures.length > 0 && (
         <ul className="failures" aria-label={t('library.summary.failuresLabel')}>
           {summary.failures.map((f, i) => (
@@ -134,7 +142,12 @@ function SummaryCard({
           <FolderIcon size={14} /> {t('library.summary.openFolder')}
         </button>
         {summary.failedIDs.length > 0 && (
-          <button type="button" className="btn small" onClick={() => onRetry(summary.failedIDs)}>
+          <button
+            type="button"
+            className="btn small"
+            {...lockedAttrs(locked)}
+            onClick={unlessLocked(locked, () => onRetry(summary.failedIDs))}
+          >
             <RefreshIcon size={13} /> {t('library.summary.retryFailed', { count: summary.failedIDs.length })}
           </button>
         )}
@@ -145,20 +158,19 @@ function SummaryCard({
 
 function JobRow({ row, packAs, title, style }: { row: LibraryRow; packAs: PackAs; title: string; style: CSSProperties }) {
   const { t } = useI18n();
-  // a failed series names its reason on its own line, so its status stays the word Failed
-  const status = row.state === 'failed' ? t('library.row.failed') : rowText(row, packAs, t);
+  const { head, rest } = rowStatus(row, packAs, t);
 
   return (
-    <div role="listitem" className={`job ${JOB_CLASS[row.state]}`} style={style}>
+    <div role="listitem" className={`job ${JOB_CLASS[row.state] ?? 'job-skipped'}`} style={style}>
       <span className="job-icon" aria-hidden="true">
         <RowIcon state={row.state} />
       </span>
       <div className="job-body">
         <div className="job-line">
           <span className="job-title">{title}</span>
-          <span className="job-status">{status}</span>
+          <span className="job-status">{head}</span>
         </div>
-        {row.state === 'failed' && <span className="job-reason">{rowText(row, packAs, t)}</span>}
+        {rest !== '' && <span className="job-reason">{rest}</span>}
         {row.state === 'downloading' && (
           <div
             className="bar"

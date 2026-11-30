@@ -82,8 +82,10 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
 
   if (view === null && state !== null) {
     setView(bootView(state));
-    setSection(state.library.running ? 'library' : 'series');
-    setLibraryOpened(state.library.running);
+    // a run that is going on, or has ended in this session, opens the Library: its progress or its summary
+    const onLibrary = state.library.running || state.library.finished;
+    setSection(onLibrary ? 'library' : 'series');
+    setLibraryOpened(onLibrary);
   }
   const switchTo = (next: Section) => {
     if (next === 'library') setLibraryOpened(true);

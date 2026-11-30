@@ -260,6 +260,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       element: createElement(LibraryActivity, {
         run,
         entries: library.entries,
+        start: 'idle',
         onOpenFolder: noop,
         onRetry: noop,
       }),

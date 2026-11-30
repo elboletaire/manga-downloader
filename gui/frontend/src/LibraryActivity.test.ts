@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createT } from './i18n';
 import { I18nProvider } from './i18n/react';
+import type { UpdateStart } from './LibraryDock';
 import { LibraryActivity } from './LibraryActivity';
 import { createMockApi } from './mock';
 import type { LibraryEntry, LibraryRun } from './types';
@@ -16,12 +17,12 @@ async function scene(setup: Parameters<typeof createMockApi>[0]): Promise<{ run:
   return { run: await api.libraryRun(), entries: (await api.library()).entries };
 }
 
-function render(run: LibraryRun | null, entries: LibraryEntry[], onRetry = noop): string {
+function render(run: LibraryRun | null, entries: LibraryEntry[], start: UpdateStart = 'idle'): string {
   return renderToStaticMarkup(
     createElement(
       I18nProvider,
       { pref: 'en', persist: async () => {}, systemLanguages: ['en-US'] },
-      createElement(LibraryActivity, { run, entries, onOpenFolder: noop, onRetry }),
+      createElement(LibraryActivity, { run, entries, start, onOpenFolder: noop, onRetry: noop }),
     ),
   );
 }

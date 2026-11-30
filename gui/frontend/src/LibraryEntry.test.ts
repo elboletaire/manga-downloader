@@ -203,7 +203,8 @@ describe('a row of an update', () => {
   it('shows a failed series in the danger colour, with its reason and a Retry', async () => {
     const [omniscient] = (await entries('library-finished')).filter((e) => e.title === 'Omniscient Reader');
     const html = row({ entry: omniscient, row: await runRow(omniscient.id) });
-    expect(html).toContain('st st-failed');
+    expect(html).toContain('st-row st-failed');
+    expect(html).toContain('<span class="st-head">Failed</span>');
     expect(html).toContain(en('library.reason.needsPerson'));
     expect(html).toContain(`aria-label="${en('library.row.retryLabel', { name: 'Omniscient Reader' })}"`);
   });
@@ -220,7 +221,8 @@ describe('a row of an update', () => {
     const all = await entries('library-updating');
     const blackClover = all.find((e) => e.title === 'Black Clover')!;
     const html = row({ entry: blackClover, row: await runRow(blackClover.id, 'library-updating') });
-    expect(html).toContain('Downloading · 1 saved');
+    expect(html).toContain('Downloading…');
+    expect(html).not.toContain('saved');
     expect(html).toContain('role="progressbar"');
     expect(html).toContain('aria-valuenow="50"');
   });

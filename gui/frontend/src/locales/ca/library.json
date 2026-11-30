@@ -153,7 +153,7 @@
   "row": {
     "waiting": "En espera",
     "checking": "Comprovant…",
-    "downloading": "Baixant · {{saved}}",
+    "downloading": "Baixant…",
     "saved_one": "{{count}} capítol desat",
     "saved_other": "{{count}} capítols desats",
     "savedVolumes_one": "{{count}} volum desat",
@@ -165,7 +165,8 @@
     "cancelled": "Cancel·lada",
     "retry": "Reintenta",
     "retryLabel": "Reintenta {{name}}",
-    "progress": "Progrés de {{name}}"
+    "progress": "Progrés de {{name}}",
+    "joined": "{{head}} · {{rest}}"
   },
   "activity": {
     "empty": "Encara no hi ha cap actualització.",
@@ -191,6 +192,7 @@
     "failuresLabel": "Sèries fallides",
     "openFolder": "Obre la carpeta",
     "retryFailed_one": "Reintenta {{count}} fallida",
-    "retryFailed_other": "Reintenta {{count}} fallides"
+    "retryFailed_other": "Reintenta {{count}} fallides",
+    "cancelledInList": "cancel·lada"
   }
 }

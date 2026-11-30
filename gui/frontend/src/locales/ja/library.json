@@ -153,7 +153,7 @@
   "row": {
     "waiting": "待機中",
     "checking": "確認中…",
-    "downloading": "ダウンロード中 · {{saved}}",
+    "downloading": "ダウンロード中…",
     "saved_one": "{{count}}話を保存",
     "saved_other": "{{count}}話を保存",
     "savedVolumes_one": "{{count}}巻を保存",
@@ -165,7 +165,8 @@
     "cancelled": "中止",
     "retry": "再試行",
     "retryLabel": "{{name}}を再試行",
-    "progress": "{{name}}の進捗"
+    "progress": "{{name}}の進捗",
+    "joined": "{{head}} · {{rest}}"
   },
   "activity": {
     "empty": "まだ更新していません。",
@@ -191,6 +192,7 @@
     "failuresLabel": "失敗した作品",
     "openFolder": "フォルダを開く",
     "retryFailed_one": "失敗した{{count}}作品を再試行",
-    "retryFailed_other": "失敗した{{count}}作品を再試行"
+    "retryFailed_other": "失敗した{{count}}作品を再試行",
+    "cancelledInList": "中止"
   }
 }
