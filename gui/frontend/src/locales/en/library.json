@@ -7,5 +7,58 @@
     "notRecognised": "site not recognised",
     "failedChapters_one": "{{count}} chapter failed",
     "failedChapters_other": "{{count}} chapters failed"
+  },
+  "file": {
+    "label": "Library file",
+    "hint": "The same file <code>manga-downloader library</code> updates from the command line.",
+    "saved": "Saved",
+    "notCreated": "Not created yet",
+    "unreadable": "Can't be read",
+    "reloadTitle": "Read series.yaml again"
+  },
+  "list": {
+    "title": "Library",
+    "label": "Series in the library",
+    "series_one": "{{count}} series",
+    "series_other": "{{count}} series",
+    "withOwn_one": "{{count}} with own options",
+    "withOwn_other": "{{count}} with own options",
+    "cantUpdate_one": "{{count}} can't be updated",
+    "cantUpdate_other": "{{count}} can't be updated",
+    "foot": "The list follows series.yaml: the app reads it again when it changes on disk."
+  },
+  "empty": {
+    "title": "Your library is empty",
+    "note": "The list is saved to <code>series.yaml</code>, which the command line's <code>manga-downloader library</code> reads too."
+  },
+  "entry": {
+    "usesDefaults": "Uses the defaults",
+    "ownOptions_one": "own option",
+    "ownOptions_other": "own options",
+    "checking": "Checking the URL…",
+    "failedLast": "Failed last time: {{error}}",
+    "failedLastPlain": "Failed last time",
+    "tagAdded": "Added in the file",
+    "tagChanged": "Changed in the file"
+  },
+  "changed": {
+    "text": "<strong>series.yaml changed on disk</strong> and was read again: {{changes}}.",
+    "textNone": "<strong>series.yaml changed on disk</strong> and was read again.",
+    "added_one": "{{count}} series added",
+    "added_other": "{{count}} series added",
+    "changed_one": "{{count}} changed",
+    "changed_other": "{{count}} changed",
+    "removed_one": "{{count}} removed",
+    "removed_other": "{{count}} removed",
+    "dismiss": "Dismiss"
+  },
+  "broken": {
+    "text": "<strong>series.yaml can't be read</strong>, so the library is shown as it last was and can't be changed here.",
+    "line": "line {{line}}: {{reason}}"
+  },
+  "side": {
+    "label": "Library update",
+    "defaults": "Defaults",
+    "soon": "Coming soon"
   }
 }

@@ -517,8 +517,15 @@ code,
   box-shadow: var(--shadow-md), var(--ring);
 }
 
-.source.simple .settings-btn {
-  margin: -12px 0 0;
+/* the simple view's buttons under the box: Library beside Settings */
+.simple-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: -12px;
+}
+
+.source.simple .simple-actions .settings-btn {
+  margin: 0;
 }
 
 .source.simple .banner {
@@ -2548,4 +2555,309 @@ a.version:hover {
   margin: 0;
   font-size: 11px;
   color: var(--text-3);
+}
+
+/* ---------- library ---------- */
+
+/* the view switch: Series | Library, between the mascot and the box */
+.view-switch {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+}
+
+.view-switch button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-switch button:hover {
+  color: var(--text);
+}
+
+.view-switch button.on {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow:
+    var(--shadow-sm),
+    0 0 0 1px var(--border);
+}
+
+.view-switch button.on svg:first-child {
+  color: var(--accent);
+}
+
+.view-switch button:focus-visible {
+  outline-offset: 1px;
+}
+
+/* the library file where the URL box is */
+.lib-file {
+  cursor: default;
+}
+
+/* width 0 keeps the long path out of the header's min-content width: it takes the room left over, and the title has the rest */
+.lib-file .folder-text {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.lib-file .folder-text bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--success);
+}
+
+.file-state.new {
+  color: var(--text-3);
+}
+
+.file-state.bad {
+  color: var(--danger);
+}
+
+/* a strip under the panel's head: the file changed, or can't be read */
+.strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px 8px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.strip svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.strip p {
+  flex: 1;
+  min-width: 0;
+}
+
+.strip .btn {
+  margin: -3px 0;
+}
+
+.strip.info {
+  background: var(--accent-softer);
+  color: var(--accent-text);
+}
+
+.strip.bad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.strip-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+/* the rows: the grip's and the remove button's columns stay empty for now, so the URL lines up */
+.lib-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.entry {
+  padding: 8px 12px 5px 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.entry-main {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 28px;
+  column-gap: 6px;
+  row-gap: 4px;
+  align-items: center;
+}
+
+.entry-url {
+  height: 32px;
+  border-radius: var(--radius-sm);
+  padding-left: 10px;
+  background: var(--surface);
+}
+
+.entry-url .url-input {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-meta {
+  grid-column: 2 / 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.entry-meta > svg {
+  flex: none;
+}
+
+.entry-what {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.entry-title {
+  flex: 0 1 auto;
+  min-width: 3em;
+  color: var(--text);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entry-what .host {
+  flex: 0 50 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+}
+
+.entry-what .rest {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 550;
+}
+
+.st-failed,
+.st-invalid {
+  color: var(--danger);
+}
+
+.st-checking {
+  color: var(--accent-text);
+}
+
+.entry.invalid .entry-what {
+  white-space: normal;
+  color: var(--danger);
+}
+
+.file-tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.entry-opts {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 24px;
+  padding: 0 8px;
+  gap: 5px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.entry-opts.own {
+  color: var(--accent-text);
+}
+
+.entry-opts .own-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* a locked library reads as before, but its rows can't be changed */
+.lib-list.locked .entry-url,
+.lib-list.locked .entry-meta {
+  opacity: 0.55;
+}
+
+/* the empty library: the mascot, a line, and where the file is */
+.empty-lib {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  padding: 20px 24px;
+  text-align: center;
+  overflow-y: auto;
+}
+
+.empty-lib h2 {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.empty-lib p {
+  max-width: 420px;
+  color: var(--text-2);
+}
+
+.side-soon {
+  padding: 16px;
 }

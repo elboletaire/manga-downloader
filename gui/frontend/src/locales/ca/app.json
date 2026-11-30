@@ -8,5 +8,14 @@
   },
   "download": "Descàrrega",
   "running": "en curs",
-  "finished": "acabat"
+  "finished": "acabat",
+  "view": {
+    "label": "Vista",
+    "series": "Sèries",
+    "library": "Biblioteca",
+    "updating": "Actualitzant la biblioteca"
+  },
+  "startLibrary": "Biblioteca",
+  "startLibraryCount_one": "Biblioteca · {{count}} sèrie",
+  "startLibraryCount_other": "Biblioteca · {{count}} sèries"
 }

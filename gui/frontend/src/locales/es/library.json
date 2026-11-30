@@ -7,5 +7,58 @@
     "notRecognised": "sitio no reconocido",
     "failedChapters_one": "{{count}} capítulo fallido",
     "failedChapters_other": "{{count}} capítulos fallidos"
+  },
+  "file": {
+    "label": "Archivo de la biblioteca",
+    "hint": "El mismo archivo que actualiza <code>manga-downloader library</code> desde la línea de comandos.",
+    "saved": "Guardado",
+    "notCreated": "Aún no creado",
+    "unreadable": "No se puede leer",
+    "reloadTitle": "Volver a leer series.yaml"
+  },
+  "list": {
+    "title": "Biblioteca",
+    "label": "Series de la biblioteca",
+    "series_one": "{{count}} serie",
+    "series_other": "{{count}} series",
+    "withOwn_one": "{{count}} con opción propia",
+    "withOwn_other": "{{count}} con opciones propias",
+    "cantUpdate_one": "{{count}} no se puede actualizar",
+    "cantUpdate_other": "{{count}} no se pueden actualizar",
+    "foot": "La lista sigue a series.yaml: la aplicación lo vuelve a leer cuando cambia en el disco."
+  },
+  "empty": {
+    "title": "Tu biblioteca está vacía",
+    "note": "La lista se guarda en <code>series.yaml</code>, que también lee <code>manga-downloader library</code> desde la línea de comandos."
+  },
+  "entry": {
+    "usesDefaults": "Usa los valores predeterminados",
+    "ownOptions_one": "opción propia",
+    "ownOptions_other": "opciones propias",
+    "checking": "Comprobando la URL…",
+    "failedLast": "Falló la última vez: {{error}}",
+    "failedLastPlain": "Falló la última vez",
+    "tagAdded": "Añadido en el archivo",
+    "tagChanged": "Cambiado en el archivo"
+  },
+  "changed": {
+    "text": "<strong>series.yaml cambió en el disco</strong> y se volvió a leer: {{changes}}.",
+    "textNone": "<strong>series.yaml cambió en el disco</strong> y se volvió a leer.",
+    "added_one": "{{count}} serie añadida",
+    "added_other": "{{count}} series añadidas",
+    "changed_one": "{{count}} cambiada",
+    "changed_other": "{{count}} cambiadas",
+    "removed_one": "{{count}} eliminada",
+    "removed_other": "{{count}} eliminadas",
+    "dismiss": "Descartar"
+  },
+  "broken": {
+    "text": "<strong>series.yaml no se puede leer</strong>, así que la biblioteca se muestra como estaba por última vez y no se puede cambiar aquí.",
+    "line": "línea {{line}}: {{reason}}"
+  },
+  "side": {
+    "label": "Actualización de la biblioteca",
+    "defaults": "Predeterminados",
+    "soon": "Próximamente"
   }
 }

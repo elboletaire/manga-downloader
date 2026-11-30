@@ -1,0 +1,147 @@
+// The Library view: its header (LibraryBar), then the workspace with the list of
+// series on the left and the side panel on the right. The side panel's tabs,
+// Defaults and Activity, are placeholders until their changes land.
+
+import { useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { LibraryBar } from './LibraryBar';
+import { LibraryList } from './LibraryList';
+import { useI18n } from './i18n/react';
+import { ActivityIcon, SlidersIcon, Spinner } from './icons';
+import type { Library, LibraryState } from './types';
+import { LibraryBadge } from './ViewSwitch';
+
+type SideTab = 'defaults' | 'activity';
+const SIDE_TABS: SideTab[] = ['defaults', 'activity'];
+
+interface Props {
+  /** null until the file has been read */
+  library: Library | null;
+  /** The first read's failure text, when no library has come */
+  failure: string | null;
+  /** The State's library part: whether an update runs, and its failures */
+  state: LibraryState;
+  nav: ReactNode;
+  settingsOpen: boolean;
+  settingsRef?: Ref<HTMLButtonElement>;
+  onOpenSettings: () => void;
+  onReload: () => void;
+  onDismiss: () => void;
+}
+
+export function LibraryView({
+  library,
+  failure,
+  state,
+  nav,
+  settingsOpen,
+  settingsRef,
+  onOpenSettings,
+  onReload,
+  onDismiss,
+}: Props) {
+  const { t } = useI18n();
+  const [tab, setTab] = useState<SideTab>('defaults');
+
+  return (
+    <>
+      <LibraryBar
+        library={library}
+        running={state.running}
+        nav={nav}
+        onReload={onReload}
+        settingsOpen={settingsOpen}
+        settingsRef={settingsRef}
+        onOpenSettings={onOpenSettings}
+      />
+
+      <main className="workspace">
+        {library !== null ? (
+          <LibraryList library={library} running={state.running} onReload={onReload} onDismiss={onDismiss} />
+        ) : (
+          <section className="panel empty-state">
+            {failure !== null ? (
+              <p className="error-text" role="alert">
+                {t('app.readFailed', { error: failure })}
+              </p>
+            ) : (
+              <p className="muted">
+                <Spinner /> {t('app.starting')}
+              </p>
+            )}
+          </section>
+        )}
+
+        <aside className="side" aria-label={t('library.side.label')}>
+          <div className="tabs" role="tablist" aria-label={t('app.tabs.label')}>
+            <SideTabButton
+              id="defaults"
+              tab={tab}
+              onSelect={setTab}
+              icon={<SlidersIcon size={15} />}
+              label={t('library.side.defaults')}
+            />
+            <SideTabButton
+              id="activity"
+              tab={tab}
+              onSelect={setTab}
+              icon={<ActivityIcon size={15} />}
+              label={t('app.tabs.activity')}
+              badge={<LibraryBadge library={state} />}
+            />
+          </div>
+          {SIDE_TABS.map((id) => (
+            <div
+              key={id}
+              className="side-body"
+              role="tabpanel"
+              id={`library-panel-${id}`}
+              aria-labelledby={`library-tab-${id}`}
+              tabIndex={0}
+              hidden={tab !== id}
+            >
+              <p className="muted side-soon">{t('library.side.soon')}</p>
+            </div>
+          ))}
+        </aside>
+      </main>
+    </>
+  );
+}
+
+interface SideTabProps {
+  id: SideTab;
+  tab: SideTab;
+  onSelect: (tab: SideTab) => void;
+  icon: ReactNode;
+  label: string;
+  badge?: ReactNode;
+}
+
+function SideTabButton({ id, tab, onSelect, icon, label, badge }: SideTabProps) {
+  const on = id === tab;
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = SIDE_TABS.find((s) => s !== id)!;
+    onSelect(next);
+    document.getElementById(`library-tab-${next}`)?.focus();
+  };
+
+  return (
+    <button
+      type="button"
+      role="tab"
+      id={`library-tab-${id}`}
+      aria-selected={on}
+      aria-controls={`library-panel-${id}`}
+      tabIndex={on ? 0 : -1}
+      className={`tab${on ? ' on' : ''}`}
+      onClick={() => onSelect(id)}
+      onKeyDown={onKeyDown}
+    >
+      {icon}
+      {label}
+      {badge}
+    </button>
+  );
+}

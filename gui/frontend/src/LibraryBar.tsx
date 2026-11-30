@@ -1,0 +1,67 @@
+// The Library view's header, in the same bands as the Series one: the library
+// file sits where the URL box is, with its saved state and Reload. The view
+// switch and the settings gear are the same as the Series header's.
+
+import type { ReactNode, Ref } from 'react';
+import { useI18n, T } from './i18n/react';
+import { CheckIcon, ErrorIcon, FileIcon, RefreshIcon } from './icons';
+import { fileStateLabel, fileStateOf, shortPath } from './library';
+import { Brand, SettingsButton } from './SourceBar';
+import type { Library } from './types';
+
+interface Props {
+  /** null until the file has been read */
+  library: Library | null;
+  running: boolean;
+  nav: ReactNode;
+  onReload: () => void;
+  settingsOpen: boolean;
+  settingsRef?: Ref<HTMLButtonElement>;
+  onOpenSettings: () => void;
+}
+
+export function LibraryBar({ library, running, nav, onReload, settingsOpen, settingsRef, onOpenSettings }: Props) {
+  const { t } = useI18n();
+  const path = library?.path ?? '';
+  const state = library === null ? null : fileStateOf(library);
+
+  return (
+    <header className="source">
+      <div className="source-row">
+        <Brand expression="soft" />
+        {nav}
+        <div className="url-form">
+          <div className="url-box lib-file" title={path} role="group" aria-label={t('library.file.label')}>
+            <FileIcon className="url-icon" />
+            <span className="folder-text mono">
+              <bdi>{shortPath(path)}</bdi>
+            </span>
+            {state !== null && (
+              <span className={`file-state${state === 'new' ? ' new' : state === 'bad' ? ' bad' : ''}`}>
+                {state === 'saved' && <CheckIcon size={13} />}
+                {state === 'bad' && <ErrorIcon size={13} />}
+                <span>{fileStateLabel(state, t)}</span>
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn load-btn"
+            onClick={onReload}
+            disabled={running || library === null}
+            title={t('library.file.reloadTitle')}
+          >
+            <RefreshIcon /> {t('source.load.reload')}
+          </button>
+        </div>
+        <SettingsButton open={settingsOpen} buttonRef={settingsRef} onOpen={onOpenSettings} />
+      </div>
+      <div className="filter-row">
+        <span className="filter-label">{t('library.file.label')}</span>
+        <span className="filter-hint">
+          <T k="library.file.hint" />
+        </span>
+      </div>
+    </header>
+  );
+}

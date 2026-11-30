@@ -47,6 +47,11 @@
 // Typed values match ignoring case, and take the spelling the series lists.
 // &locked lists every 50th chapter as locked: the list shows its lock
 // and never selects it, as the backend does.
+//
+// The library scenarios (library-empty, library, library-invalid, library-changed,
+// library-broken; data in mock-library.ts) open the window on the series screen, as
+// any scenario without a running update does: the Library button of the start view, or
+// the Library tab (#view-library), opens the Library view.
 
 import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';
@@ -67,6 +72,7 @@ import type {
 } from './types';
 import { groupChapters, groupParts, listedVolumes, parseVolumes, siteVolumes } from './volumes';
 import { OP_TITLES, OP_TITLES_JA } from './mock-onepiece';
+import { isLibraryScenario, LIBRARY_SCENARIOS, mockLibrary } from './mock-library';
 
 const TEMPLATE_DEFAULT =
   '{{.Series}} {{.Number}} - {{.Title}}{{if .Group}} [{{.Group}}]{{end}}{{if gt .Version 1}} v{{.Version}}{{end}}';
@@ -107,6 +113,7 @@ const SCENARIOS = [
   'volumes',
   'volumes-running',
   'parts',
+  ...LIBRARY_SCENARIOS,
 ] as const;
 
 export type Scenario = (typeof SCENARIOS)[number];
@@ -456,6 +463,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   const options = defaultOptions(shot, epub);
   // the app preferences, kept as the backend keeps them in gui.json
   const prefs: Prefs = { uiLanguage, checkUpdates: true, simpleStart };
+  // the library's file: a library scenario starts with one, the others with a first run's none
+  let lib: Library = isLibraryScenario(scenario) ? mockLibrary(scenario, LIBRARY_BASELINE) : emptyLibrary();
+  const libraryBus = new Bus<Library>();
+  const setLibrary = (next: Library) => {
+    lib = next;
+    libraryBus.emit(structuredClone(next));
+  };
   let url = '';
   let loading = false;
   let loadError: Message | undefined;
@@ -592,8 +606,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateDefault: TEMPLATE_DEFAULT,
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
-    // the mock keeps no library: none is read, and no update is running
-    library: { count: 0, running: false, failed: 0, finished: false },
+    // the mock runs no library update
+    library: { count: lib.entries.length, running: false, failed: 0, finished: false },
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
       prefs.uiLanguage === ''
@@ -1011,7 +1025,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     log = [];
     pushLog('info', `Loading ${url}`);
     if (loadError !== undefined) pushLog('error', loadError);
-  } else if (scenario !== 'empty') {
+  } else if (scenario !== 'empty' && !isLibraryScenario(scenario)) {
     url = 'https://example.com/manga/one-piece';
     finishLoad();
     for (const c of [...chapters.slice(0, 12), ...chapters.slice(40, 52)]) {
@@ -1333,9 +1347,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       prefs.simpleStart = on;
       push();
     },
-    // the read side answers with an empty library, as a first run does
     async library(): Promise<Library> {
-      return emptyLibrary();
+      return structuredClone(lib);
     },
     async libraryRun(): Promise<LibraryRun> {
       return { running: false, cancelling: false, attended: false, done: 0, total: 0, fraction: 0, rows: [], summary: null };
@@ -1349,13 +1362,17 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async libraryKeys(): Promise<LibraryKey[]> {
       return [];
     },
+    // a read sets the file's baseline again: the notice and the tags go
     async reloadLibrary() {
-      return emptyLibrary();
+      setLibrary({ ...lib, notice: null, entries: lib.entries.map((e) => ({ ...e, fileTag: '' })) });
+      return structuredClone(lib);
     },
     async checkLibrary() {
-      return emptyLibrary();
+      return structuredClone(lib);
     },
-    async dismissLibraryNotice() {},
+    async dismissLibraryNotice() {
+      setLibrary({ ...lib, notice: null, entries: lib.entries.map((e) => ({ ...e, fileTag: '' })) });
+    },
     async openLibraryFile() {},
     async openLibraryFolder() {},
     // the write side changes nothing: the mock keeps no library to change
@@ -1402,8 +1419,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     onChapters: (cb) => chaptersBus.subscribe(cb),
     onSelection: (cb) => selectionBus.subscribe(cb),
     onLog: (cb) => logBus.subscribe(cb),
-    // nothing pushes the library in the mock
-    onLibrary: () => () => {},
+    onLibrary: (cb) => libraryBus.subscribe(cb),
+    // nothing runs an update in the mock yet
     onLibraryRun: () => () => {},
     onLibraryLog: () => () => {},
   };

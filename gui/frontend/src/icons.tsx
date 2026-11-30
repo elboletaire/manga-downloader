@@ -187,3 +187,20 @@ export function Spinner({ size = 14 }: { size?: number }) {
 }
 
 export const ChevronIcon = icon(<path d="m9 6 6 6-6 6" />);
+
+export const LibraryIcon = icon(
+  <>
+    <path d="M4.5 4h4v16h-4z" />
+    <path d="M8.5 4h4v16h-4z" />
+    <path d="m14.2 6.6 3.7-1 3.6 13.6-3.7 1z" />
+  </>,
+);
+
+export const FileIcon = icon(
+  <>
+    <path d="M6 3h8l4 4v14H6z" />
+    <path d="M14 3v4h4" />
+    <path d="M9 13h6" />
+    <path d="M9 17h4" />
+  </>,
+);

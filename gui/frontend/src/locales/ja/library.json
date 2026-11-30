@@ -7,5 +7,58 @@
     "notRecognised": "サイトを認識できません",
     "failedChapters_one": "{{count}}話が失敗",
     "failedChapters_other": "{{count}}話が失敗"
+  },
+  "file": {
+    "label": "ライブラリのファイル",
+    "hint": "コマンドラインの <code>manga-downloader library</code> が更新するのと同じファイルです。",
+    "saved": "保存済み",
+    "notCreated": "未作成",
+    "unreadable": "読み込めません",
+    "reloadTitle": "series.yaml を読み直す"
+  },
+  "list": {
+    "title": "ライブラリ",
+    "label": "ライブラリの作品",
+    "series_one": "{{count}}作品",
+    "series_other": "{{count}}作品",
+    "withOwn_one": "{{count}}件に個別オプション",
+    "withOwn_other": "{{count}}件に個別オプション",
+    "cantUpdate_one": "{{count}}件は更新できません",
+    "cantUpdate_other": "{{count}}件は更新できません",
+    "foot": "一覧は series.yaml に従います。ディスク上で変わると、アプリが読み直します。"
+  },
+  "empty": {
+    "title": "ライブラリは空です",
+    "note": "一覧は <code>series.yaml</code> に保存されます。コマンドラインの <code>manga-downloader library</code> も同じファイルを読みます。"
+  },
+  "entry": {
+    "usesDefaults": "既定の設定を使用",
+    "ownOptions_one": "個別オプション",
+    "ownOptions_other": "個別オプション",
+    "checking": "URLを確認中…",
+    "failedLast": "前回は失敗: {{error}}",
+    "failedLastPlain": "前回は失敗",
+    "tagAdded": "ファイルで追加",
+    "tagChanged": "ファイルで変更"
+  },
+  "changed": {
+    "text": "<strong>series.yaml がディスク上で変更</strong>されたため、読み直しました: {{changes}}。",
+    "textNone": "<strong>series.yaml がディスク上で変更</strong>されたため、読み直しました。",
+    "added_one": "{{count}}件追加",
+    "added_other": "{{count}}件追加",
+    "changed_one": "{{count}}件変更",
+    "changed_other": "{{count}}件変更",
+    "removed_one": "{{count}}件削除",
+    "removed_other": "{{count}}件削除",
+    "dismiss": "非表示"
+  },
+  "broken": {
+    "text": "<strong>series.yaml を読み込めません</strong>。ライブラリは最後に読めた状態で表示しており、ここでは変更できません。",
+    "line": "{{line}}行目: {{reason}}"
+  },
+  "side": {
+    "label": "ライブラリの更新",
+    "defaults": "既定の設定",
+    "soon": "近日公開"
   }
 }

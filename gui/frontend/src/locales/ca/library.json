@@ -7,5 +7,58 @@
     "notRecognised": "lloc no reconegut",
     "failedChapters_one": "{{count}} capítol fallit",
     "failedChapters_other": "{{count}} capítols fallits"
+  },
+  "file": {
+    "label": "Fitxer de la biblioteca",
+    "hint": "El mateix fitxer que actualitza <code>manga-downloader library</code> des de la línia d'ordres.",
+    "saved": "Desat",
+    "notCreated": "Encara no creat",
+    "unreadable": "No es pot llegir",
+    "reloadTitle": "Torna a llegir series.yaml"
+  },
+  "list": {
+    "title": "Biblioteca",
+    "label": "Sèries de la biblioteca",
+    "series_one": "{{count}} sèrie",
+    "series_other": "{{count}} sèries",
+    "withOwn_one": "{{count}} amb opció pròpia",
+    "withOwn_other": "{{count}} amb opcions pròpies",
+    "cantUpdate_one": "{{count}} no es pot actualitzar",
+    "cantUpdate_other": "{{count}} no es poden actualitzar",
+    "foot": "La llista segueix series.yaml: l'aplicació el torna a llegir quan canvia al disc."
+  },
+  "empty": {
+    "title": "La biblioteca és buida",
+    "note": "La llista es desa a <code>series.yaml</code>, que també llegeix <code>manga-downloader library</code> des de la línia d'ordres."
+  },
+  "entry": {
+    "usesDefaults": "Fa servir els valors per defecte",
+    "ownOptions_one": "opció pròpia",
+    "ownOptions_other": "opcions pròpies",
+    "checking": "Comprovant l'URL…",
+    "failedLast": "Va fallar l'última vegada: {{error}}",
+    "failedLastPlain": "Va fallar l'última vegada",
+    "tagAdded": "Afegit al fitxer",
+    "tagChanged": "Canviat al fitxer"
+  },
+  "changed": {
+    "text": "<strong>series.yaml ha canviat al disc</strong> i s'ha tornat a llegir: {{changes}}.",
+    "textNone": "<strong>series.yaml ha canviat al disc</strong> i s'ha tornat a llegir.",
+    "added_one": "{{count}} sèrie afegida",
+    "added_other": "{{count}} sèries afegides",
+    "changed_one": "{{count}} canviada",
+    "changed_other": "{{count}} canviades",
+    "removed_one": "{{count}} eliminada",
+    "removed_other": "{{count}} eliminades",
+    "dismiss": "Descarta"
+  },
+  "broken": {
+    "text": "<strong>series.yaml no es pot llegir</strong>, així que la biblioteca es mostra com estava l'última vegada i aquí no es pot canviar.",
+    "line": "línia {{line}}: {{reason}}"
+  },
+  "side": {
+    "label": "Actualització de la biblioteca",
+    "defaults": "Per defecte",
+    "soon": "Properament"
   }
 }

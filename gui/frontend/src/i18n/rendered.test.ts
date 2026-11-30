@@ -8,13 +8,17 @@ import { BrowserAlert } from '../BrowserAlert';
 import { ChapterPanel } from '../ChapterPanel';
 import { DownloadDock } from '../DownloadDock';
 import { Check, SelectField, Segmented, Switch, TextField } from '../fields';
+import { LibraryBar } from '../LibraryBar';
+import { LibraryList } from '../LibraryList';
+import { LibraryView } from '../LibraryView';
 import { LogDrawer, StatusBar } from '../LogPanel';
 import { createMockApi, type MockSetup } from '../mock';
 import { OptionsPanel } from '../OptionsPanel';
 import { SettingsDialog } from '../SettingsDialog';
 import { SourceBar } from '../SourceBar';
-import type { Chapter, LogLine, State } from '../types';
+import type { Chapter, Library, LogLine, State } from '../types';
 import { UpdateDialog } from '../UpdateDialog';
+import { ViewSwitch } from '../ViewSwitch';
 import { CATALOG, createT, LANG_INFO, say, type Catalog } from './index';
 import { I18nProvider } from './react';
 
@@ -78,8 +82,12 @@ const SCREENS: Array<[string, Partial<MockSetup>]> = [
   ['a site with groups, and duplicates', { scenario: 'loaded', site: 'groups', dupes: true }],
   ['a site with its own languages', { scenario: 'loaded', site: 'plus' }],
   ['locked chapters, and no volumes', { scenario: 'loaded', locked: true, novolumes: true }],
-  ['a run with skipped chapters, fetching their pages', { scenario: 'running', skip: true, fetching: true }],
   ['a finished EPUB run that failed', { scenario: 'done', fail: true, epub: true }],
+  ['library: no file yet', { scenario: 'library-empty' }],
+  ['library: its series', { scenario: 'library' }],
+  ['library: entries that are invalid', { scenario: 'library-invalid' }],
+  ['library: the file changed on disk', { scenario: 'library-changed' }],
+  ["library: the file can't be read", { scenario: 'library-broken' }],
 ];
 
 interface Snapshot {
@@ -87,17 +95,19 @@ interface Snapshot {
   chapters: Chapter[];
   selected: number[];
   log: LogLine[];
+  library: Library;
 }
 
 async function snapshot(setup: Partial<MockSetup>): Promise<Snapshot> {
   const api = createMockApi(setup);
-  const [state, chapters, selected, log] = await Promise.all([
+  const [state, chapters, selected, log, library] = await Promise.all([
     api.state(),
     api.chapters(),
     api.selection(),
     api.log(),
+    api.library(),
   ]);
-  return { state, chapters, selected, log };
+  return { state, chapters, selected, log, library };
 }
 
 const noop = () => undefined;
@@ -111,9 +121,51 @@ interface Screen {
 }
 
 /** Each component the window renders, with the props App gives it. */
-function components({ state, chapters, selected, log }: Snapshot): Screen[] {
+function components({ state, chapters, selected, log, library }: Snapshot): Screen[] {
+  const nav = createElement(ViewSwitch, { section: 'library', library: state.library, onSelect: noop });
   const list: Screen[] = [
     { file: 'App.tsx', name: 'App', element: createElement(App, { api: {} as Api, initial: state }) },
+    {
+      file: 'ViewSwitch.tsx',
+      name: 'ViewSwitch',
+      element: createElement(ViewSwitch, { section: 'series', library: state.library, onSelect: noop }),
+    },
+    {
+      file: 'LibraryBar.tsx',
+      name: 'LibraryBar',
+      element: createElement(LibraryBar, {
+        library,
+        running: state.library.running,
+        nav,
+        onReload: noop,
+        settingsOpen: false,
+        onOpenSettings: noop,
+      }),
+    },
+    {
+      file: 'LibraryView.tsx',
+      name: 'LibraryView',
+      element: createElement(LibraryView, {
+        library,
+        failure: null,
+        state: state.library,
+        nav,
+        settingsOpen: false,
+        onOpenSettings: noop,
+        onReload: noop,
+        onDismiss: noop,
+      }),
+    },
+    {
+      file: 'LibraryList.tsx',
+      name: 'LibraryList',
+      element: createElement(LibraryList, {
+        library,
+        running: state.library.running,
+        onReload: noop,
+        onDismiss: noop,
+      }),
+    },
     {
       file: 'SourceBar.tsx',
       name: 'SourceBar',
@@ -296,6 +348,87 @@ const callers = Object.entries(
 )
   .filter(([, text]) => text.includes('useI18n()'))
   .map(([path]) => path.replace(/^.*\//, ''));
+
+describe('the Library view in each mock scenario', () => {
+  // the Library screen as App renders it, from the scenario's own library, in English
+  const libraryHtml = async (setup: Partial<MockSetup>) => {
+    const { state, library } = await snapshot(setup);
+    return renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        { pref: 'en', persist: async () => {}, systemLanguages: ['en-US'] },
+        createElement(LibraryView, {
+          library,
+          failure: null,
+          state: state.library,
+          nav: createElement(ViewSwitch, { section: 'library', library: state.library, onSelect: noop }),
+          settingsOpen: false,
+          onOpenSettings: noop,
+          onReload: noop,
+          onDismiss: noop,
+        }),
+      ),
+    );
+  };
+
+  it('shows the empty state, with no list, for a library with no file', async () => {
+    const html = await libraryHtml({ scenario: 'library-empty' });
+    expect(html).toContain('class="empty-lib"');
+    expect(html).toContain('Not created yet');
+    expect(html).not.toContain('class="lib-list');
+  });
+
+  it('shows the six series, each with its meta line and its defaults or own options', async () => {
+    const html = await libraryHtml({ scenario: 'library' });
+    expect(html.match(/class="entry(?: |")/g)).toHaveLength(6);
+    expect(html).toContain('One Piece');
+    expect(html).toContain('Uses the defaults');
+    expect(html).toContain('own options');
+    expect(html).toContain('Failed last time');
+    expect(html).toContain('Saved');
+  });
+
+  it('marks the invalid entries and says why, and the one being checked', async () => {
+    const html = await libraryHtml({ scenario: 'library-invalid' });
+    expect(html).toContain('entry invalid');
+    expect(html).toContain('Not a URL: it must start with http:// or https://');
+    expect(html).toContain("That&#x27;s the site&#x27;s home page.");
+    expect(html).toContain('Checking the URL');
+    expect(html).toContain("can&#x27;t be updated");
+  });
+
+  it('says what changed on disk, with a dismiss button, and tags the rows', async () => {
+    const html = await libraryHtml({ scenario: 'library-changed' });
+    expect(html).toContain('class="strip info"');
+    expect(html).toContain('1 series added and 1 changed');
+    expect(html).toContain('Dismiss');
+    expect(html).toContain('Changed in the file');
+    expect(html).toContain('Added in the file');
+  });
+
+  it('locks the rows and names the line of an unreadable file', async () => {
+    const html = await libraryHtml({ scenario: 'library-broken' });
+    expect(html).toContain('class="strip bad"');
+    expect(html).toContain('line 9: unknown option');
+    expect(html).toContain('lib-list locked');
+  });
+});
+
+describe('the Series view with the view switch', () => {
+  it('shows the Series and Library tabs, with Series selected', async () => {
+    const { state } = await snapshot({ scenario: 'loaded' });
+    const html = renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        { pref: 'en', persist: async () => {}, catalog: pseudo, systemLanguages: ['en-US'] },
+        createElement(App, { api: {} as Api, initial: state }),
+      ),
+    );
+    expect(html).toContain('class="view-switch"');
+    expect(html).toContain('id="view-series" aria-selected="true"');
+    expect(html).toContain('id="view-library" aria-selected="false"');
+  });
+});
 
 describe('the pseudo catalog', () => {
   it('wraps every English value and keeps its placeholders and tags', () => {

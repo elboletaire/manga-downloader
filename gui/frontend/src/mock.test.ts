@@ -844,3 +844,84 @@ describe('mock messages', () => {
     expect(bundle.statusMsg?.text).toBe(bundle.status);
   });
 });
+
+describe('the mock library', () => {
+  const ENTRY_KEYS = [
+    'chapters', 'extra', 'fileTag', 'host', 'id', 'invalid', 'last', 'line', 'own', 'probeError', 'probing',
+    'title', 'updated', 'url', 'values', 'volumes',
+  ];
+  const OPTION_KEYS = [
+    'browserVisible', 'compress', 'convertImages', 'filenameTemplate', 'format', 'jpegQuality',
+    'language', 'outputDir', 'packAs', 'readingDirection', 'scanlator', 'seriesFolder', 'skipExisting', 'skipPages',
+  ];
+  const LIBRARY_KEYS = ['defaults', 'entries', 'error', 'exists', 'notice', 'outputDir', 'path', 'rev', 'text'];
+  const FILE_TAGS = ['', 'added', 'changed'];
+
+  /** Each field of a library has the shape the Go side sends, every list an array */
+  function expectLibraryShape(library: Record<string, unknown>) {
+    expect(Object.keys(library).sort()).toEqual(LIBRARY_KEYS);
+    expect(typeof library.path).toBe('string');
+    expect(typeof library.exists).toBe('boolean');
+    expect(typeof library.rev).toBe('string');
+    expect(typeof library.outputDir).toBe('string');
+    expect(typeof library.text).toBe('string');
+    const defaults = library.defaults as Record<string, unknown>;
+    expect(Object.keys(defaults).sort()).toEqual(['extra', 'own', 'values', 'volumes']);
+    expect(Object.keys(defaults.values as object).sort()).toEqual(OPTION_KEYS);
+    expect(Array.isArray(defaults.own)).toBe(true);
+    expect(Array.isArray(defaults.extra)).toBe(true);
+    expect(Array.isArray(library.entries)).toBe(true);
+    for (const entry of library.entries as Record<string, unknown>[]) {
+      expect(Object.keys(entry).sort()).toEqual(ENTRY_KEYS);
+      expect(Array.isArray(entry.own)).toBe(true);
+      expect(Array.isArray(entry.extra)).toBe(true);
+      expect(Object.keys(entry.values as object).sort()).toEqual(OPTION_KEYS);
+      expect(FILE_TAGS).toContain(entry.fileTag);
+      expect(typeof entry.probing).toBe('boolean');
+    }
+  }
+
+  const scenarios = ['library-empty', 'library', 'library-invalid', 'library-changed', 'library-broken'] as const;
+
+  for (const scenario of scenarios) {
+    it(`gives ${scenario} a library of the exact shape`, async () => {
+      const library = await createMockApi(scenario).library();
+      expectLibraryShape(library as unknown as Record<string, unknown>);
+    });
+  }
+
+  it('starts a library scenario with its file, and the other scenarios with none', async () => {
+    expect((await createMockApi('library').library()).entries).toHaveLength(6);
+    expect((await createMockApi('library-empty').library()).exists).toBe(false);
+    expect((await createMockApi('empty').library()).entries).toEqual([]);
+    expect((await createMockApi('library').state()).library.count).toBe(6);
+  });
+
+  it('lists invalid entries, a file changed on disk, and an unreadable file in their scenarios', async () => {
+    const invalid = await createMockApi('library-invalid').library();
+    expect(invalid.entries.filter((e) => e.invalid !== null)).toHaveLength(3);
+    const changed = await createMockApi('library-changed').library();
+    expect(changed.notice).toEqual({ added: 1, changed: 1, removed: 0 });
+    expect(changed.entries.map((e) => e.fileTag)).toContain('added');
+    const broken = await createMockApi('library-broken').library();
+    expect(broken.error).toEqual({ line: 9, reason: expect.any(String) });
+  });
+
+  it('clears the notice and the file tags when dismissed, and emits the library', async () => {
+    const api = createMockApi('library-changed');
+    const pushed = vi.fn();
+    api.onLibrary(pushed);
+    await api.dismissLibraryNotice();
+    const library = await api.library();
+    expect(library.notice).toBeNull();
+    expect(library.entries.every((e) => e.fileTag === '')).toBe(true);
+    expect(pushed).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the file again on reload, clearing the notice', async () => {
+    const api = createMockApi('library-changed');
+    const library = await api.reloadLibrary();
+    expect(library.notice).toBeNull();
+    expect((await api.checkLibrary()).entries).toHaveLength(7);
+  });
+});

@@ -1,0 +1,103 @@
+// The window's two views, Series and Library, as a tablist between the mascot and
+// the box. The Library tab shows a spinner while an update runs, else the failures
+// of the last one.
+
+import type { KeyboardEvent, ReactNode } from 'react';
+import { useI18n } from './i18n/react';
+import { DownloadIcon, LibraryIcon, Spinner } from './icons';
+import type { LibraryState } from './types';
+
+export type Section = 'series' | 'library';
+
+const SECTIONS: Section[] = ['series', 'library'];
+
+/** The Library tab's badge: a spinner while an update runs, else how many series failed in the last one */
+export function LibraryBadge({ library }: { library: LibraryState }) {
+  const { t } = useI18n();
+  if (library.running) {
+    return (
+      <span className="tab-badge live" aria-label={t('app.view.updating')}>
+        <Spinner size={11} />
+      </span>
+    );
+  }
+  if (library.failed > 0) {
+    return (
+      <span className="tab-badge danger" aria-label={t('count.failed', { count: library.failed })}>
+        {library.failed}
+      </span>
+    );
+  }
+
+  return null;
+}
+
+interface Props {
+  section: Section;
+  library: LibraryState;
+  onSelect: (section: Section) => void;
+}
+
+export function ViewSwitch({ section, library, onSelect }: Props) {
+  const { t } = useI18n();
+  // with two views, the arrow keys move to the other one, as the side tabs do
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = SECTIONS.find((s) => s !== section)!;
+    onSelect(next);
+    document.getElementById(`view-${next}`)?.focus();
+  };
+
+  return (
+    <div className="view-switch" role="tablist" aria-label={t('app.view.label')}>
+      <ViewTab
+        id="series"
+        section={section}
+        onSelect={onSelect}
+        onKeyDown={onKeyDown}
+        icon={<DownloadIcon size={15} />}
+        label={t('app.view.series')}
+      />
+      <ViewTab
+        id="library"
+        section={section}
+        onSelect={onSelect}
+        onKeyDown={onKeyDown}
+        icon={<LibraryIcon size={15} />}
+        label={t('app.view.library')}
+        badge={<LibraryBadge library={library} />}
+      />
+    </div>
+  );
+}
+
+interface TabProps {
+  id: Section;
+  section: Section;
+  onSelect: (section: Section) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
+  icon: ReactNode;
+  label: string;
+  badge?: ReactNode;
+}
+
+function ViewTab({ id, section, onSelect, onKeyDown, icon, label, badge }: TabProps) {
+  const on = id === section;
+  return (
+    <button
+      type="button"
+      role="tab"
+      id={`view-${id}`}
+      aria-selected={on}
+      tabIndex={on ? 0 : -1}
+      className={on ? 'on' : undefined}
+      onClick={() => onSelect(id)}
+      onKeyDown={onKeyDown}
+    >
+      {icon}
+      {label}
+      {badge}
+    </button>
+  );
+}

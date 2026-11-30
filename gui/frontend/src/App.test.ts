@@ -73,4 +73,20 @@ describe('App start view', () => {
       expect(html).toContain('class="workspace"');
     }
   });
+
+  it('offers the Library beside Settings in the simple view, with the series count once there are some', async () => {
+    const empty = render(await createMockApi('empty').state());
+    expect(empty).toContain('class="simple-actions"');
+    expect(empty).toContain('<span>Library</span>');
+    const filled = render(await createMockApi('library').state());
+    expect(filled).toContain('<span>Library · 6 series</span>');
+  });
+
+  it('opens on the Library screen when an update runs at boot, not the simple view', async () => {
+    const state = await createMockApi({ scenario: 'library', freeze: true }).state();
+    const booted = render({ ...state, library: { ...state.library, running: true } });
+    expect(booted).toContain('class="app"');
+    expect(booted).toContain('lib-file');
+    expect(booted).not.toContain('class="simple-actions"');
+  });
 });

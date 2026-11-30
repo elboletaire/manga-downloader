@@ -14,10 +14,11 @@ import { DownloadDock } from './DownloadDock';
 import { glideMs, measure, play, prefersReducedMotion, stop, type Box, type FlipMode } from './flip';
 import { errorMessage } from './format';
 import { say } from './i18n';
-import { ActivityIcon, SlidersIcon, Spinner } from './icons';
+import { ActivityIcon, LibraryIcon, SlidersIcon, Spinner } from './icons';
 import { useI18n } from './i18n/react';
 import { Mascot } from './Mascot';
 import { LogDrawer, StatusBar } from './LogPanel';
+import { LibraryView } from './LibraryView';
 import { createOptionsWriter } from './optionsWriter';
 import { OptionsPanel } from './OptionsPanel';
 import { SettingsDialog } from './SettingsDialog';
@@ -26,7 +27,9 @@ import { isMac, shouldToggleSettings } from './settingsShortcut';
 import { bootView, hasWork, nextView, type View } from './startView';
 import { tally } from './run';
 import type { Options, State } from './types';
+import { useLibrary } from './useLibrary';
 import { useWindow } from './useWindow';
+import { ViewSwitch, type Section } from './ViewSwitch';
 
 type Tab = 'options' | 'activity';
 
@@ -46,9 +49,14 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const wasSettingsOpen = useRef(false);
   // null until the first State, which picks the view the window opens on
   const [view, setView] = useState<View | null>(null);
+  // the Series or the Library screen; session only, the Library opens while an update runs
+  const [section, setSection] = useState<Section>('series');
   if (view === null && state !== null) {
     setView(bootView(state));
+    setSection(state.library.running ? 'library' : 'series');
   }
+  // the library is read while its view is open
+  const library = useLibrary(api, section === 'library');
   // the rest of the window fades in while the shared elements glide (styles.css)
   const [revealing, setRevealing] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -190,8 +198,29 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const counts = tally(state.jobs);
   const failed = state.summary && !state.running ? state.summary.failures.length : counts.failed;
 
+  const simple = section === 'series' && view === 'simple';
+  const nav = <ViewSwitch section={section} library={state.library} onSelect={setSection} />;
+
   return (
-    <div ref={frame} className={`app${view === 'simple' ? ' simple' : ''}${revealing ? ' revealing' : ''}`}>
+    <div ref={frame} className={`app${simple ? ' simple' : ''}${revealing ? ' revealing' : ''}`}>
+      {section === 'library' && (
+        <LibraryView
+          library={library.library}
+          failure={library.failure}
+          state={state.library}
+          nav={nav}
+          settingsOpen={settingsOpen}
+          settingsRef={gear}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onReload={() => {
+            library.reload().catch(() => undefined);
+          }}
+          onDismiss={() => {
+            library.dismissNotice().catch(() => undefined);
+          }}
+        />
+      )}
+      {section === 'series' && (
       <SourceBar
         state={state}
         onLoad={load}
@@ -206,9 +235,21 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         settingsOpen={settingsOpen}
         settingsRef={gear}
         simple={view === 'simple'}
+        nav={nav}
+        simpleActions={
+          <button type="button" className="btn ghost" onClick={() => setSection('library')}>
+            <LibraryIcon size={15} />
+            <span>
+              {state.library.count > 0
+                ? t('app.startLibraryCount', { count: state.library.count })
+                : t('app.startLibrary')}
+            </span>
+          </button>
+        }
       />
+      )}
 
-      {view === 'full' && (
+      {section === 'series' && view === 'full' && (
         <main className="workspace">
           <ChapterPanel
             state={state}
