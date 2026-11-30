@@ -1656,7 +1656,7 @@ function emptyLibrary(): Library {
     rev: '',
     error: null,
     notice: null,
-    defaults: { values: { ...LIBRARY_BASELINE }, volumes: '', own: [], extra: [] },
+    defaults: { values: { ...LIBRARY_BASELINE }, volumes: '', own: [] },
     outputDir: '',
     entries: [],
     text: '',

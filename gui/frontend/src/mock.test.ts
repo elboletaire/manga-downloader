@@ -848,12 +848,12 @@ describe('mock messages', () => {
 
 describe('the mock library', () => {
   const ENTRY_KEYS = [
-    'chapters', 'existing', 'extra', 'fileTag', 'files', 'host', 'id', 'invalid', 'last', 'lastSaved', 'latest',
+    'chapters', 'existing', 'fileTag', 'files', 'host', 'id', 'invalid', 'last', 'lastSaved', 'latest',
     'line', 'locked', 'own', 'probeError', 'probing', 'title', 'updated', 'url', 'values', 'volumes',
   ];
   const OPTION_KEYS = [
-    'browserVisible', 'compress', 'convertImages', 'filenameTemplate', 'format', 'jpegQuality',
-    'language', 'outputDir', 'packAs', 'readingDirection', 'scanlator', 'seriesFolder', 'skipExisting', 'skipPages',
+    'browserVisible', 'compress', 'concurrency', 'concurrencyPages', 'convertImages', 'filenameTemplate', 'format', 'jpegQuality',
+    'language', 'outputDir', 'packAs', 'readingDirection', 'retry', 'scanlator', 'seriesFolder', 'skipExisting', 'skipPages',
   ];
   const LIBRARY_KEYS = ['defaults', 'entries', 'error', 'exists', 'notice', 'outputDir', 'path', 'rev', 'text'];
   const FILE_TAGS = ['', 'added', 'changed'];
@@ -867,15 +867,13 @@ describe('the mock library', () => {
     expect(typeof library.outputDir).toBe('string');
     expect(typeof library.text).toBe('string');
     const defaults = library.defaults as Record<string, unknown>;
-    expect(Object.keys(defaults).sort()).toEqual(['extra', 'own', 'values', 'volumes']);
+    expect(Object.keys(defaults).sort()).toEqual(['own', 'values', 'volumes']);
     expect(Object.keys(defaults.values as object).sort()).toEqual(OPTION_KEYS);
     expect(Array.isArray(defaults.own)).toBe(true);
-    expect(Array.isArray(defaults.extra)).toBe(true);
     expect(Array.isArray(library.entries)).toBe(true);
     for (const entry of library.entries as Record<string, unknown>[]) {
       expect(Object.keys(entry).sort()).toEqual(ENTRY_KEYS);
       expect(Array.isArray(entry.own)).toBe(true);
-      expect(Array.isArray(entry.extra)).toBe(true);
       expect(Object.keys(entry.values as object).sort()).toEqual(OPTION_KEYS);
       expect(FILE_TAGS).toContain(entry.fileTag);
       expect(typeof entry.probing).toBe('boolean');
@@ -1223,15 +1221,26 @@ describe("the mock library's own options", () => {
     expect(packAs.text).not.toContain('1-7/8-16');
   });
 
-  it('clears every option a series has a control for, and keeps the keys it has none for', async () => {
+  it('clears every option a series has a control for, retries and concurrency included', async () => {
     const api = createMockApi('library-options');
     const or = (await api.library()).entries.find((e) => e.title === 'Omniscient Reader')!;
     await api.setLibraryOption(or.id, 'language', 'es');
+    await api.setLibraryOption(or.id, 'concurrency', '2');
     const cleared = await api.clearLibraryOptions(or.id);
     const series = cleared.entries.find((e) => e.id === or.id)!;
     expect(series.own).toEqual([]);
-    expect(series.extra).toEqual([{ key: 'retry', value: '3', line: 0 }]);
-    expect(cleared.text).toContain('  - url: https://toonily.com/serie/omniscient-reader/\n    retry: 3');
+    expect(cleared.text).not.toContain('retry');
+    expect(cleared.text).not.toContain('concurrency');
+  });
+
+  it('refuses a count outside its limits, as the backend does, and keeps the file as it was', async () => {
+    const api = createMockApi('library-options');
+    const before = await api.library();
+    const or = before.entries.find((e) => e.title === 'Omniscient Reader')!;
+    await expect(api.setLibraryOption(or.id, 'concurrency', '6')).rejects.toThrow();
+    await expect(api.setLibraryOption(or.id, 'retry', '4')).rejects.toThrow();
+    await expect(api.setLibraryDefault('concurrency-pages', '11')).rejects.toThrow();
+    expect((await api.library()).text).toBe(before.text);
   });
 
   it('refuses a value the setting refuses, and a defaults-only setting, and keeps the file as it was', async () => {

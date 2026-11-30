@@ -221,7 +221,6 @@ export namespace main {
 	    values: OptionsDTO;
 	    volumes: string;
 	    own: string[];
-	    extra: SettingDTO[];
 	    invalid?: LibraryInvalidDTO;
 	    probing: boolean;
 	    probeError: string;
@@ -250,7 +249,6 @@ export namespace main {
 	        this.values = this.convertValues(source["values"], OptionsDTO);
 	        this.volumes = source["volumes"];
 	        this.own = source["own"];
-	        this.extra = this.convertValues(source["extra"], SettingDTO);
 	        this.invalid = this.convertValues(source["invalid"], LibraryInvalidDTO);
 	        this.probing = source["probing"];
 	        this.probeError = source["probeError"];
@@ -275,22 +273,6 @@ export namespace main {
 		    }
 		    return a;
 		}
-	}
-	export class SettingDTO {
-	    key: string;
-	    value: string;
-	    line: number;
-	
-	    static createFrom(source: any = {}) {
-	        return new SettingDTO(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.key = source["key"];
-	        this.value = source["value"];
-	        this.line = source["line"];
-	    }
 	}
 	export class OptionsDTO {
 	    outputDir: string;
@@ -340,7 +322,6 @@ export namespace main {
 	    values: OptionsDTO;
 	    volumes: string;
 	    own: string[];
-	    extra: SettingDTO[];
 	
 	    static createFrom(source: any = {}) {
 	        return new LibraryValuesDTO(source);
@@ -351,7 +332,6 @@ export namespace main {
 	        this.values = this.convertValues(source["values"], OptionsDTO);
 	        this.volumes = source["volumes"];
 	        this.own = source["own"];
-	        this.extra = this.convertValues(source["extra"], SettingDTO);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -761,7 +741,6 @@ export namespace main {
 	        this.rows = source["rows"];
 	    }
 	}
-	
 	export class UpdateDTO {
 	    latest: string;
 	    url: string;

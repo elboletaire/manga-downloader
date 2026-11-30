@@ -280,6 +280,18 @@ func apply(e Entry, layers [][]Setting) (applied, error) {
 		}
 	}
 
+	// the flags take any uint8 and the download clamps them later, so a file is
+	// held to the ranges the CLI's help and the app's controls give
+	for _, c := range []struct {
+		key      string
+		value    uint8
+		min, max uint8
+	}{{"concurrency", s.MaxConcurrency.Chapters, 1, 5}, {"concurrency-pages", s.MaxConcurrency.Pages, 1, 10}, {"retry", s.Retry, 0, 3}} {
+		if st, set := last[c.key]; set && (c.value < c.min || c.value > c.max) {
+			return applied{}, &settingFailure{setting: st, err: fmt.Errorf("must be a whole number from %d to %d", c.min, c.max)}
+		}
+	}
+
 	s.SkipExisting = true
 	skip, err := core.Validate(&s)
 	if err != nil {

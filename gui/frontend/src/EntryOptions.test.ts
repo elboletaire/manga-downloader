@@ -64,13 +64,6 @@ describe('the own options panel', () => {
     expect(markup).toContain(en('library.own.reset', { name: en('options.format.label'), value: 'PDF' }));
   });
 
-  it('lists the keys with no control as also set in the file, and offers no reset for them', async () => {
-    const { library, keys } = await fixture();
-    const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
-    expect(markup).toContain(en('library.own.alsoSet', { count: 1, keys: 'retry: 3' }));
-    expect(count(markup, 'btn ghost small icon-only reset')).toBe(0);
-  });
-
   it('offers no browser switch: the library refuses it on a series', async () => {
     const { library, keys } = await fixture();
     const markup = panel(library, keys, titled(library, 'Berserk'));
@@ -78,9 +71,30 @@ describe('the own options panel', () => {
     expect(markup).not.toContain(en('options.browser.label'));
   });
 
-  it('turns Reset all off while the series sets nothing, and keeps its focus', async () => {
+  it('shows the retries as the series\' own, with a reset that names the default', async () => {
     const { library, keys } = await fixture();
-    const none = panel(library, keys, titled(library, 'Omniscient Reader'));
+    const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
+    expect(markup).toContain('data-field="retry"');
+    expect(count(markup, 'btn ghost small icon-only reset')).toBe(1);
+    expect(markup).toContain(en('library.own.reset', { name: en('options.retry.label'), value: '1' }));
+    expect(markup).not.toContain('also-set');
+  });
+
+  it('shows the retries and the concurrency with the Options limits, and no reset while the series sets none', async () => {
+    const { library, keys } = await fixture();
+    const markup = panel(library, keys, titled(library, 'Berserk'));
+    expect(markup).toContain('data-field="concurrency"');
+    expect(markup).toContain('data-field="concurrencyPages"');
+    expect(markup).toContain(`placeholder="5"`);
+    expect(markup).toContain(`placeholder="10"`);
+    expect(markup).toContain(`placeholder="1"`);
+  });
+
+  it('turns Reset all off while the series sets nothing, and keeps its focus', async () => {
+    const api = createMockApi('library-options');
+    const { library, keys } = await fixture();
+    const cleared = await api.clearLibraryOptions(titled(library, 'Omniscient Reader').id);
+    const none = panel(cleared, keys, titled(cleared, 'Omniscient Reader'));
     expect(none).toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
     const some = panel(library, keys, titled(library, 'Berserk'));
     expect(some).not.toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
@@ -139,7 +153,7 @@ describe('the own options panel', () => {
     const library = await api.setLibraryOption(titled(await api.library(), 'Omniscient Reader').id, 'compress', 'true');
     const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
     expect(markup).toContain(`<details class="advanced own-adv" open=""`);
-    expect(markup).toContain(en('library.own.advancedSet', { count: 1 }));
+    expect(markup).toContain(en('library.own.advancedSet', { count: 2 }));
   });
 
   it('reads the Advanced heading as one line: its name, then the count', async () => {
@@ -147,7 +161,7 @@ describe('the own options panel', () => {
     const { keys } = await fixture();
     const library = await api.setLibraryOption(titled(await api.library(), 'Omniscient Reader').id, 'compress', 'true');
     const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
-    expect(markup).toContain(`<h3>${en('options.advanced.title')} · ${en('library.own.advancedSet', { count: 1 })}</h3>`);
+    expect(markup).toContain(`<h3>${en('options.advanced.title')} · ${en('library.own.advancedSet', { count: 2 })}</h3>`);
   });
 
   it('names the library default pack as in the Volumes reset when it packs chapters', async () => {
@@ -158,13 +172,13 @@ describe('the own options panel', () => {
     expect(markup).toContain(en('library.own.reset', { name: en('library.own.volumesLabel'), value: en('options.packAs.chapters') }));
   });
 
-  it('lists output-dir with the keys that have no control, and clears nothing for Reset all', async () => {
+  it('lists output-dir as also set in the file, the one key the panel has no control for', async () => {
     const api = createMockApi('library-options');
     const { keys } = await fixture();
     const library = await api.setLibraryOption(titled(await api.library(), 'Omniscient Reader').id, 'output-dir', '/Users/reader/Comics');
     const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
-    expect(markup).toContain(en('library.own.alsoSet', { count: 2, keys: 'retry: 3, output-dir: /Users/reader/Comics' }));
-    expect(markup).toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
+    expect(markup).toContain(en('library.own.alsoSet', { keys: 'output-dir: /Users/reader/Comics' }));
+    expect(markup).not.toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
   });
 
   it('gives an own browser-visible a line of its own, and lets Reset all clear it, as the backend does', async () => {
@@ -174,7 +188,7 @@ describe('the own options panel', () => {
     const markup = panel(library, keys, entry);
     // React writes the apostrophe as an entity
     expect(markup).toContain(`<p class="hint">${en('library.own.browserVisibleNote').replace(/'/g, '&#x27;')}</p>`);
-    expect(markup).toContain(en('library.own.alsoSet', { count: 1, keys: 'retry: 3' }));
+    expect(markup).not.toContain('also-set');
     expect(markup).not.toContain('browser-visible: true');
     expect(markup).not.toMatch(new RegExp(`aria-disabled="true"[^>]*>${en('library.own.resetAll')}<`));
   });
@@ -184,9 +198,8 @@ describe('the own options panel', () => {
     expect(panel(library, keys, titled(library, 'Omniscient Reader'))).not.toContain(en('library.own.browserVisibleNote'));
   });
 
-  it('words also-set for one key and for several', () => {
-    expect(en('library.own.alsoSet', { count: 1, keys: 'retry: 3' })).toContain('for it');
-    expect(en('library.own.alsoSet', { count: 2, keys: 'retry: 3, x: 1' })).toContain('for them');
+  it('words also-set for the one key the panel has no control for, output-dir', () => {
+    expect(en('library.own.alsoSet', { keys: 'output-dir: /x' })).toContain('for it');
   });
 });
 

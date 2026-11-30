@@ -2,8 +2,10 @@
 // as a patch; App applies each patch over the last options sent, so two
 // controls can't overwrite each other's edits.
 
+import type { ReactNode } from 'react';
 import { browserSwitchOf } from './browserVisible';
 import { isBusy } from './run';
+import { countWriteOf } from './libraryOptions';
 import { avifEpubHint, avifSwitchOf, convertFlagsOf, convertPdfHint, convertValueOf, webpSwitchOf } from './convertImages';
 import { Check, Segmented, Switch, TextField } from './fields';
 import { errorMessage } from './format';
@@ -45,30 +47,41 @@ interface Props {
 interface CountFieldProps {
   label: string;
   hint: string;
-  value: number;
+  value: string;
   min: number;
   max: number;
-  disabled: boolean;
+  disabled?: boolean;
+  locked?: boolean;
+  placeholder?: string;
+  note?: ReactNode;
+  /** Given, a blank box clears the value instead of being refused (the library's panels, where the built-in one applies) */
+  onClear?: () => Promise<void>;
   onCommit: (value: number) => Promise<void>;
   onError: (message: string) => void;
 }
 
-/** A whole-number field with the CLI flag's limits, refusing anything outside them */
-function CountField({ label, hint, value, min, max, disabled, onCommit, onError }: CountFieldProps) {
+/** A whole-number field with the CLI flag's limits, refusing anything outside them. The library's panels share it */
+export function CountField({ label, hint, value, min, max, disabled, locked, placeholder, note, onClear, onCommit, onError }: CountFieldProps) {
   const { t } = useI18n();
   return (
     <TextField
       label={label}
-      value={String(value)}
+      value={value}
       mono
       disabled={disabled}
+      locked={locked}
+      placeholder={placeholder}
+      note={note}
       hint={hint}
       onCommit={(text) => {
-        const n = Number(text);
-        if (text.trim() === '' || !Number.isInteger(n) || n < min || n > max) {
+        const write = countWriteOf(text, min, max, onClear !== undefined);
+        if (write === null) {
           return Promise.reject(new Error(t('options.count.invalid', { min, max })));
         }
-        return onCommit(n);
+        if (write.clear) {
+          return onClear ? onClear() : Promise.resolve();
+        }
+        return onCommit(write.value);
       }}
       onError={onError}
     />
@@ -284,7 +297,7 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
           <CountField
             label={t('options.concurrency.chapters.label')}
             hint={t('options.concurrency.chapters.hint')}
-            value={o.concurrency}
+            value={String(o.concurrency)}
             min={1}
             max={5}
             disabled={locked}
@@ -294,7 +307,7 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
           <CountField
             label={t('options.concurrency.pages.label')}
             hint={t('options.concurrency.pages.hint')}
-            value={o.concurrencyPages}
+            value={String(o.concurrencyPages)}
             min={1}
             max={10}
             disabled={locked}
@@ -304,7 +317,7 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
           <CountField
             label={t('options.retry.label')}
             hint={t('options.retry.hint')}
-            value={o.retry}
+            value={String(o.retry)}
             min={0}
             max={3}
             disabled={locked}

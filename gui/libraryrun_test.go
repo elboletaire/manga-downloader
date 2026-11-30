@@ -742,3 +742,15 @@ func TestLibraryRowProgressCountsVolumesAsOneUnit(t *testing.T) {
 		t.Errorf("fraction = %v, want the second volume's half (0.5)", got)
 	}
 }
+
+func TestLibraryRunAppliesRetriesAndConcurrency(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    output-dir: /downloads\n    retry: 3\n    concurrency: 2\n    concurrency-pages: 4\n")
+	plan, err := a.ctrl.lib.planRun(nil)
+	if err != nil || len(plan.entries) != 1 {
+		t.Fatalf("plan = %d entries, %v; want the series", len(plan.entries), err)
+	}
+	s := plan.entries[0].Settings
+	if s.Retry != 3 || s.MaxConcurrency.Chapters != 2 || s.MaxConcurrency.Pages != 4 {
+		t.Errorf("run settings retry %d, concurrency %d, pages %d; want 3, 2, 4", s.Retry, s.MaxConcurrency.Chapters, s.MaxConcurrency.Pages)
+	}
+}

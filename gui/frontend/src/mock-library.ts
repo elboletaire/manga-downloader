@@ -46,7 +46,7 @@ const NOT_URL_INVALID: LibraryInvalid = { reason: NOT_URL.text, reasonMsg: NOT_U
 // the lookup of a URL with "unknown" in it fails with this reason, as the backend's probe does for a site it doesn't know
 const NOT_RECOGNISED = { key: 'library.reason.notRecognised', text: en('library.reason.notRecognised') };
 
-/** A series as the file names it: its URL, what the cache knows, its own options and the extra keys */
+/** A series as the file names it: its URL, what the cache knows and its own options */
 interface Seed {
   url: string;
   title: string;
@@ -55,7 +55,6 @@ interface Seed {
   own?: Partial<Options>;
   /** The series' own volume ranges, which it sets with its own packAs spec */
   volumes?: string;
-  extra?: Record<string, string>;
   last?: LibraryResult;
   /** the files the last update found, and the highest chapter it listed */
   existing?: number;
@@ -85,7 +84,7 @@ const SERIES = {
     title: 'Omniscient Reader',
     host: 'toonily.com',
     chapters: 268,
-    extra: { retry: '3' },
+    own: { retry: 3 },
     last: {
       result: 'failed',
       saved: 0,
@@ -146,7 +145,6 @@ function entryOf(id: number, seed: Seed, defaults: Options): LibraryEntry {
     values: { ...defaults, ...own },
     volumes: ranges,
     own: [...Object.keys(own), ...(ranges === '' ? [] : ['volumes'])],
-    extra: Object.entries(seed.extra ?? {}).map(([key, value]) => ({ key, value, line: 0 })),
     invalid: seed.invalid ?? null,
     probing: seed.probing ?? false,
     probeError: '',
@@ -222,7 +220,6 @@ function fileOf(
     // a series with no options of its own is a bare URL, as the writer keeps it
     const options = [
       ...e.own.map((field) => lineOf(field as keyof Options, e.values[field as keyof Options], e.volumes, true)),
-      ...e.extra.map((extra) => `${extra.key}: ${extra.value}`),
     ].filter((written): written is string => written !== null);
     // a series holds a map once it has been written to, even when its options are cleared: the writer keeps the map
     if (options.length === 0 && !(e as MockEntry).mapped) {
@@ -267,7 +264,6 @@ function libraryOf(opts: {
       values: defaults,
       volumes: '',
       own: defaultsOwn,
-      extra: [],
     },
     outputDir: defaults.outputDir,
     entries: numbered,
@@ -410,6 +406,9 @@ const MOCK_KEYS: { name: string; field: keyof Options; type: string; defaultsOnl
   { name: 'scanlator', field: 'scanlator', type: 'string' },
   { name: 'convert-images', field: 'convertImages', type: 'string' },
   { name: 'jpeg-quality', field: 'jpegQuality', type: 'int' },
+  { name: 'concurrency', field: 'concurrency', type: 'int' },
+  { name: 'concurrency-pages', field: 'concurrencyPages', type: 'int' },
+  { name: 'retry', field: 'retry', type: 'int' },
   { name: 'compress', field: 'compress', type: 'bool' },
   { name: 'skip-pages', field: 'skipPages', type: 'string' },
   { name: 'series-folder', field: 'seriesFolder', type: 'bool' },
@@ -436,15 +435,25 @@ function fieldValue(field: keyof Options, value: string): Options[keyof Options]
     case 'browserVisible':
       return value === 'true';
     case 'jpegQuality':
+    case 'concurrency':
+    case 'concurrencyPages':
+    case 'retry':
       return Number(value);
     default:
       return value;
   }
 }
 
+/** Whether a value is a whole number from min to max */
+function countOf(value: string, min: number, max: number): boolean {
+  const n = Number(value);
+
+  return value.trim() !== '' && Number.isInteger(n) && n >= min && n <= max;
+}
+
 /**
  * The reason the backend refuses a value it can't write, null when it's fine. Only the main checks:
- * skip-pages, convert-images, the JPEG quality and a template's braces.
+ * skip-pages, convert-images, the JPEG quality, the counts and a template's braces.
  */
 function refusalOf(key: string, value: string): string | null {
   switch (key) {
@@ -459,6 +468,12 @@ function refusalOf(key: string, value: string): string | null {
     }
     case 'jpeg-quality':
       return jpegQualityOf(value) === null ? 'jpeg-quality must be a whole number from 1 to 100' : null;
+    case 'concurrency':
+      return countOf(value, 1, 5) ? null : 'concurrency must be a whole number from 1 to 5';
+    case 'concurrency-pages':
+      return countOf(value, 1, 10) ? null : 'concurrency-pages must be a whole number from 1 to 10';
+    case 'retry':
+      return countOf(value, 0, 3) ? null : 'retry must be a whole number from 0 to 3';
     case 'filename-template':
       return value.split('{{').length !== value.split('}}').length ? "filename-template isn't a valid template" : null;
     default:
@@ -512,7 +527,7 @@ function applyDefault(library: Library, key: string, value: string | null, basel
     ...library,
     exists: true,
     rev: 'mock',
-    defaults: { values, volumes, own, extra: library.defaults.extra },
+    defaults: { values, volumes, own },
     outputDir: values.outputDir,
     entries: numbered,
     text,
@@ -587,7 +602,6 @@ function entryFor(id: number, url: string, defaults: Options): LibraryEntry {
     values: { ...defaults },
     volumes: '',
     own: [],
-    extra: [],
     invalid: host === '' ? NOT_URL_INVALID : null,
     probing: host !== '',
     probeError: '',
@@ -728,7 +742,7 @@ function relookup(prev: LibraryEntry, next: MockEntry): MockEntry {
   return { ...next, probing: true };
 }
 
-/** Every control's option of a series removed; the keys with no control stay in its entry */
+/** Every control's option of a series removed; output-dir stays in its entry */
 export function clearOptionsOf(library: Library, id: number): Library {
   const at = positionOf(library, id);
   const entry = library.entries[at];

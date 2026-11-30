@@ -17,7 +17,7 @@ import type { T as Translator } from './i18n';
 import { T, useI18n } from './i18n/react';
 import { FolderIcon } from './icons';
 import { lockedAttrs, unlessLocked } from './library';
-import { TEMPLATE_TOKENS } from './OptionsPanel';
+import { CountField, TEMPLATE_TOKENS } from './OptionsPanel';
 import {
   defaultWrite,
   formatName,
@@ -317,6 +317,42 @@ export function LibraryDefaults({ library, keys, updating, writing = false, writ
               }
               return put('jpegQuality', quality);
             }}
+            onError={onError}
+          />
+          <CountField
+            label={t('options.concurrency.chapters.label')}
+            hint={t('options.concurrency.chapters.hint')}
+            value={String(o.concurrency)}
+            min={1}
+            max={5}
+            locked={locked}
+            note={note('concurrency')}
+            onClear={() => put('concurrency', '')}
+            onCommit={(value) => put('concurrency', String(value))}
+            onError={onError}
+          />
+          <CountField
+            label={t('options.concurrency.pages.label')}
+            hint={t('options.concurrency.pages.hint')}
+            value={String(o.concurrencyPages)}
+            min={1}
+            max={10}
+            locked={locked}
+            note={note('concurrencyPages')}
+            onClear={() => put('concurrencyPages', '')}
+            onCommit={(value) => put('concurrencyPages', String(value))}
+            onError={onError}
+          />
+          <CountField
+            label={t('options.retry.label')}
+            hint={t('options.retry.hint')}
+            value={String(o.retry)}
+            min={0}
+            max={3}
+            locked={locked}
+            note={note('retry')}
+            onClear={() => put('retry', '')}
+            onCommit={(value) => put('retry', String(value))}
             onError={onError}
           />
           <Switch

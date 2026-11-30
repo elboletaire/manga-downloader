@@ -208,16 +208,17 @@ reason. You can remove it or move it, but its URL can only be fixed in the file.
 `defaults`, the settings every series takes: the folder (*Save · for every
 series*), *Series folders*, *Format*, *Reading direction*, *Pack as*, *Language*,
 *Scanlator*, the pages options and, under *Advanced*, the *Filename template*, the
-*JPEG quality* and *Show the browser window*. *Skip existing files* is always on
-in a library, and the tab says so.
+*JPEG quality*, *Chapters at once*, *Pages at once*, *Retries* and *Show the
+browser window*. *Skip existing files* is always on in a library, and the tab says
+so.
 
 A series' own options are set from its row: open the row's options button
 (*Uses the defaults* or *N own options*). An option the series sets shows *Set
 here*, with a ↻ button that takes it back to the library default. An option it
 doesn't set shows *Library default*. Changing an option there applies to that
 series only. *Reset all* clears every option the panel shows for the series. The
-settings the panel has no control for are listed under *Also set in the file*,
-and they stay in the file, as does the series' own folder. *Show the browser
+one setting the panel has no control for is the series' own folder: it's listed
+under *Also set in the file* and stays in the file. *Show the browser
 window* is a default only, so a series can't set it. If a series has it in the
 file anyway, its row shows the reason and *Fix it in the file*, and the series
 stays out of the update until you delete that line in the file.

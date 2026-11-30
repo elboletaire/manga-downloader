@@ -38,15 +38,14 @@ var libraryControls = map[string]string{
 	"series-folder":     "seriesFolder",
 	"filename-template": "filenameTemplate",
 	"browser-visible":   "browserVisible",
+	"concurrency":       "concurrency",
+	"concurrency-pages": "concurrencyPages",
+	"retry":             "retry",
 }
 
 // panelExcluded are the controlled settings the own-options panel never clears:
 // it has no folder control on a series, so Reset all leaves output-dir in the file.
 var panelExcluded = map[string]bool{"output-dir": true}
-
-// libraryExtraKeys are the settings with no control: the window lists them as
-// the file writes them and keeps them
-var libraryExtraKeys = []string{"retry", "concurrency", "concurrency-pages"}
 
 // LibraryDTO is the library the window shows: the series.yaml, its entries and
 // what the cache knows of each. Path is "" when there's no config folder.
@@ -86,17 +85,9 @@ type LibraryNoticeDTO struct {
 // LibraryValuesDTO is a set of settings, the file's defaults or an entry's own.
 // Volumes is the range text of a volume spec, "" for none, auto or parts.
 type LibraryValuesDTO struct {
-	Values  OptionsDTO   `json:"values"`
-	Volumes string       `json:"volumes"`
-	Own     []string     `json:"own"`
-	Extra   []SettingDTO `json:"extra"`
-}
-
-// SettingDTO is a setting the window has no control for, as the file writes it
-type SettingDTO struct {
-	Key   string `json:"key"`
-	Value string `json:"value"`
-	Line  int    `json:"line"`
+	Values  OptionsDTO `json:"values"`
+	Volumes string     `json:"volumes"`
+	Own     []string   `json:"own"`
 }
 
 // LibraryEntryDTO is one series. Values are what it runs with, the working ones where
@@ -123,7 +114,6 @@ type LibraryEntryDTO struct {
 	// Volumes is the range text of the entry's volumes, "" for auto, parts or none
 	Volumes string             `json:"volumes"`
 	Own     []string           `json:"own"`
-	Extra   []SettingDTO       `json:"extra"`
 	Invalid *LibraryInvalidDTO `json:"invalid"`
 	Probing bool               `json:"probing"`
 	// ProbeError is the probe's error text. The window shows ProbeErrorMsg, translated,
@@ -671,7 +661,7 @@ func (l *libraryState) buildLocked() LibraryDTO {
 		Path:      l.path,
 		Error:     l.fileErr,
 		Notice:    l.notice,
-		Defaults:  LibraryValuesDTO{Values: l.valuesOf(l.defaults, nil), Volumes: volumesText(l.defaults.Volumes), Own: []string{}, Extra: []SettingDTO{}},
+		Defaults:  LibraryValuesDTO{Values: l.valuesOf(l.defaults, nil), Volumes: volumesText(l.defaults.Volumes), Own: []string{}},
 		OutputDir: l.valuesOf(l.defaults, nil).OutputDir,
 		Entries:   []LibraryEntryDTO{},
 	}
@@ -680,7 +670,6 @@ func (l *libraryState) buildLocked() LibraryDTO {
 	}
 	if l.file != nil {
 		dto.Defaults.Own = ownOf(l.file.Defaults)
-		dto.Defaults.Extra = extraOf(l.file.Defaults)
 	}
 
 	var cache *library.Cache
@@ -705,7 +694,6 @@ func (l *libraryState) entryDTO(row libraryRow, cache *library.Cache) LibraryEnt
 		Values:  l.valuesOf(row.values, e.Settings),
 		Volumes: volumesText(row.values.Volumes),
 		Own:     ownOf(e.Settings),
-		Extra:   extraOf(e.Settings),
 		FileTag: l.tags[row.ID],
 		Invalid: invalidOf(row.Res),
 	}
@@ -782,18 +770,6 @@ func ownOf(settings []library.Setting) []string {
 	}
 
 	return own
-}
-
-// extraOf lists the settings that have no control, as the file writes them
-func extraOf(settings []library.Setting) []SettingDTO {
-	extra := []SettingDTO{}
-	for _, s := range settings {
-		if slices.Contains(libraryExtraKeys, s.Key) {
-			extra = append(extra, SettingDTO{Key: s.Key, Value: s.Value, Line: s.Line})
-		}
-	}
-
-	return extra
 }
 
 // volumesRanges is whether a volumes setting names chapter ranges, rather than
@@ -1444,8 +1420,7 @@ func (a *App) ClearLibraryOption(id int, key string) (LibraryDTO, error) {
 }
 
 // ClearLibraryOptions removes from the series with id every setting the
-// own-options panel can clear. The settings with no control (see libraryExtraKeys)
-// and output-dir stay as they are.
+// own-options panel can clear. output-dir stays as it is.
 func (a *App) ClearLibraryOptions(id int) (LibraryDTO, error) {
 	keys := panelKeys()
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countWriteOf,
   defaultWrite,
   entryTextWrite,
   entryVolumesValue,
@@ -180,5 +181,27 @@ describe('shouldRefocus', () => {
   it('drops the request when the user tabbed to another field, even of the same panel', () => {
     expect(shouldRefocus(asked, other)).toBe(false);
     expect(shouldRefocus(null, other)).toBe(false);
+  });
+});
+
+describe('a count box', () => {
+  it('writes a whole number inside its limits', () => {
+    expect(countWriteOf('3', 0, 3, false)).toEqual({ clear: false, value: 3 });
+    expect(countWriteOf(' 1 ', 1, 5, true)).toEqual({ clear: false, value: 1 });
+  });
+
+  it('clears on a blank box only where a blank clears, the library\'s panels', () => {
+    expect(countWriteOf('', 1, 5, true)).toEqual({ clear: true });
+    expect(countWriteOf('   ', 1, 5, true)).toEqual({ clear: true });
+    // the Options tab stays strict: a blank box is refused, as a number outside the limits is
+    expect(countWriteOf('', 1, 5, false)).toBeNull();
+  });
+
+  it('refuses what is not a whole number inside its limits', () => {
+    expect(countWriteOf('6', 1, 5, true)).toBeNull();
+    expect(countWriteOf('0', 1, 5, true)).toBeNull();
+    expect(countWriteOf('2.5', 1, 5, true)).toBeNull();
+    expect(countWriteOf('x', 1, 5, true)).toBeNull();
+    expect(countWriteOf('4', 0, 3, true)).toBeNull();
   });
 });

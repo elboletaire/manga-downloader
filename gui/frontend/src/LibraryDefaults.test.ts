@@ -59,6 +59,22 @@ describe('the Defaults form', () => {
     expect(markup).toContain(en('library.defaults.scanlator'));
   });
 
+  it('shows the retries and the concurrency under Advanced, with the Options labels', async () => {
+    const { library, keys } = await fixture();
+    const markup = form(library, keys);
+    const advanced = markup.indexOf(en('options.advanced.title'));
+    for (const label of ['options.concurrency.chapters.label', 'options.concurrency.pages.label', 'options.retry.label']) {
+      expect(markup).toContain(en(label));
+      expect(markup.indexOf(en(label))).toBeGreaterThan(advanced);
+    }
+  });
+
+  it('writes each count to the file key its control shows', async () => {
+    const { keys } = await fixture();
+    const field = Object.fromEntries(keys.map((k) => [k.name, k.field]));
+    expect(field).toMatchObject({ concurrency: 'concurrency', 'concurrency-pages': 'concurrencyPages', retry: 'retry' });
+  });
+
   it('says how many series set an option of their own', async () => {
     const { library, keys } = await fixture();
     expect(form(library, keys)).toContain(en('library.defaults.othersOwn', { count: 1 }));

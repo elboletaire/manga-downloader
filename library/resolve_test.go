@@ -510,6 +510,31 @@ func TestResolveSkippingWithNoFailureHasNoError(t *testing.T) {
 	}
 }
 
+func TestCountSettingsHoldToTheirRanges(t *testing.T) {
+	for _, tc := range []struct {
+		key, value string
+		ok         bool
+	}{
+		{"concurrency", "1", true}, {"concurrency", "5", true}, {"concurrency", "6", false}, {"concurrency", "0", false},
+		{"concurrency-pages", "10", true}, {"concurrency-pages", "11", false},
+		{"retry", "0", true}, {"retry", "3", true}, {"retry", "4", false},
+	} {
+		if err := CheckSetting(tc.key, tc.value); (err == nil) != tc.ok {
+			t.Errorf("%s %s: err %v, want accepted %v", tc.key, tc.value, err, tc.ok)
+		}
+	}
+
+	// a hand-edited file is held to the same ranges
+	f, err := Parse([]byte("series:\n  - url: https://a.example/1\n    concurrency: 9\n"), "series.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rs, err := f.Resolve(nil)
+	if err != nil || len(rs) != 1 || rs[0].Err == nil {
+		t.Errorf("concurrency 9 in a file: resolved %+v, %v; want the entry refused", rs, err)
+	}
+}
+
 func TestCheckSettingJudgesTheValueAlone(t *testing.T) {
 	if err := CheckSetting("format", "pdf"); err != nil {
 		t.Errorf("format pdf refused: %v", err)

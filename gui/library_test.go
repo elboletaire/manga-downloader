@@ -216,9 +216,8 @@ func TestLibraryIgnoresGuiOptions(t *testing.T) {
 
 func TestLibraryControlsCoverEveryKey(t *testing.T) {
 	for _, k := range library.Keys() {
-		_, control := libraryControls[k.Name]
-		if !control && !slices.Contains(libraryExtraKeys, k.Name) {
-			t.Errorf("library key %q is in neither libraryControls nor libraryExtraKeys", k.Name)
+		if _, control := libraryControls[k.Name]; !control {
+			t.Errorf("library key %q has no libraryControls entry", k.Name)
 		}
 	}
 
@@ -439,7 +438,7 @@ func assertNoNullSlices(t *testing.T, name string, v any) {
 	if err := json.Unmarshal(raw, &tree); err != nil {
 		t.Fatal(err)
 	}
-	slicesKeys := map[string]bool{"entries": true, "own": true, "extra": true, "rows": true, "failures": true, "failedIDs": true, "keys": true}
+	slicesKeys := map[string]bool{"entries": true, "own": true, "rows": true, "failures": true, "failedIDs": true, "keys": true}
 	var walk func(path string, n any)
 	walk = func(path string, n any) {
 		switch n := n.(type) {
@@ -774,32 +773,63 @@ func TestSetLibraryDefaultFixesABrokenDefault(t *testing.T) {
 	}
 }
 
-func TestClearLibraryOptionsKeepsExtraKeys(t *testing.T) {
-	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: epub\n    retry: 3\n    language: en\n")
+func TestClearLibraryOptionsClearsRetriesAndConcurrency(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: epub\n    retry: 3\n    concurrency: 2\n    concurrency-pages: 4\n    language: en\n")
 	id := a.CheckLibrary().Entries[0].ID
-	dto, err := a.ClearLibraryOptions(id)
-	if err != nil {
+	if _, err := a.ClearLibraryOptions(id); err != nil {
 		t.Fatal(err)
 	}
 	text := libraryText(t, a)
-	if strings.Contains(text, "format") || strings.Contains(text, "language") || !strings.Contains(text, "retry: 3") {
-		t.Errorf("file %q, want only retry left", text)
+	if strings.Contains(text, "format") || strings.Contains(text, "language") || strings.Contains(text, "retry") || strings.Contains(text, "concurrency") {
+		t.Errorf("file %q, want every control's option cleared", text)
 	}
-	if len(dto.Entries[0].Extra) != 1 || dto.Entries[0].Extra[0].Key != "retry" {
-		t.Errorf("extra %+v, want retry", dto.Entries[0].Extra)
+}
+
+func TestLibraryShowsRetriesAndConcurrencyAsControls(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    output-dir: /downloads\n    retry: 3\n    concurrency: 2\n    concurrency-pages: 4\n")
+	dto := a.CheckLibrary()
+	e := dto.Entries[0]
+	if e.Values.Retry != 3 || e.Values.Concurrency != 2 || e.Values.ConcurrencyPages != 4 {
+		t.Errorf("entry values retry %d, concurrency %d, pages %d; want 3, 2, 4", e.Values.Retry, e.Values.Concurrency, e.Values.ConcurrencyPages)
+	}
+	for _, field := range []string{"retry", "concurrency", "concurrencyPages"} {
+		if !slices.Contains(e.Own, field) {
+			t.Errorf("own %v, want %s", e.Own, field)
+		}
+	}
+
+	fields := map[string]string{}
+	for _, k := range a.LibraryKeys() {
+		fields[k.Name] = k.Field
+	}
+	for name, field := range map[string]string{"retry": "retry", "concurrency": "concurrency", "concurrency-pages": "concurrencyPages"} {
+		if fields[name] != field {
+			t.Errorf("key %q shows as %q, want %q", name, fields[name], field)
+		}
+	}
+}
+
+func TestLibraryDefaultsSetRetriesAndConcurrency(t *testing.T) {
+	a := newLibraryApp(t, "defaults:\n  output-dir: /downloads\n  concurrency-pages: 4\n  retry: 0\nseries:\n  - https://a.example/1\n")
+	dto := a.CheckLibrary()
+	if dto.Defaults.Values.ConcurrencyPages != 4 || dto.Defaults.Values.Retry != 0 || dto.Defaults.Values.Concurrency != 5 {
+		t.Errorf("defaults %+v, want pages 4, retry 0, concurrency 5", dto.Defaults.Values)
+	}
+	if !slices.Contains(dto.Defaults.Own, "concurrencyPages") || !slices.Contains(dto.Defaults.Own, "retry") {
+		t.Errorf("defaults own %v, want concurrencyPages and retry", dto.Defaults.Own)
 	}
 }
 
 func TestClearLibraryOptionsKeepsOutputDirAndComments(t *testing.T) {
-	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: epub\n    output-dir: /downloads\n    retry: 3 # kept\n")
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: epub\n    output-dir: /downloads # kept\n    retry: 3\n")
 	id := a.CheckLibrary().Entries[0].ID
 	dto, err := a.ClearLibraryOptions(id)
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := libraryText(t, a)
-	if strings.Contains(text, "format") || !strings.Contains(text, "output-dir: /downloads") || !strings.Contains(text, "retry: 3 # kept") {
-		t.Errorf("file %q, want output-dir and retry left, comment kept", text)
+	if strings.Contains(text, "format") || strings.Contains(text, "retry") || !strings.Contains(text, "output-dir: /downloads # kept") {
+		t.Errorf("file %q, want output-dir left with its comment, and the controls cleared", text)
 	}
 	if !slices.Contains(dto.Entries[0].Own, "outputDir") {
 		t.Errorf("own %v, want outputDir kept", dto.Entries[0].Own)

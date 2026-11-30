@@ -237,13 +237,6 @@ export interface LibraryState {
   finished: boolean;
 }
 
-/** A setting a library file holds that the window has no control for, as the file writes it */
-export interface LibrarySetting {
-  key: string;
-  value: string;
-  line: number;
-}
-
 /** A set of settings: the file's defaults, which every entry takes, or an entry's own */
 export interface LibraryValues {
   /** The options the settings give; values.outputDir is "" when the file names no folder */
@@ -252,7 +245,6 @@ export interface LibraryValues {
   volumes: string;
   /** The options the file sets (their names in Options; "volumes" for a range spec) */
   own: string[];
-  extra: LibrarySetting[];
 }
 
 /** Why the library file can't be read or resolved; line is 0 when it has none */
@@ -308,7 +300,6 @@ export interface LibraryEntry {
   /** The range text of the entry's volumes, "" for auto, parts or none */
   volumes: string;
   own: string[];
-  extra: LibrarySetting[];
   invalid: LibraryInvalid | null;
   probing: boolean;
   probeError: string;

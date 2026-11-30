@@ -16,7 +16,7 @@ import { errorMessage } from './format';
 import { T, useI18n } from './i18n/react';
 import { RefreshIcon } from './icons';
 import { lockedAttrs, seriesName, unlessLocked } from './library';
-import { TEMPLATE_TOKENS } from './OptionsPanel';
+import { CountField, TEMPLATE_TOKENS } from './OptionsPanel';
 import {
   entryTextWrite,
   entryVolumesValue,
@@ -62,6 +62,9 @@ const CLEARABLE: string[] = [
   'convertImages',
   'compress',
   'jpegQuality',
+  'concurrency',
+  'concurrencyPages',
+  'retry',
   'filenameTemplate',
   'seriesFolder',
   'browserVisible',
@@ -211,15 +214,18 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
   /** The reset of a field: its flag cleared, and the field refocused */
   const resetOf = (field: keyof Options) => () => act(() => request(field, null), [field]);
 
-  const advancedOwn = ['convertImages', 'compress', 'jpegQuality', 'filenameTemplate', 'seriesFolder'].filter((name) =>
-    own(name as keyof Options),
-  ).length;
-  // what the panel can't set is listed as the file has it: the keys with no control, and output-dir.
-  // browser-visible has no control either, but Reset all clears it, so it has a line of its own
-  const kept = [
-    ...entry.extra.map((x) => ({ key: x.key, value: x.value })),
-    ...(own('outputDir') ? [{ key: 'output-dir', value: entry.values.outputDir }] : []),
-  ];
+  const advancedOwn = [
+    'convertImages',
+    'compress',
+    'jpegQuality',
+    'concurrency',
+    'concurrencyPages',
+    'retry',
+    'filenameTemplate',
+    'seriesFolder',
+  ].filter((name) => own(name as keyof Options)).length;
+  // what the panel can't set is listed as the file has it: output-dir, the one key with no control here
+  const keptOutputDir = own('outputDir') ? `output-dir: ${entry.values.outputDir}` : '';
   const clearable = entry.own.some((name) => CLEARABLE.includes(name));
   const hintOf = format === 'epub' ? avifEpubHint(t) : format === 'pdf' ? convertPdfHint(t) : t('options.pages.convertHint');
 
@@ -440,6 +446,66 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
             />
           </div>
 
+          <div className={ofieldClass(own('concurrency'))} data-field="concurrency">
+            <CountField
+              label={t('options.concurrency.chapters.label')}
+              hint={t('options.concurrency.chapters.hint')}
+              value={own('concurrency') ? String(entry.values.concurrency) : ''}
+              min={1}
+              max={5}
+              placeholder={String(defaults.concurrency)}
+              locked={locked}
+              note={slotOf(
+                own('concurrency'),
+                t('options.concurrency.chapters.label'),
+                String(defaults.concurrency),
+                t('library.own.libraryDefault'),
+                resetOf('concurrency'),
+              )}
+              onClear={() => putText('concurrency', '')}
+              onCommit={(value) => putText('concurrency', String(value))}
+              onError={onError}
+            />
+          </div>
+
+          <div className={ofieldClass(own('concurrencyPages'))} data-field="concurrencyPages">
+            <CountField
+              label={t('options.concurrency.pages.label')}
+              hint={t('options.concurrency.pages.hint')}
+              value={own('concurrencyPages') ? String(entry.values.concurrencyPages) : ''}
+              min={1}
+              max={10}
+              placeholder={String(defaults.concurrencyPages)}
+              locked={locked}
+              note={slotOf(
+                own('concurrencyPages'),
+                t('options.concurrency.pages.label'),
+                String(defaults.concurrencyPages),
+                t('library.own.libraryDefault'),
+                resetOf('concurrencyPages'),
+              )}
+              onClear={() => putText('concurrencyPages', '')}
+              onCommit={(value) => putText('concurrencyPages', String(value))}
+              onError={onError}
+            />
+          </div>
+
+          <div className={ofieldClass(own('retry'))} data-field="retry">
+            <CountField
+              label={t('options.retry.label')}
+              hint={t('options.retry.hint')}
+              value={own('retry') ? String(entry.values.retry) : ''}
+              min={0}
+              max={3}
+              placeholder={String(defaults.retry)}
+              locked={locked}
+              note={slotOf(own('retry'), t('options.retry.label'), String(defaults.retry), t('library.own.libraryDefault'), resetOf('retry'))}
+              onClear={() => putText('retry', '')}
+              onCommit={(value) => putText('retry', String(value))}
+              onError={onError}
+            />
+          </div>
+
           <div className={ofieldClass(own('jpegQuality'))} data-field="jpegQuality">
             <TextField
               label={t('options.pages.quality.label')}
@@ -510,11 +576,7 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
       {own('browserVisible') && <p className="hint">{t('library.own.browserVisibleNote')}</p>}
       <div className="panel-foot">
         <p className="hint">
-          {kept.length > 0 && (
-            <span className="also-set">
-              {t('library.own.alsoSet', { count: kept.length, keys: kept.map((x) => `${x.key}: ${x.value}`).join(', ') })}
-            </span>
-          )}
+          {keptOutputDir !== '' && <span className="also-set">{t('library.own.alsoSet', { keys: keptOutputDir })}</span>}
         </p>
         <button
           type="button"

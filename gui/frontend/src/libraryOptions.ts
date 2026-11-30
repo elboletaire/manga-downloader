@@ -94,6 +94,19 @@ export function jpegQualityOf(text: string): string | null {
   return Number.isInteger(quality) && quality >= 1 && quality <= 100 ? String(quality) : null;
 }
 
+/**
+ * What a count box commits: a whole number from min to max is written, and a blank box clears the value
+ * only when clears is set (the library's panels, where the built-in value applies). null is a refusal.
+ */
+export function countWriteOf(text: string, min: number, max: number, clears: boolean): { clear: true } | { clear: false; value: number } | null {
+  if (text.trim() === '') {
+    return clears ? { clear: true } : null;
+  }
+  const n = Number(text);
+
+  return Number.isInteger(n) && n >= min && n <= max ? { clear: false, value: n } : null;
+}
+
 /** The text a setting's value is written as in the file, as the Options hold it */
 export function valueText(value: Options[keyof Options]): string {
   return typeof value === 'boolean' || typeof value === 'number' ? String(value) : value;
