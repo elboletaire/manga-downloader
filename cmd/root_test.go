@@ -1166,4 +1166,23 @@ func TestCloseOpenRangesNamesTheBundleUpToTheLastChapter(t *testing.T) {
 	if _, open := closeOpenRanges(rngs, 1150); open {
 		t.Error("closeOpenRanges reports an open end in 1-10,12")
 	}
+
+	// an open range past the last listed chapter names as that chapter, not a reversed range
+	rngs, err = ranges.Parse("1200-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed, open = closeOpenRanges(rngs, 1150)
+	if !open || ranges.Format(closed) != "1200" {
+		t.Errorf("closeOpenRanges(1200-) = %q, open %v; want 1200, true", ranges.Format(closed), open)
+	}
+
+	rngs, err = ranges.Parse("1-10,1000-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed, open = closeOpenRanges(rngs, 1150)
+	if !open || ranges.Format(closed) != "1-10,1000-1150" {
+		t.Errorf("closeOpenRanges(1-10,1000-) = %q, open %v; want 1-10,1000-1150, true", ranges.Format(closed), open)
+	}
 }

@@ -84,10 +84,9 @@ func printLibraryStatus(w io.Writer, resolved []library.Resolved, cache *library
 	}
 }
 
-// libraryStatusLines describes a series' cache entry: its chapter range when it has one,
-// its files or chapters, then its last update and its folder. A series no run has recorded
-// reads as never updated; one whose first run failed before it opened keeps no chapter
-// count, so only its last update shows.
+// libraryStatusLines describes a series' cache entry: its chapter range, its files or
+// chapters, its last update and folder. A series no run recorded reads as never updated;
+// one whose first run failed before opening shows only its last update.
 func libraryStatusLines(e library.CacheEntry, chapters []ranges.Range, at time.Time) []string {
 	var counts []string
 	switch {
