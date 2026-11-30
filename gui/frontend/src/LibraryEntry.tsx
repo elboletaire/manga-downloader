@@ -411,8 +411,8 @@ export function LibraryEntry({
             <span style={{ transform: `scaleX(${row.fraction})` }} />
           </div>
         ) : (
-          // a series in an update keeps the bar's room, so the list doesn't jump as downloads start and end
-          row !== null && <div className="bar entry-bar bar-idle" aria-hidden="true" />
+          // every row keeps the bar's room, so the list doesn't jump when an update starts or a download ends
+          <div className="bar entry-bar bar-idle" aria-hidden="true" />
         )}
       </div>
       {options}
