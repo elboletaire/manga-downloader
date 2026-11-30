@@ -121,7 +121,7 @@ const (
 	MaxChapterConcurrency     = 5
 	DefaultPageConcurrency    = 10
 	MaxPageConcurrency        = 10
-	DefaultRetry              = 1
+	DefaultRetry              = 3
 	MaxRetry                  = 3
 )
 

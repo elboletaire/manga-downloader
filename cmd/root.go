@@ -414,7 +414,7 @@ func init() {
 	rootCmd.Flags().IntVar(&settings.JPEGQuality, "jpeg-quality", grabber.JPEGQualityDefault, "quality (1-100) of the jpeg pages made by --convert-images and --compress")
 	rootCmd.Flags().StringVar(&settings.Volumes, "volumes", "", `pack one file per volume: "auto" uses the site's volumes, "parts" packs the parts of a chapter into one file named after it, or give chapter ranges, one group per volume ("1-7/8-16"), "N:" giving a group's number ("16:112-114"); chapters outside every volume are packed on their own`)
 	rootCmd.Flags().BoolVar(&settings.BrowserVisible, "browser-visible", false, "always show the browser window; rarely needed, as it opens on its own for sites that need it")
-	rootCmd.Flags().Uint8VarP(&settings.Retry, "retry", "r", 1, "number of retries for failed page downloads, hard-limited to 3 (0 disables retrying)")
+	rootCmd.Flags().Uint8VarP(&settings.Retry, "retry", "r", 3, "number of retries for failed page downloads, hard-limited to 3 (0 disables retrying)")
 	// no shorthand on purpose: a long flag takes the next argument verbatim as
 	// its value (pflag never looks for a leading "-" there), so `--skip-pages
 	// -1` works just like `--skip-pages=-1`. A shorthand wouldn't: "-S-1"

@@ -581,9 +581,8 @@ func (t Tcb) readerImage(pageNum int, u string) Page {
 		u = t.BaseUrl() + u
 	}
 	return Page{
-		Number:     int64(pageNum + 1),
-		URL:        u,
-		RetryFlaky: t.retryFlaky(),
+		Number: int64(pageNum + 1),
+		URL:    u,
 	}
 }
 

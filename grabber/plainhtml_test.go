@@ -1443,24 +1443,6 @@ func TestPlainHTMLNextTemplateReader(t *testing.T) {
 	}
 }
 
-func TestRetryFlakyOptIn(t *testing.T) {
-	for url, want := range map[string]bool{
-		"https://mangazin.org/manga/x/":     true,
-		"https://www.mangazin.org/manga/x/": true,
-		"https://manhwaonline.org/manga/x/": true,
-		"https://toongod.cc/webtoon/x/":     true,
-		"https://manhuaplus.top/manga/x/":   true,
-		"https://example.com/manga/x/":      false,
-	} {
-		if got := (&Grabber{URL: url}).retryFlaky(); got != want {
-			t.Errorf("retryFlaky(%s) = %v, want %v", url, got, want)
-		}
-	}
-	if (*Grabber)(nil).retryFlaky() {
-		t.Error("a nil grabber must not opt in")
-	}
-}
-
 // TestFetchTitleFallback covers series pages whose Title selector finds
 // nothing: the title then comes from og:title or <title>, minus the site's
 // own name, else from the series URL. The HTML is trimmed from the real pages.

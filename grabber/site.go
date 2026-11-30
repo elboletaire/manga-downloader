@@ -316,20 +316,6 @@ func (g Grabber) BaseUrl() string {
 	return u.Scheme + "://" + u.Host
 }
 
-// retryFlakyHosts are the sites whose origin fails pages at random with a
-// 404, a 5xx or an HTML page (see Page.RetryFlaky).
-var retryFlakyHosts = []string{"mangazin.org", "manhwaonline.org", "toongod.cc", "manhuaplus.top"}
-
-// retryFlaky reports whether the site's pages opt in to Page.RetryFlaky
-func (g *Grabber) retryFlaky() bool {
-	if g == nil {
-		return false
-	}
-	u, _ := url.Parse(g.URL)
-	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
-	return slices.Contains(retryFlakyHosts, host)
-}
-
 // GetPreferredLanguage returns the preferred language for the site
 func (g Grabber) GetPreferredLanguage() string {
 	return g.Settings.Language
