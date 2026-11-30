@@ -8,7 +8,7 @@
   "updateBusy": "l'actualització ja és en curs",
   "updateWaitDownload": "espera que acabi la descàrrega o l'actualització de la biblioteca, o cancel·la-la, abans d'actualitzar",
   "updateDownload": "no s'ha pogut descarregar l'actualització: {{reason}}",
-  "updateMeanwhile": "s'ha iniciat una descàrrega o una actualització de la biblioteca: acaba-la o cancel·la-la i actualitza de nou",
+  "updateMeanwhile": "s'ha iniciat mentrestant una descàrrega o una actualització de la biblioteca: acaba-la o cancel·la-la i actualitza de nou",
   "updateRestart": "Actualitzat a {{version}}, però no s'ha pogut reiniciar; obre Manga Downloader un altre cop",
   "updateInstaller": "no s'ha pogut iniciar l'instal·lador: {{reason}}",
   "notReady": "la finestra encara no és a punt",
@@ -32,6 +32,6 @@
   "libraryNoEntry": "aquesta sèrie ja no és a la biblioteca",
   "libraryChangedAgain": "el series.yaml ha canviat de nou mentre es desava, així que no s'ha escrit res. Torna-ho a provar",
   "librarySaveFailed": "no s'ha pogut desar el series.yaml: {{reason}}",
-  "libraryNothing": "cap sèrie de la biblioteca es pot actualitzar",
+  "libraryNothing": "cap sèrie de la biblioteca no es pot actualitzar",
   "libraryUpdating": "la biblioteca s'està actualitzant"
 }

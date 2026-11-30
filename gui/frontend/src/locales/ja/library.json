@@ -3,7 +3,7 @@
     "notURL": "URLではありません。http://かhttps://で始めてください"
   },
   "reason": {
-    "needsPerson": "ブラウザのウィンドウで人がチェックを通す必要があります",
+    "needsPerson": "ブラウザーウィンドウで人による確認が必要です",
     "notRecognised": "サイトを認識できません",
     "failedChapters_one": "{{count}}話が失敗",
     "failedChapters_other": "{{count}}話が失敗"
@@ -14,7 +14,7 @@
     "saved": "保存済み",
     "notCreated": "未作成",
     "unreadable": "読み込めません",
-    "reloadTitle": "series.yaml を読み直す"
+    "reloadTitle": "series.yamlを読み直す"
   },
   "list": {
     "title": "ライブラリ",
@@ -25,12 +25,12 @@
     "withOwn_other": "{{count}}件に個別オプション",
     "cantUpdate_one": "{{count}}件は更新できません",
     "cantUpdate_other": "{{count}}件は更新できません",
-    "foot": "<kbd>Enter</kbd> で URL を保存 · 取っ手の <kbd>↑</kbd> <kbd>↓</kbd> で作品を移動 · 最後の欄を埋めると新しい欄が増えます"
+    "foot": "<kbd>Enter</kbd> でURLを保存 · ハンドルで <kbd>↑</kbd> <kbd>↓</kbd> を押すと作品を移動 · 最後の欄を埋めると新しい欄が増えます"
   },
   "empty": {
     "title": "ライブラリは空です",
     "note": "一覧は <code>series.yaml</code> に保存されます。コマンドラインの <code>manga-downloader library</code> も同じファイルを読みます。",
-    "text": "フォローしている作品の URL を一つずつ追加してください。"
+    "text": "フォローしている作品のURLを一つずつ追加してください。"
   },
   "entry": {
     "usesDefaults": "既定の設定を使用",
@@ -38,7 +38,7 @@
     "ownOptions_other": "個別オプション",
     "files_one": "{{count}}ファイル",
     "files_other": "{{count}}ファイル",
-    "latest": "最新 {{number}}話",
+    "latest": "最新 第{{number}}話",
     "checking": "URLを確認中…",
     "failedLast": "前回は失敗: {{error}}",
     "lookupFailed": "確認できませんでした",
@@ -46,33 +46,33 @@
     "tagAdded": "ファイルに追加",
     "tagChanged": "ファイルで変更",
     "urlLabel": "{{name}}のURL",
-    "gripLabel": "{{name}} を移動（{{count}} 件中 {{position}} 番目）。ドラッグするか、↑ ↓ キーを押してください。",
+    "gripLabel": "{{name}}を移動（{{count}}件中{{position}}番目）。ドラッグするか、↑ ↓ キーを押してください。",
     "gripTitle": "ドラッグで並べ替え、または ↑ ↓ キー",
-    "remove": "{{name}} をライブラリから削除",
+    "remove": "{{name}}をライブラリから削除",
     "removeTitle": "ライブラリから削除",
     "saving": "保存中…",
-    "clearHint": "URL を消すとこの作品を削除します",
+    "clearHint": "URLを消すとこの作品を削除します",
     "fixInFile": "ファイルで直してください",
-    "addPlaceholder": "作品の URL を貼り付けて追加",
-    "addLabel": "作品を追加: その URL",
+    "addPlaceholder": "作品のURLを貼り付けて追加",
+    "addLabel": "追加する作品のURL",
     "optionsTitle": "{{name}}: 個別オプション",
     "optionsLabel": "{{name}}の個別オプション（{{count}}）",
     "updated": "{{when}}に更新",
     "notUpdatedYet": "まだ更新していません"
   },
   "changed": {
-    "text": "<strong>series.yaml がディスク上で変更</strong>されたため、読み直しました: {{changes}}。",
-    "textNone": "<strong>series.yaml がディスク上で変更</strong>されたため、読み直しました。",
+    "text": "<strong>series.yamlがディスク上で変更</strong>されたため、読み直しました: {{changes}}。",
+    "textNone": "<strong>series.yamlがディスク上で変更</strong>されたため、読み直しました。",
     "added_one": "{{count}}件追加",
     "added_other": "{{count}}件追加",
     "changed_one": "{{count}}件変更",
     "changed_other": "{{count}}件変更",
     "removed_one": "{{count}}件削除",
     "removed_other": "{{count}}件削除",
-    "dismiss": "非表示"
+    "dismiss": "閉じる"
   },
   "broken": {
-    "text": "<strong>series.yaml を読み込めません</strong>。ライブラリは最後に読めた状態で表示しており、ここでは変更できません。",
+    "text": "<strong>series.yamlを読み込めません</strong>。ライブラリは最後に読めた状態で表示しており、ここでは変更できません。",
     "line": "{{line}}行目: {{reason}}",
     "openFile": "ファイルを開く"
   },
@@ -85,15 +85,15 @@
     "title": "このURLをライブラリに追加します。タイトルと話数はこの一覧のものを使います",
     "already": "ライブラリに追加済み",
     "added": "ライブラリに追加しました。",
-    "refusedLine": "{{line}} 行目は追加されませんでした: {{error}}",
-    "later_one": "その後の {{count}} 行も追加されませんでした。",
-    "later_other": "その後の {{count}} 行も追加されませんでした。"
+    "refusedLine": "{{line}}行目は追加されませんでした: {{error}}",
+    "later_one": "その後の{{count}}行も追加されませんでした。",
+    "later_other": "その後の{{count}}行も追加されませんでした。"
   },
   "live": {
-    "moved": "{{name}} を {{count}} 件中 {{position}} 番目に移動しました",
-    "added": "{{name}} を追加しました",
-    "removed": "{{name}} を削除しました",
-    "addedCount": "{{count}} 件の作品を追加しました"
+    "moved": "{{name}}を{{count}}件中{{position}}番目に移動しました",
+    "added": "{{name}}を追加しました",
+    "removed": "{{name}}を削除しました",
+    "addedCount": "{{count}}件の作品を追加しました"
   },
   "defaults": {
     "saveTitle": "保存 · すべての作品に共通",
@@ -101,30 +101,30 @@
     "language": "言語",
     "scanlator": "翻訳グループ",
     "siteDefault": "サイトの既定",
-    "skipExistingHint": "ライブラリの更新では常に有効です。フォルダにまだない話だけをダウンロードします。",
-    "packHintVolumes": "サイトの巻ごとに1ファイル。作品ごとに独自の範囲を設定できます。",
+    "skipExistingHint": "ライブラリの更新では常に有効です。フォルダーにまだない話だけをダウンロードします。",
+    "packHintVolumes": "サイトの巻ごとに1ファイル。作品ごとの範囲は個別オプションで設定できます。",
     "othersOwn_one": "{{count}}件の作品が個別に設定",
     "othersOwn_other": "{{count}}件の作品が個別に設定",
-    "lockedUpdating": "ライブラリの更新中は設定をロックしています。",
-    "lockedUnreadable": "series.yaml を読み込めるまで設定はロックされています。",
-    "folderDialogTitle": "ライブラリの保存先フォルダを選択"
+    "lockedUpdating": "ライブラリの更新中はオプションを変更できません。",
+    "lockedUnreadable": "series.yamlを読み込めるまでオプションを変更できません。",
+    "folderDialogTitle": "ライブラリの保存先フォルダーを選択"
   },
   "dock": {
     "update_one": "{{count}}作品を更新",
     "update_other": "{{count}}作品を更新",
     "updateEmpty": "ライブラリを更新",
-    "destFiles": "{{format}}ファイルを <dir>{{dir}}</dir> に保存、作品ごとにフォルダ",
-    "destRaw": "画像フォルダを <dir>{{dir}}</dir> に保存、作品ごとにフォルダ",
-    "destFlat": "{{format}}ファイルを <dir>{{dir}}</dir> に保存",
-    "destRawFlat": "画像フォルダを <dir>{{dir}}</dir> に保存",
-    "whyLocked": "series.yaml を直すとライブラリを更新できます。",
+    "destFiles": "{{format}}ファイルを<dir>{{dir}}</dir>に保存、作品ごとにフォルダー",
+    "destRaw": "画像フォルダーを<dir>{{dir}}</dir>に保存、作品ごとにフォルダー",
+    "destFlat": "{{format}}ファイルを<dir>{{dir}}</dir>に保存",
+    "destRawFlat": "画像フォルダーを<dir>{{dir}}</dir>に保存",
+    "whyLocked": "series.yamlを直すとライブラリを更新できます。",
     "whyEmpty": "作品を追加するとライブラリを更新できます。",
     "whyNone": "更新できる項目がありません。",
     "whyLeftOut_one": "問題のある項目が{{count}}件あり、除外されます。",
     "whyLeftOut_other": "問題のある項目が{{count}}件あり、除外されます。",
     "whyBusy": "ダウンロード中です。完了するとライブラリを更新できます。",
     "whyRunning": "ライブラリを更新中です。",
-    "progress": "{{done}}/{{total}} 作品完了",
+    "progress": "{{done}}/{{total}}作品完了",
     "cancelHint": "ダウンロード中の話は完了します。新しい話や作品は始まりません。"
   },
   "yaml": {
@@ -132,7 +132,7 @@
     "title": "<strong>{{name}}</strong> · ファイルの現在の内容（読み取り専用）",
     "openFile": "ファイルを開く",
     "close": "閉じる",
-    "notCreated": "ファイルはまだありません。最初のシリーズで作成されます"
+    "notCreated": "ファイルはまだありません。最初の作品を追加すると作成されます"
   },
   "own": {
     "hint": "この作品だけに適用されます。それ以外は既定の設定に従います。",
@@ -154,8 +154,8 @@
     "advancedSet_one": "{{count}}件をこの作品で設定",
     "advancedSet_other": "{{count}}件をこの作品で設定",
     "alsoSet": "ファイルにも設定あり: {{keys}}。アプリからは操作できないため、そのまま残します。",
-    "browserVisibleNote": "シリーズには browser-visible を設定できません（更新全体に適用されるため）。すべて既定に戻すと、ファイルから削除されます。",
-    "advancedSet": "・{{count}}件をこの作品で設定"
+    "browserVisibleNote": "作品ごとにbrowser-visibleは設定できません（更新全体に適用されるため）。「すべて既定に戻す」を押すと、ファイルから削除されます。",
+    "advancedSet": "· {{count}}件をこの作品で設定"
   },
   "files": {
     "title": "ディスク上のファイル",
@@ -163,7 +163,7 @@
     "empty": "まだファイルがありません",
     "more_one": "ほか{{count}}件",
     "more_other": "ほか{{count}}件",
-    "shared": "「シリーズごとのフォルダー」をオンにすると、各作品のファイルが表示されます",
+    "shared": "「作品ごとのフォルダー」をオンにすると、各作品のファイルが表示されます",
     "notDownloaded": "まだダウンロードしていません",
     "openFolder": "フォルダーを開く",
     "loadFailed": "フォルダーを読み込めません: {{error}}"
@@ -172,17 +172,17 @@
     "waiting": "待機中",
     "checking": "確認中…",
     "downloading": "ダウンロード中…",
-    "downloadingOf_one": "ダウンロード中 · {{done}} / {{total}}話",
-    "downloadingOf_other": "ダウンロード中 · {{done}} / {{total}}話",
+    "downloadingOf_one": "ダウンロード中 · {{done}}/{{total}}話",
+    "downloadingOf_other": "ダウンロード中 · {{done}}/{{total}}話",
     "saved_one": "{{count}}話を保存",
     "saved_other": "{{count}}話を保存",
     "savedVolumes_one": "{{count}}巻を保存",
     "savedVolumes_other": "{{count}}巻を保存",
     "savedFiles_one": "{{count}}ファイルを保存",
     "savedFiles_other": "{{count}}ファイルを保存",
-    "upToDate": "最新です",
+    "upToDate": "最新",
     "failed": "失敗",
-    "cancelled": "中止",
+    "cancelled": "キャンセル",
     "retry": "再試行",
     "retryLabel": "{{name}}を再試行",
     "progress": "{{name}}の進捗",
@@ -194,27 +194,27 @@
     "label": "今回の更新の作品",
     "thisUpdate": "今回の更新",
     "lastUpdate": "前回の更新",
-    "finished": "· {{done}}/{{total}} 完了",
+    "finished": "· {{done}}/{{total}}完了",
     "waiting_one": "ほか{{count}}作品が待機中",
     "waiting_other": "ほか{{count}}作品が待機中"
   },
   "summary": {
-    "updated_one": "{{count}}作品を更新",
-    "updated_other": "{{count}}作品を更新",
+    "updated_one": "{{count}}作品を更新済み",
+    "updated_other": "{{count}}作品を更新済み",
     "upToDate_one": "{{count}}作品は最新",
     "upToDate_other": "{{count}}作品は最新",
     "failed_one": "{{count}}作品が失敗",
     "failed_other": "{{count}}作品が失敗",
-    "cancelled": "中止",
-    "sentence_one": "{{dir}} に新しいファイルを{{count}}件保存しました。",
-    "sentence_other": "{{dir}} に新しいファイルを{{count}}件保存しました。",
+    "cancelled": "キャンセル",
+    "sentence_one": "{{dir}}に新しいファイルを{{count}}件保存しました。",
+    "sentence_other": "{{dir}}に新しいファイルを{{count}}件保存しました。",
     "sentenceNone": "新しく保存されたファイルはありません。",
     "leftOut_one": "問題のある項目が{{count}}件あり、除外されました。",
     "leftOut_other": "問題のある項目が{{count}}件あり、除外されました。",
     "failuresLabel": "失敗した作品",
-    "openFolder": "フォルダを開く",
+    "openFolder": "フォルダーを開く",
     "retryFailed_one": "失敗した{{count}}作品を再試行",
     "retryFailed_other": "失敗した{{count}}作品を再試行",
-    "cancelledInList": "中止"
+    "cancelledInList": "キャンセル"
   }
 }

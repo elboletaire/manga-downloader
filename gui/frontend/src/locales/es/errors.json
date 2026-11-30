@@ -8,7 +8,7 @@
   "updateBusy": "la actualización ya está en curso",
   "updateWaitDownload": "espera a que termine la descarga o la actualización de la biblioteca, o cancélala, antes de actualizar",
   "updateDownload": "no se pudo descargar la actualización: {{reason}}",
-  "updateMeanwhile": "se ha iniciado una descarga o una actualización de la biblioteca: termínala o cancélala y actualiza de nuevo",
+  "updateMeanwhile": "se ha iniciado mientras tanto una descarga o una actualización de la biblioteca: termínala o cancélala y actualiza de nuevo",
   "updateRestart": "Actualizado a {{version}}, pero no se pudo reiniciar; abre Manga Downloader otra vez",
   "updateInstaller": "no se pudo iniciar el instalador: {{reason}}",
   "notReady": "la ventana todavía no está lista",

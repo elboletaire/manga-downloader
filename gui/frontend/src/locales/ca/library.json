@@ -21,11 +21,11 @@
     "label": "Sèries de la biblioteca",
     "series_one": "{{count}} sèrie",
     "series_other": "{{count}} sèries",
-    "withOwn_one": "{{count}} amb opció pròpia",
+    "withOwn_one": "{{count}} amb opcions pròpies",
     "withOwn_other": "{{count}} amb opcions pròpies",
     "cantUpdate_one": "{{count}} no es pot actualitzar",
     "cantUpdate_other": "{{count}} no es poden actualitzar",
-    "foot": "<kbd>Intro</kbd> desa una URL · <kbd>↑</kbd> <kbd>↓</kbd> en un tirador mou la seva sèrie · omplir l'última casella n'afegeix una de nova"
+    "foot": "<kbd>Intro</kbd> desa una URL · <kbd>↑</kbd> <kbd>↓</kbd> en un tirador mou la seva sèrie · omplir l'últim quadre n'afegeix un de nou"
   },
   "empty": {
     "title": "La biblioteca és buida",
@@ -54,7 +54,7 @@
     "clearHint": "Esborra l'URL per treure aquesta sèrie",
     "fixInFile": "Corregeix-ho al fitxer",
     "addPlaceholder": "Enganxa l'URL d'una sèrie per afegir-la",
-    "addLabel": "Afegeix una sèrie: el seu URL",
+    "addLabel": "Afegeix una sèrie: la seva URL",
     "optionsTitle": "{{name}}: opcions pròpies",
     "optionsLabel": "Opcions pròpies de {{name}} ({{count}})",
     "updated": "actualitzada {{when}}",
@@ -69,7 +69,7 @@
     "changed_other": "{{count}} canviades",
     "removed_one": "{{count}} eliminada",
     "removed_other": "{{count}} eliminades",
-    "dismiss": "Descarta"
+    "dismiss": "Amaga"
   },
   "broken": {
     "text": "<strong>series.yaml no es pot llegir</strong>, així que la biblioteca es mostra com estava l'última vegada i aquí no es pot canviar.",
@@ -78,12 +78,12 @@
   },
   "side": {
     "label": "Actualització de la biblioteca",
-    "defaults": "Per defecte"
+    "defaults": "Valors per defecte"
   },
   "add": {
     "button": "Afegeix a la biblioteca",
     "title": "Afegeix aquesta URL a la biblioteca, amb el títol i el nombre de capítols d'aquí",
-    "already": "Ja és a la biblioteca",
+    "already": "A la biblioteca",
     "added": "Afegida a la biblioteca.",
     "refusedLine": "La línia {{line}} no s'ha afegit: {{error}}",
     "later_one": "Tampoc s'ha afegit {{count}} línia posterior.",
@@ -100,8 +100,8 @@
     "filterTitle": "Filtre",
     "language": "Idioma",
     "scanlator": "Grup",
-    "siteDefault": "Predeterminat del lloc",
-    "skipExistingHint": "Sempre activat en una actualització de la biblioteca: només es baixa el que encara no és a la carpeta.",
+    "siteDefault": "Per defecte del lloc",
+    "skipExistingHint": "Sempre activat en una actualització de la biblioteca: només es descarrega el que encara no és a la carpeta.",
     "packHintVolumes": "Un fitxer per volum, amb els volums del mateix lloc. Una sèrie pot definir els seus rangs a les seves opcions.",
     "othersOwn_one": "{{count}} sèrie amb valor propi",
     "othersOwn_other": "{{count}} sèries amb valor propi",
@@ -120,23 +120,23 @@
     "whyLocked": "Corregeix series.yaml per actualitzar la biblioteca.",
     "whyEmpty": "Afegeix una sèrie per actualitzar la biblioteca.",
     "whyNone": "Cap de les entrades no es pot actualitzar.",
-    "whyLeftOut_one": "{{count}} entrada té un problema i se'n deixarà fora.",
-    "whyLeftOut_other": "{{count}} entrades tenen un problema i se'n deixaran fora.",
-    "whyBusy": "Hi ha una baixada en curs. Pots actualitzar la biblioteca quan acabi.",
+    "whyLeftOut_one": "{{count}} entrada té un problema i es deixarà fora.",
+    "whyLeftOut_other": "{{count}} entrades tenen un problema i es deixaran fora.",
+    "whyBusy": "Hi ha una descàrrega en curs. Pots actualitzar la biblioteca quan acabi.",
     "whyRunning": "La biblioteca s'està actualitzant.",
     "progress": "{{done}} de {{total}} sèries acabades",
-    "cancelHint": "Els capítols que ja es baixen acaben; no comença cap capítol ni sèrie nova."
+    "cancelHint": "Els capítols que ja es descarreguen acaben; no comença cap capítol ni sèrie nova."
   },
   "yaml": {
     "show": "Mostra",
-    "title": "<strong>{{name}}</strong> · el que hi ha ara al fitxer, només de lectura",
+    "title": "<strong>{{name}}</strong> · el que hi ha ara al fitxer, només lectura",
     "openFile": "Obre el fitxer",
     "close": "Tanca",
     "notCreated": "El fitxer encara no existeix: el crea la primera sèrie"
   },
   "own": {
     "hint": "Només per a aquesta sèrie. La resta segueix els valors per defecte.",
-    "setHere": "Fixat aquí",
+    "setHere": "Definit aquí",
     "libraryDefault": "Per defecte de la biblioteca",
     "thisSeriesOnly": "Només aquesta sèrie",
     "reset": "{{name}}: fes servir el valor per defecte de la biblioteca ({{value}})",
@@ -145,17 +145,17 @@
     "resetAllTitle": "Treu les opcions pròpies d'aquesta sèrie. Les claus que l'app no controla es queden al fitxer.",
     "on": "Sí",
     "off": "No",
-    "siteDefault": "Predeterminat del lloc",
+    "siteDefault": "Per defecte del lloc",
     "all": "Tots",
     "none": "Cap",
     "volumesLabel": "Volums",
     "volumesPlaceholder": "auto: els volums del lloc",
     "volumesHint": "Només aquesta sèrie: els seus volums com a rangs de capítols, p. ex. <code>1-7/8-16</code>.",
-    "advancedSet_one": "{{count}} fixada aquí",
-    "advancedSet_other": "{{count}} fixades aquí",
-    "alsoSet": "També al fitxer: {{keys}}. L'app no hi té control, així que la manté tal com és.",
-    "browserVisibleNote": "Una sèrie no pot fixar browser-visible (s'aplica a tota l'actualització), així que Restableix-ho tot el treu del fitxer.",
-    "advancedSet": "· {{count}} fixades aquí"
+    "advancedSet_one": "{{count}} definida aquí",
+    "advancedSet_other": "{{count}} definides aquí",
+    "alsoSet": "També definit al fitxer: {{keys}}. L'app no hi té cap control, així que ho deixa tal com està.",
+    "browserVisibleNote": "Una sèrie no pot definir browser-visible (s'aplica a tota l'actualització), així que Restableix-ho tot el treu del fitxer.",
+    "advancedSet": "· {{count}} definides aquí"
   },
   "files": {
     "title": "Fitxers al disc",
@@ -171,9 +171,9 @@
   "row": {
     "waiting": "En espera",
     "checking": "Comprovant…",
-    "downloading": "Baixant…",
-    "downloadingOf_one": "Baixant · {{done}} de {{total}} capítol",
-    "downloadingOf_other": "Baixant · {{done}} de {{total}} capítols",
+    "downloading": "Descarregant…",
+    "downloadingOf_one": "Descarregant · {{done}} de {{total}} capítol",
+    "downloadingOf_other": "Descarregant · {{done}} de {{total}} capítols",
     "saved_one": "{{count}} capítol desat",
     "saved_other": "{{count}} capítols desats",
     "savedVolumes_one": "{{count}} volum desat",
@@ -190,7 +190,7 @@
   },
   "activity": {
     "empty": "Encara no hi ha cap actualització.",
-    "emptyHint": "Prem Actualitza la biblioteca: cada sèrie apareix aquí en comprovar-se i baixar-se.",
+    "emptyHint": "Prem Actualitza la biblioteca: cada sèrie apareix aquí en comprovar-se i descarregar-se.",
     "label": "Sèries d'aquesta actualització",
     "thisUpdate": "Aquesta actualització",
     "lastUpdate": "Última actualització",
@@ -209,8 +209,8 @@
     "sentence_one": "S'ha desat {{count}} fitxer nou a {{dir}}.",
     "sentence_other": "S'han desat {{count}} fitxers nous a {{dir}}.",
     "sentenceNone": "No s'ha desat cap fitxer nou.",
-    "leftOut_one": "{{count}} entrada tenia un problema i se'n va deixar fora.",
-    "leftOut_other": "{{count}} entrades tenien un problema i se'n van deixar fora.",
+    "leftOut_one": "{{count}} entrada tenia un problema i s'ha deixat fora.",
+    "leftOut_other": "{{count}} entrades tenien un problema i s'han deixat fora.",
     "failuresLabel": "Sèries fallides",
     "openFolder": "Obre la carpeta",
     "retryFailed_one": "Reintenta {{count}} fallida",

@@ -21,11 +21,11 @@
     "label": "Series de la biblioteca",
     "series_one": "{{count}} serie",
     "series_other": "{{count}} series",
-    "withOwn_one": "{{count}} con opción propia",
+    "withOwn_one": "{{count}} con opciones propias",
     "withOwn_other": "{{count}} con opciones propias",
     "cantUpdate_one": "{{count}} no se puede actualizar",
     "cantUpdate_other": "{{count}} no se pueden actualizar",
-    "foot": "<kbd>Intro</kbd> guarda una URL · <kbd>↑</kbd> <kbd>↓</kbd> en un tirador mueve su serie · rellenar la última casilla añade una nueva"
+    "foot": "<kbd>Intro</kbd> guarda una URL · <kbd>↑</kbd> <kbd>↓</kbd> en un tirador mueve su serie · rellenar la última caja añade una nueva"
   },
   "empty": {
     "title": "Tu biblioteca está vacía",
@@ -61,15 +61,15 @@
     "notUpdatedYet": "sin actualizar"
   },
   "changed": {
-    "text": "<strong>series.yaml cambió en el disco</strong> y se volvió a leer: {{changes}}.",
-    "textNone": "<strong>series.yaml cambió en el disco</strong> y se volvió a leer.",
+    "text": "<strong>series.yaml ha cambiado en el disco</strong> y se ha vuelto a leer: {{changes}}.",
+    "textNone": "<strong>series.yaml ha cambiado en el disco</strong> y se ha vuelto a leer.",
     "added_one": "{{count}} serie añadida",
     "added_other": "{{count}} series añadidas",
     "changed_one": "{{count}} cambiada",
     "changed_other": "{{count}} cambiadas",
     "removed_one": "{{count}} eliminada",
     "removed_other": "{{count}} eliminadas",
-    "dismiss": "Descartar"
+    "dismiss": "Ocultar"
   },
   "broken": {
     "text": "<strong>series.yaml no se puede leer</strong>, así que la biblioteca se muestra como estaba por última vez y no se puede cambiar aquí.",
@@ -83,11 +83,11 @@
   "add": {
     "button": "Añadir a la biblioteca",
     "title": "Añade esta URL a la biblioteca, con el título y el número de capítulos de aquí",
-    "already": "Ya está en la biblioteca",
+    "already": "En la biblioteca",
     "added": "Añadida a la biblioteca.",
-    "refusedLine": "La línea {{line}} no se añadió: {{error}}",
-    "later_one": "Tampoco se añadió {{count}} línea posterior.",
-    "later_other": "Tampoco se añadieron {{count}} líneas posteriores."
+    "refusedLine": "La línea {{line}} no se ha añadido: {{error}}",
+    "later_one": "Tampoco se ha añadido {{count}} línea posterior.",
+    "later_other": "Tampoco se han añadido {{count}} líneas posteriores."
   },
   "live": {
     "moved": "{{name}} movida a la posición {{position}} de {{count}}",
@@ -96,7 +96,7 @@
     "addedCount": "{{count}} series añadidas"
   },
   "defaults": {
-    "saveTitle": "Guardar · para cada serie",
+    "saveTitle": "Guardar · para todas las series",
     "filterTitle": "Filtro",
     "language": "Idioma",
     "scanlator": "Grupo",
@@ -135,8 +135,8 @@
     "notCreated": "El archivo aún no existe: lo crea la primera serie"
   },
   "own": {
-    "hint": "Solo para esta serie. Lo demás sigue a los predeterminados.",
-    "setHere": "Fijado aquí",
+    "hint": "Solo para esta serie. El resto usa los valores predeterminados.",
+    "setHere": "Definido aquí",
     "libraryDefault": "Predeterminado de la biblioteca",
     "thisSeriesOnly": "Solo esta serie",
     "reset": "{{name}}: usar el predeterminado de la biblioteca ({{value}})",
@@ -151,11 +151,11 @@
     "volumesLabel": "Volúmenes",
     "volumesPlaceholder": "auto: los volúmenes del sitio",
     "volumesHint": "Solo esta serie: sus volúmenes como rangos de capítulos, p. ej. <code>1-7/8-16</code>.",
-    "advancedSet_one": "{{count}} fijada aquí",
-    "advancedSet_other": "{{count}} fijadas aquí",
-    "alsoSet": "También en el archivo: {{keys}}. La app no tiene control para ella, así que la mantiene tal cual.",
-    "browserVisibleNote": "Una serie no puede fijar browser-visible (se aplica a toda la actualización), así que Restablecer todo lo quita del archivo.",
-    "advancedSet": "· {{count}} fijadas aquí"
+    "advancedSet_one": "{{count}} definida aquí",
+    "advancedSet_other": "{{count}} definidas aquí",
+    "alsoSet": "También definido en el archivo: {{keys}}. La app no tiene un control para ello, así que lo deja tal cual.",
+    "browserVisibleNote": "Una serie no puede definir browser-visible (se aplica a toda la actualización), así que Restablecer todo lo quita del archivo.",
+    "advancedSet": "· {{count}} definidas aquí"
   },
   "files": {
     "title": "Archivos en el disco",
@@ -209,8 +209,8 @@
     "sentence_one": "Se ha guardado {{count}} archivo nuevo en {{dir}}.",
     "sentence_other": "Se han guardado {{count}} archivos nuevos en {{dir}}.",
     "sentenceNone": "No se ha guardado ningún archivo nuevo.",
-    "leftOut_one": "{{count}} entrada tenía un problema y se dejó fuera.",
-    "leftOut_other": "{{count}} entradas tenían un problema y se dejaron fuera.",
+    "leftOut_one": "{{count}} entrada tenía un problema y se ha dejado fuera.",
+    "leftOut_other": "{{count}} entradas tenían un problema y se han dejado fuera.",
     "failuresLabel": "Series fallidas",
     "openFolder": "Abrir carpeta",
     "retryFailed_one": "Reintentar {{count}} fallida",
