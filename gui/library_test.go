@@ -561,6 +561,21 @@ func TestOpeningALibraryWithoutOutputDirWritesIt(t *testing.T) {
 	}
 }
 
+func TestOutputDirIsNamedOncePerLaunch(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
+	a.Library()
+	if !strings.Contains(libraryText(t, a), "output-dir") {
+		t.Fatal("the first read did not name the output folder")
+	}
+
+	writeLibrary(t, a, "series:\n  - https://a.example/1\n")
+	before := libraryText(t, a)
+	a.Library()
+	if libraryText(t, a) != before {
+		t.Errorf("a read after output-dir was removed by hand wrote it back:\n%s", libraryText(t, a))
+	}
+}
+
 func TestAddLibraryEntryRefusesADuplicate(t *testing.T) {
 	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
 	before := libraryText(t, a)

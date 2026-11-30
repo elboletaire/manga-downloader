@@ -75,6 +75,9 @@ type App struct {
 	fetch     func(ctx context.Context, pkg, sums *Asset) (string, error)
 	install   func(string) error
 	quit      func()
+	// libraryNamed is set once the library's output-dir is named, so a later read
+	// doesn't write it back after the user removed it by hand
+	libraryNamed atomic.Bool
 
 	// saveMu serialises writes to gui.json, so two saves can't race a rename
 	saveMu sync.Mutex

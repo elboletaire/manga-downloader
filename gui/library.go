@@ -797,15 +797,20 @@ func libraryKeys() []LibraryKeyDTO {
 	return keys
 }
 
-// Library returns the library as CheckLibrary does. A file that names no
-// output-dir gets the app's download folder (nameOutputDir) on the window's look.
+// Library returns the library as CheckLibrary does. The first good read of a file
+// that names no output-dir gives it the app's download folder (nameOutputDir), and
+// only that once per launch: a key the user removed stays removed.
 func (a *App) Library() LibraryDTO {
 	dto, _ := a.ctrl.lib.refresh(false)
-	if dto.Exists && dto.Error == nil && !slices.Contains(dto.Defaults.Own, "outputDir") {
-		return a.nameOutputDir()
+	if !dto.Exists || dto.Error != nil || a.libraryNamed.Load() {
+		return dto
+	}
+	if slices.Contains(dto.Defaults.Own, "outputDir") {
+		a.libraryNamed.Store(true)
+		return dto
 	}
 
-	return dto
+	return a.nameOutputDir()
 }
 
 // LibraryRun returns the library update in progress, or the last one
@@ -1375,6 +1380,9 @@ func (a *App) nameOutputDir() LibraryDTO {
 
 		return libraryErr(d.SetDefault("output-dir", dir))
 	}, libraryCheck{key: "output-dir", value: dir, inPlace: true})
+	if err == nil {
+		a.libraryNamed.Store(true)
+	}
 	if err == nil && named {
 		a.ctrl.addMsg(LogInfo, msg("log.libraryOutputDir", map[string]any{"dir": dir}))
 	}
