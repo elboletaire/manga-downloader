@@ -43,9 +43,11 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
   that host several versions of a chapter.
 - **Keep a folder up to date**: `--skip-existing` leaves out the chapters you
   already have, so a scheduled run only fetches the new ones.
-- **Library mode**: `manga-downloader library` updates every series listed in
-  an optional `series.yaml`, one after another, from cron or Docker. The desktop
-  app's Library tab edits and updates that same list.
+- **A library of the series you follow**: list them once and
+  `manga-downloader library` downloads what's new of each, one after another,
+  from cron or Docker. The desktop app's Library tab edits and updates the same
+  list (a `series.yaml`), with defaults, each series' own options and progress
+  per series.
 - **E-reader friendly output**: AVIF pages are converted to JPEG, so they don't
   show up blank on Kobo, KOReader or Calibre (WebP too, if you ask).
 - **Flexible output**: one file per chapter, per volume or for everything, as
@@ -320,12 +322,15 @@ manga-downloader --format epub [url] 1-8
 manga-downloader --format pdf [url] 1-8
 # only the chapters not in the folder yet, no questions asked
 manga-downloader --skip-existing -o ~/Manga/Series [url] all
+# what's new of every series listed in your series.yaml
+manga-downloader library
 ~~~
 
 `manga-downloader help` lists every flag; the [command line guide](docs/cli.md)
 explains them: languages and scanlation groups, bundles and volumes, image
-conversion, skipping pages, skipping existing files, file name templates and
-environment variables.
+conversion, skipping pages, skipping existing files, file name templates,
+environment variables and the [library](docs/cli.md#library), with its
+`series.yaml`.
 
 ## Supported sites
 

@@ -121,7 +121,8 @@ none, and it shares the `series.cache.json` next to the file with this command.
 The settings resolve in three layers, the last one winning: the file's
 `defaults`, then the flags typed on the command line, then the series' own
 settings. Flags typed on the command line are the download flags of this
-guide, with the same names and values.
+guide, with the same names and values, except the ones a library refuses
+(below); `manga-downloader library --help` lists them.
 
 Without `chapters` on its entry, every run downloads every chapter the listing
 has, and skips the files already in the output folder (as `--skip-existing` does). Each series
@@ -156,8 +157,10 @@ the partial one is written next to it, as the names differ.
 A library keeps each series' first name, for its folder and its file names,
 even if the site later renames it. The run writes `series.cache.json` next to
 the `series.yaml`: for each series, by its URL and language, the name it's kept
-under, the site's current title, its folder, its chapter count and the result
-of its last run. The program writes it, never you. A missing or unreadable file
+under, the site's current title, its folder, its chapter count, and what its
+last run found: the files it has, its latest chapter, its locked chapters and
+how the run went. [`library status`](#library-status) prints it. The program
+writes it, never you. A missing or unreadable file
 is rebuilt by the next run, and a cache written by a newer version is left alone.
 Deleting it is safe, but forgets those names: a series the site has renamed then
 takes the new name and downloads its chapters again, into a new folder. Editing
@@ -194,10 +197,21 @@ in the summary, which reads `N failed`. The browser stays open for the whole
 run, so a check passed for one series serves the others of the same site.
 
 The run prints each series as it goes, then a summary with one line per
-series, in the file's order. It exits with `0` when every series is up to date
-or updated (locked chapters and nothing new are fine), and with `1` when a
-series failed, a chapter failed or a series was invalid. Ctrl+C stops the run
-at once, with the usual exit code for an interrupt, and prints no summary.
+series, in the file's order:
+
+~~~text
+Library: 3 series, 1 failed
+  ok      One Piece (mangadex.org)          2 saved, 1098 already there
+  ok      Berserk (mangadex.org)            up to date (380 already there), 3 locked
+  failed  Omniscient Reader (toonily.com)   1 saved, 1 failed, 266 already there
+~~~
+
+It exits with `0` when every series is up to date or updated (locked chapters
+and nothing new are fine), and with `1` when a series failed, a chapter failed
+or a series was invalid. A file that doesn't exist or can't be read exits with
+`1` too, before anything is fetched, and a file that lists no series exits with
+`0`. Ctrl+C stops the run at once, with the usual exit code for an interrupt,
+and prints no summary.
 
 Under a series' title the run prints "N of M chapters to download" once the series'
 plan is known: N are left after skip-existing, out of the M listed. Each change after that
@@ -247,7 +261,8 @@ count is known yet, its latest chapter and its locked chapters, when it was last
 updated and how that went, and its folder. A series the cache doesn't know reads
 `never updated`, and an invalid entry is printed with its reason, as a run
 prints it. A missing cache is the same as an empty one. The command exits with
-`0` unless the file can't be read.
+`0` unless the file is missing or can't be read, or its defaults are invalid.
+The desktop app has no `status`: its Library rows show the same.
 
 ~~~text
 [1/2] One Piece (mangadex.org)
@@ -605,7 +620,7 @@ the check.
 | `--compress`          |       | Re-encode pages to JPEG when that's smaller (not GIF)          | off            |
 | `--jpeg-quality`      |       | JPEG quality of re-encoded pages (1-100); lower shrinks JPEG pages more | `90`           |
 | `--skip-pages`        |       | Pages to exclude from every chapter (`-1` is the last)         | none           |
-| `--series-folder`     |       | Save each series in a folder named after it inside the output folder | off            |
+| `--series-folder`     |       | Save each series in a folder named after it inside the output folder | off (on in `library`) |
 | `--skip-existing`     |       | Skip chapters, volumes or bundles already in the output folder | off            |
 | `--concurrency`       | `-c`  | Number of chapters downloaded at once (max 5)                  | 5              |
 | `--concurrency-pages` | `-C`  | Number of pages downloaded at once per chapter (max 10)        | 10             |
