@@ -1118,6 +1118,44 @@ func TestDownloadSkipExistingChapter(t *testing.T) {
 	}
 }
 
+// the existing chapters are reported before the first fetch starts, even when a
+// missing one sits between them, so the total to download is known up front
+func TestDownloadSkipExistingReportsBeforeFetching(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		fakeChapter{number: 2, pages: 1},
+		fakeChapter{number: 3, pages: 1},
+	)
+	series, dir := newSeries(t, site, false)
+	site.Settings.SkipExisting = true
+	writeExisting(t, dir, "Test Series 1 - Chapter 1.cbz")
+	writeExisting(t, dir, "Test Series 3 - Chapter 3.cbz")
+	rec := &recorder{withFetch: true}
+
+	if _, err := series.Download(context.Background(), listed(site), nil, "", rec); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+	firstFetch := -1
+	lastExists := -1
+	for i, e := range rec.events {
+		if strings.HasPrefix(e, "fetching ") && firstFetch < 0 {
+			firstFetch = i
+		}
+		if strings.HasPrefix(e, "exists ") {
+			lastExists = i
+		}
+	}
+	if rec.count("exists ") != 2 {
+		t.Fatalf("want two exists events: %q", rec.events)
+	}
+	if firstFetch < 0 || lastExists > firstFetch {
+		t.Errorf("an exists event comes after the first fetch: %q", rec.events)
+	}
+	if site.served[1] != 0 || site.served[3] != 0 || site.served[2] != 1 {
+		t.Errorf("chapters fetched %v, want only chapter 2", site.served)
+	}
+}
+
 // without --skip-existing the same file gets a copy with a " v2" suffix
 func TestDownloadSkipExistingOffWritesACopy(t *testing.T) {
 	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})

@@ -382,6 +382,23 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 		}
 	}
 
+	// done before the first fetch, so every Exists event precedes the first
+	// Fetching and a consumer can count the chapters left to download; a
+	// volume's chapters are skipped only with their volume, see above
+	if skipExisting && !bundle {
+		chapters = chapters.Filter(func(chap grabber.Filterable) bool {
+			if volumeOf[chap] != nil {
+				return true
+			}
+			name, err := packer.ChapterName(s.Title, s.Site.GetFilenameTemplate(), format, grabber.ChapterOf(chap))
+			if err != nil || !packer.Exists(outDir, name) {
+				return true
+			}
+			ev.Exists(chap, name)
+			return false
+		})
+	}
+
 	// the bundle's page total and each chapter's share of it: a chapter's
 	// download may find other pages, or fail, and recount corrects the share
 	// under bundleMu, which keeps the BundleStart totals in order
@@ -439,14 +456,6 @@ loop:
 		// which could start one more chapter after a cancellation
 		if ctx.Err() != nil {
 			break loop
-		}
-		// checked before a slot is taken, so a skipped chapter costs no request;
-		// a volume's chapters are skipped only with their volume, see above
-		if skipExisting && !bundle && volumeOf[chap] == nil {
-			if name, err := packer.ChapterName(s.Title, s.Site.GetFilenameTemplate(), format, grabber.ChapterOf(chap)); err == nil && packer.Exists(outDir, name) {
-				ev.Exists(chap, name)
-				continue
-			}
 		}
 		select {
 		case <-ctx.Done():
