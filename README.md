@@ -796,7 +796,7 @@ environment variables.
 | [scanpinkrosa.blogspot.com](https://scanpinkrosa.blogspot.com) | Portuguese | 2026-11-09 |
 | [scythescans.com](https://scythescans.com) | English | 2026-11-09 |
 | [sektedoujin.cc](https://sektedoujin.cc) | Indonesian, mostly NSFW | 2026-11-09 |
-| [senkuro.com](https://senkuro.com) | Senkuro, Russian | — |
+| [senkuro.com](https://senkuro.com) | Senkuro, Russian | 2026-11-29 |
 | [seraphic-deviltry.com](https://seraphic-deviltry.com) | multilingual | 2026-11-09 |
 | [sereinscan.com](https://sereinscan.com) | Turkish | 2026-11-09 |
 | [setsuscans.com](https://setsuscans.com) \* |  | 2026-10-15 |

@@ -607,7 +607,7 @@ grabber/mangadenizi:
 # its GraphQL api, the one its pages call: every chapter, 100 at a time (the
 # page shows the first 100 only), and the pages per chapter
 grabber/senkuro:
-	go run . https://senkuro.com/manga/spy-x-family 64.5
+	go run . https://senkuro.com/manga/spy-x-family 1
 
 # Manga Plus talks to the app API, which rate limits hard (see AGENTS.md).
 # Any chapter of this series is free; an old one keeps the target stable.
