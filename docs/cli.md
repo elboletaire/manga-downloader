@@ -13,9 +13,10 @@ manga-downloader [flags] [url] [chapters]
 - `url` is the manga's **index page**, the page that lists all its chapters.
   The URL of a single chapter works too: it resolves to the whole series.
 - `chapters` is a comma-separated list of numbers and ranges, such as
-  `1,3,5-10`, or `all` for every chapter. Leave it out and the tool asks
-  whether to download the whole series, defaulting to "no"; `all` skips the
-  question, as cron jobs and Docker runs without a terminal need.
+  `1,3,5-10`, or `all` for every chapter. `1000-` is chapter 1000 and up. Leave
+  it out and the tool asks whether to download the whole series, defaulting to
+  "no"; `all` skips the question, as cron jobs and Docker runs without a
+  terminal need.
   On mangafire.to, a volume link with no range downloads that volume, without
   the question; give a range, or `all`, for others. A volume link lists one
   language's volumes, so `--language all` there means the linked volume's
@@ -122,12 +123,35 @@ The settings resolve in three layers, the last one winning: the file's
 settings. Flags typed on the command line are the download flags of this
 guide, with the same names and values.
 
-Every run downloads every chapter the listing has, without a range, and skips
-the files already in the output folder (as `--skip-existing` does). Each series
+Without `chapters` on its entry, every run downloads every chapter the listing
+has, and skips the files already in the output folder (as `--skip-existing` does). Each series
 is saved in its own folder inside the output folder: `--series-folder` is on by
 default in a library (the flag's help shows the default of the download
 command, off). Turn it off with `series-folder: false` in the file, or
 `--series-folder=false` on the command line.
+
+A series can set `chapters` on its entry to download only some of its chapters:
+`chapters: "1000-"` takes chapter 1000 and up, `chapters: 1-10,12` takes those,
+and a bare number works too. It takes the chapters argument's syntax, `N-` included,
+and only on an entry: `defaults:` refuses it ("chapter numbers belong to one
+series"), and the `library` command has no flag for it. A value it can't read
+marks the entry invalid, such as `invalid chapters "abc": write them like 1-10,12
+or 1000-`, and that series is skipped.
+
+With a range set, only the chapters in it download. Releases without a real chapter
+number (unnumbered ones and whole-volume releases) are left out, and the run says
+how many ("N releases without a chapter number left out"). "N chapters listed" and
+"latest ch." still cover the whole listing; the files and locked counts and the
+"N of M chapters to download" line cover the range. A range that matches nothing
+isn't an error: the series reads up to date and keeps its previous files count.
+`library status` prints a `chapters 1000-` line for it, and narrowing a range later
+deletes nothing.
+
+With volumes (`volumes` in the file, or `--volumes`), the range filters before the
+chapters are grouped, so a volume starting before the range packs only its chapters
+from it, and its default name says so (`Series Vol. 98 (1000-1005)`). If the whole
+volume's file exists from before the range was set (`Series Vol. 100 (995-1005)`),
+the partial one is written next to it, as the names differ.
 
 A library keeps each series' first name, for its folder and its file names,
 even if the site later renames it. The run writes `series.cache.json` next to
@@ -147,7 +171,8 @@ Some flags make no sense for a library, so a library refuses them, in the file
 and on the command line: `bundle` (a bundle's file name holds its chapter
 range, so each new chapter would download the whole series again into a new
 file), `skip-existing` (it's always on, so `false` would be ignored), and
-`range`, `ranges` and `chapters` (a library downloads every chapter).
+`range` and `ranges` (a library downloads every chapter, unless its entry sets
+`chapters`).
 `browser-visible` applies to the whole run, so it goes in `defaults` or on the
 command line, not in a series.
 
@@ -284,6 +309,10 @@ readers that honour it. PDF pages are sized at 1 pixel = 1 point (roughly
 50×74 cm for a typical scan, scaled down only above the 14,400 pt PDF 1.4
 limit).
 
+With an open range such as `1000-`, the bundle is named up to the last listed
+chapter (`1000-1150`), as `all` is, so a later run with newer chapters writes a
+new bundle.
+
 ~~~bash
 # all chapters in a single CBZ, one folder per chapter inside it
 manga-downloader --bundle [url] 1-8
@@ -311,7 +340,8 @@ manga-downloader --format pdf [url] 1-8
 `--volumes` packs one file per volume. `no` packs one file per chapter, as leaving
 the flag out does (`none`, `off` and `false` work too, in any case). `auto` uses
 the volumes the site files chapters under (not every site lists them); otherwise
-give the chapters of each volume, separated by slashes, in the chapter range syntax:
+give the chapters of each volume, separated by slashes, in the chapter range syntax
+(closed ranges only, so no `N-`):
 
 ~~~bash
 manga-downloader --volumes 1-7/8-16 [url] 1-20
@@ -395,7 +425,7 @@ warning.
 
 Scanlation groups often reserve a page or two of every chapter for their own
 credits or ads. `--skip-pages` drops them, using the same range syntax as the
-chapter argument, applied to each chapter's pages:
+chapter argument (but not its open `N-`), applied to each chapter's pages:
 
 ~~~bash
 manga-downloader --skip-pages 2 [url] 1100-1110       # just the credits page

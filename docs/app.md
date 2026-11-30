@@ -23,8 +23,9 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
      <img alt="The Manga Downloader desktop app with a series loaded" src="../assets/screenshots/02-loaded-light.webp">
    </picture>
 
-2. **Pick chapters** in the list. Type a range such as `1-10,12` and press
-   Enter (or the + in the box), Shift+click to select a span, or use *All* and
+2. **Pick chapters** in the list. Type a range such as `1-10,12`, or `1000-` for
+   chapter 1000 and up, and press Enter (or the + in the box), Shift+click to
+   select a span, or use *All* and
    *None*. The arrow keys and Space work too. Locked chapters (paid or members-only) show
    a lock and can't be selected.
 3. **Choose a language and a scanlation group** when the site offers them. The
@@ -222,6 +223,16 @@ under *Also set in the file* and stays in the file. *Show the browser
 window* is a default only, so a series can't set it. If a series has it in the
 file anyway, its row shows the reason and *Fix it in the file*, and the series
 stays out of the update until you delete that line in the file.
+
+The first row of a series' options is *Chapters* beside *Skip pages*. *Chapters*
+takes a range such as `1000-` or `1-10,12` for that series only; empty, the
+default, means every chapter. It reads *This series only* until a range is set,
+then *Set here*, with a *Download every chapter* button that clears it. *Reset
+all* clears it too, and there is no library-wide default for it. When the range
+starts past the latest chapter, a hint reads *Nothing listed from chapter N yet
+(latest is L)*. With *Pack as → Volumes*, a hint notes that a volume starting
+before the range holds only its chapters from the range. The series' row in the
+list shows the range as `from ch. 1000` (or `ch. 1-10,12`).
 
 Under the options, *Files on disk* lists the series' folder, newest first, with each file's size and date. It's read when opened and again when an update ends, and *Open folder* opens the folder. With *Series folders* off, the files go in the output folder itself, shared by every series, so the list says so and shows nothing.
 
