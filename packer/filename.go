@@ -240,9 +240,8 @@ var windowsReserved = map[string]bool{
 }
 
 // SeriesDirname turns a series title into its folder name (--series-folder),
-// one that's valid on Windows, macOS, Linux and Android and at most
-// seriesDirnameMax bytes. It has no path separator or leading dot, and no
-// trailing dot or space.
+// valid on Windows, macOS, Linux and Android and at most seriesDirnameMax
+// bytes, with no separator, leading dot or trailing dot or space.
 func SeriesDirname(title string) string {
 	name := strings.Map(func(r rune) rune {
 		if strings.ContainsRune(`<>|*`, r) || unicode.IsControl(r) {
@@ -255,21 +254,34 @@ func SeriesDirname(title string) string {
 	if strings.HasPrefix(name, ".") {
 		name = "_" + name[1:]
 	}
-	// Windows ignores the spaces before a device name's dot, so "CON .txt" is CON
-	if base, ext, dotted := strings.Cut(name, "."); windowsReserved[strings.ToUpper(strings.TrimRight(base, " "))] {
-		name = strings.TrimRight(base, " ") + "_"
-		if dotted {
-			name += "." + ext
-		}
-	}
-
-	for len(name) > seriesDirnameMax {
-		_, size := utf8.DecodeLastRuneInString(name)
-		name = name[:len(name)-size]
-	}
-	if name = strings.TrimRight(name, " ."); name == "" {
+	// a cut can leave a bare device name ("CON" and spaces), so check again
+	name = cutDirname(unreserved(name))
+	if name = cutDirname(unreserved(name)); name == "" {
 		return seriesDirnameUntitled
 	}
 
 	return name
+}
+
+// unreserved suffixes a Windows device name with "_". Windows ignores the
+// spaces before the name's dot, so "CON .txt" is CON
+func unreserved(name string) string {
+	base, ext, dotted := strings.Cut(name, ".")
+	if base = strings.TrimRight(base, " "); !windowsReserved[strings.ToUpper(base)] {
+		return name
+	}
+	if dotted {
+		return base + "_." + ext
+	}
+	return base + "_"
+}
+
+// cutDirname cuts a name to seriesDirnameMax bytes on a rune boundary, then
+// drops the trailing dots and spaces the cut may have left
+func cutDirname(name string) string {
+	for len(name) > seriesDirnameMax {
+		_, size := utf8.DecodeLastRuneInString(name)
+		name = name[:len(name)-size]
+	}
+	return strings.TrimRight(name, " .")
 }

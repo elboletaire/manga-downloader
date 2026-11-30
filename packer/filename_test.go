@@ -285,14 +285,17 @@ func TestSeriesDirnameLength(t *testing.T) {
 
 // the reserved-name suffix and the cut both count against the cap, and a cut
 // that ends on a space or dot is trimmed again
-func TestSeriesDirnameLengthAfterFixes(t *testing.T) {
+func TestSeriesDirnameCapHoldsAfterSuffix(t *testing.T) {
 	tests := []struct {
 		name, in, want string
 	}{
-		// the "_" for CON would make 256 bytes if added after the cut
+		// the suffix counts against the cap
 		{"reserved name then a long rest", "CON." + strings.Repeat("a", 251), "CON_." + strings.Repeat("a", 145)},
 		// the cut lands on a space, which is trimmed
 		{"cut ends on a space", strings.Repeat("a", 149) + " bbbb", strings.Repeat("a", 149)},
+		// the cut and trim leave a bare device name, which is suffixed too
+		{"reserved only after the cut", "CON" + strings.Repeat(" ", 200) + "x", "CON_"},
+		{"reserved with an extension after the cut", "NUL" + strings.Repeat(" ", 200) + "x.txt", "NUL_"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
