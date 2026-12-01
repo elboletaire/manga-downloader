@@ -48,6 +48,10 @@ pnpm preview   # serve dist/
   release if one was published since the build.
 - **Brand assets**: copied from the approved brand kit into `src/assets/brand/`
   and `public/` (favicons). Don't redraw them.
+- **Sonor banner**: the wide and narrow light/dark WebPs in `src/assets/sonor/` (and
+  `../assets/sonor/` for the README) come from the Sonor repo's promo-strip build, one set
+  per language (`sonor-promo-{wide,narrow}-<lang>-{light,dark}.webp`). Don't edit them by
+  hand: change the copy in that build and render all four languages again.
 - **Manuals**: `docs/cli.md` and `docs/app.md` render to English pages at `/docs/cli/`
   and `/docs/app/` (`build/docs.ts`, wired in by the `site-data` plugin). Links between
   them point to the pages, other repo files to GitHub, and the screenshots and demo GIFs

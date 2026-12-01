@@ -78,6 +78,9 @@
     "skipExistingText": "A chapter, volume or bundle already in the folder is skipped before anything is fetched, so running a download again only picks up the new chapters. On the command line it's <code>--skip-existing</code>.",
     "skipExistingAlt": "The Activity panel during a download where the first two chapters were already in the folder, listed as skipped, while the others download."
   },
+  "sonor": {
+    "alt": "Into music too? Sonor: your music, everywhere. And more to discover. sonor.fi"
+  },
   "downloads": {
     "title": "All downloads",
     "intro": "Latest release <a href=\"{{repo}}/releases/latest\" data-release-tag>on GitHub</a>. Unsure which one? Most PCs are x64; Macs take the universal app.",

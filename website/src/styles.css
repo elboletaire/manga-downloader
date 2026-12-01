@@ -964,6 +964,43 @@ body:has(.lang-banner:not([hidden])) {
   margin-bottom: clamp(48px, 7vw, 88px);
 }
 
+/* Sonor's banner sits under the hero, closer to it than the showcase below. */
+.shot-hero:has(+ .promo) {
+  margin-bottom: clamp(24px, 3.5vw, 44px);
+}
+
+.promo {
+  display: block;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto clamp(48px, 7vw, 88px);
+}
+
+.promo picture,
+.promo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The banner's corners are baked into the image, so the shadow follows its alpha, not a box. */
+.promo img {
+  filter: drop-shadow(0 0 0 transparent);
+}
+
+.promo:hover img {
+  filter: drop-shadow(0 14px 22px color-mix(in srgb, var(--violet) 22%, transparent));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .promo img {
+    transition: filter 0.2s ease, transform 0.2s ease;
+  }
+  .promo:hover img {
+    transform: translateY(-2px);
+  }
+}
+
 /* showcase ---------------------------------------------------------- */
 
 .showcase {

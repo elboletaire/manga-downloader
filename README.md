@@ -32,6 +32,12 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 </div>
 
+<div align="center">
+
+<a href="https://sonor.fi"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/sonor/sonor-promo-en-dark.webp"><img alt="Into music too? Sonor: your music, everywhere. And more to discover. sonor.fi" src="assets/sonor/sonor-promo-en-light.webp"></picture></a>
+
+</div>
+
 ## Features
 
 - **[593 supported sites](#supported-sites)**, from big aggregators to small

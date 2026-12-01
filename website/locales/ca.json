@@ -78,6 +78,9 @@
     "skipExistingText": "Un capítol, volum o paquet que ja és a la carpeta s'omet abans de descarregar res, així que tornar a executar una descàrrega només porta els capítols nous. A la línia d'ordres és <code>--skip-existing</code>.",
     "skipExistingAlt": "El tauler Activity durant una descàrrega en què els dos primers capítols ja eren a la carpeta i surten com a omesos, mentre es descarreguen els altres."
   },
+  "sonor": {
+    "alt": "També t'agrada la música? Sonor: la teva música, a tot arreu. I més coses per descobrir. sonor.fi"
+  },
   "downloads": {
     "title": "Totes les descàrregues",
     "intro": "Última versió <a href=\"{{repo}}/releases/latest\" data-release-tag>a GitHub</a>. No saps quina triar? La majoria d'ordinadors són x64; per a Mac, l'aplicació universal.",

@@ -32,6 +32,12 @@ describe('schemeMedia', () => {
     expect(schemeMedia(dark, 'dark', 'light')).toBe('not all')
     expect(schemeMedia('(prefers-color-scheme: light)', 'light', 'dark')).toBe('not all')
   })
+  it('keeps the other queries of a combined media', () => {
+    const narrowDark = '(max-width: 560px) and (prefers-color-scheme: dark)'
+    expect(schemeMedia(narrowDark, 'dark', 'dark')).toBe('(max-width: 560px)')
+    expect(schemeMedia(narrowDark, 'dark', 'light')).toBe('not all')
+    expect(schemeMedia(narrowDark, 'dark', null)).toBe(narrowDark)
+  })
 })
 
 describe('themeScript', () => {
