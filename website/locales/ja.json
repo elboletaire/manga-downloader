@@ -78,6 +78,9 @@
     "skipExistingText": "フォルダーにすでにある話、巻、まとめファイルは、何も取得する前にスキップされます。そのため、もう一度実行すれば新しい話だけがダウンロードされます。コマンドラインでは <code>--skip-existing</code> です。",
     "skipExistingAlt": "ダウンロード中のActivityパネル：最初の2話はすでにフォルダーにあったためスキップと表示され、残りの話はダウンロード中。"
   },
+  "sonor": {
+    "alt": "音楽も好きですか？Sonor：あなたの音楽を、どこでも。そして新しい発見も。sonor.fi"
+  },
   "downloads": {
     "title": "すべてのダウンロード",
     "intro": "最新リリース：<a href=\"{{repo}}/releases/latest\" data-release-tag>GitHub</a>。迷ったら、PCならたいていx64、Macならユニバーサル版です。",

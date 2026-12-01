@@ -31,8 +31,11 @@ export function themeScript(): string {
 /**
  * The media attribute for a source or meta written for `scheme`: the original
  * while following the system, otherwise matching only when it is the forced one.
+ * Other queries it combines with (a width, say) stay, so the source keeps its place.
  */
 export function schemeMedia(original: string, scheme: 'light' | 'dark', forced: 'light' | 'dark' | null): string {
   if (!forced) return original
-  return forced === scheme ? 'all' : 'not all'
+  if (forced !== scheme) return 'not all'
+  const rest = original.split(/\s+and\s+/).filter((query) => !query.includes('prefers-color-scheme'))
+  return rest.length ? rest.join(' and ') : 'all'
 }
