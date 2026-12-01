@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[593 supported sites](#supported-sites)**, from big aggregators to small
+- **[594 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -341,7 +341,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 593 supported sites</b></summary>
+<summary><b>Show all 594 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -391,6 +391,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [azorafly.com](https://azorafly.com) | Azorafly, Arabic | 2026-11-23 |
 | [bacakomik.my](https://bacakomik.my) | Indonesian | 2026-11-25 |
 | [bananascans.com](https://bananascans.com) | English | 2026-11-23 |
+| [batcave.biz](https://batcave.biz) | English, western comics | 2026-12-01 |
 | [berserkkmanga.com](https://berserkkmanga.com) | English, single series, use a chapter URL | 2026-11-23 |
 | [beyondtheataraxia.com](https://www.beyondtheataraxia.com) | Italian | 2026-11-23 |
 | [bibibi-comic.com](https://bibibi-comic.com) | Japanese (Comici) | 2026-11-30 |
