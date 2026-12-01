@@ -9,7 +9,9 @@
   "start": {
     "heading": "Pantalla d'inici",
     "simple": "Obre amb la vista senzilla",
-    "hint": "Mostra només el logotip i el quadre de l'URL fins que comença a carregar-se una sèrie."
+    "hint": "Mostra només el logotip i el quadre de l'URL fins que comença a carregar-se una sèrie.",
+    "library": "Obre a la Biblioteca",
+    "libraryHint": "Obre la vista de Biblioteca en lloc de Sèries."
   },
   "updates": {
     "heading": "Actualitzacions",

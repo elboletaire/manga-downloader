@@ -449,6 +449,42 @@ func TestSetSimpleStartIsSavedAndKeepsTheOptions(t *testing.T) {
 	}
 }
 
+func TestSetStartOnLibraryTurnsSimpleStartOffAndKeepsItOff(t *testing.T) {
+	a, _, prefs := newTestApp(t, 1)
+	if err := a.SetStartOnLibrary(true); err != nil {
+		t.Fatal(err)
+	}
+	want := PrefsDTO{CheckUpdates: true, StartOnLibrary: true}
+	if st := a.State(); st.Prefs != want {
+		t.Errorf("State().Prefs = %+v, want %+v", st.Prefs, want)
+	}
+	if got := loadPrefs(prefs); got != want {
+		t.Errorf("saved prefs %+v, want %+v", got, want)
+	}
+
+	// the simple view's switch is off while the Library is the start view
+	if err := a.SetSimpleStart(true); err != nil {
+		t.Fatal(err)
+	}
+	if st := a.State(); st.Prefs.SimpleStart {
+		t.Error("SetSimpleStart(true) turned the simple view on while the Library is the start view")
+	}
+
+	// turning it off leaves the simple view off, and its switch can turn it on again
+	if err := a.SetStartOnLibrary(false); err != nil {
+		t.Fatal(err)
+	}
+	if st := a.State(); st.Prefs.StartOnLibrary || st.Prefs.SimpleStart {
+		t.Errorf("after turning the Library start off: prefs %+v", st.Prefs)
+	}
+	if err := a.SetSimpleStart(true); err != nil {
+		t.Fatal(err)
+	}
+	if st := a.State(); !st.Prefs.SimpleStart {
+		t.Error("SetSimpleStart(true) did not turn the simple view on once the Library start is off")
+	}
+}
+
 func TestTurningUpdatesOffClearsTheUpdate(t *testing.T) {
 	a, _, _ := newTestApp(t, 1)
 	a.ctrl.update = &Update{Latest: "v9.9.9"}

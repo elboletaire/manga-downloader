@@ -11,14 +11,14 @@ const persist = async () => undefined;
 
 type Overrides = Partial<{
   releaseURL: string;
-  prefs: { uiLanguage: LangPref; checkUpdates: boolean; simpleStart: boolean };
+  prefs: { uiLanguage: LangPref; checkUpdates: boolean; simpleStart: boolean; startOnLibrary: boolean };
 }>;
 
 function state(overrides: Overrides = {}) {
   return {
     version: 'v1.18.0',
     releaseURL: 'https://github.com/elboletaire/manga-downloader/releases/tag/v1.18.0',
-    prefs: { uiLanguage: '', checkUpdates: true, simpleStart: true },
+    prefs: { uiLanguage: '', checkUpdates: true, simpleStart: true, startOnLibrary: false },
     ...overrides,
   } as unknown as State;
 }
@@ -33,6 +33,7 @@ function render(pref: LangPref, s: State, systemLanguages = ['fr-FR']) {
         onClose: () => undefined,
         onCheckUpdates: () => undefined,
         onSimpleStart: () => undefined,
+        onStartOnLibrary: () => undefined,
         onOpenURL: () => undefined,
         onError: () => undefined,
       }),
@@ -73,8 +74,27 @@ describe('SettingsDialog', () => {
     const on = render('en', state());
     expect(on).toContain('Open with the simple view');
     expect(first(on)).toContain('checked=""');
-    const off = render('en', state({ prefs: { uiLanguage: '', checkUpdates: true, simpleStart: false } }));
+    const off = render('en', state({ prefs: { uiLanguage: '', checkUpdates: true, simpleStart: false, startOnLibrary: false } }));
     expect(first(off)).not.toContain('checked=""');
+  });
+
+  it('shows the Library start switch off by default, after the simple view one', () => {
+    const html = render('en', state());
+    const switches = html.match(/<input[^>]*role="switch"[^>]*>/g) ?? [];
+    expect(html).toContain('Open on the Library');
+    expect(html).toContain('Opens on the Library view instead of Series.');
+    expect(switches[1]).not.toContain('checked=""');
+    expect(switches[1]).not.toContain('disabled=""');
+  });
+
+  it('unticks and disables the simple view switch while the Library is the start view', () => {
+    const html = render('en', state({ prefs: { uiLanguage: '', checkUpdates: true, simpleStart: false, startOnLibrary: true } }));
+    const simple = html.match(/<input[^>]*role="switch"[^>]*>/)?.[0] ?? '';
+    const library = html.match(/<input[^>]*role="switch"[^>]*>/g)?.[1] ?? '';
+    expect(simple).not.toContain('checked=""');
+    expect(simple).toContain('disabled=""');
+    expect(library).toContain('checked=""');
+    expect(library).not.toContain('disabled=""');
   });
 
   it('shows the update switch off and disabled with the dev hint when there is no release URL', () => {

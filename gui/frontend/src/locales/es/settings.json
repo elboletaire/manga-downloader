@@ -9,7 +9,9 @@
   "start": {
     "heading": "Pantalla de inicio",
     "simple": "Abrir con la vista sencilla",
-    "hint": "Muestra solo el logotipo y la caja de la URL hasta que empieza a cargarse una serie."
+    "hint": "Muestra solo el logotipo y la caja de la URL hasta que empieza a cargarse una serie.",
+    "library": "Abrir en la Biblioteca",
+    "libraryHint": "Abre la vista de Biblioteca en lugar de Series."
   },
   "updates": {
     "heading": "Actualizaciones",

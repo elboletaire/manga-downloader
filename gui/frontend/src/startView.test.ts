@@ -5,7 +5,7 @@ import type { State } from './types';
 type ViewState = Parameters<typeof bootView>[0];
 
 const fresh = (over: Partial<ViewState> = {}, simpleStart = true): ViewState => ({
-  prefs: { checkUpdates: true, simpleStart },
+  prefs: { checkUpdates: true, simpleStart, startOnLibrary: false },
   url: '',
   loading: false,
   loaded: false,

@@ -86,6 +86,8 @@ export function SetSelectedMany(arg1:Array<number>,arg2:boolean):Promise<void>;
 
 export function SetSimpleStart(arg1:boolean):Promise<void>;
 
+export function SetStartOnLibrary(arg1:boolean):Promise<void>;
+
 export function SetSystemLocale(arg1:string):Promise<void>;
 
 export function SetUILanguage(arg1:string):Promise<void>;

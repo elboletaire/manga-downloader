@@ -82,8 +82,9 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
 
   if (view === null && state !== null) {
     setView(bootView(state));
-    // a run that is going on, or has ended in this session, opens the Library: its progress or its summary
-    const onLibrary = state.library.running || state.library.finished;
+    // a run that is going on, or has ended in this session, opens the Library: its progress or its summary;
+    // the startOnLibrary pref opens it on a fresh launch
+    const onLibrary = state.library.running || state.library.finished || state.prefs.startOnLibrary;
     setSection(onLibrary ? 'library' : 'series');
     setLibraryOpened(onLibrary);
   }
@@ -452,6 +453,9 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           }}
           onSimpleStart={(on) => {
             api.setSimpleStart(on).catch((e: unknown) => setOptionError(errorMessage(e, t)));
+          }}
+          onStartOnLibrary={(on) => {
+            api.setStartOnLibrary(on).catch((e: unknown) => setOptionError(errorMessage(e, t)));
           }}
           onOpenURL={(url) => api.openURL(url)}
           onError={setOptionError}

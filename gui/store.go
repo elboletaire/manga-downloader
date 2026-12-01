@@ -47,6 +47,9 @@ type PrefsDTO struct {
 	CheckUpdates bool `json:"checkUpdates"`
 	// SimpleStart is whether the window opens on the bare URL box, until a load starts
 	SimpleStart bool `json:"simpleStart"`
+	// StartOnLibrary is whether a fresh launch opens on the Library view; it turns
+	// SimpleStart off, as the simple view hides the Series | Library switch
+	StartOnLibrary bool `json:"startOnLibrary"`
 }
 
 // guiFile is what gui.json holds: the options and the preferences, flat
@@ -318,6 +321,10 @@ func loadPrefs(path string) PrefsDTO {
 	if !validUILanguage(p.UILanguage) {
 		notice.Warn("ignoring the saved ui-language %q, following the system", p.UILanguage)
 		p.UILanguage = ""
+	}
+	// a hand-edited file with both on opens on the Library, as the switch would have it
+	if p.StartOnLibrary {
+		p.SimpleStart = false
 	}
 
 	return p

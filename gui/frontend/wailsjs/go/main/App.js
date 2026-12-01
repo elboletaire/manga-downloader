@@ -170,6 +170,10 @@ export function SetSimpleStart(arg1) {
   return window['go']['main']['App']['SetSimpleStart'](arg1);
 }
 
+export function SetStartOnLibrary(arg1) {
+  return window['go']['main']['App']['SetStartOnLibrary'](arg1);
+}
+
 export function SetSystemLocale(arg1) {
   return window['go']['main']['App']['SetSystemLocale'](arg1);
 }

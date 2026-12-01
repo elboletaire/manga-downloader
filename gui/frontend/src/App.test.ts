@@ -93,4 +93,13 @@ describe('App start view', () => {
     // the Series screen is still mounted, hidden behind the Library one
     expect(booted).toContain('<div class="view" hidden="">');
   });
+
+  it('opens on the Library screen on a fresh launch with the startOnLibrary pref, not Series', async () => {
+    const state = await createMockApi({ scenario: 'library', startOnLibrary: true }).state();
+    expect(state.prefs.simpleStart).toBe(false);
+    const html = render(state);
+    expect(html).toContain('class="app"');
+    expect(html).toContain('<div class="view" hidden="">');
+    expect(html).not.toContain('class="app simple"');
+  });
 });

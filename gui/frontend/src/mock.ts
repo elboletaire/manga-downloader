@@ -28,6 +28,7 @@
 // (with update) makes the update one-click and opens its prompt on load, &shot
 // uses production release versions and a macOS output path (for screenshots),
 // &nosimple turns the simpleStart pref off (an empty window opens on the full view),
+// &startlibrary turns the startOnLibrary pref on (a fresh launch opens on the Library),
 // and VITE_MOCK=1 at build time includes the mock in production builds (e.g.
 // for the screenshot capture build; set via Wails frontend env). ?lang=en|es|ca|ja
 // starts the window in that language, ?lang=system follows the browser's, and
@@ -198,6 +199,8 @@ export interface MockSetup {
   prompt: boolean;
   /** The simpleStart pref: an empty window opens on the simple view (off with &nosimple) */
   simpleStart: boolean;
+  /** The startOnLibrary pref: a fresh launch opens on the Library (on with &startlibrary) */
+  startOnLibrary: boolean;
   /** The window's language preference the mock starts with */
   uiLanguage: LangPref;
 }
@@ -312,6 +315,7 @@ export function mockSetupFrom(search: string): MockSetup {
     epub: params.has('epub'),
     prompt: params.has('prompt'),
     simpleStart: !params.has('nosimple'),
+    startOnLibrary: params.has('startlibrary'),
     uiLanguage: uiLanguageFrom(search),
   };
 }
@@ -486,6 +490,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     epub,
     prompt,
     simpleStart,
+    startOnLibrary,
     uiLanguage,
   } = {
     scenario: 'empty' as Scenario,
@@ -504,6 +509,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     epub: false,
     prompt: false,
     simpleStart: true,
+    startOnLibrary: false,
     uiLanguage: 'en' as LangPref,
     ...(typeof setup === 'string' ? { scenario: setup } : setup),
   };
@@ -512,7 +518,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   const offers = offersFor(site, uiLang);
   const options = defaultOptions(shot, epub);
   // the app preferences, kept as the backend keeps them in gui.json
-  const prefs: Prefs = { uiLanguage, checkUpdates: true, simpleStart };
+  const prefs: Prefs = { uiLanguage, checkUpdates: true, simpleStart: simpleStart && !startOnLibrary, startOnLibrary };
   // the library's file: a library scenario starts with one, the others with a first run's none
   let lib: Library = isLibraryScenario(scenario) ? mockLibrary(scenario, LIBRARY_BASELINE) : emptyLibrary();
   const libraryBus = new Bus<Library>();
@@ -708,7 +714,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
       prefs.uiLanguage === ''
-        ? { checkUpdates: prefs.checkUpdates, simpleStart: prefs.simpleStart }
+        ? { checkUpdates: prefs.checkUpdates, simpleStart: prefs.simpleStart, startOnLibrary: prefs.startOnLibrary }
         : { ...prefs },
   });
   const push = () => stateBus.emit(snapshot());
@@ -1491,7 +1497,12 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       push();
     },
     async setSimpleStart(on) {
-      prefs.simpleStart = on;
+      prefs.simpleStart = on && !prefs.startOnLibrary;
+      push();
+    },
+    async setStartOnLibrary(on) {
+      prefs.startOnLibrary = on;
+      if (on) prefs.simpleStart = false;
       push();
     },
     async library(): Promise<Library> {
