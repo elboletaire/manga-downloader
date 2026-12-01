@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400" role="img" aria-labelledby="title desc">
 <title id="title">Stars over time</title>
-<desc id="desc">Stars over time: 694 stargazers on 2026-12-01.</desc>
+<desc id="desc">Stars over time: 696 stargazers on 2026-12-01.</desc>
 <style>.gs-draw{animation:gs-draw 1.6s linear backwards}@keyframes gs-draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}.gs-fade{animation:gs-fade .5s ease-out backwards}@keyframes gs-fade{from{opacity:0}to{opacity:1}}.gs-pop{animation:gs-pop .25s ease-out backwards;transform-box:fill-box;transform-origin:center}@keyframes gs-pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}@media (prefers-reduced-motion: reduce){.gs-draw,.gs-fade,.gs-pop{animation:none!important}}</style>
 <rect x="0.5" y="0.5" width="799" height="399" rx="12" fill="#fcfcfb" stroke="#dcdedf"/>
 <g font-family='"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="11" fill="#52514e" style="font-variant-numeric:tabular-nums">
@@ -20,8 +20,8 @@
 <text x="423.8" y="372.0" fill="#6f6e69" text-anchor="middle">2025</text>
 <text x="607.7" y="372.0" fill="#6f6e69" text-anchor="middle">2026</text>
 <text x="776.0" y="372.0" fill="#6f6e69" text-anchor="end">Dec 2026</text>
-<g class="gs-fade"><path d="M60.0 351.6C68.2 351.2 76.5 350.3 84.7 350.3C92.9 350.3 101.1 350.3 109.4 350.3C117.6 350.3 125.8 349.6 134.1 349.6C142.3 349.6 150.5 349.6 158.8 349.6C167.0 349.6 175.2 348.7 183.4 348.5C191.7 348.3 199.9 348.3 208.1 348.1C216.4 348.0 224.6 348.0 232.8 347.8C241.1 347.6 249.3 347.5 257.5 346.8C265.7 346.0 274.0 344.6 282.2 343.3C290.4 341.9 298.7 339.5 306.9 338.4C315.1 337.2 323.4 337.3 331.6 336.3C339.8 335.2 348.0 333.2 356.3 332.1C364.5 330.9 372.7 330.5 381.0 329.3C389.2 328.0 397.4 326.3 405.7 324.7C413.9 323.1 422.1 321.4 430.3 319.4C438.6 317.5 446.8 314.6 455.0 312.8C463.3 311.0 471.5 310.1 479.7 308.6C488.0 307.1 496.2 305.4 504.4 304.1C512.6 302.7 520.9 301.8 529.1 300.6C537.3 299.3 545.6 297.6 553.8 296.7C562.0 295.8 570.3 295.6 578.5 294.9C586.7 294.3 594.9 293.5 603.2 292.5C611.4 291.5 619.6 290.2 627.9 289.0C636.1 287.8 644.3 286.1 652.6 285.1C660.8 284.2 669.0 283.7 677.2 283.1C685.5 282.4 693.7 282.8 701.9 281.3C710.2 279.8 718.4 275.5 726.6 273.9C734.9 272.4 743.1 273.9 751.3 261.0C759.5 248.1 767.8 159.7 776.0 109.1L776.0 352.0L60.0 352.0Z" fill="url(#stars-fade)"/></g>
-<g class="gs-draw"><path d="M60.0 351.6C68.2 351.2 76.5 350.3 84.7 350.3C92.9 350.3 101.1 350.3 109.4 350.3C117.6 350.3 125.8 349.6 134.1 349.6C142.3 349.6 150.5 349.6 158.8 349.6C167.0 349.6 175.2 348.7 183.4 348.5C191.7 348.3 199.9 348.3 208.1 348.1C216.4 348.0 224.6 348.0 232.8 347.8C241.1 347.6 249.3 347.5 257.5 346.8C265.7 346.0 274.0 344.6 282.2 343.3C290.4 341.9 298.7 339.5 306.9 338.4C315.1 337.2 323.4 337.3 331.6 336.3C339.8 335.2 348.0 333.2 356.3 332.1C364.5 330.9 372.7 330.5 381.0 329.3C389.2 328.0 397.4 326.3 405.7 324.7C413.9 323.1 422.1 321.4 430.3 319.4C438.6 317.5 446.8 314.6 455.0 312.8C463.3 311.0 471.5 310.1 479.7 308.6C488.0 307.1 496.2 305.4 504.4 304.1C512.6 302.7 520.9 301.8 529.1 300.6C537.3 299.3 545.6 297.6 553.8 296.7C562.0 295.8 570.3 295.6 578.5 294.9C586.7 294.3 594.9 293.5 603.2 292.5C611.4 291.5 619.6 290.2 627.9 289.0C636.1 287.8 644.3 286.1 652.6 285.1C660.8 284.2 669.0 283.7 677.2 283.1C685.5 282.4 693.7 282.8 701.9 281.3C710.2 279.8 718.4 275.5 726.6 273.9C734.9 272.4 743.1 273.9 751.3 261.0C759.5 248.1 767.8 159.7 776.0 109.1" fill="none" stroke="#2a6ddc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></g>
+<g class="gs-fade"><path d="M60.0 351.6C68.2 351.2 76.5 350.3 84.7 350.3C92.9 350.3 101.1 350.3 109.4 350.3C117.6 350.3 125.8 349.6 134.1 349.6C142.3 349.6 150.5 349.6 158.8 349.6C167.0 349.6 175.2 348.7 183.4 348.5C191.7 348.3 199.9 348.3 208.1 348.1C216.4 348.0 224.6 348.0 232.8 347.8C241.1 347.6 249.3 347.5 257.5 346.8C265.7 346.0 274.0 344.6 282.2 343.3C290.4 341.9 298.7 339.5 306.9 338.4C315.1 337.2 323.4 337.3 331.6 336.3C339.8 335.2 348.0 333.2 356.3 332.1C364.5 330.9 372.7 330.5 381.0 329.3C389.2 328.0 397.4 326.3 405.7 324.7C413.9 323.1 422.1 321.7 430.3 319.8C438.6 317.9 446.8 315.0 455.0 313.1C463.3 311.3 471.5 310.4 479.7 308.9C488.0 307.5 496.2 305.7 504.4 304.4C512.6 303.1 520.9 302.1 529.1 300.9C537.3 299.7 545.6 298.0 553.8 297.1C562.0 296.1 570.3 296.0 578.5 295.3C586.7 294.6 594.9 293.8 603.2 292.9C611.4 291.9 619.6 290.6 627.9 289.4C636.1 288.1 644.3 286.5 652.6 285.5C660.8 284.5 669.0 284.0 677.2 283.4C685.5 282.8 693.7 283.2 701.9 281.6C710.2 280.1 718.4 275.9 726.6 274.3C734.9 272.7 743.1 274.2 751.3 261.4C759.5 248.5 767.8 159.4 776.0 108.4L776.0 352.0L60.0 352.0Z" fill="url(#stars-fade)"/></g>
+<g class="gs-draw"><path d="M60.0 351.6C68.2 351.2 76.5 350.3 84.7 350.3C92.9 350.3 101.1 350.3 109.4 350.3C117.6 350.3 125.8 349.6 134.1 349.6C142.3 349.6 150.5 349.6 158.8 349.6C167.0 349.6 175.2 348.7 183.4 348.5C191.7 348.3 199.9 348.3 208.1 348.1C216.4 348.0 224.6 348.0 232.8 347.8C241.1 347.6 249.3 347.5 257.5 346.8C265.7 346.0 274.0 344.6 282.2 343.3C290.4 341.9 298.7 339.5 306.9 338.4C315.1 337.2 323.4 337.3 331.6 336.3C339.8 335.2 348.0 333.2 356.3 332.1C364.5 330.9 372.7 330.5 381.0 329.3C389.2 328.0 397.4 326.3 405.7 324.7C413.9 323.1 422.1 321.7 430.3 319.8C438.6 317.9 446.8 315.0 455.0 313.1C463.3 311.3 471.5 310.4 479.7 308.9C488.0 307.5 496.2 305.7 504.4 304.4C512.6 303.1 520.9 302.1 529.1 300.9C537.3 299.7 545.6 298.0 553.8 297.1C562.0 296.1 570.3 296.0 578.5 295.3C586.7 294.6 594.9 293.8 603.2 292.9C611.4 291.9 619.6 290.6 627.9 289.4C636.1 288.1 644.3 286.5 652.6 285.5C660.8 284.5 669.0 284.0 677.2 283.4C685.5 282.8 693.7 283.2 701.9 281.6C710.2 280.1 718.4 275.9 726.6 274.3C734.9 272.7 743.1 274.2 751.3 261.4C759.5 248.5 767.8 159.4 776.0 108.4" fill="none" stroke="#2a6ddc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></g>
 <g class="gs-pop"><circle cx="60.0" cy="351.6" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2023-01-10: 1 star</title></circle></g>
 <g class="gs-pop" style="animation-delay:46ms"><circle cx="84.7" cy="350.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2023-02-28: 5 stars</title></circle></g>
 <g class="gs-pop" style="animation-delay:92ms"><circle cx="109.4" cy="350.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2023-04-18: 5 stars</title></circle></g>
@@ -29,30 +29,30 @@
 <g class="gs-pop" style="animation-delay:185ms"><circle cx="158.8" cy="349.6" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2023-07-25: 7 stars</title></circle></g>
 <g class="gs-pop" style="animation-delay:231ms"><circle cx="183.4" cy="348.5" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2023-09-12: 10 stars</title></circle></g>
 <g class="gs-pop" style="animation-delay:277ms"><circle cx="208.1" cy="348.1" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2023-10-31: 11 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:324ms"><circle cx="232.8" cy="347.8" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2023-12-19: 12 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:370ms"><circle cx="257.5" cy="346.8" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-02-06: 15 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:417ms"><circle cx="282.2" cy="343.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-03-26: 25 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:464ms"><circle cx="306.9" cy="338.4" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-05-14: 39 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:510ms"><circle cx="331.6" cy="336.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-07-02: 45 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:557ms"><circle cx="356.3" cy="332.1" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-08-20: 57 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:323ms"><circle cx="232.8" cy="347.8" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2023-12-19: 12 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:369ms"><circle cx="257.5" cy="346.8" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-02-06: 15 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:416ms"><circle cx="282.2" cy="343.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-03-26: 25 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:463ms"><circle cx="306.9" cy="338.4" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-05-14: 39 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:509ms"><circle cx="331.6" cy="336.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-07-02: 45 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:556ms"><circle cx="356.3" cy="332.1" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-08-20: 57 stars</title></circle></g>
 <g class="gs-pop" style="animation-delay:603ms"><circle cx="381.0" cy="329.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-10-08: 65 stars</title></circle></g>
 <g class="gs-pop" style="animation-delay:650ms"><circle cx="405.7" cy="324.7" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2024-11-26: 78 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:698ms"><circle cx="430.3" cy="319.4" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-01-14: 93 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:745ms"><circle cx="455.0" cy="312.8" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-03-04: 112 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:792ms"><circle cx="479.7" cy="308.6" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-04-22: 124 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:839ms"><circle cx="504.4" cy="304.1" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-06-10: 137 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:886ms"><circle cx="529.1" cy="300.6" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-07-29: 147 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:933ms"><circle cx="553.8" cy="296.7" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-09-16: 158 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:979ms"><circle cx="578.5" cy="294.9" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-11-04: 163 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:1025ms"><circle cx="603.2" cy="292.5" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-12-23: 170 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:1072ms"><circle cx="627.9" cy="289.0" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-02-10: 180 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:1119ms"><circle cx="652.6" cy="285.1" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-03-31: 191 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:1165ms"><circle cx="677.2" cy="283.1" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-05-19: 197 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:1212ms"><circle cx="701.9" cy="281.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-07-07: 202 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:1260ms"><circle cx="726.6" cy="273.9" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-08-25: 223 stars</title></circle></g>
-<g class="gs-pop" style="animation-delay:1312ms"><circle cx="751.3" cy="261.0" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-10-13: 260 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:697ms"><circle cx="430.3" cy="319.8" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-01-14: 92 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:744ms"><circle cx="455.0" cy="313.1" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-03-04: 111 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:791ms"><circle cx="479.7" cy="308.9" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-04-22: 123 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:838ms"><circle cx="504.4" cy="304.4" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-06-10: 136 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:885ms"><circle cx="529.1" cy="300.9" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-07-29: 146 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:932ms"><circle cx="553.8" cy="297.1" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-09-16: 157 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:978ms"><circle cx="578.5" cy="295.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-11-04: 162 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:1024ms"><circle cx="603.2" cy="292.9" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2025-12-23: 169 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:1071ms"><circle cx="627.9" cy="289.4" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-02-10: 179 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:1118ms"><circle cx="652.6" cy="285.5" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-03-31: 190 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:1164ms"><circle cx="677.2" cy="283.4" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-05-19: 196 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:1210ms"><circle cx="701.9" cy="281.6" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-07-07: 201 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:1258ms"><circle cx="726.6" cy="274.3" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-08-25: 222 stars</title></circle></g>
+<g class="gs-pop" style="animation-delay:1310ms"><circle cx="751.3" cy="261.4" r="3" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-10-13: 259 stars</title></circle></g>
 <g class="gs-fade" style="animation-delay:1600ms"><line x1="774.5" x2="774.5" y1="56.0" y2="352.0" stroke="#6f6e69" stroke-width="1" stroke-dasharray="3 3"><title>2026-11-28: posted on r/mangapiracy</title></line><text x="768.5" y="60.0" fill="#52514e" text-anchor="end">posted on r/mangapiracy</text><line x1="774.5" x2="774.5" y1="42.0" y2="352.0" stroke="#6f6e69" stroke-width="1" stroke-dasharray="3 3"><title>2026-11-28: posted on r/coolgithubprojects</title></line><text x="768.5" y="46.0" fill="#52514e" text-anchor="end">posted on r/coolgithubprojects</text><line x1="775.5" x2="775.5" y1="72.0" y2="352.0" stroke="#6f6e69" stroke-width="1" stroke-dasharray="3 3"><title>2026-11-30: posted on r/BestGithubRepos</title></line></g>
-<g class="gs-fade" style="animation-delay:1600ms"><circle cx="776.0" cy="109.1" r="4" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-12-01: 694 stars</title></circle><text x="768.0" y="99.1" fill="#0b0b0b" text-anchor="end" font-size="13" font-weight="600">694</text></g>
+<g class="gs-fade" style="animation-delay:1600ms"><circle cx="776.0" cy="108.4" r="4" fill="#2a6ddc" stroke="#fcfcfb" stroke-width="2"><title>2026-12-01: 696 stars</title></circle><text x="768.0" y="98.4" fill="#0b0b0b" text-anchor="end" font-size="13" font-weight="600">696</text></g>
 <rect x="60.0" y="72" width="12.3" height="280" fill-opacity="0"><title>2023-01-10: 1 star</title></rect>
 <rect x="72.3" y="72" width="24.7" height="280" fill-opacity="0"><title>2023-02-28: 5 stars</title></rect>
 <rect x="97.0" y="72" width="24.7" height="280" fill-opacity="0"><title>2023-04-18: 5 stars</title></rect>
@@ -68,20 +68,20 @@
 <rect x="343.9" y="72" width="24.7" height="280" fill-opacity="0"><title>2024-08-20: 57 stars</title></rect>
 <rect x="368.6" y="72" width="24.7" height="280" fill-opacity="0"><title>2024-10-08: 65 stars</title></rect>
 <rect x="393.3" y="72" width="24.7" height="280" fill-opacity="0"><title>2024-11-26: 78 stars</title></rect>
-<rect x="418.0" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-01-14: 93 stars</title></rect>
-<rect x="442.7" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-03-04: 112 stars</title></rect>
-<rect x="467.4" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-04-22: 124 stars</title></rect>
-<rect x="492.1" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-06-10: 137 stars</title></rect>
-<rect x="516.8" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-07-29: 147 stars</title></rect>
-<rect x="541.4" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-09-16: 158 stars</title></rect>
-<rect x="566.1" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-11-04: 163 stars</title></rect>
-<rect x="590.8" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-12-23: 170 stars</title></rect>
-<rect x="615.5" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-02-10: 180 stars</title></rect>
-<rect x="640.2" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-03-31: 191 stars</title></rect>
-<rect x="664.9" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-05-19: 197 stars</title></rect>
-<rect x="689.6" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-07-07: 202 stars</title></rect>
-<rect x="714.3" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-08-25: 223 stars</title></rect>
-<rect x="739.0" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-10-13: 260 stars</title></rect>
-<rect x="763.7" y="72" width="12.3" height="280" fill-opacity="0"><title>2026-12-01: 694 stars</title></rect>
+<rect x="418.0" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-01-14: 92 stars</title></rect>
+<rect x="442.7" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-03-04: 111 stars</title></rect>
+<rect x="467.4" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-04-22: 123 stars</title></rect>
+<rect x="492.1" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-06-10: 136 stars</title></rect>
+<rect x="516.8" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-07-29: 146 stars</title></rect>
+<rect x="541.4" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-09-16: 157 stars</title></rect>
+<rect x="566.1" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-11-04: 162 stars</title></rect>
+<rect x="590.8" y="72" width="24.7" height="280" fill-opacity="0"><title>2025-12-23: 169 stars</title></rect>
+<rect x="615.5" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-02-10: 179 stars</title></rect>
+<rect x="640.2" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-03-31: 190 stars</title></rect>
+<rect x="664.9" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-05-19: 196 stars</title></rect>
+<rect x="689.6" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-07-07: 201 stars</title></rect>
+<rect x="714.3" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-08-25: 222 stars</title></rect>
+<rect x="739.0" y="72" width="24.7" height="280" fill-opacity="0"><title>2026-10-13: 259 stars</title></rect>
+<rect x="763.7" y="72" width="12.3" height="280" fill-opacity="0"><title>2026-12-01: 696 stars</title></rect>
 </g>
 </svg>
