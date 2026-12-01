@@ -576,7 +576,7 @@ func TestOpeningALibraryWithoutOutputDirWritesIt(t *testing.T) {
 	}
 	logged := false
 	for _, l := range a.ctrl.Log() {
-		logged = logged || (l.Msg != nil && l.Msg.Key == "log.libraryOutputDir")
+		logged = logged || strings.HasPrefix(l.Text, "series.yaml now names the output folder ")
 	}
 	if !logged {
 		t.Error("the write is not logged")

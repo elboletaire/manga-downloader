@@ -15,7 +15,6 @@ import {
 } from "./icons";
 import { KOFI_URL, linkClick } from "./links";
 import { UpdateDialog } from "./UpdateDialog";
-import { say } from "./i18n";
 import { useCopy } from "./useCopy";
 import type { Section } from "./ViewSwitch";
 import type { LogLine, Update } from "./types";
@@ -118,9 +117,9 @@ export function StatusBar({
       <span
         className={`last-line level-${lastLine?.level ?? "info"}`}
         aria-live="polite"
-        title={lastLine && say(t, lastLine.msg, lastLine.text)}
+        title={lastLine?.text}
       >
-        {lastLine ? say(t, lastLine.msg, lastLine.text) : t("log.ready")}
+        {lastLine ? lastLine.text : t("log.ready")}
       </span>
       <span className="version-group">
         {update && (
@@ -210,6 +209,13 @@ export function StatusBar({
   );
 }
 
+// the log for the clipboard: its English lines, a warning or error marked with its level
+export function logText(log: LogLine[]): string {
+  return log
+    .map((l) => (l.level === "info" ? l.text : `${l.level.toUpperCase()}: ${l.text}`))
+    .join("\n");
+}
+
 interface DrawerProps {
   log: LogLine[];
   onClose: () => void;
@@ -240,14 +246,7 @@ export function LogDrawer({ log, onClose, onClear }: DrawerProps) {
   }, []);
 
   const copy = () => {
-    copyText(
-      log
-        .map((l) => {
-          const shown = say(t, l.msg, l.text);
-          return l.level === "info" ? shown : `${l.level.toUpperCase()}: ${shown}`;
-        })
-        .join("\n"),
-    );
+    copyText(logText(log));
   };
 
   return (
@@ -301,7 +300,7 @@ export function LogDrawer({ log, onClose, onClear }: DrawerProps) {
             ) : line.level === "warn" ? (
               <AlertIcon size={13} />
             ) : null}
-            <span>{say(t, line.msg, line.text)}</span>
+            <span>{line.text}</span>
           </p>
         ))}
       </div>

@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -169,8 +168,12 @@ func TestUpdateLibraryRunsValidEntriesInOrder(t *testing.T) {
 	if len(c.libraryLogDTO()) == 0 {
 		t.Error("the update logged nothing")
 	}
+	seriesLog := map[string]bool{}
 	for _, line := range c.Log() {
-		if line.Msg != nil && strings.HasPrefix(line.Msg.Key, "log.library") {
+		seriesLog[line.Text] = true
+	}
+	for _, line := range c.libraryLogDTO() {
+		if seriesLog[line.Text] {
 			t.Errorf("library line %q in the Series log", line.Text)
 		}
 	}
@@ -555,26 +558,32 @@ func TestUpdateLibraryRunsAgainAfterTheFirst(t *testing.T) {
 	}
 }
 
-// logKeys lists the message keys of the lines the window's log holds
-func logKeys(lines []LogLine) []string {
-	var keys []string
+// logTexts lists the texts of the lines the window's log holds
+func logTexts(lines []LogLine) []string {
+	var texts []string
 	for _, l := range lines {
-		if l.Msg != nil {
-			keys = append(keys, l.Msg.Key)
-		}
+		texts = append(texts, l.Text)
 	}
-	return keys
+	return texts
 }
 
-// logDTOKeys is logKeys for the update's log
-func logDTOKeys(lines []LogDTO) []string {
-	var keys []string
+// logDTOTexts is logTexts for the update's log
+func logDTOTexts(lines []LogDTO) []string {
+	var texts []string
 	for _, l := range lines {
-		if l.Msg != nil {
-			keys = append(keys, l.Msg.Key)
+		texts = append(texts, l.Text)
+	}
+	return texts
+}
+
+// hasLine reports whether one of the texts starts with prefix
+func hasLine(texts []string, prefix string) bool {
+	for _, text := range texts {
+		if strings.HasPrefix(text, prefix) {
+			return true
 		}
 	}
-	return keys
+	return false
 }
 
 // an app line appended during an update lands in the window's log, a series'
@@ -583,7 +592,7 @@ func TestLibraryRunLogIsRouted(t *testing.T) {
 	gate := make(chan struct{})
 	c, _, dir := newTestController(t, false, nil)
 	server := libraryServer(t)
-	c.addMsg(LogInfo, msg("log.loaded", map[string]any{"title": "before", "count": 1}))
+	c.addLog(LogInfo, "Loaded before: 1 chapter")
 	site := serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1), gate: gate, entered: make(chan struct{}, 16)})
 	writeLibraryFile(t, c, dir, "https://library-a.test/one")
 	if err := c.UpdateLibrary(nil, false); err != nil {
@@ -591,21 +600,21 @@ func TestLibraryRunLogIsRouted(t *testing.T) {
 	}
 	reached(t, site)
 
-	c.addMsg(LogWarn, msg("log.saveFailed", map[string]any{"reason": "app line"}))
+	c.addLog(LogWarn, "could not save the options: app line")
 	close(gate)
 	waitLibrary(t, c)
 
-	window, run := logKeys(c.Log()), logDTOKeys(c.libraryLogDTO())
-	if !slices.Contains(window, "log.loaded") || !slices.Contains(window, "log.saveFailed") {
+	window, run := logTexts(c.Log()), logDTOTexts(c.libraryLogDTO())
+	if !hasLine(window, "Loaded before") || !hasLine(window, "could not save the options") {
 		t.Errorf("window log = %v, want the app's lines", window)
 	}
-	if slices.Contains(window, "log.saved") || slices.Contains(window, "log.librarySeries") {
+	if hasLine(window, "saved ") || hasLine(window, "[1/1] ") {
 		t.Errorf("window log = %v, holds the update's lines", window)
 	}
-	if !slices.Contains(run, "log.librarySeries") || !slices.Contains(run, "log.saved") {
+	if !hasLine(run, "[1/1] ") || !hasLine(run, "saved ") {
 		t.Errorf("update log = %v, want its series and its saved chapter", run)
 	}
-	if slices.Contains(run, "log.saveFailed") || slices.Contains(run, "log.loaded") {
+	if hasLine(run, "could not save the options") || hasLine(run, "Loaded before") {
 		t.Errorf("update log = %v, holds app lines", run)
 	}
 }

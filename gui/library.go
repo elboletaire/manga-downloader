@@ -1512,7 +1512,7 @@ func (a *App) nameOutputDir() LibraryDTO {
 		a.libraryNamed.Store(true)
 	}
 	if err == nil && named {
-		a.ctrl.addMsg(LogInfo, msg("log.libraryOutputDir", map[string]any{"dir": dir}))
+		a.ctrl.addLog(LogInfo, "series.yaml now names the output folder "+dir)
 	}
 
 	return dto

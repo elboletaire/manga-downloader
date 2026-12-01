@@ -855,7 +855,7 @@ describe('mock messages', () => {
     expect(row.titleMsg?.text).toBe(row.title);
     expect(row.statusMsg?.text ?? '').toBe(row.status);
     const log = await api.log();
-    expect(log.some((l) => l.msg?.key === 'log.downloading' && l.msg.text === l.text)).toBe(true);
+    expect(log.some((l) => /^Downloading \d+ chapters? of /.test(l.text))).toBe(true);
   });
 
   it('sends the bundle row and its phase as messages', async () => {
@@ -1604,7 +1604,6 @@ describe('the mock library update log', () => {
     expect(log).toContainEqual({
       level: 'error',
       text: 'error fetching Chapter 268: needs a person to pass a check in the browser window',
-      msg: expect.objectContaining({ key: 'log.errorFetching' }),
     });
   });
 

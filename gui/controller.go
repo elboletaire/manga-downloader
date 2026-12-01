@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sort"
 	"strings"
 	"sync"
@@ -36,12 +37,10 @@ const (
 	LogError
 )
 
-// LogLine is one entry of the log. Msg is set when the window translates the
-// line; Text is its English rendering.
+// LogLine is one entry of the log, in English as the CLI's output is
 type LogLine struct {
 	Level LogLevel
 	Text  string
-	Msg   *Message
 }
 
 // JobState is where a chapter's download is
@@ -378,7 +377,7 @@ func (c *Controller) onAttention(a browser.Attention) {
 	c.mu.Lock()
 	if a.Active {
 		c.attention = &a
-		c.appendMsgLocked(LogWarn, alertMessage(a))
+		c.appendLogLocked(LogWarn, alertMessage(a).Text)
 	} else {
 		c.attention = nil
 	}
@@ -459,17 +458,10 @@ func (c *Controller) addNotice(level LogLevel, text string) {
 	c.emit()
 }
 
-// addMsg is addLog for a translatable line
-func (c *Controller) addMsg(level LogLevel, m Message) {
-	c.mu.Lock()
-	c.appendWindowLocked(LogLine{Level: level, Text: m.Text, Msg: &m})
-	c.mu.Unlock()
-	c.emit()
-}
-
-// appendMsgLocked is appendLogLocked for a translatable line
-func (c *Controller) appendMsgLocked(level LogLevel, m Message) {
-	c.appendLineLocked(LogLine{Level: level, Text: m.Text, Msg: &m})
+// appendLogLocked adds an English line to the log of the library series being
+// worked on, else to the window's log
+func (c *Controller) appendLogLocked(level LogLevel, text string) {
+	c.appendLineLocked(LogLine{Level: level, Text: text})
 }
 
 // appendLineLocked adds a line to the log of the library series being worked
@@ -733,13 +725,13 @@ func (c *Controller) load(url string, s *grabber.Settings) error {
 	c.listedVolumes = core.ListedVolumes(series.Chapters)
 	c.volumesText = ""
 	c.resetResultsLocked()
-	c.appendMsgLocked(LogInfo, msg("log.loaded", map[string]any{"title": series.Title, "count": len(series.Chapters)}))
+	c.appendLogLocked(LogInfo, fmt.Sprintf("Loaded %s: %s", series.Title, chaptersText(len(series.Chapters))))
 	switch {
 	case linked >= 0:
 		c.selected[linked] = true
-		c.appendMsgLocked(LogInfo, msg("log.linked", map[string]any{"label": c.releaseLabel(series.Chapters[linked])}))
+		c.appendLogLocked(LogInfo, fmt.Sprintf("Selected %s, the one the link names", c.releaseLabel(series.Chapters[linked])))
 	case series.LinkMissing:
-		c.appendMsgLocked(LogWarn, msg("log.linkedMissing", nil))
+		c.appendLogLocked(LogWarn, "The link's volume isn't in this list (another language, or locked?), so nothing is selected")
 	}
 	return nil
 }
@@ -768,7 +760,7 @@ func (c *Controller) listingFor(url string, s *grabber.Settings, reuse grabber.S
 		var siteErrs []error
 		site, siteErrs = c.identify(url, s)
 		for _, err := range siteErrs {
-			c.addMsg(LogWarn, msg("log.siteCheck", map[string]any{"reason": err.Error()}))
+			c.addLog(LogWarn, "site check: "+err.Error())
 		}
 		if site == nil {
 			return nil, nil, uiErr("errors.siteUnknown", nil, nil)
@@ -846,14 +838,14 @@ func (c *Controller) dropUnmatchedFilters(site grabber.Site, s *grabber.Settings
 	}
 	c.mu.Unlock()
 	if languageReset {
-		c.addMsg(LogInfo, fallbackMessage("language", typedLanguage, language))
+		c.addLog(LogInfo, fallbackLine("language", typedLanguage, language))
 	}
 	if scanlatorReset {
-		c.addMsg(LogInfo, fallbackMessage("group", typedScanlator, scanlator))
+		c.addLog(LogInfo, fallbackLine("group", typedScanlator, scanlator))
 	}
 
 	if languageDropped {
-		c.addMsg(LogInfo, fallbackMessage("language", typedLanguage, ""))
+		c.addLog(LogInfo, fallbackLine("language", typedLanguage, ""))
 	}
 
 	return true, languageDropped
@@ -898,25 +890,31 @@ func listsValues(options *grabber.FilterOptions) bool {
 	return options != nil && len(options.Values) > 0
 }
 
-// fallbackMessage is the log line for a filter that was reset, naming what
+// fallbackLine is the log line for a filter that was reset, naming what
 // the load went on with instead. kind is "language" or "group".
-func fallbackMessage(kind, value, fallback string) Message {
-	args := map[string]any{"value": value, "fallback": fallback}
-	group := kind == "group"
-	switch {
-	case fallback == grabber.FilterAll && group:
-		return msg("log.groupFallbackAll", args)
-	case fallback == grabber.FilterAll:
-		return msg("log.languageFallbackAll", args)
-	case fallback == "" && group:
-		return msg("log.groupFallbackNone", args)
-	case fallback == "":
-		return msg("log.languageFallbackNone", args)
-	case group:
-		return msg("log.groupFallbackValue", args)
-	default:
-		return msg("log.languageFallbackValue", args)
+func fallbackLine(kind, value, fallback string) string {
+	name := "language"
+	if kind == "group" {
+		name = "scanlation group"
 	}
+	subject := fmt.Sprintf("%s \"%s\" isn't in this series", name, value)
+	switch fallback {
+	case grabber.FilterAll:
+		return subject + ", loading all of them instead"
+	case "":
+		return subject + ", loading no filter instead"
+	default:
+		return fmt.Sprintf("%s, loading \"%s\" instead", subject, fallback)
+	}
+}
+
+// chaptersText counts chapters for the log, as "1 chapter" or "3 chapters"
+func chaptersText(n int) string {
+	if n == 1 {
+		return "1 chapter"
+	}
+
+	return fmt.Sprintf("%d chapters", n)
 }
 
 // Filter is what a filter's selector offers for the loaded series
@@ -1517,7 +1515,7 @@ func (c *Controller) Start() error {
 	}
 	series := c.series
 	settings := c.settings
-	c.appendMsgLocked(LogInfo, msg("log.downloading", map[string]any{"count": len(chapters), "title": series.Title}))
+	c.appendLogLocked(LogInfo, fmt.Sprintf("Downloading %s of %s", chaptersText(len(chapters)), series.Title))
 	c.mu.Unlock()
 	c.emit()
 
@@ -1573,14 +1571,14 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 			m = msg("log.seriesFolderFailed", args)
 		}
 		s.Failures = append(s.Failures, windowFailure("", m))
-		c.appendMsgLocked(LogError, m)
+		c.appendLogLocked(LogError, m.Text)
 	case err != nil && r.runinfo.Volumes && !errors.Is(err, context.Canceled):
 		// a volume run's Download fails only on its setting checks (--volumes,
 		// the volume filename template), before anything is fetched
 		s.Err = err
 		m := msg("log.volumesFailed", map[string]any{"reason": err.Error()})
 		s.Failures = append(s.Failures, windowFailure("", m))
-		c.appendMsgLocked(LogError, m)
+		c.appendLogLocked(LogError, m.Text)
 	case errors.Is(err, context.Canceled):
 		// a cancelled bundle is never packed: the chapters it never started
 		// would be silently missing from it
@@ -1592,19 +1590,19 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 		if r.bundle != nil {
 			r.bundle.setReason(m)
 		}
-		c.appendMsgLocked(LogInfo, msg("log.exists", map[string]any{"name": file}))
+		c.appendLogLocked(LogInfo, fmt.Sprintf("skipping %s: it's already in the folder", file))
 	case err != nil:
 		s.Err = err
 		m := msg("log.packingBundle", map[string]any{"reason": err.Error()})
 		s.Failures = append(s.Failures, windowFailure("", m))
-		c.appendMsgLocked(LogError, m)
+		c.appendLogLocked(LogError, m.Text)
 	case r.bundle != nil && r.stats.saved == 0:
 		// core still packs an empty bundle when every chapter failed (as the
 		// CLI does), so the file it leaves behind is not a result
 		s.Err = uiErr("errors.noChapterDownloaded", nil, nil)
 		m := msg("log.bundleEmpty", nil)
 		s.Failures = append(s.Failures, windowFailure("", m))
-		c.appendMsgLocked(LogError, m)
+		c.appendLogLocked(LogError, m.Text)
 	default:
 		s.Bundle = file
 	}
@@ -1638,7 +1636,7 @@ func (c *Controller) Cancel() {
 	first := cancel != nil && !c.cancelling
 	if first {
 		c.cancelling = true
-		c.appendMsgLocked(LogInfo, msg("log.cancelling", nil))
+		c.appendLogLocked(LogInfo, "Cancelling: chapters already downloading will finish, no new ones start")
 	}
 	c.mu.Unlock()
 	if first {
@@ -1792,7 +1790,7 @@ func (e events) FetchFailed(listed grabber.Filterable, err error) {
 		j.setReasonErr(err)
 		r.jobs = append(r.jobs, j)
 	}
-	c.appendMsgLocked(LogError, msg("log.errorFetching", map[string]any{"label": r.releaseLabel(listed), "reason": err.Error()}))
+	c.appendLogLocked(LogError, fmt.Sprintf("error fetching %s: %s", r.releaseLabel(listed), err))
 	c.mu.Unlock()
 	c.emit()
 }
@@ -1804,7 +1802,7 @@ func (e events) Skipped(ch *grabber.Chapter) {
 	if r.bundle == nil && r.chapVol[ch] == nil {
 		r.endRow(ch, JobSkipped, msg("job.reason.skipped", nil))
 	}
-	c.appendMsgLocked(LogWarn, msg("log.skipping", map[string]any{"label": r.releaseLabel(ch)}))
+	c.appendLogLocked(LogWarn, fmt.Sprintf("skipping %s: every page is excluded by --skip-pages", r.releaseLabel(ch)))
 	c.mu.Unlock()
 	c.emit()
 }
@@ -1832,7 +1830,7 @@ func (e events) Exists(listed grabber.Filterable, name string) {
 		j.setReason(reason)
 		r.jobs = append(r.jobs, j)
 	}
-	c.appendMsgLocked(LogInfo, msg("log.exists", map[string]any{"name": name}))
+	c.appendLogLocked(LogInfo, fmt.Sprintf("skipping %s: it's already in the folder", name))
 	c.mu.Unlock()
 	c.emit()
 }
@@ -1845,7 +1843,7 @@ func (e events) FilenameFailed(ch *grabber.Chapter, err error) {
 	if r.bundle == nil {
 		r.endRow(ch, JobFailed, reason)
 	}
-	c.appendMsgLocked(LogError, msg("log.errorFilename", map[string]any{"label": r.releaseLabel(ch), "reason": err.Error()}))
+	c.appendLogLocked(LogError, fmt.Sprintf("error creating filename for %s: filename: %s", r.releaseLabel(ch), err))
 	c.mu.Unlock()
 	c.emit()
 }
@@ -1878,7 +1876,7 @@ func (e events) Page(ch *grabber.Chapter, idx int, err error) {
 	c, r := e.c, e.r
 	c.mu.Lock()
 	if err != nil {
-		c.appendMsgLocked(LogError, msg("log.errorPage", map[string]any{"page": idx + 1, "label": r.releaseLabel(ch), "reason": err.Error()}))
+		c.appendLogLocked(LogError, fmt.Sprintf("error downloading page %d of %s: %s", idx+1, r.releaseLabel(ch), err))
 	} else if j := r.jobFor(ch); j != nil && !j.Volume && r.live(ch) {
 		// a volume's row moves with VolumeProgress instead
 		j.Done += core.DownloadWeight
@@ -1903,7 +1901,7 @@ func (e events) DownloadFailed(ch *grabber.Chapter, err error) {
 		j.setReason(reason)
 		j.clearStatus()
 	}
-	c.appendMsgLocked(LogError, msg("log.errorDownload", map[string]any{"label": r.releaseLabel(ch), "reason": err.Error()}))
+	c.appendLogLocked(LogError, fmt.Sprintf("error downloading %s: %s", r.releaseLabel(ch), err))
 	c.mu.Unlock()
 	c.emit()
 }
@@ -1930,7 +1928,7 @@ func (e events) Packed(ch *grabber.Chapter, name string, err error) {
 			j.State = JobFailed
 			j.setReason(reason)
 		}
-		c.appendMsgLocked(LogError, msg("log.packFailed", map[string]any{"label": r.releaseLabel(ch), "reason": err.Error()}))
+		c.appendLogLocked(LogError, fmt.Sprintf("%s: packing: %s", r.releaseLabel(ch), err))
 	} else {
 		r.stats.saved++
 		if j != nil {
@@ -1938,7 +1936,7 @@ func (e events) Packed(ch *grabber.Chapter, name string, err error) {
 			// the skipped pages were never counted, so the bar is exact only now
 			j.Done = j.Total
 		}
-		c.appendMsgLocked(LogInfo, msg("log.saved", map[string]any{"name": name}))
+		c.appendLogLocked(LogInfo, "saved "+name)
 	}
 	c.mu.Unlock()
 	c.emit()
@@ -2071,21 +2069,21 @@ func (e events) VolumePacked(v *core.Volume, name string, err error) {
 			j.existing = true
 			j.setReason(msg("job.reason.exists", map[string]any{"name": name}))
 		}
-		c.appendMsgLocked(LogInfo, msg("log.exists", map[string]any{"name": name}))
+		c.appendLogLocked(LogInfo, fmt.Sprintf("skipping %s: it's already in the folder", name))
 	case err != nil:
 		r.stats.failures = append(r.stats.failures, newFailure(label, err))
 		if j != nil {
 			j.State = JobFailed
 			j.setReasonErr(err)
 		}
-		c.appendMsgLocked(LogError, msg("log.errorPacking", map[string]any{"label": label, "reason": err.Error()}))
+		c.appendLogLocked(LogError, fmt.Sprintf("error packing %s: %s", label, err))
 	default:
 		r.stats.volumes++
 		if j != nil {
 			j.State = JobDone
 			j.Done = j.Total
 		}
-		c.appendMsgLocked(LogInfo, msg("log.saved", map[string]any{"name": name}))
+		c.appendLogLocked(LogInfo, "saved "+name)
 	}
 	if j != nil {
 		j.clearStatus()

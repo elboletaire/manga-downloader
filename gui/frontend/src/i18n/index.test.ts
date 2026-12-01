@@ -109,8 +109,8 @@ describe('say', () => {
   const es = createT('es');
 
   it('translates a message with its args', () => {
-    const msg = { key: 'log.loaded', args: { title: 'Naruto', count: 2 }, text: 'Loaded Naruto: 2 chapters' };
-    expect(say(es, msg, 'Loaded Naruto: 2 chapters')).toBe('Se ha cargado Naruto: 2 capítulos');
+    const msg = { key: 'library.reason.failedChapters', args: { count: 2 }, text: '2 chapters failed' };
+    expect(say(es, msg, '2 chapters failed')).toBe('2 capítulos fallidos');
   });
 
   it('falls back to the message text for a key the catalog lacks', () => {

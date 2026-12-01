@@ -249,16 +249,15 @@ const phaseOf = (m?: Message) => ({ status: m?.text ?? '', statusMsg: m });
 /** A failed job's reason, with its message */
 const failedWith = (m: Message) => ({ reason: m.text, reasonMsg: m });
 
-/** The line for a filter that was reset, as the backend words it */
-function fallbackLine(kind: 'language' | 'group', value: string, fallback: string): Message {
-  const args = { value, fallback };
-  if (kind === 'group') {
-    if (fallback === 'all') return msgOf('log.groupFallbackAll', args);
-    return fallback === '' ? msgOf('log.groupFallbackNone', args) : msgOf('log.groupFallbackValue', args);
-  }
-  if (fallback === 'all') return msgOf('log.languageFallbackAll', args);
-  return fallback === '' ? msgOf('log.languageFallbackNone', args) : msgOf('log.languageFallbackValue', args);
+/** The line for a filter that was reset, in English as the Go side writes it */
+function fallbackLine(kind: 'language' | 'group', value: string, fallback: string): string {
+  const subject = `${kind === 'group' ? 'scanlation group' : 'language'} "${value}" isn't in this series`;
+  if (fallback === 'all') return `${subject}, loading all of them instead`;
+  return fallback === '' ? `${subject}, loading no filter instead` : `${subject}, loading "${fallback}" instead`;
 }
+
+/** The chapter count in a log line, as the Go side words it */
+const chaptersText = (n: number) => (n === 1 ? '1 chapter' : `${n} chapters`);
 
 const MOCK_ALERT = msgOf('browser.alertNamed', { browser: 'Brave', host: 'check.example.com' });
 
@@ -607,8 +606,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   const logBus = new Bus<LogLine[]>();
 
   const selectionOf = () => [...selected].sort((a, b) => a - b);
-  const pushLog = (level: LogLine['level'], line: string | Message) => {
-    const entry: LogLine = typeof line === 'string' ? { level, text: line } : { level, text: line.text, msg: line };
+  const pushLog = (level: LogLine['level'], text: string) => {
+    const entry: LogLine = { level, text };
     log = [...log, entry].slice(-500);
     logBus.emit(log);
   };
@@ -797,7 +796,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     selected = new Set<number>();
     jobs = [];
     summary = null;
-    pushLog('info', msgOf('log.loaded', { title, count: chapters.length }));
+    pushLog('info', `Loaded ${title}: ${chaptersText(chapters.length)}`);
     chaptersBus.emit(chapters);
     selectionBus.emit([]);
     push();
@@ -811,7 +810,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     chapters = [];
     selected = new Set<number>();
     loadError = msgOf('errors.loadChapters', { reason: 'unexpected status 403 Forbidden' });
-    pushLog('error', loadError);
+    pushLog('error', loadError.text);
     chaptersBus.emit([]);
     selectionBus.emit([]);
     push();
@@ -968,7 +967,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
             },
           ];
         }
-        pushLog('error', msgOf('log.errorFetching', { label: labelOf(c), reason: LOCKED_REASON.text }));
+        pushLog('error', `error fetching ${labelOf(c)}: ${LOCKED_REASON.text}`);
         return true;
       }
       if (skip && jobs.filter((j) => !j.volume).length === 5) {
@@ -988,7 +987,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
             volume: false,
           },
         ];
-        pushLog('warn', msgOf('log.skipping', { label: labelOf(c) }));
+        pushLog('warn', `skipping ${labelOf(c)}: every page is excluded by --skip-pages`);
         return true;
       }
       if (fetching) {
@@ -1041,7 +1040,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
           volume: false,
         },
       ];
-      pushLog('info', msgOf('log.exists', { name }));
+      pushLog('info', `skipping ${name}: it's already in the folder`);
       existing++;
     }
   }
@@ -1173,7 +1172,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     failLoad();
     log = [];
     pushLog('info', `Loading ${url}`);
-    if (loadError !== undefined) pushLog('error', loadError);
+    if (loadError !== undefined) pushLog('error', loadError.text);
   } else if (scenario !== 'empty' && !isLibraryScenario(scenario)) {
     url = 'https://example.com/manga/one-piece';
     finishLoad();
@@ -1191,12 +1190,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     // A realistic site-check failure: selector timeout including the full series URL.
     // The URL is long enough to overflow the status bar without the CSS fix.
     if (!shot) {
-      pushLog(
-        'warn',
-        msgOf('log.siteCheck', {
-          reason: 'timed out waiting for "li.list-group-item, img.PB0mN" at https://example.com/manga/the-cartographer-of-lost-harbours-collected-edition',
-        }),
-      );
+      const reason =
+        'timed out waiting for "li.list-group-item, img.PB0mN" at https://example.com/manga/the-cartographer-of-lost-harbours-collected-edition';
+      pushLog('warn', `site check: ${reason}`);
     }
   }
   if (scenario === 'volumes' || scenario === 'volumes-running') {
@@ -1219,7 +1215,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   }
   if (scenario === 'volumes-running') {
     const picked = chapters.filter((c) => selected.has(c.index));
-    pushLog('info', msgOf('log.downloading', { count: picked.length, title }));
+    pushLog('info', `Downloading ${chaptersText(picked.length)} of ${title}`);
     beginRun(picked);
     for (let i = 0; i < 12 && step(); i++) {
       // advancing
@@ -1231,7 +1227,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   if (scenario === 'running' || scenario === 'cancelling' || scenario === 'bundle' || scenario === 'done') {
     options.packAs = scenario === 'bundle' ? 'bundle' : 'chapters';
     const picked = chapters.filter((c) => selected.has(c.index)).slice(0, 12);
-    pushLog('info', msgOf('log.downloading', { count: picked.length, title }));
+    pushLog('info', `Downloading ${chaptersText(picked.length)} of ${title}`);
     beginRun(picked);
     if (exists && (scenario === 'running' || scenario === 'done')) {
       leaveOutExisting(picked);
@@ -1243,7 +1239,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     }
     if (scenario === 'cancelling') {
       cancelling = true;
-      pushLog('info', msgOf('log.cancelling'));
+      pushLog('info', 'Cancelling: chapters already downloading will finish, no new ones start');
     }
     if (scenario === 'done') {
       // a conversion warning on a chapter of the run (the second, 599 by default), one that is saved
@@ -1466,14 +1462,14 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       ) {
         throw reject('errors.noVolumes');
       }
-      pushLog('info', msgOf('log.downloading', { count: picked.length, title }));
+      pushLog('info', `Downloading ${chaptersText(picked.length)} of ${title}`);
       simulateRun(picked);
     },
     async update() {
-      pushLog('info', msgOf('log.downloadingUpdate', { version: UPDATE_VERSION_DEV }));
+      pushLog('info', `Downloading the update ${UPDATE_VERSION_DEV}…`);
       await new Promise((resolve) => setTimeout(resolve, 1500));
       const reason = 'the mock has no installer';
-      pushLog('error', msgOf('errors.updateDownload', { reason }));
+      pushLog('error', msgOf('errors.updateDownload', { reason }).text);
       throw reject('errors.updateDownload', { reason });
     },
     async showBrowser() {
@@ -1614,7 +1610,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         return;
       }
       cancelling = true;
-      pushLog('info', msgOf('log.cancelling'));
+      pushLog('info', 'Cancelling: chapters already downloading will finish, no new ones start');
       push();
     },
 

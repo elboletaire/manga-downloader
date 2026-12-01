@@ -92,7 +92,8 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
 5. **Press Download.** The *Activity* tab shows each chapter as it's fetched and
    packed. *Cancel* lets the chapters already downloading finish, and starts no
    new ones. A log is one click away in the status bar, and its *Clear* button
-   empties it without touching a download that's running.
+   empties it without touching a download that's running. The log is always in
+   English, whatever the app's language, so it can be pasted into an issue as it is.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/04-downloading-dark.webp">
@@ -316,7 +317,7 @@ says "No update yet." The summary isn't kept across a restart.
 </picture>
 
 While the Library is open, the status bar and its log show the update's own
-lines, such as why a chapter failed. Back on Series they show that screen's log.
+lines, such as why a chapter failed, in English as the Series log is. Back on Series they show that screen's log.
 
 The Library tab shows a spinner while an update runs. Afterwards it shows how many
 series failed in the last update, except while the Library is open. The Activity
