@@ -5,7 +5,9 @@ The project site, published to GitHub Pages at <https://mangadownloader.cat/> by
 release's build workflows succeed, so the site only shows what's released. A
 manual run (dispatched from `master`, the only branch the Pages environment
 deploys from) covers urgent fixes, and the daily stats refresh rebuilds the
-latest release.
+latest release, or the manual deploy when it's newer: the build writes its
+commit to `build-sha.txt`, which the refresh reads from the live site, so a
+dispatch stays up until the next release replaces it.
 
 One static page per language (English at `/`, Spanish at `/es/`, Catalan at `/ca/`, Japanese at `/ja/`): Vite and TypeScript, no UI framework. Everything is in
 the built HTML, so it works and indexes without JavaScript; the script only
