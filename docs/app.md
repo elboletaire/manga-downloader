@@ -159,6 +159,11 @@ on Library instead when an update is running, or has finished in this session,
 which only happens when the window is reloaded: a fresh launch has no update yet.
 The choice isn't kept between launches.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/15-library-dark.webp">
+  <img alt="The Library view, with the list of series, each with its title, files and latest chapter, and the Defaults tab beside it" src="../assets/screenshots/15-library-light.webp">
+</picture>
+
 **The file.** The list is `series.yaml` in your config folder: on Linux
 `$XDG_CONFIG_HOME/manga-downloader/series.yaml` (or
 `~/.config/manga-downloader/series.yaml`), on macOS
@@ -224,6 +229,11 @@ window* is a default only, so a series can't set it. If a series has it in the
 file anyway, its row shows the reason and *Fix it in the file*, and the series
 stays out of the update until you delete that line in the file.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/16-library-options-dark.webp">
+  <img alt="A series' own options opened from its row, with options set here and the others taking the library default" src="../assets/screenshots/16-library-options-light.webp">
+</picture>
+
 The first row of a series' options is *Chapters* beside *Skip pages*. *Chapters*
 takes a range such as `1000-` or `1-10,12` for that series only; empty, the
 default, means every chapter. It reads *This series only* until a range is set,
@@ -282,6 +292,11 @@ Each row shows its state:
 - *Failed*, with the reason after a dot, such as "1 chapter failed".
 - *Cancelled*, when the update stopped before the series finished.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/17-library-updating-dark.webp">
+  <img alt="A library update running, with series downloading, waiting and done, and the update's progress in the dock" src="../assets/screenshots/17-library-updating-light.webp">
+</picture>
+
 A series that saved files before it failed or was cancelled shows both, as
 "Saved 3 chapters · 1 chapter failed" or "Saved 3 chapters · Cancelled". Each
 failed row has a *Retry* button once the update is over.
@@ -294,6 +309,11 @@ saved and where, or "No new files were saved.", and how many entries had a
 problem and were left out. The failed series follow, with their reasons. The
 summary ends with *Open folder* and *Retry N failed*. Before any update, the tab
 says "No update yet." The summary isn't kept across a restart.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/18-library-finished-dark.webp">
+  <img alt="The Activity tab after an update, with its summary of updated, up-to-date and failed series" src="../assets/screenshots/18-library-finished-light.webp">
+</picture>
 
 While the Library is open, the status bar and its log show the update's own
 lines, such as why a chapter failed. Back on Series they show that screen's log.
