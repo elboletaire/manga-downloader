@@ -185,6 +185,7 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		NewGlobalcomix(g),
 		NewTanstackComic(g),
 		NewBigsolo(g),
+		NewBatcave(g),
 		NewChikari(g),
 		NewRSCComic(g),
 		NewFmteam(g),

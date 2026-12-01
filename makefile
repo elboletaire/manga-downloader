@@ -191,6 +191,7 @@ grabber: \
 	grabber/aurorascans \
 	grabber/azorafly \
 	grabber/baozimh \
+	grabber/batcave \
 	grabber/berserkkmanga \
 	grabber/beyondtheataraxia \
 	grabber/bibibicomic \
@@ -934,6 +935,9 @@ grabber/hachirumi:
 # chapter pages are hosted on imgchest.com, not bigsolo.org itself
 grabber/bigsolo:
 	go run . https://bigsolo.org/manga/wind-breaker 222
+# needs the site's cookie + proof-of-work handshake (see grabber/batcave.go)
+grabber/batcave:
+	go run . https://batcave.biz/33758-batman-2025.html 1-2
 # every release (scanlation group) of chapter 1 is downloaded, one file each
 grabber/chikari:
 	go run . https://chikari.moe/series/absolute-regression 1
