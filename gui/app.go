@@ -625,9 +625,25 @@ func (a *App) SetUILanguage(lang string) error {
 }
 
 // SetSimpleStart sets whether the window shows the simple view while nothing is
-// loaded. It's never refused while busy; a load started keeps the full view.
+// loaded. It's never refused while busy; a load started keeps the full view. It
+// stays off while the window opens on the Library (see SetStartOnLibrary).
 func (a *App) SetSimpleStart(on bool) error {
-	a.ctrl.SetPrefs(func(p *PrefsDTO) { p.SimpleStart = on })
+	a.ctrl.SetPrefs(func(p *PrefsDTO) { p.SimpleStart = on && !p.StartOnLibrary })
+	a.save()
+
+	return nil
+}
+
+// SetStartOnLibrary sets whether a fresh launch opens on the Library view. Turning
+// it on turns the simple view off, as that view hides the Library switch. It's
+// never refused while busy.
+func (a *App) SetStartOnLibrary(on bool) error {
+	a.ctrl.SetPrefs(func(p *PrefsDTO) {
+		p.StartOnLibrary = on
+		if on {
+			p.SimpleStart = false
+		}
+	})
 	a.save()
 
 	return nil

@@ -9,7 +9,9 @@
   "start": {
     "heading": "Start screen",
     "simple": "Open with the simple view",
-    "hint": "Shows only the logo and the URL box until a series starts loading."
+    "hint": "Shows only the logo and the URL box until a series starts loading.",
+    "library": "Open on the Library",
+    "libraryHint": "Opens on the Library view instead of Series."
   },
   "updates": {
     "heading": "Updates",

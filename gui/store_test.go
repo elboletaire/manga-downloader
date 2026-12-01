@@ -91,6 +91,41 @@ func TestLoadPrefsSimpleStartDefaultsToTrue(t *testing.T) {
 	}
 }
 
+// a gui.json from before the Library start view opens on Series; a missing key is off
+func TestLoadPrefsStartOnLibraryDefaultsToOff(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "gui.json")
+	if err := os.WriteFile(path, []byte(`{"format":"cbz"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got := loadPrefs(path); got.StartOnLibrary {
+		t.Error("a missing startOnLibrary loaded as on")
+	}
+}
+
+func TestPrefsStartOnLibraryRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "gui.json")
+	want := PrefsDTO{CheckUpdates: true, StartOnLibrary: true}
+	if err := saveOptions(path, OptionsDTO{Format: "raw"}, want); err != nil {
+		t.Fatal(err)
+	}
+	if got := loadPrefs(path); got != want {
+		t.Errorf("loaded prefs %+v, want %+v", got, want)
+	}
+}
+
+// the simple view hides the Library switch, so a hand-edited file with both on
+// opens on the Library and loads simple view off
+func TestLoadPrefsStartOnLibraryWinsOverSimpleStart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "gui.json")
+	if err := os.WriteFile(path, []byte(`{"simpleStart":true,"startOnLibrary":true}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	got := loadPrefs(path)
+	if got.SimpleStart || !got.StartOnLibrary {
+		t.Errorf("loaded prefs %+v, want simple view off and the Library on", got)
+	}
+}
+
 func TestValidUILanguage(t *testing.T) {
 	cases := map[string]bool{"": true, "en": true, "es": true, "ca": true, "ja": true, "fr": false, "JA": false}
 	for lang, want := range cases {

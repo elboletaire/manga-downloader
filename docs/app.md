@@ -155,10 +155,13 @@ folder. It's the same list the command line's [`library`](cli.md#library)
 command reads, so both see the same series.
 
 Switch to it with *Series | Library* at the top of the window, or with the
-*Library · N series* button on the start screen. The app opens on Series. It opens
-on Library instead when an update is running, or has finished in this session,
-which only happens when the window is reloaded: a fresh launch has no update yet.
-The choice isn't kept between launches.
+*Library · N series* button on the start screen. The app opens on Series, unless
+*Open on the Library* is on under *Settings* → *Start screen*, which makes
+Library the start view of every launch. It opens on Library anyway when an
+update is running, or has finished in this session, which only happens when the
+window is reloaded: a fresh launch has no update yet. Turning *Open on the
+Library* on also turns *Open with the simple view* off, since the simple view
+has no Series | Library switch. The view you leave isn't kept between launches.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/15-library-dark.webp">
@@ -375,8 +378,9 @@ file exists.
 
 The gear icon (below the URL box on the start screen, in the header of the full
 app) or Ctrl+, / ⌘, opens Settings: the app's language (English, Español,
-Català or 日本語), whether it opens with the simple start screen, and whether it
-checks for new versions at startup.
+Català or 日本語), whether it opens with the simple start screen or on the
+Library, and whether it checks for new versions at startup. The start screen
+settings are app-only, as the CLI has no views to open on.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/13-settings-dark.webp">

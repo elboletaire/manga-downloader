@@ -55,6 +55,8 @@ export interface Api {
   setCheckUpdates(on: boolean): Promise<void>;
   /** Saves whether the window shows the simple view while nothing is loaded; a load started keeps the full one */
   setSimpleStart(on: boolean): Promise<void>;
+  /** Saves whether a fresh launch opens on the Library; on, it turns the simple view off */
+  setStartOnLibrary(on: boolean): Promise<void>;
 
   // The library, read side: the file and its entries, as the backend reads them
   library(): Promise<Library>;
@@ -176,6 +178,7 @@ export function createWailsApi(): Api {
     setSystemLocale: (locale) => app.SetSystemLocale(locale),
     setCheckUpdates: (on) => app.SetCheckUpdates(on),
     setSimpleStart: (on) => app.SetSimpleStart(on),
+    setStartOnLibrary: (on) => app.SetStartOnLibrary(on),
 
     library: () => app.Library() as unknown as Promise<Library>,
     libraryRun: () => app.LibraryRun() as unknown as Promise<LibraryRun>,

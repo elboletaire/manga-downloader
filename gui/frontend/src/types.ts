@@ -175,6 +175,8 @@ export interface Prefs {
   checkUpdates: boolean;
   /** Open on the simple view (logo and URL box) until a load starts */
   simpleStart: boolean;
+  /** Open on the Library view on a fresh launch; on, the simple view is off */
+  startOnLibrary: boolean;
 }
 
 /** The Volumes box, used when the options pack as volumes */

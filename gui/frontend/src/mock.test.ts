@@ -559,9 +559,11 @@ describe('mockSetupFrom', () => {
       epub: false,
       prompt: false,
       simpleStart: true,
+      startOnLibrary: false,
       uiLanguage: 'en',
     });
     expect(mockSetupFrom('?nosimple').simpleStart).toBe(false);
+    expect(mockSetupFrom('?startlibrary').startOnLibrary).toBe(true);
     expect(mockSetupFrom('?novolumes').novolumes).toBe(true);
     expect(mockSetupFrom('?parts').parts).toBe(true);
     expect(mockSetupFrom('?chapters=nope').chapters).toBeGreaterThan(100);
@@ -793,7 +795,12 @@ describe('mockSetupFrom language', () => {
 
 describe('mock app preferences', () => {
   it('starts with the language it was set up with', async () => {
-    expect((await createMockApi('empty').state()).prefs).toEqual({ uiLanguage: 'en', checkUpdates: true, simpleStart: true });
+    expect((await createMockApi('empty').state()).prefs).toEqual({
+      uiLanguage: 'en',
+      checkUpdates: true,
+      simpleStart: true,
+      startOnLibrary: false,
+    });
     expect((await createMockApi({ uiLanguage: 'es' }).state()).prefs.uiLanguage).toBe('es');
   });
 
@@ -1694,5 +1701,24 @@ describe('the first add of a library file names the app folder', () => {
     await api.addLibraryEntry('https://example.com/series/new');
     expect((await api.library()).defaults.values.outputDir).toBe('/Users/reader/Manga');
   });
-});
 
+  it('turns the simple view off with the Library start, and gives it back when the Library start goes off', async () => {
+    const api = createMockApi('empty');
+    await api.setStartOnLibrary(true);
+    expect(await api.state()).toMatchObject({ prefs: { simpleStart: false, startOnLibrary: true } });
+    // the simple view's switch is locked while the Library start is on, so a set to on stays off
+    await api.setSimpleStart(true);
+    expect((await api.state()).prefs.simpleStart).toBe(false);
+    await api.setStartOnLibrary(false);
+    expect(await api.state()).toMatchObject({ prefs: { simpleStart: false, startOnLibrary: false } });
+    await api.setSimpleStart(true);
+    expect((await api.state()).prefs.simpleStart).toBe(true);
+  });
+
+  it('starts with the Library start on when asked to', async () => {
+    expect(await createMockApi('empty').state()).toMatchObject({ prefs: { startOnLibrary: false } });
+    expect(await createMockApi({ startOnLibrary: true }).state()).toMatchObject({
+      prefs: { simpleStart: false, startOnLibrary: true },
+    });
+  });
+});

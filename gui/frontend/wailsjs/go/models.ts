@@ -693,6 +693,7 @@ export namespace main {
 	    uiLanguage?: string;
 	    checkUpdates: boolean;
 	    simpleStart: boolean;
+	    startOnLibrary: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new PrefsDTO(source);
@@ -703,6 +704,7 @@ export namespace main {
 	        this.uiLanguage = source["uiLanguage"];
 	        this.checkUpdates = source["checkUpdates"];
 	        this.simpleStart = source["simpleStart"];
+	        this.startOnLibrary = source["startOnLibrary"];
 	    }
 	}
 	export class RunDTO {

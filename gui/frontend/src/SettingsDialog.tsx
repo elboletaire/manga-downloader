@@ -15,6 +15,7 @@ interface Props {
   onClose: () => void;
   onCheckUpdates: (on: boolean) => void;
   onSimpleStart: (on: boolean) => void;
+  onStartOnLibrary: (on: boolean) => void;
   onOpenURL: (url: string) => void;
   onError: (msg: string) => void;
 }
@@ -32,7 +33,15 @@ export function websiteURL(lang: Lang): string {
   return `https://mangadownloader.cat/${WEBSITE_PATHS[lang]}`;
 }
 
-export function SettingsDialog({ state, onClose, onCheckUpdates, onSimpleStart, onOpenURL, onError }: Props) {
+export function SettingsDialog({
+  state,
+  onClose,
+  onCheckUpdates,
+  onSimpleStart,
+  onStartOnLibrary,
+  onOpenURL,
+  onError,
+}: Props) {
   const { t, pref, systemLang, lang, setLanguage } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const devBuild = state.releaseURL === '';
@@ -104,7 +113,15 @@ export function SettingsDialog({ state, onClose, onCheckUpdates, onSimpleStart, 
               label={t('settings.start.simple')}
               description={t('settings.start.hint')}
               checked={state.prefs.simpleStart}
+              // the simple view hides the Series | Library switch, so it can't open with the Library
+              disabled={state.prefs.startOnLibrary}
               onChange={onSimpleStart}
+            />
+            <Switch
+              label={t('settings.start.library')}
+              description={t('settings.start.libraryHint')}
+              checked={state.prefs.startOnLibrary}
+              onChange={onStartOnLibrary}
             />
           </section>
 
