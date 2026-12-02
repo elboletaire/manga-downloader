@@ -1,9 +1,9 @@
 // The one module the UI talks to the backend through. createWailsApi wraps the
-// bindings Wails generates into wailsjs/; createMockApi (mock.ts) stands in for
-// them in a plain browser, so the UI can be worked on without the Go app.
+// Wails 3 bindings and runtime; createMockApi (mock.ts) stands in for them in a
+// plain browser, so the UI can be worked on without the Go app.
 
-import * as app from '../wailsjs/go/main/App';
-import { BrowserOpenURL, ClipboardGetText, EventsOn } from '../wailsjs/runtime/runtime';
+import { Browser, Clipboard, Events } from '@wailsio/runtime';
+import * as app from '../bindings/github.com/elboletaire/manga-downloader/gui/app';
 import type { LangPref } from './i18n';
 import type { Chapter, Library, LibraryFiles, LibraryKey, LibraryRun, LogLine, Options, State } from './types';
 
@@ -122,9 +122,9 @@ function fanOut<T>(event: string): { subscribe(cb: (v: T) => void): Unsubscribe 
       callbacks.add(cb);
       if (!registered) {
         registered = true;
-        EventsOn(event, (v: T) => {
+        Events.On(event, (ev) => {
           for (const fn of callbacks) {
-            fn(v);
+            fn(ev.data as T);
           }
         });
       }
@@ -134,6 +134,40 @@ function fanOut<T>(event: string): { subscribe(cb: (v: T) => void): Unsubscribe 
       };
     },
   };
+}
+
+function isMessage(v: unknown): v is { key: string; text: string } {
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    typeof (v as { key?: unknown }).key === 'string' &&
+    typeof (v as { text?: unknown }).text === 'string'
+  );
+}
+
+/**
+ * The reason a bound call rejects with: the Message's JSON when Go sent one
+ * (format.ts parses it), else the plain message, as v2 sent errors.
+ */
+export function rejectionOf(err: unknown): string {
+  const cause = typeof err === 'object' && err !== null ? (err as { cause?: unknown }).cause : undefined;
+  if (isMessage(cause)) {
+    return JSON.stringify(cause);
+  }
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    return String(err.message);
+  }
+
+  return String(err);
+}
+
+/** Runs a bound call and rejects with rejectionOf's reason instead of an Error */
+export async function call<T>(pending: PromiseLike<T>): Promise<T> {
+  try {
+    return await pending;
+  } catch (err) {
+    throw rejectionOf(err);
+  }
 }
 
 export function createWailsApi(): Api {
@@ -148,63 +182,67 @@ export function createWailsApi(): Api {
   return {
     // The bindings' types are structurally the same as ours; the cast only
     // narrows the string-typed enums the Go side fills in.
-    state: () => app.State() as unknown as Promise<State>,
-    chapters: () => app.Chapters() as unknown as Promise<Chapter[]>,
-    selection: () => app.Selection(),
-    log: () => app.Log() as unknown as Promise<LogLine[]>,
+    state: () => call(app.State() as unknown as Promise<State>),
+    chapters: () => call(app.Chapters() as unknown as Promise<Chapter[]>),
+    // a nil Go slice arrives as null; the window expects an array
+    selection: async () => (await call(app.Selection())) ?? [],
+    log: () => call(app.Log() as unknown as Promise<LogLine[]>),
 
-    clearLog: () => app.ClearLog(),
-    load: (url) => app.Load(url),
-    clear: () => app.Clear(),
-    setSelected: (index, on) => app.SetSelected(index, on),
-    setSelectedMany: (indices, on) => app.SetSelectedMany(indices, on),
-    setAll: (on) => app.SetAll(on),
-    selectRange: (text) => app.SelectRange(text),
-    setOptions: (options) => app.SetOptions(options as unknown as Parameters<typeof app.SetOptions>[0]),
+    clearLog: () => call(app.ClearLog()),
+    load: (url) => call(app.Load(url)),
+    clear: () => call(app.Clear()),
+    setSelected: (index, on) => call(app.SetSelected(index, on)),
+    setSelectedMany: (indices, on) => call(app.SetSelectedMany(indices, on)),
+    setAll: (on) => call(app.SetAll(on)),
+    selectRange: (text) => call(app.SelectRange(text)),
+    setOptions: (options) =>
+      call(app.SetOptions(options as unknown as Parameters<typeof app.SetOptions>[0])),
     setOptionsAndLoad: (options, url) =>
-      app.SetOptionsAndLoad(options as unknown as Parameters<typeof app.SetOptionsAndLoad>[0], url),
-    setVolumes: (text) => app.SetVolumes(text),
-    chooseFolder: (title) => app.ChooseFolder(title),
-    openFolder: () => app.OpenFolder(),
-    openURL: (url) => BrowserOpenURL(url),
+      call(app.SetOptionsAndLoad(options as unknown as Parameters<typeof app.SetOptionsAndLoad>[0], url)),
+    setVolumes: (text) => call(app.SetVolumes(text)),
+    chooseFolder: (title) => call(app.ChooseFolder(title)),
+    openFolder: () => call(app.OpenFolder()),
+    openURL: (url) => {
+      Browser.OpenURL(url).catch((err: unknown) => console.error('could not open the URL:', err));
+    },
     // async, so a missing runtime rejects rather than throwing into the click
-    readClipboard: async () => ClipboardGetText(),
-    start: () => app.Start(),
-    cancel: () => app.Cancel(),
-    update: () => app.Update(),
-    showBrowser: () => app.ShowBrowser(),
-    dismissBrowserAlert: () => app.DismissBrowserAlert(),
-    setUILanguage: (pref) => app.SetUILanguage(pref),
-    setSystemLocale: (locale) => app.SetSystemLocale(locale),
-    setCheckUpdates: (on) => app.SetCheckUpdates(on),
-    setSimpleStart: (on) => app.SetSimpleStart(on),
-    setStartOnLibrary: (on) => app.SetStartOnLibrary(on),
+    readClipboard: async () => Clipboard.Text(),
+    start: () => call(app.Start()),
+    cancel: () => call(app.Cancel()),
+    update: () => call(app.Update()),
+    showBrowser: () => call(app.ShowBrowser()),
+    dismissBrowserAlert: () => call(app.DismissBrowserAlert()),
+    setUILanguage: (pref) => call(app.SetUILanguage(pref)),
+    setSystemLocale: (locale) => call(app.SetSystemLocale(locale)),
+    setCheckUpdates: (on) => call(app.SetCheckUpdates(on)),
+    setSimpleStart: (on) => call(app.SetSimpleStart(on)),
+    setStartOnLibrary: (on) => call(app.SetStartOnLibrary(on)),
 
-    library: () => app.Library() as unknown as Promise<Library>,
-    libraryRun: () => app.LibraryRun() as unknown as Promise<LibraryRun>,
-    libraryKeys: () => app.LibraryKeys() as unknown as Promise<LibraryKey[]>,
-    reloadLibrary: () => app.ReloadLibrary() as unknown as Promise<Library>,
-    checkLibrary: () => app.CheckLibrary() as unknown as Promise<Library>,
-    dismissLibraryNotice: () => app.DismissLibraryNotice(),
-    openLibraryFile: () => app.OpenLibraryFile(),
-    openLibraryFolder: () => app.OpenLibraryFolder(),
-    libraryFiles: (id) => app.LibraryFiles(id) as unknown as Promise<LibraryFiles>,
-    openLibrarySeriesFolder: (id) => app.OpenLibrarySeriesFolder(id),
-    updateLibrary: (ids, attended) => app.UpdateLibrary(ids, attended),
-    cancelLibrary: () => app.CancelLibrary(),
-    libraryLog: () => app.LibraryLog() as unknown as Promise<LogLine[]>,
+    library: () => call(app.Library() as unknown as Promise<Library>),
+    libraryRun: () => call(app.LibraryRun() as unknown as Promise<LibraryRun>),
+    libraryKeys: () => call(app.LibraryKeys() as unknown as Promise<LibraryKey[]>),
+    reloadLibrary: () => call(app.ReloadLibrary() as unknown as Promise<Library>),
+    checkLibrary: () => call(app.CheckLibrary() as unknown as Promise<Library>),
+    dismissLibraryNotice: () => call(app.DismissLibraryNotice()),
+    openLibraryFile: () => call(app.OpenLibraryFile()),
+    openLibraryFolder: () => call(app.OpenLibraryFolder()),
+    libraryFiles: (id) => call(app.LibraryFiles(id) as unknown as Promise<LibraryFiles>),
+    openLibrarySeriesFolder: (id) => call(app.OpenLibrarySeriesFolder(id)),
+    updateLibrary: (ids, attended) => call(app.UpdateLibrary(ids, attended)),
+    cancelLibrary: () => call(app.CancelLibrary()),
+    libraryLog: () => call(app.LibraryLog() as unknown as Promise<LogLine[]>),
 
-    addLibraryEntry: (url) => app.AddLibraryEntry(url) as unknown as Promise<Library>,
-    addLoadedToLibrary: () => app.AddLoadedToLibrary() as unknown as Promise<Library>,
-    setLibraryEntryURL: (id, url) => app.SetLibraryEntryURL(id, url) as unknown as Promise<Library>,
-    removeLibraryEntry: (id) => app.RemoveLibraryEntry(id) as unknown as Promise<Library>,
-    moveLibraryEntry: (id, to) => app.MoveLibraryEntry(id, to) as unknown as Promise<Library>,
-    setLibraryDefault: (key, value) => app.SetLibraryDefault(key, value) as unknown as Promise<Library>,
-    clearLibraryDefault: (key) => app.ClearLibraryDefault(key) as unknown as Promise<Library>,
-    setLibraryOption: (id, key, value) => app.SetLibraryOption(id, key, value) as unknown as Promise<Library>,
-    clearLibraryOption: (id, key) => app.ClearLibraryOption(id, key) as unknown as Promise<Library>,
-    clearLibraryOptions: (id) => app.ClearLibraryOptions(id) as unknown as Promise<Library>,
-    chooseLibraryFolder: (title) => app.ChooseLibraryFolder(title) as unknown as Promise<Library>,
+    addLibraryEntry: (url) => call(app.AddLibraryEntry(url) as unknown as Promise<Library>),
+    addLoadedToLibrary: () => call(app.AddLoadedToLibrary() as unknown as Promise<Library>),
+    setLibraryEntryURL: (id, url) => call(app.SetLibraryEntryURL(id, url) as unknown as Promise<Library>),
+    removeLibraryEntry: (id) => call(app.RemoveLibraryEntry(id) as unknown as Promise<Library>),
+    moveLibraryEntry: (id, to) => call(app.MoveLibraryEntry(id, to) as unknown as Promise<Library>),
+    setLibraryDefault: (key, value) => call(app.SetLibraryDefault(key, value) as unknown as Promise<Library>),
+    clearLibraryDefault: (key) => call(app.ClearLibraryDefault(key) as unknown as Promise<Library>),
+    setLibraryOption: (id, key, value) => call(app.SetLibraryOption(id, key, value) as unknown as Promise<Library>),
+    clearLibraryOption: (id, key) => call(app.ClearLibraryOption(id, key) as unknown as Promise<Library>),
+    clearLibraryOptions: (id) => call(app.ClearLibraryOptions(id) as unknown as Promise<Library>),
+    chooseLibraryFolder: (title) => call(app.ChooseLibraryFolder(title) as unknown as Promise<Library>),
 
     onState: (cb) => state.subscribe(cb),
     onChapters: (cb) => chapters.subscribe(cb),
