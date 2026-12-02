@@ -88,6 +88,11 @@ func (z *Zinmanga) FetchTitle() (string, error) {
 	return z.title, nil
 }
 
+// LinkedID is the Chapter.ID of the chapter a /manga/{slug}/{chapter} link names
+func (z *Zinmanga) LinkedID() string {
+	return z.pathLinkedID(z.URL)
+}
+
 // FetchChapters returns the chapters of the manga, walking every page of the
 // chapters api
 func (z *Zinmanga) FetchChapters() (chapters Filterables, errs []error) {
@@ -118,7 +123,7 @@ func (z *Zinmanga) FetchChapters() (chapters Filterables, errs []error) {
 			return
 		}
 
-		chapters = append(chapters, zinmangaChapters(feed.Data.Chapters)...)
+		chapters = append(chapters, zinmangaChapters(slug, feed.Data.Chapters)...)
 
 		if len(feed.Data.Chapters) == 0 || page >= feed.Data.LastPage {
 			return
@@ -126,12 +131,14 @@ func (z *Zinmanga) FetchChapters() (chapters Filterables, errs []error) {
 	}
 }
 
-// zinmangaChapters turns one page of the chapters api into chapters
-func zinmangaChapters(items []zinmangaChapterItem) Filterables {
+// zinmangaChapters turns one page of the chapters api into chapters. The ID is
+// the chapter's path, the form a pasted link takes (see LinkedID).
+func zinmangaChapters(slug string, items []zinmangaChapterItem) Filterables {
 	var chapters Filterables
 	for _, c := range items {
 		chapters = append(chapters, &ZinmangaChapter{
 			Chapter: Chapter{
+				ID:       "/manga/" + slug + "/" + c.Slug,
 				Number:   c.Number,
 				Language: "en",
 				Label:    Label{Style: LabelNumbered},
@@ -167,6 +174,7 @@ func (z *Zinmanga) FetchChapter(f Filterable) (*Chapter, error) {
 	}
 
 	chapter := &Chapter{
+		ID:       zchap.ID,
 		Title:    f.GetTitle(),
 		Label:    labelOf(f),
 		Number:   f.GetNumber(),
