@@ -546,24 +546,13 @@ grabber/mangagg:
 grabber/manganato:
 	go run . https://www.manganato.gg/manga/apotheosis 2
 
-# uses a real (headless) browser: the SPA signs every JSON API call with a
-# per-session, cloudflare-challenge-gated vrf token, so we render the pages,
-# let them make the signed calls and intercept the responses; images then
-# download over plain HTTP. No --browser-visible needed, so not in the
-# grabber/browser group, but kept out of the CI smoke rotation (SMOKE_EXCLUDE)
-# like every other browser grabber. Uses an old chapter (stable, not
-# premium-gated like newest).
-# The two runs cover both chapter-list pager shapes (#169): One Piece has the
-# windowed pager with "Next page" arrows; the second series is short enough
-# (3 pages) that the site renders numbered buttons only, and its chapter 1
-# lives on the last page — the run exits 1 unless every page was harvested.
-# The third run is a volume link (#465), which lists the title's volumes and
-# downloads one whole from the volume reader; --skip-pages keeps it to 20 of
-# its ~180 pages.
+# series list from the signed API (keys harvested once from a headless render);
+# the third run is a volume link with no range, which downloads that volume (#465),
+# --skip-pages keeping 20 of its pages
 grabber/mangafire:
 	go run . https://mangafire.to/title/dkw-one-piece 1050
 	go run . https://mangafire.to/title/9062q-itoko-no-onee-chan-ni-amaechau 1
-	go run . --skip-pages 21--1 https://mangafire.to/title/92kk8-naruto/volume/127605 1
+	go run . --skip-pages 21--1 https://mangafire.to/title/l33-narutoo/volume/4wygq
 
 grabber/fanfox:
 	go run . https://fanfox.net/manga/battle_through_the_heavens/ 520

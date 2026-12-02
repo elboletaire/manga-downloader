@@ -1,0 +1,29 @@
+{
+  "data": [
+    {
+      "id": "3w0z0nz",
+      "number": 1199,
+      "name": "Passed Down Through the Generations",
+      "volume": 117,
+      "language": "en",
+      "type": "unofficial",
+      "created_at": 1795114802,
+      "updated_at": 1795114802
+    },
+    {
+      "id": "50v37xo",
+      "number": 1198,
+      "name": null,
+      "volume": 117,
+      "language": "en",
+      "type": "official",
+      "created_at": 1794182403,
+      "updated_at": 1796093191
+    }
+  ],
+  "meta": {
+    "page": 2,
+    "has_more": false,
+    "language": "en"
+  }
+}

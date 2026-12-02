@@ -1,0 +1,39 @@
+{
+  "data": [
+    {
+      "id": "9drzqmp",
+      "number": 1200,
+      "name": "La carta de Lili",
+      "volume": 117,
+      "language": "es",
+      "type": "official",
+      "created_at": 1795965351,
+      "updated_at": 1795965351
+    },
+    {
+      "id": "v5x6w5e",
+      "number": 1199,
+      "name": "Aquello que fue transmitido de generación en generación",
+      "volume": 117,
+      "language": "es",
+      "type": "official",
+      "created_at": 1795360619,
+      "updated_at": 1795360619
+    },
+    {
+      "id": "mk0dnwr",
+      "number": 1198,
+      "name": "La isla donde están los monstruos",
+      "volume": 117,
+      "language": "es",
+      "type": "official",
+      "created_at": 1795360608,
+      "updated_at": 1795360608
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "has_more": false,
+    "language": "es"
+  }
+}
