@@ -26,6 +26,7 @@ func init() {
 	browser.RequireVisible("arcurafansub.com")
 	browser.RequireVisible("paradise-bl.com")
 	browser.RequireVisible("linkmanga.com")
+	browser.RequireVisible("readcomicsonline.ru")
 	// joilmang.com (Vercel's Security Checkpoint) isn't declared: a headless
 	// browser passes it, checked 2026-11-21
 }
@@ -331,6 +332,28 @@ var browserSelectors = []BrowserSiteSelector{
 		// the rows first paint as bare text, so wait for their label span
 		ChaptersWait: "a.chapter-row span",
 		ImageWait:    "img.reading-page",
+	},
+	// readcomicsonline.ru: Cloudflare-challenged comics whose number is only in the URL
+	// (/comic/{slug}/{n}), so specials (/comic/{slug}/Annual2026) are kept unnumbered.
+	// IDRe names a paged reader link's chapter; the image CDN 403s any Referer.
+	{
+		SiteSelector: SiteSelector{
+			Title:             "h1",
+			Rows:              "section div.divide-y > a",
+			Chapter:           "span.text-brand-400",
+			ChapterTitle:      "span.text-brand-400",
+			ChapterTitleStrip: `^#\s*`,
+			NumberRe:          `/comic/[^/]+/(\d+(?:\.\d+)?)/?$`,
+			IDRe:              `/comic/([^/?#]+/[^/?#]+)`,
+			Image:             `img[loading="lazy"][src*="/chapters/"]`,
+			NoReferer:         true,
+			KeepUnnumbered:    true,
+		},
+		Domains:      []string{"readcomicsonline.ru"},
+		ChaptersWait: "section div.divide-y > a",
+		// the all-pages list is hidden in single-page mode, and the wait needs a visible element
+		ImageWait:       "img#reader-img",
+		SeriesPathDepth: 2,
 	},
 }
 

@@ -1893,3 +1893,48 @@ func TestChapterFromDocKeepsListedVolume(t *testing.T) {
 		t.Errorf("fetched title/label = %q/%v, listed %q/%v", fetched.Title, fetched.Label, listed.GetTitle(), labelOf(listed))
 	}
 }
+
+func TestPlainHTMLKeepUnnumbered(t *testing.T) {
+	doc := docFromHTML(t, `<h1>S</h1><ul>
+		<li><a href="https://example.com/comic/s/2">Chapter 2</a></li>
+		<li><a href="https://example.com/comic/s/Special">Special</a></li></ul>`)
+	site := SiteSelector{Title: "h1", Rows: "li", Chapter: "a", ChapterTitle: "a"}
+	newPlainHTML := func(site SiteSelector) PlainHTML {
+		return PlainHTML{Grabber: &Grabber{URL: "https://example.com/comic/s"}, doc: doc, rows: doc.Find("li"), site: site}
+	}
+
+	m := newPlainHTML(site)
+	chapters, errs := m.FetchChapters()
+	if len(errs) != 0 || len(chapters) != 1 {
+		t.Fatalf("without the flag: chapters = %d, errs = %v", len(chapters), errs)
+	}
+
+	site.KeepUnnumbered = true
+	m = newPlainHTML(site)
+	chapters, errs = m.FetchChapters()
+	if len(errs) != 0 || len(chapters) != 2 {
+		t.Fatalf("with the flag: chapters = %d, errs = %v", len(chapters), errs)
+	}
+	special := chapters[1]
+	if special.GetNumber() != 0 || !Unnumbered(special) || special.GetTitle() != "Special" || VolumeOf(special) != 0 {
+		t.Errorf("special = number %v, unnumbered %v, title %q, volume %d", special.GetNumber(), Unnumbered(special), special.GetTitle(), VolumeOf(special))
+	}
+}
+
+func TestChapterFromImagesNoReferer(t *testing.T) {
+	listed := &PlainHTMLChapter{Chapter: Chapter{Number: 1, Label: Label{Style: LabelNumbered}}, URL: "https://example.com/comic/s/1"}
+	images := []string{"https://cdn.example.com/1/01.jpg", "https://cdn.example.com/1/02.jpg"}
+
+	for _, noReferer := range []bool{true, false} {
+		m := PlainHTML{Grabber: &Grabber{URL: "https://example.com/comic/s"}, site: SiteSelector{NoReferer: noReferer}}
+		chapter := m.chapterFromImages(listed, images)
+		if len(chapter.Pages) != len(images) {
+			t.Fatalf("NoReferer %v: pages = %d, want %d", noReferer, len(chapter.Pages), len(images))
+		}
+		for i, p := range chapter.Pages {
+			if p.NoReferer != noReferer {
+				t.Errorf("NoReferer %v: page %d NoReferer = %v", noReferer, i, p.NoReferer)
+			}
+		}
+	}
+}

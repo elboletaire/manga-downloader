@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[594 supported sites](#supported-sites)**, from big aggregators to small
+- **[595 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 594 supported sites</b></summary>
+<summary><b>Show all 595 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -788,6 +788,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [read-nifteam.info](https://read-nifteam.info) | Italian | 2026-11-23 |
 | [read.yagami.me](https://read.yagami.me) | Russian | 2026-11-16 |
 | [readberserk.com](https://readberserk.com/manga/berserk/) | English | 2026-11-23 |
+| [readcomicsonline.ru](https://readcomicsonline.ru) \* | English, western comics | 2026-12-02 |
 | [reader.gtothegreatsite.net](https://reader.gtothegreatsite.net) | GTO The Great Site, Italian | 2026-11-23 |
 | [reader.mangatellers.gr](https://reader.mangatellers.gr) | Greek | 2026-11-23 |
 | [reader.seinagi.org.es](https://reader.seinagi.org.es) | English | 2026-11-30 |
