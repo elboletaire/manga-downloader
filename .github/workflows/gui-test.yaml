@@ -45,6 +45,10 @@ jobs:
         cache-dependency-path: gui/frontend/pnpm-lock.yaml
     - name: Test the GUI
       run: make test/gui
+    - name: Install the Wails CLI
+      run: make install/wails3
+    - name: Check the committed bindings are fresh
+      run: make check/gui/bindings
 
   linux-install:
     name: Linux install script
