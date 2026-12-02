@@ -82,6 +82,11 @@ func (c *Coffeemanga) Test() (bool, error) {
 	return isSite && payload.Props.Series != nil, nil
 }
 
+// LinkedID is the Chapter.ID of the chapter a /manga/{slug}/chapter-{n}/ link names
+func (c *Coffeemanga) LinkedID() string {
+	return c.pathLinkedID(c.URL)
+}
+
 // resolveSeriesURL rewrites a reader URL to its series URL. Series URLs are unchanged.
 func (c *Coffeemanga) resolveSeriesURL() {
 	if m := coffeemangaSeriesRe.FindStringSubmatch(c.URL); m != nil {
@@ -152,15 +157,17 @@ func (c *Coffeemanga) FetchChapters() (Filterables, []error) {
 			if err != nil {
 				continue
 			}
+			link := c.BaseUrl() + item.URL
 			chapters = append(chapters, &CoffeemangaChapter{
 				Chapter: Chapter{
+					ID:       chapterURLID(link),
 					Number:   number,
 					Title:    sanitizeTitle(item.Title),
 					Language: "en",
 					Label:    Label{Style: LabelNumbered},
 					Locked:   item.Locked,
 				},
-				URL: c.BaseUrl() + item.URL,
+				URL: link,
 			})
 		}
 
@@ -221,6 +228,7 @@ func (c *Coffeemanga) FetchChapter(f Filterable) (*Chapter, error) {
 	}
 
 	chapter := &Chapter{
+		ID:       cchap.ID,
 		Title:    f.GetTitle(),
 		Label:    labelOf(f),
 		Number:   f.GetNumber(),

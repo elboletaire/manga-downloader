@@ -132,3 +132,44 @@ func TestCoffeemangaPageURLs(t *testing.T) {
 		t.Errorf("urls = %v, want %v", urls, want)
 	}
 }
+
+// TestCoffeemangaLinkRoundTrip lands pasted reader links on their chapter through
+// the series listing, and a series link on nothing
+func TestCoffeemangaLinkRoundTrip(t *testing.T) {
+	fixtures := map[string]string{}
+	for _, host := range []string{"https://coffeemanga.net", "https://www.coffeemanga.net"} {
+		fixtures[host+"/manga/under-the-oak-tree"] = "coffeemanga/coffeemanga_series.html"
+		fixtures[host+"/manga/under-the-oak-tree/"] = "coffeemanga/coffeemanga_series.html"
+		fixtures[host+"/manga/under-the-oak-tree/chapters/1.json"] = "coffeemanga/coffeemanga_chapters_1.json"
+		fixtures[host+"/manga/under-the-oak-tree/chapters/2.json"] = "coffeemanga/coffeemanga_chapters_2.json"
+		fixtures[host+"/manga/under-the-oak-tree/chapter-74"] = "coffeemanga/coffeemanga_reader.html"
+		fixtures[host+"/manga/under-the-oak-tree/chapter-74/"] = "coffeemanga/coffeemanga_reader.html"
+	}
+	const series = "https://coffeemanga.net/manga/under-the-oak-tree"
+	linkRoundTrip(t, func(g *Grabber) Site { return NewCoffeemanga(g) }, fixtures, []linkCase{
+		{link: series + "/chapter-74/", wantID: "/manga/under-the-oak-tree/chapter-74/"},
+		{link: series + "/chapter-74", wantID: "/manga/under-the-oak-tree/chapter-74/"},
+		{link: series + "/chapter-74/?x=1#p", wantID: "/manga/under-the-oak-tree/chapter-74/"},
+		{link: "https://www.coffeemanga.net/manga/under-the-oak-tree/chapter-74/", wantID: "/manga/under-the-oak-tree/chapter-74/"},
+		{link: series + "/", wantID: ""},
+		{link: series, wantID: ""},
+	})
+}
+
+// TestCoffeemangaLinkedID checks the pasted links that name nothing or a chapter
+// before any request is made
+func TestCoffeemangaLinkedID(t *testing.T) {
+	const series = "https://coffeemanga.net/manga/under-the-oak-tree"
+	cases := map[string]string{
+		series + "/chapter-74/":     "/manga/under-the-oak-tree/chapter-74/",
+		series + "/chapter-74/?x=1": "/manga/under-the-oak-tree/chapter-74/?x=1",
+		series + "/":                "",
+		series:                      "",
+	}
+	for link, want := range cases {
+		c := NewCoffeemanga(resolvedGrabber(link, series))
+		if got := c.LinkedID(); got != want {
+			t.Errorf("LinkedID(%q) = %q, want %q", link, got, want)
+		}
+	}
+}

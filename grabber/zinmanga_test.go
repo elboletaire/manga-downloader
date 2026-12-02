@@ -4,6 +4,7 @@ package grabber
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -69,7 +70,7 @@ func TestZinmangaChaptersFixture(t *testing.T) {
 		t.Fatalf("feed = success %v, last_page %d; want success and 3 pages", feed.Success, feed.Data.LastPage)
 	}
 
-	got := zinmangaChapters(feed.Data.Chapters)
+	got := zinmangaChapters("academy-idolmaster-gold-rush", feed.Data.Chapters)
 	wants := []struct {
 		number float64
 		slug   string
@@ -232,5 +233,47 @@ func TestZinmangaFetchChapterWithoutPages(t *testing.T) {
 	})
 	if err == nil {
 		t.Errorf("FetchChapter() = %d pages, nil; want an error when the reader has no images", len(chapter.Pages))
+	}
+}
+
+// TestZinmangaLinkRoundTrip lands pasted chapter links on their chapter through
+// the chapters api, and a series link on nothing
+func TestZinmangaLinkRoundTrip(t *testing.T) {
+	fixtures := map[string]string{}
+	for _, host := range []string{"https://www.zinmanga.net", "https://zinmanga.net"} {
+		fixtures[host+"/manga/academy-idolmaster-gold-rush"] = "zinmanga/series.html"
+		fixtures[host+"/manga/academy-idolmaster-gold-rush/"] = "zinmanga/series.html"
+		for page := 1; page <= 3; page++ {
+			key := fmt.Sprintf("%s/api/comics/academy-idolmaster-gold-rush/chapters?page=%d", host, page)
+			fixtures[key] = fmt.Sprintf("zinmanga/chapters-%d.json", page)
+		}
+	}
+	const series = "https://www.zinmanga.net/manga/academy-idolmaster-gold-rush"
+	const id = "/manga/academy-idolmaster-gold-rush/chapter-24"
+	linkRoundTrip(t, func(g *Grabber) Site { return NewZinmanga(g) }, fixtures, []linkCase{
+		{link: series + "/chapter-24", wantID: id},
+		{link: series + "/chapter-24/", wantID: id},
+		{link: series + "/chapter-24/?x=1#p", wantID: id},
+		{link: "https://zinmanga.net/manga/academy-idolmaster-gold-rush/chapter-24", wantID: id},
+		{link: series, wantID: ""},
+		{link: series + "/", wantID: ""},
+	})
+}
+
+// TestZinmangaLinkedID checks the pasted links that name nothing or a chapter
+// before any request is made
+func TestZinmangaLinkedID(t *testing.T) {
+	const series = "https://www.zinmanga.net/manga/academy-idolmaster-gold-rush"
+	cases := map[string]string{
+		series + "/chapter-24":      "/manga/academy-idolmaster-gold-rush/chapter-24",
+		series + "/chapter-24/?x=1": "/manga/academy-idolmaster-gold-rush/chapter-24/?x=1",
+		series + "/":                "",
+		series:                      "",
+	}
+	for link, want := range cases {
+		z := NewZinmanga(resolvedGrabber(link, series))
+		if got := z.LinkedID(); got != want {
+			t.Errorf("LinkedID(%q) = %q, want %q", link, got, want)
+		}
 	}
 }
