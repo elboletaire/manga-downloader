@@ -164,15 +164,14 @@ func messageOf(err error) *Message {
 	return nil
 }
 
-// windowError is the Wails ErrorFormatter. Wails hands the formatted value to
-// the window as an Error message, so a message error is its Message as JSON
-// (the window parses it) and any other error its text.
-func windowError(err error) string {
+// marshalError is the Wails MarshalError. A message error goes to the window as
+// its Message JSON, which the window parses; nil leaves other errors to Wails.
+func marshalError(err error) []byte {
 	if m := messageOf(err); m != nil {
-		return messageJSON(*m)
+		return []byte(messageJSON(*m))
 	}
 
-	return err.Error()
+	return nil
 }
 
 // messageJSON is m as JSON, its English text when that fails

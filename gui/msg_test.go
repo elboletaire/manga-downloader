@@ -88,28 +88,28 @@ func TestMsgUnknownKeyIsText(t *testing.T) {
 	}
 }
 
-func TestWindowError(t *testing.T) {
+func TestMarshalError(t *testing.T) {
 	t.Run("uiError", func(t *testing.T) {
 		want := msg("errors.enterURL", map[string]any{"n": 1})
-		got := windowError(uiErr("errors.enterURL", map[string]any{"n": 1}, errors.New("x")))
+		got := marshalError(uiErr("errors.enterURL", map[string]any{"n": 1}, errors.New("x")))
 		var back Message
-		if err := json.Unmarshal([]byte(got), &back); err != nil {
-			t.Fatalf("windowError = %q, not JSON: %v", got, err)
+		if err := json.Unmarshal(got, &back); err != nil {
+			t.Fatalf("marshalError = %q, not JSON: %v", got, err)
 		}
 		if !reflect.DeepEqual(back, Message{Key: want.Key, Args: map[string]any{"n": float64(1)}, Text: want.Text}) {
-			t.Errorf("windowError round-trips to %#v, want %#v", back, want)
+			t.Errorf("marshalError round-trips to %#v, want %#v", back, want)
 		}
 	})
 	t.Run("wrapped uiError", func(t *testing.T) {
 		wrapped := errors.Join(errors.New("other"), uiErr("errors.enterURL", nil, nil))
 		var back Message
-		if err := json.Unmarshal([]byte(windowError(wrapped)), &back); err != nil || back.Key != "errors.enterURL" {
-			t.Errorf("windowError(%v) = %q, want the message", wrapped, windowError(wrapped))
+		if err := json.Unmarshal(marshalError(wrapped), &back); err != nil || back.Key != "errors.enterURL" {
+			t.Errorf("marshalError(%v) = %q, want the message", wrapped, marshalError(wrapped))
 		}
 	})
 	t.Run("plain error", func(t *testing.T) {
-		if got := windowError(errors.New("plain")); got != "plain" {
-			t.Errorf("windowError = %q, want the text", got)
+		if got := marshalError(errors.New("plain")); got != nil {
+			t.Errorf("marshalError = %q, want nil so Wails marshals it", got)
 		}
 	})
 }
@@ -147,11 +147,11 @@ func TestUIErrKeysAndTexts(t *testing.T) {
 }
 
 // a shared error the window translates keeps its English text under its key
-func TestWindowErrorTranslatesSharedErrors(t *testing.T) {
-	got := windowError(fmt.Errorf("grouping: %w", core.ErrNoVolumes))
+func TestMarshalErrorTranslatesSharedErrors(t *testing.T) {
+	got := marshalError(fmt.Errorf("grouping: %w", core.ErrNoVolumes))
 	var back Message
-	if err := json.Unmarshal([]byte(got), &back); err != nil || back.Key != "errors.noVolumes" || back.Text != core.ErrNoVolumes.Error() {
-		t.Errorf("windowError = %q, want the errors.noVolumes message", got)
+	if err := json.Unmarshal(got, &back); err != nil || back.Key != "errors.noVolumes" || back.Text != core.ErrNoVolumes.Error() {
+		t.Errorf("marshalError = %q, want the errors.noVolumes message", got)
 	}
 }
 

@@ -56,12 +56,15 @@ print-%: ; $(if $(filter undefined,$(origin $*)),$(error $* is not defined),$(in
 # webview (WebKitGTK on Linux) and Node + pnpm for the frontend. It's written
 # next to the CLI, which is where `manga-downloader ui` looks for it.
 # GUI_TAGS and GUI_LDFLAGS are what the wails targets pass to `wails build`,
-# which adds the desktop,production tags (without them the app refuses to
-# start) and -s -w itself; plain go build gets them from GUI_GO_*. webkit2_41
-# is for current Linux distros; the other platforms ignore it.
-GUI_TAGS = $(BUILD_TAGS),webkit2_41
+# and plain go build gets GUI_GO_*. production selects the release app (Wails 3
+# builds the dev one without it). Linux keeps GTK3 and WebKitGTK 4.1 (gtk3),
+# since Wails 3 defaults to GTK4.
+GUI_TAGS = production,$(BUILD_TAGS)
+ifeq ($(shell uname -s),Linux)
+GUI_TAGS := $(GUI_TAGS),gtk3
+endif
 GUI_LDFLAGS = -X 'main.Version=$(VERSION)' -X 'main.Tag=$(TAG)'
-GUI_GO_TAGS = desktop,production,$(GUI_TAGS)
+GUI_GO_TAGS = $(GUI_TAGS)
 GUI_GO_LDFLAGS = -s -w $(GUI_LDFLAGS)
 # Wails' macOS frontend uses UTType but leaves linking UniformTypeIdentifiers
 # to `wails build`, so a plain go build has to ask for it.

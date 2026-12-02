@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // TestBackgroundsMatchTheStylesheet reads the page's --bg from styles.css (the
@@ -32,9 +32,9 @@ func TestBackgroundsMatchTheStylesheet(t *testing.T) {
 		t.Fatal("styles.css has no --bg in one of the schemes")
 	}
 
-	check := func(name string, c options.RGBA, m []string) {
+	check := func(name string, c application.RGBA, m []string) {
 		t.Helper()
-		if got := fmt.Sprintf("%02x%02x%02x", c.R, c.G, c.B); got != strings.ToLower(m[1]) {
+		if got := fmt.Sprintf("%02x%02x%02x", c.Red, c.Green, c.Blue); got != strings.ToLower(m[1]) {
 			t.Errorf("%s background is #%s, styles.css --bg is #%s", name, got, m[1])
 		}
 	}

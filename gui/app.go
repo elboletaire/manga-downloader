@@ -20,7 +20,6 @@ import (
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
 	"github.com/elboletaire/manga-downloader/update"
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // refreshInterval bounds how often a "state" event goes out while events
@@ -178,11 +177,10 @@ func (a *App) pump() {
 	}
 }
 
-// startup is called by Wails once the window exists, with the context the
-// runtime calls need.
-func (a *App) startup(ctx context.Context, rt *wailsRuntime) {
-	rt.set(ctx)
-	a.quit = func() { wruntime.Quit(ctx) }
+// start is called once the window is up. It sets how the app quits and starts
+// the pushes.
+func (a *App) start(quit func()) {
+	a.quit = quit
 	go sweepUpdateDirs(os.TempDir())
 	a.launch()
 }
@@ -195,10 +193,10 @@ func (a *App) SetSystemLocale(locale string) {
 	a.startupCheck.Do(a.checkUpdates)
 }
 
-// checkUpdates starts the update check in the background, unless one is running, when
-// shouldCheckUpdates allows it
+// checkUpdates starts the update check in the background, unless one is running,
+// when shouldCheckUpdates allows it and this macOS can run the release
 func (a *App) checkUpdates() {
-	if !shouldCheckUpdates(a.tag, a.ctrl.Prefs()) || !a.ctrl.claimUpdateCheck() {
+	if !shouldCheckUpdates(a.tag, a.ctrl.Prefs()) || !macOSSupported(macOSVersion()) || !a.ctrl.claimUpdateCheck() {
 		return
 	}
 	go a.ctrl.CheckUpdate(a.updateCtx, a.tag, a.updateSource)
@@ -206,7 +204,7 @@ func (a *App) checkUpdates() {
 
 // shutdown stops the pushes before the window goes away, then cancels any run
 // and closes the browser, as the controller's Shutdown does
-func (a *App) shutdown(context.Context) {
+func (a *App) shutdown() {
 	a.stopOnce.Do(func() { close(a.stop) })
 	a.cancelUpdate()
 	// events still in flight (a load finishing, a push) must not reach a
@@ -826,54 +824,6 @@ func (a *App) failUpdate(err error) error {
 // Version returns the release tag, or the build's version when it has none
 func (a *App) Version() string {
 	return a.version
-}
-
-// wailsRuntime is the sink on top of Wails' runtime. Its context is set in
-// startup; before that (and after shutdown) it drops events instead of calling
-// into a window that isn't there.
-type wailsRuntime struct {
-	mu  sync.Mutex
-	ctx context.Context
-}
-
-func (r *wailsRuntime) set(ctx context.Context) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.ctx = ctx
-}
-
-// Close implements sink: the context is dropped, after which events are discarded
-func (r *wailsRuntime) Close() {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.ctx = nil
-}
-
-func (r *wailsRuntime) context() context.Context {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.ctx
-}
-
-// Emit implements sink
-func (r *wailsRuntime) Emit(event string, data any) {
-	if ctx := r.context(); ctx != nil {
-		wruntime.EventsEmit(ctx, event, data)
-	}
-}
-
-// ChooseDirectory implements sink
-func (r *wailsRuntime) ChooseDirectory(title, defaultDir string) (string, error) {
-	ctx := r.context()
-	if ctx == nil {
-		return "", uiErr("errors.notReady", nil, nil)
-	}
-
-	return wruntime.OpenDirectoryDialog(ctx, wruntime.OpenDialogOptions{
-		Title:                title,
-		DefaultDirectory:     defaultDir,
-		CanCreateDirectories: true,
-	})
 }
 
 // loadMessage turns a Load error into the line shown under the URL: its text,

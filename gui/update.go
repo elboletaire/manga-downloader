@@ -8,6 +8,8 @@ import (
 	"errors"
 	"log"
 	"runtime"
+	"strconv"
+	"strings"
 
 	"github.com/elboletaire/manga-downloader/update"
 )
@@ -114,6 +116,18 @@ func (c *Controller) claimUpdateCheck() bool {
 // (no release tag, e.g. the makefile's "develop"), nor when the user turned it off
 func shouldCheckUpdates(tag string, prefs PrefsDTO) bool {
 	return update.IsRelease(tag) && prefs.CheckUpdates
+}
+
+// minMacOS is the oldest macOS major version the app runs on, as Wails 3 needs 12
+const minMacOS = 12
+
+// macOSSupported is whether the macOS version (as macOSVersion reads it) is one
+// the release runs on. An unreadable version counts as supported.
+func macOSSupported(version string) bool {
+	major, _, _ := strings.Cut(version, ".")
+	n, err := strconv.Atoi(major)
+
+	return err != nil || n >= minMacOS
 }
 
 // Update is the newer release the update check found, nil when there's none or
