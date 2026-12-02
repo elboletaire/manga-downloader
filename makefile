@@ -87,6 +87,11 @@ GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
 install/wails3:
 	go install github.com/wailsapp/wails/v3/cmd/wails3@$(WAILS_VERSION)
 
+# the macOS icon bundle is built from appicon.png rather than committed; the
+# Windows icon is committed, so generation skips it (empty filename)
+gui/build/darwin/icons.icns: gui/build/appicon.png
+	cd gui && $(WAILS) generate icons -input build/appicon.png -windowsfilename "" -macfilename build/darwin/icons.icns
+
 # the frontend is embedded into the binary, so it has to exist before go builds
 build/gui/frontend:
 	cd gui/frontend && pnpm install --frozen-lockfile && pnpm build
@@ -99,8 +104,8 @@ build/gui: build/gui/frontend
 gui/bindings: build/gui/frontend
 	cd gui && $(WAILS) generate bindings -ts -i -f "-tags $(GUI_GO_TAGS)"
 
-# fails when the committed bindings are stale, or when none are committed (a
-# missing folder must not pass vacuously). CI runs it, see check/gui/bindings
+# fails when the committed bindings are stale, or none are committed (a missing
+# folder must not pass vacuously)
 check/gui/bindings:
 	@git ls-files --error-unmatch -- gui/frontend/bindings >/dev/null 2>&1 || { \
 		echo "gui/frontend/bindings isn't committed: run make gui/bindings and commit it" >&2; exit 1; }
@@ -110,8 +115,8 @@ check/gui/bindings:
 		echo "gui/frontend/bindings has new files: commit them" >&2; exit 1; }
 
 # the release's Windows build, GOARCH amd64 or arm64, without cgo. The icon,
-# manifest and version are embedded as a .syso that go build picks up from gui/,
-# so the trap removes it. NSIS=1 also makes the installer, bin/manga-downloader-gui-<arch>-installer.exe
+# manifest and version are a .syso that go build picks up from gui/, so the
+# trap removes it. NSIS=1 also makes build/bin/<name>-<arch>-installer.exe
 build/gui/windows: build/gui/frontend
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp" wails_windows_$(GOARCH).syso' EXIT && \
 	sed 's/@VERSION@/$(GUI_VERSION)/g' build/windows/info.json > "$$tmp/info.json" && \
@@ -136,8 +141,9 @@ build/gui/linux: build/gui/frontend
 		-ldflags="$(GUI_GO_LDFLAGS)" -o build/bin/manga-downloader-gui .
 
 # gui/build/bin/Manga Downloader.app, universal (macOS only): both arches are
-# built and lipo'd, and the bundle is assembled by hand, as v3's darwin Taskfile does
-build/gui/darwin: build/gui/frontend
+# built and lipo'd, and the bundle is assembled and ad-hoc signed by hand, as
+# v3's darwin Taskfile does. macos-sign.sh signs it again for the release
+build/gui/darwin: build/gui/frontend gui/build/darwin/icons.icns
 	cd gui && app="build/bin/Manga Downloader.app" && rm -rf "$$app" && \
 	mkdir -p build/bin "$$app/Contents/MacOS" "$$app/Contents/Resources" && \
 	for arch in amd64 arm64; do \
@@ -151,7 +157,8 @@ build/gui/darwin: build/gui/frontend
 	cp build/darwin/icons.icns "$$app/Contents/Resources/" && \
 	{ [ -z "$(PRODUCT_VERSION)" ] || { \
 		plutil -replace CFBundleShortVersionString -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist" && \
-		plutil -replace CFBundleVersion -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist"; }; }
+		plutil -replace CFBundleVersion -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist"; }; } && \
+	xattr -cr "$$app" && codesign --force --deep --sign - "$$app" && codesign --verify --deep --strict "$$app"
 
 test:
 ifdef RICHGO

@@ -8,7 +8,7 @@
 			"FileVersion": "@VERSION@",
 			"ProductVersion": "@VERSION@",
 			"CompanyName": "Òscar Casajuana",
-			"FileDescription": "Downloads manga chapters from supported websites into CBZ, CBR, EPUB or PDF files",
+			"FileDescription": "Manga Downloader",
 			"LegalCopyright": "Copyright (C) 2023-2026 Òscar Casajuana Alonso",
 			"ProductName": "Manga Downloader",
 			"Comments": "Downloads manga chapters from supported websites into CBZ, CBR, EPUB or PDF files"
