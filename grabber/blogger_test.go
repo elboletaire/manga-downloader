@@ -662,3 +662,59 @@ func TestBloggerReportsFetchError(t *testing.T) {
 		t.Errorf("IdentifySite() error = %v, want the 429", errs[0])
 	}
 }
+
+// TestBloggerLinkRoundTrip lands a pasted chapter post on its post through the
+// series search, and names nothing for a search link. The bare host gets the same
+// fixtures as the www. one, as the grabber builds its feed URLs from the pasted host.
+func TestBloggerLinkRoundTrip(t *testing.T) {
+	const (
+		site   = "https://www.animeallstar1.com"
+		post   = site + "/2026/07/one-piece-manga-1189-espanol.html"
+		search = site + "/search?q=One+Piece"
+	)
+	fixtures := map[string]string{
+		post:   "blogger/post.html",
+		search: "blogger/search.html",
+		site + "/feeds/posts/summary?alt=json&max-results=150&q=One+Piece&start-index=1": "blogger/feed.json",
+	}
+	for u, name := range fixtures {
+		fixtures[strings.Replace(u, site, "https://animeallstar1.com", 1)] = name
+	}
+
+	linkRoundTrip(t, func(g *Grabber) Site { return NewBlogger(g) }, fixtures, []linkCase{
+		{link: post, wantID: "/2026/07/one-piece-manga-1189-espanol.html"},
+		{link: post + "?m=1", wantID: "/2026/07/one-piece-manga-1189-espanol.html"},
+		{link: post + "#comments", wantID: "/2026/07/one-piece-manga-1189-espanol.html"},
+		{link: "https://animeallstar1.com/2026/07/one-piece-manga-1189-espanol.html", wantID: "/2026/07/one-piece-manga-1189-espanol.html"},
+		{link: search, wantID: ""},
+	})
+}
+
+// TestBloggerLinkedIDNeedsOneListedPost names a post only when the listing has
+// exactly one chapter at its path: a post the listing doesn't number (a series
+// post) names nothing, and two listed chapters at one path are ambiguous.
+func TestBloggerLinkedIDNeedsOneListedPost(t *testing.T) {
+	const listed = "/2026/07/one-piece-manga-1189-espanol.html"
+	chapter := func(id string) Filterable {
+		return &BloggerChapter{Chapter: Chapter{ID: id}}
+	}
+	cases := []struct {
+		name     string
+		link     string
+		chapters Filterables
+		want     string
+	}{
+		{"listed post", "https://www.animeallstar1.com" + listed, Filterables{chapter(listed)}, listed},
+		{"series post", "https://www.animeallstar1.com/2025/10/jap-jap-raw.html", Filterables{chapter(listed)}, ""},
+		{"two releases at one path", "https://www.animeallstar1.com" + listed, Filterables{chapter(listed), chapter(listed)}, ""},
+		{"search link", "https://www.animeallstar1.com/search?q=One+Piece", Filterables{chapter(listed)}, ""},
+	}
+
+	for _, c := range cases {
+		b := NewBlogger(&Grabber{URL: c.link, link: c.link})
+		b.chapters = c.chapters
+		if got := b.LinkedID(); got != c.want {
+			t.Errorf("%s: LinkedID() = %q, want %q", c.name, got, c.want)
+		}
+	}
+}

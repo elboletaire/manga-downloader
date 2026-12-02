@@ -319,3 +319,33 @@ func TestWordPressCategoryLazyPlaceholders(t *testing.T) {
 		}
 	}
 }
+
+// TestWordPressCategoryLinkRoundTrip lands a pasted post link on its post through
+// the category's listing. The category archive names nothing: only a post link is
+// a release. The www. host gets the same fixtures, as the grabber builds its REST
+// URLs from the pasted host.
+func TestWordPressCategoryLinkRoundTrip(t *testing.T) {
+	const (
+		site     = "https://animeallstar30.com"
+		category = site + "/category/one-piece-espanol/"
+		post     = site + "/one-piece-manga-1200/"
+	)
+	fixtures := map[string]string{
+		category:                       "wordpresscategory/category.html",
+		post:                           "wordpresscategory/post.html",
+		site + "/one-piece-manga-1200": "wordpresscategory/post.html",
+		site + "/wp-json/wp/v2/posts/9818?_fields=categories":                             "wordpresscategory/post-categories.json",
+		site + "/wp-json/wp/v2/posts?categories=3&per_page=100&_fields=link,title&page=1": "wordpresscategory/posts.json",
+	}
+	for u, name := range fixtures {
+		fixtures[strings.Replace(u, site, "https://www.animeallstar30.com", 1)] = name
+	}
+
+	linkRoundTrip(t, func(g *Grabber) Site { return NewWordPressCategory(g) }, fixtures, []linkCase{
+		{link: post, wantID: "/one-piece-manga-1200/"},
+		{link: site + "/one-piece-manga-1200", wantID: "/one-piece-manga-1200/"},
+		{link: post + "?x=1#p", wantID: "/one-piece-manga-1200/"},
+		{link: "https://www.animeallstar30.com/one-piece-manga-1200/", wantID: "/one-piece-manga-1200/"},
+		{link: category, wantID: ""},
+	})
+}
