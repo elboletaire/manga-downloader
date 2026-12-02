@@ -72,14 +72,17 @@ func main() {
 		URL:              "/",
 		Linux:            application.LinuxWindow{Icon: appIcon},
 	})
+	// set before Run, so the page's first calls find them in place
+	app.quit = wapp.Quit
+	rt.set(wapp, window)
 	wapp.Event.OnApplicationEvent(wailsevents.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		rt.set(wapp, window)
-		app.start(wapp.Quit)
+		app.start()
 	})
 
 	err := wapp.Run()
-	// OnShutdown already closed it; this covers a Run that failed or returned
-	// without calling it
+	// Closing the window on Windows posts a quit message and skips OnShutdown,
+	// so shut down here too; shutdown is idempotent
+	app.shutdown()
 	browser.Close()
 	if err != nil {
 		log.Fatal(err)

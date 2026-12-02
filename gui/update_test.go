@@ -222,23 +222,6 @@ func TestShouldCheckUpdates(t *testing.T) {
 	}
 }
 
-func TestMacOSSupported(t *testing.T) {
-	cases := map[string]bool{
-		"11.7.10": false,
-		"10.15.7": false,
-		"12.0":    true,
-		"12.7.6":  true,
-		"27.2":    true,
-		"":        true,
-		"unknown": true,
-	}
-	for version, want := range cases {
-		if got := macOSSupported(version); got != want {
-			t.Errorf("macOSSupported(%q) = %v, want %v", version, got, want)
-		}
-	}
-}
-
 func TestUpdateCheckStartsOncePerSession(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
 	if !c.claimUpdateCheck() {

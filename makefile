@@ -68,8 +68,12 @@ GUI_GO_TAGS = $(GUI_TAGS)
 GUI_GO_LDFLAGS = -s -w $(GUI_LDFLAGS)
 # Wails' macOS frontend uses UTType but leaves linking UniformTypeIdentifiers
 # to `wails build`, so a plain go build has to ask for it.
+# macOS 12 is the oldest Wails 3 runs on, so the binary declares it (as v3's
+# darwin Taskfile does) instead of the toolchain's older default.
 ifeq ($(shell uname -s),Darwin)
-GUI_CGO = CGO_LDFLAGS="$(CGO_LDFLAGS) -framework UniformTypeIdentifiers"
+GUI_CGO = MACOSX_DEPLOYMENT_TARGET=12.0 \
+	CGO_CFLAGS="$(CGO_CFLAGS) -mmacosx-version-min=12.0" \
+	CGO_LDFLAGS="$(CGO_LDFLAGS) -mmacosx-version-min=12.0 -framework UniformTypeIdentifiers"
 endif
 
 # the wails CLI, which the release builds with: `make install/wails` installs
