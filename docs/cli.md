@@ -26,9 +26,9 @@ manga-downloader [flags] [url] [chapters]
   or group, or locked), the tool says so and asks about the whole series.
   With `--volumes` or `--bundle`, the linked chapter is saved as a chapter
   file of its own, as a volume or bundle holding only it would look whole;
-  give a range to pack several. A volume link lists one language's volumes,
-  so `--language all` there means the linked volume's language rather than
-  every language.
+  give a range to pack several. On mangafire.to a volume link lists its
+  volume's language and a chapter link its chapter's, unless `--language` is
+  given; `--language all` lists every language.
 
 Arguments aren't positional, so `manga-downloader 1-50 [url]` works too.
 `list` and `library` are subcommands: see [Listing a series](#listing-a-series)
