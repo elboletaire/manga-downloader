@@ -320,10 +320,9 @@ func TestWordPressCategoryLazyPlaceholders(t *testing.T) {
 	}
 }
 
-// TestWordPressCategoryLinkRoundTrip lands a pasted post link on its post through
-// the category's listing. The category archive names nothing: only a post link is
-// a release. The www. host gets the same fixtures, as the grabber builds its REST
-// URLs from the pasted host.
+// TestWordPressCategoryLinkRoundTrip lands a post link on its post through the
+// category's listing, and names nothing for the archive. The www. host shares the
+// fixtures, as REST URLs follow the pasted host.
 func TestWordPressCategoryLinkRoundTrip(t *testing.T) {
 	const (
 		site     = "https://animeallstar30.com"
@@ -348,4 +347,18 @@ func TestWordPressCategoryLinkRoundTrip(t *testing.T) {
 		{link: "https://www.animeallstar30.com/one-piece-manga-1200/", wantID: "/one-piece-manga-1200/"},
 		{link: category, wantID: ""},
 	})
+}
+
+// TestWordPressCategoryLinkedIDNeedsListedPost names a post only when the listing
+// numbers it: a news post in the category has no chapter to land on.
+func TestWordPressCategoryLinkedIDNeedsListedPost(t *testing.T) {
+	const listed = "/one-piece-manga-1200/"
+	link := "https://animeallstar30.com/one-piece-manga-1201-anuncio/"
+	w := NewWordPressCategory(&Grabber{URL: link, link: link})
+	w.post = true
+	w.chapters = Filterables{&WordPressCategoryChapter{Chapter: Chapter{ID: listed}}}
+
+	if got := w.LinkedID(); got != "" {
+		t.Errorf("LinkedID() of an unlisted post = %q, want none", got)
+	}
 }

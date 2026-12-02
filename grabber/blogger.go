@@ -549,8 +549,8 @@ func (b *Blogger) FetchChapters() (Filterables, []error) {
 	return b.chapters, nil
 }
 
-// LinkedID returns the path of a chapter post's link when the listing numbers
-// that post, "" for a search or a post the listing doesn't number.
+// LinkedID returns the path of a chapter post's link when the listing has that
+// post, "" for a search or a post the listing doesn't have.
 func (b *Blogger) LinkedID() string {
 	link := b.pasted()
 	query, ok := bloggerURLShape(link)

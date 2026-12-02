@@ -134,12 +134,17 @@ func (w *WordPressCategory) categoryFromPage(doc *goquery.Document) (int, error)
 	return post.Categories[0], nil
 }
 
-// LinkedID returns the path of a post link, "" for a category archive.
+// LinkedID returns the listed post a post link names, "" for a category archive
+// or a post the listing doesn't number (news, series info).
 func (w *WordPressCategory) LinkedID() string {
 	if !w.post {
 		return ""
 	}
-	return chapterURLID(w.pasted())
+	link := w.pasted()
+	return bloggerListedID(w.chapters, func(c Filterable) bool {
+		r, ok := c.(interface{ GetID() string })
+		return ok && sameRelease(link, r.GetID(), nil)
+	})
 }
 
 // apiURL returns the WordPress REST URL for path (i.e. "posts?categories=3") on

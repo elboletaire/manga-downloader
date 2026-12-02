@@ -402,7 +402,7 @@ func TestBloggerZeistListing(t *testing.T) {
 	var srv *httptest.Server
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/2022/04/tonikaku-kawaii.html":
+		case "/2022/04/tonikaku-kawaii.html", "/2026/10/cap-362.html":
 			fmt.Fprint(w, series)
 		case "/feeds/posts/default/-/Tonikaku Kawaii":
 			if r.URL.Query().Get("start-index") != "1" {
@@ -434,6 +434,20 @@ func TestBloggerZeistListing(t *testing.T) {
 	}
 	if c := chapters[1].(*BloggerChapter); c.Number != 350.5 {
 		t.Errorf("second chapter = %v, want 350.5", c.Number)
+	}
+	if got := b.LinkedID(); got != "" {
+		t.Errorf("LinkedID() of the series post = %q, want none", got)
+	}
+
+	post := NewBlogger(&Grabber{URL: wantURL, Settings: &Settings{}})
+	if ok, err := post.Test(); err != nil || !ok {
+		t.Fatalf("Test() of the chapter post = %v, %v; want a ZeistManga Blogger", ok, err)
+	}
+	if _, errs := post.FetchChapters(); len(errs) != 0 {
+		t.Fatalf("FetchChapters() errors: %v", errs)
+	}
+	if got := post.LinkedID(); got != "/2026/10/cap-362.html" {
+		t.Errorf("LinkedID() of the chapter post = %q, want its listed ID", got)
 	}
 }
 
