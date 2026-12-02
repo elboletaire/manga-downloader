@@ -259,6 +259,8 @@ func TestMangatownLinkRoundTrip(t *testing.T) {
 		{link: series + "c386/", wantID: "/manga/berserk/c386/"},
 		{link: "https://m.mangatown.com/manga/berserk/c386/1.html", wantID: "/manga/berserk/c386/"},
 		{link: series + "c386?x=1#p", wantID: "/manga/berserk/c386/"},
+		{link: series + "c385/2.html", wantID: "/manga/berserk/c385/"},
+		{link: series + "c385/", wantID: "/manga/berserk/c385/"},
 		{link: series, wantID: ""},
 	})
 }
