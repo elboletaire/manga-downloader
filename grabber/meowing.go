@@ -38,6 +38,7 @@ type Meowing struct {
 	// byMarkup also matches the hosts not in meowingSites (NewMeowingByMarkup)
 	byMarkup bool
 	series   *meowingSeries
+	chapters Filterables
 }
 
 // meowingSeries is what the series page gives: its title, and the uid and slug
@@ -100,7 +101,7 @@ func meowingDataOf(body string) (meowingData, error) {
 // reader's JSON block names. A series URL is left as it is, without a fetch.
 func (m *Meowing) resolveSeriesURL() error {
 	u, err := url.Parse(m.URL)
-	if err != nil || !meowingChapterPathRe.MatchString(u.Path) {
+	if err != nil || !meowingChapterPathRe.MatchString(strings.TrimRight(u.Path, "/")) {
 		return nil
 	}
 
@@ -240,8 +241,21 @@ func (m *Meowing) FetchChapters() (Filterables, []error) {
 			URL: base.ResolveReference(ref).String(),
 		})
 	})
+	m.chapters = chapters
 
 	return chapters, errs
+}
+
+// LinkedID returns the release a reader link (/{slug}-chapter-{n}) names, by its listed row's uid
+func (m *Meowing) LinkedID() string {
+	link := m.pasted()
+	if u, err := url.Parse(link); err != nil || !meowingChapterPathRe.MatchString(strings.TrimRight(u.Path, "/")) {
+		return ""
+	}
+	return listedID(m.chapters, func(f Filterable) bool {
+		c, ok := f.(*MeowingChapter)
+		return ok && samePath(link, c.URL)
+	})
 }
 
 // FetchChapter fetches a chapter and returns its pages

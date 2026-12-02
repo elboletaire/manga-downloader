@@ -19,7 +19,8 @@ import (
 // no browser needed.
 type Siikomik struct {
 	*Grabber
-	title string
+	title    string
+	chapters Filterables
 }
 
 // SiikomikChapter represents a Siikomik chapter. Slug is the chapter's path
@@ -35,6 +36,9 @@ var siikomikHostRe = regexp.MustCompile(`(?i)^(?:www\.)?siikomik\.(?:com|id)$`)
 // siikomikSeriesRe extracts the series slug from a path such as
 // /komik/reverse-try/ or /komik/reverse-try/chapter-1
 var siikomikSeriesRe = regexp.MustCompile(`^/komik/([^/?#]+)`)
+
+// siikomikReaderRe captures the chapter slug of a reader path, /komik/{series}/{chapter}
+var siikomikReaderRe = regexp.MustCompile(`^/komik/[^/]+/([^/]+)/?$`)
 
 // Test returns true if the URL is a siikomik.com or siikomik.id URL. It only
 // checks the hostname and rewrites the URL to the series page on siikomik.com,
@@ -103,8 +107,21 @@ func (s *Siikomik) FetchChapters() (chapters Filterables, errs []error) {
 			Slug: c.Slug,
 		})
 	}
+	s.chapters = chapters
 
 	return
+}
+
+// LinkedID returns the release a reader link (/komik/{series}/{chapter}) names, by its chapter slug
+func (s *Siikomik) LinkedID() string {
+	m := siikomikReaderRe.FindStringSubmatch(s.pastedURL().Path)
+	if m == nil {
+		return ""
+	}
+	return listedID(s.chapters, func(f Filterable) bool {
+		c, ok := f.(*SiikomikChapter)
+		return ok && c.Slug == m[1]
+	})
 }
 
 // FetchChapter fetches a chapter and its pages

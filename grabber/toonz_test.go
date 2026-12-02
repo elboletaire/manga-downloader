@@ -299,3 +299,36 @@ func TestToonzFailedRefreshSticks(t *testing.T) {
 		t.Errorf("series page rendered %d times, want 1", renders)
 	}
 }
+
+// a listed series is cached, so the links are checked through FetchChapters
+// without the browser
+func TestToonzLinkedID(t *testing.T) {
+	series := &toonzSeries{
+		title: "Some Series",
+		chapters: []toonzListedChapter{
+			{ID: 10041845, ChapterNumber: "4.10", Slug: "chapter-4.10"},
+			{ID: 66038, ChapterNumber: "1.00", Slug: "chapter-1"},
+			{ID: 66039, ChapterNumber: "1.00", Slug: "chapter-1-alt"},
+		},
+	}
+	cases := map[string]string{
+		"https://toonz.to/manhwa/some-series/chapter/4.10":               "10041845",
+		"https://www.toonz.to/manhwa/some-series/chapter/4.10/?x=1":      "10041845",
+		"https://toonz.to/manhwa/some-series/chapter/1":                  "66038",
+		"https://toonz.to/manhwa/some-series/chapter/1#top":              "66038",
+		"https://www.toonz.to/manhwa/some-series/chapter/4.10/?x=1#frag": "10041845",
+		"https://toonz.to/manhwa/some-series/chapter/1-alt":              "66039",
+		"https://toonz.to/manhwa/some-series/chapter/9":                  "",
+		"https://toonz.to/manhwa/some-series":                            "",
+		"https://toonz.to/manhwa/some-series/":                           "",
+	}
+	for link, want := range cases {
+		tz := &Toonz{Grabber: &Grabber{URL: link, link: link}, series: series}
+		if _, errs := tz.FetchChapters(); len(errs) > 0 {
+			t.Fatalf("FetchChapters(%s) errors: %v", link, errs)
+		}
+		if got := tz.LinkedID(); got != want {
+			t.Errorf("LinkedID(%s) = %q, want %q", link, got, want)
+		}
+	}
+}

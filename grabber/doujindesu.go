@@ -134,6 +134,15 @@ func (d *DoujinDesu) resolveSeriesURL() error {
 	return nil
 }
 
+// LinkedID returns the release a reader link (/reader/{id}) names, "" for a series link
+func (d *DoujinDesu) LinkedID() string {
+	kind, id, ok := doujinDesuParsePath(d.pasted())
+	if !ok || kind != "reader" {
+		return ""
+	}
+	return id
+}
+
 // FetchTitle fetches and returns the sanitized series title.
 func (d *DoujinDesu) FetchTitle() (string, error) {
 	if d.title != "" {

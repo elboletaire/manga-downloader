@@ -136,3 +136,21 @@ func TestSiikomikChaptersEdgeCases(t *testing.T) {
 		t.Errorf("second chapter = %q, want chapter-1", listed[1].Slug)
 	}
 }
+
+// TestSiikomikLinkRoundTrip lands reader links on the release their chapter slug
+// names in the series listing
+func TestSiikomikLinkRoundTrip(t *testing.T) {
+	const series = "https://siikomik.com/komik/reverse-try/"
+	fixtures := map[string]string{
+		series: "siikomik/series.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewSiikomik(g) }, fixtures, []linkCase{
+		{link: "https://siikomik.com/komik/reverse-try/chapter-1", wantID: "95273f7c-cc51-5b6f-9c77-580cbb3c3695"},
+		{link: "https://siikomik.id/komik/reverse-try/chapter-5/", wantID: "955fbcbc-6428-539a-a43a-72b9e3ba8781"},
+		{link: "https://www.siikomik.com/komik/reverse-try/chapter-5?x=1#p", wantID: "955fbcbc-6428-539a-a43a-72b9e3ba8781"},
+		// a chapter the listing lacks names nothing
+		{link: "https://siikomik.com/komik/reverse-try/chapter-99", wantID: ""},
+		{link: series, wantID: ""},
+		{link: "https://siikomik.com/komik/reverse-try", wantID: ""},
+	})
+}
