@@ -794,6 +794,12 @@ type SiteSelector struct {
 	// links, in data-index order (PlainHTML only, not PlainHTMLBrowser).
 	PageListPath string
 	PageListIDRe string
+	// NoReferer downloads the pages without the site's Referer, for image hosts
+	// that refuse any request carrying one
+	NoReferer bool
+	// KeepUnnumbered lists rows no number can be read from (specials, annuals)
+	// as unnumbered chapters (Number 0, LabelUnnumbered) instead of dropping them
+	KeepUnnumbered bool
 }
 
 // PlainHTMLChapter represents a PlainHTML Chapter
@@ -1522,7 +1528,8 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 			}
 
 			number, ok := m.rowChapterNumber(s)
-			if !ok {
+			unnumbered := !ok && m.site.KeepUnnumbered
+			if !ok && !unnumbered {
 				return
 			}
 
@@ -1540,11 +1547,19 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 				title = ""
 			}
 
-			locked := lockedNumbers[number] || (m.site.Locked != "" && (s.Is(m.site.Locked) || s.Find(m.site.Locked).Length() > 0))
-			volume := rowVolume(chapterText, number)
-			volumeOnly := volume != 0 && volumeOnlyRow(chapterText)
-			if volume == 0 {
-				volume = m.headerRowVolume(s)
+			locked := m.site.Locked != "" && (s.Is(m.site.Locked) || s.Find(m.site.Locked).Length() > 0)
+			var volume int
+			var volumeOnly bool
+			label := Label{Style: LabelNumbered}
+			if unnumbered {
+				label = Label{Style: LabelUnnumbered}
+			} else {
+				locked = locked || lockedNumbers[number]
+				volume = rowVolume(chapterText, number)
+				volumeOnly = volume != 0 && volumeOnlyRow(chapterText)
+				if volume == 0 {
+					volume = m.headerRowVolume(s)
+				}
 			}
 			for _, upload := range m.rowUploads(s) {
 				u := m.resolveURL(upload.href)
@@ -1575,7 +1590,7 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 						Title:  title,
 						ID:     id,
 						Locked: locked,
-						Label:  Label{Style: LabelNumbered},
+						Label:  label,
 					},
 					u,
 					volumeOnly,
@@ -2020,8 +2035,9 @@ func (m PlainHTML) chapterFromImages(f Filterable, pimages []string) *Chapter {
 		}
 
 		page := Page{
-			Number: int64(i),
-			URL:    img,
+			Number:    int64(i),
+			URL:       img,
+			NoReferer: m.site.NoReferer,
 		}
 		chapter.Pages = append(chapter.Pages, page)
 	}

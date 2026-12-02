@@ -1102,6 +1102,7 @@ grabber/browser: \
 	grabber/natomanga \
 	grabber/paradisebl \
 	grabber/ravenscans \
+	grabber/readcomicsonline \
 	grabber/setsuscans \
 	grabber/sushiscan \
 	grabber/teamshadowi \
@@ -1615,6 +1616,10 @@ grabber/mangakatana:
 # uses a real (visible) browser: the Cloudflare challenge never passes headless
 grabber/ravenscans:
 	go run . --browser-visible https://ravenscans.org/manga/click-me-all-over/ 75
+# uses a real (visible) browser: every page sits behind a Cloudflare challenge;
+# the pages download over plain HTTP without a Referer (the CDN 403s one)
+grabber/readcomicsonline:
+	go run . https://readcomicsonline.ru/comic/the-amazing-spiderman-2025 1
 grabber/rawkuma:
 	go run . https://rawkuma.net/manga/jujutsu-kaisen/ 271
 grabber/dynastyscans:
