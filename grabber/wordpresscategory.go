@@ -27,6 +27,8 @@ type WordPressCategory struct {
 	title    string
 	chapters Filterables
 	listed   bool
+	// post is set when the URL is a post, not the category, see categoryFromPage.
+	post bool
 }
 
 // NewWordPressCategory returns a new WordPressCategory grabber.
@@ -128,7 +130,21 @@ func (w *WordPressCategory) categoryFromPage(doc *goquery.Document) (int, error)
 		return 0, nil
 	}
 
+	w.post = true
 	return post.Categories[0], nil
+}
+
+// LinkedID returns the listed post a post link names, "" for a category archive
+// or a post the listing doesn't number (news, series info).
+func (w *WordPressCategory) LinkedID() string {
+	if !w.post {
+		return ""
+	}
+	link := w.pasted()
+	return listedID(w.chapters, func(c Filterable) bool {
+		r, ok := c.(interface{ GetID() string })
+		return ok && sameRelease(link, r.GetID(), nil)
+	})
 }
 
 // apiURL returns the WordPress REST URL for path (i.e. "posts?categories=3") on
@@ -299,6 +315,7 @@ func wpChapters(posts []wpPost, lang string) Filterables {
 				Number:   num,
 				Language: lang,
 				Label:    Label{Style: LabelNumbered, Part: part},
+				ID:       chapterURLID(p.Link),
 			},
 			URL: p.Link,
 		})
@@ -350,6 +367,7 @@ func (w *WordPressCategory) FetchChapter(f Filterable) (*Chapter, error) {
 	}
 
 	return &Chapter{
+		ID:         wchap.ID,
 		Title:      f.GetTitle(),
 		Label:      labelOf(f),
 		Number:     f.GetNumber(),

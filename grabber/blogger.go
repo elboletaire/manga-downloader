@@ -293,6 +293,7 @@ func bloggerChapters(entries []bloggerEntry, query, lang string) (Filterables, s
 				Number:   post.Number,
 				Language: lang,
 				Label:    Label{Style: LabelNumbered, Part: post.Part},
+				ID:       chapterURLID(e.URL),
 			},
 			URL: e.URL,
 		})
@@ -375,9 +376,10 @@ func zeistChapters(entries []bloggerFeedEntry, label, lang string) Filterables {
 			continue
 		}
 
+		link := e.alternateURL()
 		chapter := &BloggerChapter{
-			Chapter: Chapter{Language: lang, Label: Label{Style: LabelUnnumbered}},
-			URL:     e.alternateURL(),
+			Chapter: Chapter{Language: lang, Label: Label{Style: LabelUnnumbered}, ID: chapterURLID(link)},
+			URL:     link,
 			feed:    e.Content.Value,
 		}
 		// a post with no number ("Epílogo", "Oneshot") is listed by its title
@@ -545,6 +547,20 @@ func (b *Blogger) FetchChapters() (Filterables, []error) {
 		return nil, []error{err}
 	}
 	return b.chapters, nil
+}
+
+// LinkedID returns the path of a chapter post's link when the listing has that
+// post, "" for a search or a post the listing doesn't have.
+func (b *Blogger) LinkedID() string {
+	link := b.pasted()
+	query, ok := bloggerURLShape(link)
+	if !ok || query != "" {
+		return ""
+	}
+	return listedID(b.chapters, func(c Filterable) bool {
+		r, ok := c.(interface{ GetID() string })
+		return ok && sameRelease(link, r.GetID(), nil)
+	})
 }
 
 // FetchChapter fetches a chapter post and returns its pages.
