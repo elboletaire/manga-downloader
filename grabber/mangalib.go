@@ -26,6 +26,12 @@ var mangalibApi = "https://api2.mangalib.me/api"
 // see http.RequestParams.Origin, which mangalib deliberately never sets.
 const mangalibImageServer = "https://img2.imglib.info"
 
+// mangalibReaderRe matches the path of a chapter's reader URL, /{slug}/read/v{vol}/c{num}
+var mangalibReaderRe = regexp.MustCompile(`/([^/?#]+)/read/v[^/?#]+/c[^/?#]+`)
+
+// mangalibReaderTokensRe captures the volume and number tokens a reader URL holds, verbatim
+var mangalibReaderTokensRe = regexp.MustCompile(`/read/v([^/?#]+)/c([^/?#]+)`)
+
 // Mangalib is a grabber for mangalib.me
 type Mangalib struct {
 	*Grabber
@@ -218,8 +224,7 @@ func (m Mangalib) seriesSlug() (string, error) {
 	re := regexp.MustCompile(`/manga/([^/?#]+)`)
 	matches := re.FindStringSubmatch(m.URL)
 	if len(matches) != 2 {
-		re = regexp.MustCompile(`/([^/?#]+)/read/v[^/?#]+/c[^/?#]+`)
-		matches = re.FindStringSubmatch(m.URL)
+		matches = mangalibReaderRe.FindStringSubmatch(m.URL)
 	}
 	if len(matches) != 2 {
 		return "", fmt.Errorf("could not find manga slug in url %s", m.URL)
@@ -229,15 +234,15 @@ func (m Mangalib) seriesSlug() (string, error) {
 
 // LinkedID is the release a /read/v{vol}/c{num}?bid={branch} link names, "" without a bid.
 func (m *Mangalib) LinkedID() string {
-	link := m.pasted()
-	tokens := regexp.MustCompile(`/read/v([^/?#]+)/c([^/?#]+)`).FindStringSubmatch(link)
-	bid, err := strconv.Atoi(m.pastedURL().Query().Get("bid"))
-	if len(tokens) != 3 || err != nil || bid == 0 {
+	tokens := mangalibReaderTokensRe.FindStringSubmatch(m.pasted())
+	bid := m.pastedURL().Query().Get("bid")
+	if len(tokens) != 3 {
 		return ""
 	}
 	return listedID(m.chapters, func(f Filterable) bool {
 		c, ok := f.(*MangalibChapter)
-		return ok && c.VolumeRaw == tokens[1] && c.Num == tokens[2] && c.BranchID == bid
+		// bid is compared as typed (007 names nothing), and a branch of 0 is no release
+		return ok && c.VolumeRaw == tokens[1] && c.Num == tokens[2] && c.BranchID != 0 && strconv.Itoa(c.BranchID) == bid
 	})
 }
 

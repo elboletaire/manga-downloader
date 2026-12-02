@@ -170,8 +170,10 @@ func TestMangalibLinkedID(t *testing.T) {
 		{"https://mangalib.me/ru/gintama/read/v1/c1", ""},
 		{"https://mangalib.me/ru/gintama/read/v1/c1?bid=999", ""},
 		{"https://mangalib.me/ru/gintama/read/v1/c01?bid=200", ""},
+		{"https://mangalib.me/ru/gintama/read/v1/c1?bid=0200", ""},
 		// the listed release has no branch_id, or the chapter lists none
 		{"https://mangalib.me/ru/gintama/read/v1/c2?bid=200", ""},
+		{"https://mangalib.me/ru/gintama/read/v1/c2?bid=0", ""},
 		{"https://mangalib.me/ru/gintama/read/v1/c3?bid=200", ""},
 		// a series link names nothing, whatever its query says
 		{"https://mangalib.me/ru/manga/gintama", ""},
