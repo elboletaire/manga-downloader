@@ -7,3 +7,11 @@ export function isNativeHost(): boolean {
       window.wails?.invoke,
   );
 }
+
+// The runtime tells the host the page is ready, which ExecJS waits for, so a
+// mock page inside the app loads it too. A plain browser never does.
+export async function announceToHost(): Promise<void> {
+  if (isNativeHost()) {
+    await import('@wailsio/runtime');
+  }
+}

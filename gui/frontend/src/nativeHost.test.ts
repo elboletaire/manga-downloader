@@ -1,5 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isNativeHost } from './nativeHost';
+
+const runtimeImports = vi.hoisted(() => ({ count: 0 }));
+
+vi.mock('@wailsio/runtime', () => {
+  runtimeImports.count += 1;
+  return {};
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -34,5 +41,30 @@ describe('isNativeHost', () => {
     vi.stubGlobal('window', { webkit: { messageHandlers: {} } });
 
     expect(isNativeHost()).toBe(false);
+  });
+});
+
+describe('announceToHost', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    runtimeImports.count = 0;
+  });
+
+  it('does not load the runtime in a plain browser', async () => {
+    vi.stubGlobal('window', {});
+    const { announceToHost } = await import('./nativeHost');
+
+    await announceToHost();
+
+    expect(runtimeImports.count).toBe(0);
+  });
+
+  it('loads the runtime in a Wails host', async () => {
+    vi.stubGlobal('window', { wails: { invoke: () => {} } });
+    const { announceToHost } = await import('./nativeHost');
+
+    await announceToHost();
+
+    expect(runtimeImports.count).toBe(1);
   });
 });
