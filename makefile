@@ -69,8 +69,8 @@ GUI_GO_LDFLAGS = -s -w $(GUI_LDFLAGS)
 # UniformTypeIdentifiers, which Wails' macOS code needs
 ifeq ($(shell uname -s),Darwin)
 GUI_CGO = MACOSX_DEPLOYMENT_TARGET=12.0 \
-	CGO_CFLAGS="$(CGO_CFLAGS) -mmacosx-version-min=12.0" \
-	CGO_LDFLAGS="$(CGO_LDFLAGS) -mmacosx-version-min=12.0 -framework UniformTypeIdentifiers"
+	CGO_CFLAGS="$(or $(CGO_CFLAGS),-O2 -g) -mmacosx-version-min=12.0" \
+	CGO_LDFLAGS="$(or $(CGO_LDFLAGS),-O2 -g) -mmacosx-version-min=12.0 -framework UniformTypeIdentifiers"
 endif
 
 # the wails3 CLI generates the bindings, the Windows resources and the NSIS
@@ -84,8 +84,9 @@ GOARCH ?= $(shell go env GOARCH)
 # Info.plist. Empty builds 0.0.0, the version in gui/build/config.yml
 PRODUCT_VERSION ?=
 GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
+# without cgo: the CLI's cgo build wants GTK4 headers the runners don't have
 install/wails3:
-	go install github.com/wailsapp/wails/v3/cmd/wails3@$(WAILS_VERSION)
+	CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@$(WAILS_VERSION)
 
 # the macOS icon bundle is built from appicon.png rather than committed; the
 # Windows icon is committed, so generation skips it (empty filename)
@@ -127,7 +128,7 @@ build/gui/windows: build/gui/frontend
 		-ldflags="$(GUI_GO_LDFLAGS) -H windowsgui" -o build/bin/manga-downloader-gui.exe .
 ifneq ($(NSIS),)
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
-	$(WAILS) update build-assets -dir "$$tmp" -config build/config.yml -silent && \
+	$(WAILS) update build-assets -name manga-downloader-gui -dir "$$tmp" -config build/config.yml -silent && \
 	cp "$$tmp/windows/nsis/wails_tools.nsh" build/windows/installer/ && \
 	$(WAILS) generate webview2bootstrapper -dir build/windows/installer && \
 	cd build/windows/installer && makensis \

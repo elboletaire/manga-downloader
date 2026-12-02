@@ -10,6 +10,8 @@ on:
     paths:
       - scripts/macos-sign.sh
       - packaging/macos/**
+      - gui/build/darwin/**
+      - makefile
       - .github/workflows/macos-sign.yaml
 
 permissions:
