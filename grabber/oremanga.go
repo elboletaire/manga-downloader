@@ -136,7 +136,7 @@ func (o *Oremanga) FetchChapter(f Filterable) (*Chapter, error) {
 		Number:     f.GetNumber(),
 		Language:   "th",
 		PagesCount: int64(len(pages)),
-		ID:         chapterURLID(uri),
+		ID:         f.(*Chapter).ID,
 	}
 	for i, p := range pages {
 		if p.Puzzle != nil {
