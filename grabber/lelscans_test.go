@@ -120,3 +120,30 @@ func TestLelScansResolveSeriesURL(t *testing.T) {
 		t.Errorf("resolveSeriesURL() URL = %q, want %q", m.URL, want)
 	}
 }
+
+// TestLelScansLinkRoundTrip lands pasted reader links, pages and decimal
+// chapters on the chapter they name. The reader is fetched once per link for its
+// breadcrumb, so every pasted spelling needs its own fixture key.
+func TestLelScansLinkRoundTrip(t *testing.T) {
+	const (
+		series = "https://lelscan.net/lecture-en-ligne-blue-lock"
+		reader = "https://lelscan.net/scan-blue-lock/"
+	)
+	fixtures := map[string]string{
+		series:           "lelscans/series.html",
+		reader + "370":   "lelscans/reader.html",
+		reader + "370/":  "lelscans/reader.html",
+		reader + "370/3": "lelscans/reader.html",
+		"https://www.lelscan.net/scan-blue-lock/370": "lelscans/reader.html",
+		reader + "364.2":   "lelscans/reader.html",
+		reader + "364.2/1": "lelscans/reader.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewLelScans(g) }, fixtures, []linkCase{
+		{link: reader + "370", wantID: "/scan-blue-lock/370"},
+		{link: reader + "370/", wantID: "/scan-blue-lock/370"},
+		{link: reader + "370/3", wantID: "/scan-blue-lock/370"},
+		{link: reader + "364.2/1", wantID: "/scan-blue-lock/364.2"},
+		{link: "https://www.lelscan.net/scan-blue-lock/370?x=1#p", wantID: "/scan-blue-lock/370"},
+		{link: series, wantID: ""},
+	})
+}

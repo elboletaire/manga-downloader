@@ -101,3 +101,19 @@ func TestJsIntVar(t *testing.T) {
 		t.Error("jsIntVar(\"missing\") expected an error, got nil")
 	}
 }
+
+// TestFanfoxLinkRoundTrip lands pasted reader links on the chapter they are a
+// page of, volume folders included (vTBE is the site's no-volume folder).
+func TestFanfoxLinkRoundTrip(t *testing.T) {
+	const series = "https://fanfox.net/manga/apotheosis/"
+	fixtures := map[string]string{
+		series: "fanfox/series.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewFanfox(g) }, fixtures, []linkCase{
+		{link: series + "c998/1.html", wantID: "/manga/apotheosis/c998/1.html"},
+		{link: series + "c998/", wantID: "/manga/apotheosis/c998/1.html"},
+		{link: series + "vTBE/c1301/1.html", wantID: "/manga/apotheosis/vTBE/c1301/1.html"},
+		{link: series + "c999/1.html?x=1#p", wantID: "/manga/apotheosis/c999/1.html"},
+		{link: series, wantID: ""},
+	})
+}

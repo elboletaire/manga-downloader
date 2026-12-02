@@ -200,3 +200,20 @@ func TestBaozimhNextPartURL(t *testing.T) {
 		}
 	}
 }
+
+// TestBaozimhLinkRoundTrip lands pasted reader and page_direct links on their chapter,
+// read from twmanga's mirror: baozimh.com answered 403 when the fixture was recorded.
+func TestBaozimhLinkRoundTrip(t *testing.T) {
+	const series = "https://www.twmanga.com/comic/19tian-oldxian"
+	fixtures := map[string]string{
+		series: "baozimh/series.html",
+	}
+	const id = "/user/page_direct?chapter_slot=282&comic_id=19tian-oldxian&section_slot=0"
+	linkRoundTrip(t, func(g *Grabber) Site { return NewBaozimh(g) }, fixtures, []linkCase{
+		{link: "https://www.twmanga.com/comic/chapter/19tian-oldxian/0_282.html", wantID: id},
+		{link: "https://www.twmanga.com/comic/chapter/19tian-oldxian/0_282_2.html", wantID: id},
+		{link: "https://www.twmanga.com/user/page_direct?comic_id=19tian-oldxian&section_slot=0&chapter_slot=282", wantID: id},
+		{link: "https://www.twmanga.com/comic/chapter/19tian-oldxian/0_170.html", wantID: "/user/page_direct?chapter_slot=170&comic_id=19tian-oldxian&section_slot=0"},
+		{link: series, wantID: ""},
+	})
+}
