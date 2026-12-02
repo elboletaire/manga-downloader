@@ -1,0 +1,42 @@
+{
+  "data": [
+    {
+      "id": "4wygq",
+      "number": 72,
+      "name": "Uzumaki Naruto!!",
+      "language": "en",
+      "chapter_count": 10,
+      "poster_url": "https://s.mfcdn.nl/images/volume/2/95/29562f1be097436938f6bdbb4dd430b5@300.webp"
+    },
+    {
+      "id": "9rz6k",
+      "number": 71,
+      "name": "I Love You Guys",
+      "language": "en",
+      "chapter_count": 11,
+      "poster_url": "https://s.mfcdn.nl/images/volume/a/1d/a1dc8f89847838d86aa8afc617cbb154@300.webp"
+    },
+    {
+      "id": "9z5k1",
+      "number": 70,
+      "name": "Naruto and the Sage of Six Paths",
+      "language": "en",
+      "chapter_count": 11,
+      "poster_url": "https://s.mfcdn.nl/images/volume/9/44/944d9f3156a1c4294fa17d769cda3954@300.webp"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 30,
+    "has_more": false,
+    "language": "en",
+    "languages": [
+      "en",
+      "es",
+      "es-la",
+      "fr",
+      "ja",
+      "pt-br"
+    ]
+  }
+}

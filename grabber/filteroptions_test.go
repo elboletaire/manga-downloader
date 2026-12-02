@@ -228,11 +228,13 @@ func TestMangaplusLanguageOptions(t *testing.T) {
 	assertFilterOptions(t, "mangaplus all", all.LanguageOptions(), []string{"en", "es"}, false, "es")
 }
 
-func TestMangafireLanguageAllIsEmpty(t *testing.T) {
-	for _, v := range []string{"", FilterAll, " ALL "} {
-		got, err := mangafireLanguage(v)
-		if err != nil || got != (mangafireLang{}) {
-			t.Errorf("mangafireLanguage(%q) = %+v, %v; want the zero value and no error", v, got, err)
+func TestMangafireLanguageEmptyAndAll(t *testing.T) {
+	if got := mangafireLanguage(""); got != "" {
+		t.Errorf(`mangafireLanguage("") = %q, want ""`, got)
+	}
+	for _, v := range []string{FilterAll, " ALL "} {
+		if got := mangafireLanguage(v); got != FilterAll {
+			t.Errorf("mangafireLanguage(%q) = %q, want %q", v, got, FilterAll)
 		}
 	}
 }

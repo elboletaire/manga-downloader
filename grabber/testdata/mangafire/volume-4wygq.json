@@ -1,0 +1,78 @@
+{
+  "data": {
+    "id": "4wygq",
+    "number": 72,
+    "name": "Uzumaki Naruto!!",
+    "language": "en",
+    "type": "volume",
+    "title": {
+      "id": "l33",
+      "slug": "narutoo",
+      "url": "/title/l33-narutoo",
+      "title": "Naruto",
+      "type": "manga",
+      "content_rating": "safe",
+      "poster": {
+        "small": "https://s.mfcdn.nl/images/poster/b/4a/b4a08fca65ac3bcbd0fb8e69350b3d16@100.webp",
+        "medium": "https://s.mfcdn.nl/images/poster/b/4a/b4a08fca65ac3bcbd0fb8e69350b3d16@300.webp",
+        "large": "https://s.mfcdn.nl/images/poster/b/4a/b4a08fca65ac3bcbd0fb8e69350b3d16.webp"
+      },
+      "languages": [
+        "en",
+        "es",
+        "es-la",
+        "fr",
+        "ja",
+        "pt-br"
+      ],
+      "has_volumes": true,
+      "latest_chapter": 700,
+      "latest_volume": 72,
+      "mal_id": "11",
+      "anilist_id": "30011",
+      "mangabaka_id": "270"
+    },
+    "pages": {
+      "items": [
+        {
+          "url": "https://pw6.mfcdn2.xyz/mf/12a3db61fa0e4f41a696795a86a7ec039739ae4a5ca7beb2541e2dfab23ccb812a5cd519486725eaff/h/p.jpg",
+          "width": 1066,
+          "height": 1600
+        },
+        {
+          "url": "https://pw6.mfcdn2.xyz/mf/12a3db61fa0e4f41a696795a86a7ec039739ae4a5ca7beb1541e2dfab23ccb812a5cd519486725eaff/h/p.jpg",
+          "width": 2134,
+          "height": 1600
+        },
+        {
+          "url": "https://pw6.mfcdn2.xyz/mf/12a3db61fa0e4f41a696795a86a7ec039739ae4a5ca7beb0541e2dfab23ccb812a5cd519486725eaff/h/p.jpg",
+          "width": 1066,
+          "height": 1600
+        }
+      ]
+    },
+    "chapters": [
+      {
+        "id": "x9ox3j",
+        "number": 691,
+        "name": "Congratulations",
+        "start_index": 0,
+        "page_count": 17
+      },
+      {
+        "id": "q3oj15",
+        "number": 692,
+        "name": "Revolution",
+        "start_index": 17,
+        "page_count": 17
+      }
+    ],
+    "prev": {
+      "id": "9rz6k",
+      "number": 71,
+      "language": "en",
+      "url": "/title/l33-narutoo/volume/9rz6k"
+    },
+    "next": null
+  }
+}

@@ -3,15 +3,17 @@
 package grabber
 
 import (
-	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
 	"reflect"
-	"strconv"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
-
-	"github.com/PuerkitoBio/goquery"
-	"github.com/elboletaire/manga-downloader/browser"
+	"time"
 )
 
 func TestMangafireHid(t *testing.T) {
@@ -22,6 +24,7 @@ func TestMangafireHid(t *testing.T) {
 	}{
 		{"https://mangafire.to/title/dkw-one-piece", "dkw", false},
 		{"https://mangafire.to/title/dkw-one-piece/chapter/9054304", "dkw", false},
+		{"https://mangafire.to/title/l33-narutoo/volume/4wygq", "l33", false},
 		{"https://mangafire.to/manga/one-piecee.dkw", "dkw", false}, // legacy format
 		{"https://mangafire.to/title/", "", true},
 		{"https://mangafire.to/", "", true},
@@ -40,177 +43,6 @@ func TestMangafireHid(t *testing.T) {
 	}
 }
 
-// mangafireNextTarget mirrors what the click JS in browser.captureAPI does with
-// mangafireNextPageSelector: document.querySelector takes the first match in
-// document order, and the click is skipped when that element reports itself
-// disabled. It returns "gone" (pagination ends), "disabled" (ditto), or the
-// label of the button that would be clicked.
-func mangafireNextTarget(t *testing.T, pager string) string {
-	t.Helper()
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(pager))
-	if err != nil {
-		t.Fatalf("parsing pager fixture: %v", err)
-	}
-	b := doc.Find(mangafireNextPageSelector).First()
-	if b.Length() == 0 {
-		return "gone"
-	}
-	if _, ok := b.Attr("disabled"); ok {
-		return "disabled"
-	}
-	if v, _ := b.Attr("aria-disabled"); v == "true" {
-		return "disabled"
-	}
-	return strings.TrimSpace(b.Text())
-}
-
-// TestMangafireNextPageSelector is the actual #169 regression guard: the bug was
-// that short chapter lists render a numbered-only pager (no "Next page" arrow),
-// so a selector matching only the arrow never advanced and the list was silently
-// truncated to the first page. Reverting mangafireNextPageSelector to the
-// arrow-only selector must fail the "numbered-only" cases below.
-func TestMangafireNextPageSelector(t *testing.T) {
-	// short list: numbered buttons only, no arrows at all
-	numbered := func(active int) string {
-		var sb strings.Builder
-		sb.WriteString(`<div class="npager">`)
-		for n := 1; n <= 3; n++ {
-			cls := "npager__num"
-			if n == active {
-				cls += " is-active"
-			}
-			sb.WriteString(`<a class="` + cls + `">` + strconv.Itoa(n) + `</a>`)
-		}
-		sb.WriteString(`</div>`)
-		return sb.String()
-	}
-
-	cases := []struct {
-		name  string
-		pager string
-		want  string
-	}{
-		{"numbered-only pager, first page", numbered(1), "2"},
-		{"numbered-only pager, middle page", numbered(2), "3"},
-		// no numbered sibling and no arrow: the walk stops here
-		{"numbered-only pager, last page", numbered(3), "gone"},
-		{
-			// windowed pager: the numbered sibling comes first in document
-			// order, and advances exactly one page just like the arrow would
-			name: "windowed pager, active mid-window",
-			pager: `<div class="npager">` +
-				`<a class="npager__nav" aria-label="Previous page">&lsaquo;</a>` +
-				`<a class="npager__num">1</a>` +
-				`<a class="npager__num is-active">2</a>` +
-				`<a class="npager__num">3</a>` +
-				`<a class="npager__nav" aria-label="Next page">&rsaquo;</a>` +
-				`</div>`,
-			want: "3",
-		},
-	}
-
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := mangafireNextTarget(t, c.pager); got != c.want {
-				t.Errorf("next target = %q, want %q", got, c.want)
-			}
-		})
-	}
-
-	// the arrow is what covers the case the numbered selector cannot: the active
-	// number is the last of its window but more pages follow
-	t.Run("windowed pager, active last of window", func(t *testing.T) {
-		pager := `<div class="npager">` +
-			`<a class="npager__num">4</a>` +
-			`<a class="npager__num is-active">5</a>` +
-			`<a class="npager__nav" aria-label="Next page">next</a>` +
-			`</div>`
-		if got := mangafireNextTarget(t, pager); got != "next" {
-			t.Errorf("next target = %q, want %q", got, "next")
-		}
-	})
-
-	t.Run("windowed pager, last page with disabled arrow", func(t *testing.T) {
-		pager := `<div class="npager">` +
-			`<a class="npager__num">9</a>` +
-			`<a class="npager__num is-active">10</a>` +
-			`<a class="npager__nav" aria-label="Next page" aria-disabled="true">next</a>` +
-			`</div>`
-		if got := mangafireNextTarget(t, pager); got != "disabled" {
-			t.Errorf("next target = %q, want %q", got, "disabled")
-		}
-	})
-}
-
-func TestParseMangafireChapters(t *testing.T) {
-	const prefix = "/api/titles/9062q/chapters"
-	page := func(page int, body string) browser.APIResponse {
-		return browser.APIResponse{
-			URL:  "https://mangafire.to" + prefix + "?language=en&sort=number&order=desc&page=" + strconv.Itoa(page) + "&limit=20&vrf=x",
-			Body: body,
-		}
-	}
-
-	cases := []struct {
-		name      string
-		responses []browser.APIResponse
-		wantNums  []float64
-		wantIDs   []int64
-	}{
-		{
-			// the #169 regression: chapters spread over several pager pages
-			// (sorted descending by the site) must all be collected, in order
-			name: "multiple pages merge",
-			responses: []browser.APIResponse{
-				page(1, `{"items":[{"id":3,"number":3,"name":"C3","language":"en","type":"official"},{"id":2,"number":2,"name":"C2","language":"en","type":"official"}]}`),
-				page(2, `{"items":[{"id":1,"number":1,"name":"C1","language":"en","type":"official"}]}`),
-			},
-			wantNums: []float64{3, 2, 1},
-		},
-		{
-			// official and unofficial uploads of one number are separate
-			// releases: every item is kept, in the site's order
-			name: "every release of a number kept",
-			responses: []browser.APIResponse{
-				page(1, `{"items":[{"id":9455278,"number":1194,"type":"official"},{"id":9451857,"number":1194,"type":"unofficial"},{"id":9426668,"number":1193,"type":"official"},{"id":9422044,"number":1193,"type":"unofficial"}]}`),
-			},
-			wantNums: []float64{1194, 1194, 1193, 1193},
-			wantIDs:  []int64{9455278, 9451857, 9426668, 9422044},
-		},
-		{
-			name: "non-matching and malformed responses are skipped",
-			responses: []browser.APIResponse{
-				{URL: "https://mangafire.to/api/titles/9062q?vrf=x", Body: `{"data":{"title":"nope"}}`},
-				page(1, `not json`),
-				page(2, `{"items":[{"id":1,"number":1,"type":"official"}]}`),
-			},
-			wantNums: []float64{1},
-		},
-		{
-			name:      "no responses yields empty list",
-			responses: nil,
-			wantNums:  []float64{},
-		},
-	}
-
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			got := parseMangafireChapters(c.responses, prefix)
-			if len(got) != len(c.wantNums) {
-				t.Fatalf("got %d chapters, want %d (%v)", len(got), len(c.wantNums), got)
-			}
-			for i, item := range got {
-				if item.Number != c.wantNums[i] {
-					t.Errorf("chapter[%d].Number = %v, want %v", i, item.Number, c.wantNums[i])
-				}
-				if c.wantIDs != nil && item.Id != c.wantIDs[i] {
-					t.Errorf("chapter[%d].Id = %v, want %v", i, item.Id, c.wantIDs[i])
-				}
-			}
-		})
-	}
-}
-
 func TestMangafireGroup(t *testing.T) {
 	cases := map[string]string{
 		"official":   "Official",
@@ -225,84 +57,22 @@ func TestMangafireGroup(t *testing.T) {
 }
 
 func TestMangafireLanguage(t *testing.T) {
-	cases := []struct {
-		in      string
-		want    string
-		wantErr bool
-	}{
-		{"", "", false}, // no flag: site default untouched
-		{"en", "en", false},
-		{"br", "pt-br", false}, // the code from #185
-		{"PT-BR", "pt-br", false},
-		{" mx ", "es-la", false},
-		{"es-la", "es-la", false},
-		{"es", "es", false},
-		{"jp", "ja", false},
-		{"xx", "", true},
+	cases := map[string]string{
+		"":      "", // no flag: site default untouched
+		" ALL ": "all",
+		"br":    "pt-br",
+		"MX":    "es-la",
+		"es":    "es",
+		"ca":    "ca", // no fixed list: the title's own check refuses it
+		"PT-BR": "pt-br",
+		"jp":    "ja",
+		" en ":  "en",
+		"es_la": "es-la",
 	}
-	for _, c := range cases {
-		got, err := mangafireLanguage(c.in)
-		if (err != nil) != c.wantErr {
-			t.Errorf("mangafireLanguage(%q) error = %v, wantErr %v", c.in, err, c.wantErr)
-			continue
+	for in, want := range cases {
+		if got := mangafireLanguage(in); got != want {
+			t.Errorf("mangafireLanguage(%q) = %q, want %q", in, got, want)
 		}
-		if got.code != c.want {
-			t.Errorf("mangafireLanguage(%q) = %q, want %q", c.in, got.code, c.want)
-		}
-	}
-}
-
-// the SPA's chapter calls for the default language fire before the switch, so
-// the captured set holds both languages; only the requested feed may be kept
-func TestMangafireChaptersFilteredByLanguage(t *testing.T) {
-	const base = "https://mangafire.to/api/titles/mvzz/chapters"
-	responses := []browser.APIResponse{
-		{URL: base + "?language=en&sort=number&order=desc&page=1&limit=20&vrf=a", Body: `{"items":[{"id":1,"number":10,"language":"en","type":"official"}]}`},
-		{URL: base + "?language=pt-br&sort=number&order=desc&page=1&limit=20&vrf=b", Body: `{"items":[{"id":2,"number":233,"language":"pt-br","type":"official"}]}`},
-		{URL: base + "?language=pt-br&sort=number&order=desc&page=2&limit=20&vrf=c", Body: `{"items":[{"id":3,"number":232,"language":"pt-br","type":"official"}]}`},
-	}
-	got := parseMangafireChapters(responses, base+"?language=pt-br&")
-	if len(got) != 2 || got[0].Id != 2 || got[1].Id != 3 {
-		t.Errorf("got %+v, want only the pt-br chapters 233 and 232", got)
-	}
-}
-
-func TestMangafireOptions(t *testing.T) {
-	raw := `{"selected":"English","labels":["English","Spanish (LATAM)","Klingon","Português"]}`
-	d, err := parseMangafireDropdown(json.RawMessage(raw))
-	if err != nil {
-		t.Fatalf("parseMangafireDropdown: %v", err)
-	}
-	got := mangafireOptions(d)
-	// Klingon has no code to type, so it's left out; the order is the site's
-	if want := []string{"en", "es-la"}; !reflect.DeepEqual(got.Values, want) {
-		t.Errorf("Values = %v, want %v", got.Values, want)
-	}
-	if got.Current != "en" || got.All {
-		t.Errorf("Current = %q, All = %v, want en and false", got.Current, got.All)
-	}
-	if !d.offers("Spanish (LATAM)") || d.offers("Spanish") {
-		t.Errorf("offers doesn't match the labels the dropdown shows")
-	}
-}
-
-func TestParseMangafireDropdownError(t *testing.T) {
-	if _, err := parseMangafireDropdown(json.RawMessage(`{"error":"language selector not found"}`)); err == nil {
-		t.Error("expected the script's error to surface")
-	}
-	if _, err := parseMangafireDropdown(nil); err == nil {
-		t.Error("expected an empty result to fail")
-	}
-}
-
-func TestMangafireUnavailableLanguage(t *testing.T) {
-	m := &Mangafire{languages: FilterOptions{Values: []string{"en", "es-la"}}}
-	err := m.unavailableLanguage("ca")
-	if want := `language "ca" isn't available for this title (available: en, es-la)`; err.Error() != want {
-		t.Errorf("got %q, want %q", err.Error(), want)
-	}
-	if got := (&Mangafire{}).unavailableLanguage("ca").Error(); !strings.Contains(got, "available: none") {
-		t.Errorf("got %q, want the none listing", got)
 	}
 }
 
@@ -311,71 +81,63 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 		name   string
 		input  string
 		wanted string
-		// volume is the id a volume link names, 0 for every other URL
-		volume int64
+		// reader and id are what the link named, "" for a series URL
+		reader string
+		id     string
 		// linked is the Chapter.ID of the release the link names, "" for none
 		linked string
 	}{
 		{
-			// #505
-			name:   "chapter URL resolves to series URL and keeps its id",
-			input:  "https://mangafire.to/title/dkw-one-piece/chapter/9485827",
+			name:   "chapter URL resolves to series URL",
+			input:  "https://mangafire.to/title/dkw-one-piece/chapter/72rrz1",
 			wanted: "https://mangafire.to/title/dkw-one-piece",
-			linked: "9485827",
+			reader: "chapter",
+			id:     "72rrz1",
+			linked: "72rrz1",
 		},
 		{
-			name:   "chapter URL without an id",
-			input:  "https://mangafire.to/title/dkw-one-piece/chapter/",
-			wanted: "https://mangafire.to/title/dkw-one-piece",
-		},
-		{
-			// #465
-			name:   "volume URL resolves to series URL and keeps its id",
-			input:  "https://mangafire.to/title/92kk8-naruto/volume/127605",
-			wanted: "https://mangafire.to/title/92kk8-naruto",
-			volume: 127605,
-			linked: "volume-127605",
-		},
-		{
-			name:   "volume URL with www, case, query and fragment",
-			input:  "https://WWW.MangaFire.to/title/92kk8-naruto/Volume/127605?page=3#top",
-			wanted: "https://WWW.MangaFire.to/title/92kk8-naruto",
-			volume: 127605,
-			linked: "volume-127605",
+			name:   "volume URL resolves to series URL and names its release",
+			input:  "https://mangafire.to/title/l33-narutoo/volume/4wygq",
+			wanted: "https://mangafire.to/title/l33-narutoo",
+			reader: "volume",
+			id:     "4wygq",
+			linked: "volume-4wygq",
 		},
 		{
 			// nothing says which volume, so it lists the chapters
 			name:   "volume URL without an id",
-			input:  "https://mangafire.to/title/92kk8-naruto/volume/",
-			wanted: "https://mangafire.to/title/92kk8-naruto",
+			input:  "https://mangafire.to/title/l33-narutoo/volume/",
+			wanted: "https://mangafire.to/title/l33-narutoo",
+			reader: "volume",
 		},
 		{
 			name:   "www. prefix preserved",
-			input:  "https://www.mangafire.to/title/dkw-one-piece/chapter/9485827",
+			input:  "https://www.mangafire.to/title/dkw-one-piece/chapter/72rrz1",
 			wanted: "https://www.mangafire.to/title/dkw-one-piece",
-			linked: "9485827",
+			reader: "chapter",
+			id:     "72rrz1",
+			linked: "72rrz1",
 		},
 		{
-			name:   "chapter URL with case, query and fragment",
-			input:  "https://mangafire.to/title/dkw-one-piece/Chapter/9485827?page=2#top",
-			wanted: "https://mangafire.to/title/dkw-one-piece",
-			linked: "9485827",
+			name:   "www, case, reader and id case, query and fragment",
+			input:  "https://WWW.MangaFire.to/title/l33-narutoo/Chapter/72RRZ1?page=2#top",
+			wanted: "https://WWW.MangaFire.to/title/l33-narutoo",
+			reader: "chapter",
+			id:     "72rrz1",
+			linked: "72rrz1",
 		},
 		{
 			name:   "legacy /manga/ format",
-			input:  "https://mangafire.to/manga/one-piecee.dkw/chapter/9485827",
+			input:  "https://mangafire.to/manga/one-piecee.dkw/chapter/72rrz1",
 			wanted: "https://mangafire.to/manga/one-piecee.dkw",
-			linked: "9485827",
+			reader: "chapter",
+			id:     "72rrz1",
+			linked: "72rrz1",
 		},
 		{
 			name:   "series URL unchanged",
 			input:  "https://mangafire.to/title/dkw-one-piece",
 			wanted: "https://mangafire.to/title/dkw-one-piece",
-		},
-		{
-			name:   "short series URL unchanged",
-			input:  "https://mangafire.to/title/9062q-itoko-no-onee-chan-ni-amaechau",
-			wanted: "https://mangafire.to/title/9062q-itoko-no-onee-chan-ni-amaechau",
 		},
 		{
 			name:   "series URL with query unchanged",
@@ -391,148 +153,62 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			// as NewSite makes it, so the pasted link outlives the resolve
-			m := &Mangafire{Grabber: linkedGrabber(c.input)}
+			m := &Mangafire{Grabber: &Grabber{URL: c.input, link: c.input}}
 			m.resolveSeriesURL()
 			if m.URL != c.wanted {
-				t.Errorf("got %q, want %q", m.URL, c.wanted)
+				t.Errorf("URL = %q, want %q", m.URL, c.wanted)
 			}
-			if m.volumeID != c.volume {
-				t.Errorf("volumeID = %d, want %d", m.volumeID, c.volume)
+			if m.linkReader != c.reader || m.linkID != c.id {
+				t.Errorf("link = %q %q, want %q %q", m.linkReader, m.linkID, c.reader, c.id)
 			}
-			// LinkedID reads the pasted link, although the URL is the series' now
 			if got := m.LinkedID(); got != c.linked {
 				t.Errorf("LinkedID() = %q, want %q", got, c.linked)
 			}
+			// a second resolve, as load makes after LinkedID, keeps what the
+			// link named although the URL is the series' now
+			m.resolveSeriesURL()
+			if m.URL != c.wanted || m.linkReader != c.reader || m.linkID != c.id {
+				t.Errorf("second resolve gave %q %q %q, want %q %q %q", m.URL, m.linkReader, m.linkID, c.wanted, c.reader, c.id)
+			}
 			// what load asks the title's API with
-			if hid, err := m.hid(); c.wanted != "https://mangafire.to/" && (err != nil || hid == "") {
-				t.Errorf("hid() = %q, %v after resolving", hid, err)
+			if c.input != "https://mangafire.to/" {
+				if hid, err := m.hid(); err != nil || hid == "" {
+					t.Errorf("hid() = %q, %v after resolving", hid, err)
+				}
 			}
 		})
 	}
 }
 
-// LinkedID needs no resolve or fetch: it reads the link as pasted
+// LinkedID can be read before the title and chapters are fetched, from the link
+// as pasted
 func TestMangafireLinkedIDBeforeLoad(t *testing.T) {
 	cases := map[string]string{
-		"https://mangafire.to/title/92kk8-naruto/volume/127605":   "volume-127605",
-		"https://mangafire.to/title/92kk8-naruto/chapter/1286995": "1286995",
-		"https://mangafire.to/title/92kk8-naruto":                 "",
-		// the redesigned site's alphanumeric ids aren't read yet (#552)
-		"https://mangafire.to/title/dkw-one-piece/chapter/y4y65z1": "",
+		"https://mangafire.to/title/l33-narutoo/volume/4wygq":     "volume-4wygq",
+		"https://mangafire.to/title/dkw-one-piece/chapter/72rrz1": "72rrz1",
+		"https://mangafire.to/title/dkw-one-piece":                "",
 	}
 	for url, want := range cases {
-		m := &Mangafire{Grabber: &Grabber{URL: url}}
+		m := &Mangafire{Grabber: &Grabber{URL: url, link: url}}
 		if got := m.LinkedID(); got != want {
 			t.Errorf("LinkedID(%s) = %q, want %q", url, got, want)
 		}
 	}
 }
 
-func TestMangafirePagesAPI(t *testing.T) {
+func TestMangafirePagesPath(t *testing.T) {
 	cases := []struct {
 		chapter MangafireChapter
 		want    string
 	}{
-		{MangafireChapter{Id: 9054304}, "/api/chapters/9054304"},
-		{MangafireChapter{Id: 9054304, reader: mangafireChapter}, "/api/chapters/9054304"},
-		{MangafireChapter{Id: 127605, reader: mangafireVolume}, "/api/volumes/127605"},
+		{MangafireChapter{Id: "72rrz1"}, "/api/v2/chapters/72rrz1"},
+		{MangafireChapter{Id: "72rrz1", reader: mangafireChapter}, "/api/v2/chapters/72rrz1"},
+		{MangafireChapter{Id: "4wygq", reader: mangafireVolume}, "/api/v2/volumes/4wygq"},
 	}
 	for _, c := range cases {
-		if got := c.chapter.pagesAPI(); got != c.want {
-			t.Errorf("pagesAPI() = %q, want %q", got, c.want)
+		if got := c.chapter.pagesPath(); got != c.want {
+			t.Errorf("pagesPath() = %q, want %q", got, c.want)
 		}
-	}
-}
-
-// mangafireVolumeItems reads the volumes list as load does, from a response of
-// the shape the series page gets: every language's volumes in one list
-func mangafireVolumeItems(t *testing.T) []mangafireChapterItem {
-	t.Helper()
-	const path = "/api/titles/92kk8/volumes"
-	responses := []browser.APIResponse{
-		{URL: "https://mangafire.to/api/titles/92kk8?vrf=a", Body: `{"data":{"title":"Naruto","url":"/title/92kk8-naruto"}}`},
-		{URL: "https://mangafire.to" + path + "?vrf=b", Body: `{"items":[` +
-			`{"id":129287,"number":72,"name":"Uzumaki Naruto!!","language":"en","chapterCount":10},` +
-			`{"id":127608,"number":2,"name":"The Worst Client","language":"en","chapterCount":10},` +
-			`{"id":127605,"number":1,"name":"Naruto Uzumaki","language":"en","chapterCount":7},` +
-			`{"id":140001,"number":10,"name":"","language":"es-la","chapterCount":9},` +
-			`{"id":150002,"number":2,"name":"","language":"fr","chapterCount":10},` +
-			`{"id":150001,"number":1,"name":"","language":"fr","chapterCount":7},` +
-			`{"id":160001,"number":1,"name":"","language":"tlh","chapterCount":7}]}`},
-		// the chapter list the page also loads isn't a volume
-		{URL: "https://mangafire.to/api/titles/92kk8/chapters?language=en&page=1&vrf=c", Body: `{"items":[{"id":1326884,"number":700,"language":"en","type":"unofficial"}]}`},
-	}
-	return parseMangafireChapters(responses, path)
-}
-
-func TestMangafireVolumes(t *testing.T) {
-	items := mangafireVolumeItems(t)
-	if len(items) != 7 {
-		t.Fatalf("read %d volumes, want 7 (%+v)", len(items), items)
-	}
-	// Klingon has no code to type, so it's left out; the order is the site's
-	wantLanguages := []string{"en", "es-la", "fr"}
-
-	cases := []struct {
-		name     string
-		linked   int64
-		language string
-		wantIDs  []int64
-		current  string
-	}{
-		{"the linked volume's language by default", 127605, "", []int64{129287, 127608, 127605}, "en"},
-		{"a French link lists the French volumes", 150001, "", []int64{150002, 150001}, "fr"},
-		{"all is the default too", 127605, "all", []int64{129287, 127608, 127605}, "en"},
-		{"--language picks another language's volumes", 127605, "fr", []int64{150002, 150001}, "en"},
-		{"--language aliases resolve", 127605, " MX ", []int64{140001}, "en"},
-		{"--language makes up for an unknown volume", 1, "es-la", []int64{140001}, ""},
-		{"a language without a code is still the link's default", 160001, "", []int64{160001}, "tlh"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			volumes, languages, err := mangafireVolumes(items, c.linked, c.language)
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-			var ids []int64
-			for _, v := range volumes {
-				ids = append(ids, v.Id)
-			}
-			if !reflect.DeepEqual(ids, c.wantIDs) {
-				t.Errorf("volumes = %v, want %v", ids, c.wantIDs)
-			}
-			if !reflect.DeepEqual(languages.Values, wantLanguages) || languages.Current != c.current || languages.All {
-				t.Errorf("languages = %+v, want %v with %q current", languages, wantLanguages, c.current)
-			}
-		})
-	}
-}
-
-func TestMangafireVolumesErrors(t *testing.T) {
-	items := mangafireVolumeItems(t)
-
-	for _, language := range []string{"ja", "es", "xx"} {
-		_, languages, err := mangafireVolumes(items, 127605, language)
-		var unavailable *UnavailableFilterError
-		if !errors.As(err, &unavailable) {
-			t.Fatalf("language %q: got %v, want an UnavailableFilterError", language, err)
-		}
-		if unavailable.Value != language || !reflect.DeepEqual(unavailable.Available, []string{"en", "es-la", "fr"}) {
-			t.Errorf("language %q: got %+v", language, unavailable)
-		}
-		// the options stay offered, so a front end can still list them
-		if len(languages.Values) != 3 || languages.Current != "en" {
-			t.Errorf("language %q: languages = %+v", language, languages)
-		}
-	}
-
-	// a volume the title doesn't list has no language to default to
-	if _, _, err := mangafireVolumes(items, 1, ""); err == nil || !strings.Contains(err.Error(), "volume 1 not found") {
-		t.Errorf("unknown volume: got %v", err)
-	}
-	if _, _, err := mangafireVolumes(nil, 127605, ""); err == nil || !strings.Contains(err.Error(), "no volumes found") {
-		t.Errorf("no volumes: got %v", err)
 	}
 }
 
@@ -542,5 +218,328 @@ func TestMangafireVolumeNumber(t *testing.T) {
 		if got := mangafireVolumeNumber(in); got != want {
 			t.Errorf("mangafireVolumeNumber(%v) = %d, want %d", in, got, want)
 		}
+	}
+}
+
+// mangafireFlowNow is the instant the flow site checks every vrf at
+var mangafireFlowNow = time.Unix(1795997774, 0)
+
+// mangafireFlowSite serves the fixtures through the API's signing: it checks
+// each call's vrf the way the site does, seals every body as X-Enc, and records
+// the path and query of each call with the vrf left out
+type mangafireFlowSite struct {
+	srv   *httptest.Server
+	mu    sync.Mutex
+	calls []string
+}
+
+func newMangafireFlowSite(t *testing.T) *mangafireFlowSite {
+	t.Helper()
+	hmacKey := mangafireTestBytes(t, mangafireTestHMAC)
+	aesKey := mangafireTestBytes(t, mangafireTestAES)
+	f := &mangafireFlowSite{}
+	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Accept") != "application/json" {
+			http.Error(w, "not json", http.StatusNotAcceptable)
+			return
+		}
+		var vrf string
+		var kept []string
+		for _, p := range strings.Split(r.URL.RawQuery, "&") {
+			if v, ok := strings.CutPrefix(p, "vrf="); ok {
+				vrf = v
+			} else if p != "" {
+				kept = append(kept, p)
+			}
+		}
+		pathQuery := r.URL.Path
+		if len(kept) > 0 {
+			pathQuery += "?" + strings.Join(kept, "&")
+		}
+		f.mu.Lock()
+		f.calls = append(f.calls, pathQuery)
+		f.mu.Unlock()
+		if vrf != mangafireVRF(hmacKey, "lj9", pathQuery, mangafireFlowNow) {
+			http.Error(w, "bad vrf", http.StatusForbidden)
+			return
+		}
+		body, ok := mangafireFlowRoute(t, r.URL.Path, r.URL.Query())
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("X-Enc", "1")
+		w.Write(mangafireSeal(t, aesKey, []byte(body), false))
+	}))
+	t.Cleanup(f.srv.Close)
+	return f
+}
+
+// queries returns the calls the site has served so far
+func (f *mangafireFlowSite) queries() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.calls)
+}
+
+// mangafireFlowRoute is the body the site answers a path and query with, false
+// for a call the fixtures don't cover
+func mangafireFlowRoute(t *testing.T, path string, q url.Values) (string, bool) {
+	t.Helper()
+	fixture := func(name string) string {
+		b, err := os.ReadFile("testdata/mangafire/" + name)
+		if err != nil {
+			t.Errorf("reading fixture: %v", err)
+		}
+		return string(b)
+	}
+
+	switch path {
+	case "/api/v2/titles/dkw":
+		return fixture("title-dkw.json"), true
+	case "/api/v2/titles/dkw/chapters":
+		switch q.Get("language") {
+		case "es":
+			return fixture("chapters-dkw-es.json"), true
+		case "", "en", "all":
+			if q.Get("page") == "2" {
+				return fixture("chapters-dkw-en-p2.json"), true
+			}
+			return fixture("chapters-dkw-en-p1.json"), true
+		}
+	case "/api/v2/titles/l33":
+		return `{"data":{"id":"l33","title":"Naruto","languages":["en","es","es-la","fr","ja","pt-br"]}}`, true
+	case "/api/v2/titles/l33/volumes":
+		if lang := q.Get("language"); lang == "" || lang == "en" {
+			return fixture("volumes-l33-en.json"), true
+		}
+	case "/api/v2/volumes/4wygq":
+		return fixture("volume-4wygq.json"), true
+	case "/api/v2/chapters/72rrz1":
+		return fixture("chapter-72rrz1.json"), true
+	case "/api/v2/chapters/9drzqmp":
+		return `{"data":{"id":"9drzqmp","language":"es","pages":{"items":[]}}}`, true
+	}
+	return "", false
+}
+
+// mangafireFlowGrabber is a Mangafire for rawURL and language whose calls go to
+// the flow site, with its keys harvested by a fake page
+func mangafireFlowGrabber(t *testing.T, f *mangafireFlowSite, rawURL, language string) *Mangafire {
+	t.Helper()
+	hmacKey := mangafireTestBytes(t, mangafireTestHMAC)
+	aesKey := mangafireTestBytes(t, mangafireTestAES)
+	m := NewMangafire(&Grabber{URL: rawURL, Settings: &Settings{Language: language}, link: rawURL})
+	m.api = &mangafireAPI{
+		base:    f.srv.URL,
+		page:    mangafireBase + "/title/dkw-one-piece",
+		harvest: func(string) (string, error) { return mangafireTestPage(hmacKey, aesKey), nil },
+		now:     func() time.Time { return mangafireFlowNow },
+	}
+	return m
+}
+
+// mangafireCalled reports whether a call with the language code was made
+func mangafireCalled(calls []string, code string) bool {
+	return slices.ContainsFunc(calls, func(c string) bool {
+		return strings.Contains(c, "&language="+code)
+	})
+}
+
+// mangafireAnyLanguage reports whether any call carried a language parameter
+func mangafireAnyLanguage(calls []string) bool {
+	return slices.ContainsFunc(calls, func(c string) bool {
+		return strings.Contains(c, "language=")
+	})
+}
+
+func TestMangafireFlowSeriesLink(t *testing.T) {
+	site := newMangafireFlowSite(t)
+	m := mangafireFlowGrabber(t, site, "https://mangafire.to/title/dkw-one-piece", "")
+
+	title, err := m.FetchTitle()
+	if err != nil || title != "One Piece" {
+		t.Fatalf("FetchTitle() = %q, %v; want One Piece", title, err)
+	}
+	chapters, errs := m.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatalf("FetchChapters() errors = %v", errs)
+	}
+
+	want := []struct {
+		number float64
+		id     string
+		group  string
+	}{
+		{1200, "y4y65z1", "Official"},
+		{1200, "2x0yqpn", "Unofficial"},
+		{1199, "1k0zver", "Official"},
+		{1199, "3w0z0nz", "Unofficial"},
+		{1198, "50v37xo", "Official"},
+	}
+	if len(chapters) != len(want) {
+		t.Fatalf("got %d chapters, want %d", len(chapters), len(want))
+	}
+	for i, w := range want {
+		c := chapters[i].(*MangafireChapter)
+		if c.Number != w.number || c.ID != w.id || c.Group != w.group || c.Volume != 117 {
+			t.Errorf("chapter %d = number %v id %q group %q volume %d; want %v %q %q 117",
+				i, c.Number, c.ID, c.Group, c.Volume, w.number, w.id, w.group)
+		}
+	}
+
+	opts := m.LanguageOptions()
+	if want := []string{"en", "es", "es-la", "fr", "ja", "pt-br"}; !reflect.DeepEqual(opts.Values, want) || !opts.All || opts.Current != "en" {
+		t.Errorf("LanguageOptions() = %+v, want %v, All, Current en", opts, want)
+	}
+
+	calls := site.queries()
+	if mangafireAnyLanguage(calls) {
+		t.Errorf("a call carried a language parameter: %v", calls)
+	}
+	pages := 0
+	for _, c := range calls {
+		if strings.Contains(c, "/api/v2/titles/dkw/chapters") && strings.Contains(c, "page=2") {
+			pages++
+		}
+	}
+	if pages != 1 {
+		t.Errorf("chapter list page 2 fetched %d times, want 1 (calls %v)", pages, calls)
+	}
+}
+
+func TestMangafireFlowLanguage(t *testing.T) {
+	t.Run("es sends language=es", func(t *testing.T) {
+		site := newMangafireFlowSite(t)
+		m := mangafireFlowGrabber(t, site, "https://mangafire.to/title/dkw-one-piece", "es")
+		chapters, errs := m.FetchChapters()
+		if len(errs) > 0 || len(chapters) != 3 {
+			t.Fatalf("FetchChapters() = %d chapters, errors %v; want 3", len(chapters), errs)
+		}
+		if !mangafireCalled(site.queries(), "es") {
+			t.Errorf("no call with language=es: %v", site.queries())
+		}
+	})
+
+	t.Run("ca is an unavailable language", func(t *testing.T) {
+		site := newMangafireFlowSite(t)
+		m := mangafireFlowGrabber(t, site, "https://mangafire.to/title/dkw-one-piece", "ca")
+		_, err := m.FetchTitle()
+		var unavailable *UnavailableFilterError
+		if !errors.As(err, &unavailable) || unavailable.Value != "ca" {
+			t.Fatalf("FetchTitle() error = %v, want an UnavailableFilterError for ca", err)
+		}
+		if _, errs := m.FetchChapters(); len(errs) != 1 || !errors.As(errs[0], &unavailable) {
+			t.Errorf("FetchChapters() errors = %v, want the same error", errs)
+		}
+	})
+
+	t.Run("all sends language=all", func(t *testing.T) {
+		site := newMangafireFlowSite(t)
+		m := mangafireFlowGrabber(t, site, "https://mangafire.to/title/dkw-one-piece", "all")
+		chapters, errs := m.FetchChapters()
+		if len(errs) > 0 || len(chapters) != 5 {
+			t.Fatalf("FetchChapters() = %d chapters, errors %v; want 5", len(chapters), errs)
+		}
+		if !mangafireCalled(site.queries(), "all") {
+			t.Errorf("no call with language=all: %v", site.queries())
+		}
+	})
+}
+
+func TestMangafireFlowChapterLink(t *testing.T) {
+	t.Run("the link's language is the listing's default", func(t *testing.T) {
+		site := newMangafireFlowSite(t)
+		m := mangafireFlowGrabber(t, site, "https://mangafire.to/title/dkw-one-piece/chapter/9drzqmp", "")
+		chapters, errs := m.FetchChapters()
+		if len(errs) > 0 || len(chapters) != 3 {
+			t.Fatalf("FetchChapters() = %d chapters, errors %v; want 3", len(chapters), errs)
+		}
+		if !mangafireCalled(site.queries(), "es") {
+			t.Errorf("no call with language=es: %v", site.queries())
+		}
+		if got := m.LanguageOptions().Current; got != "es" {
+			t.Errorf("Current = %q, want es", got)
+		}
+		if index, named := LinkedIndex(m, chapters); index != 0 || !named {
+			t.Errorf("LinkedIndex() = %d, %v; want 0, true", index, named)
+		}
+	})
+
+	t.Run("an unknown id keeps the default listing", func(t *testing.T) {
+		site := newMangafireFlowSite(t)
+		m := mangafireFlowGrabber(t, site, "https://mangafire.to/title/dkw-one-piece/chapter/123", "")
+		chapters, errs := m.FetchChapters()
+		if len(errs) > 0 || len(chapters) != 5 {
+			t.Fatalf("FetchChapters() = %d chapters, errors %v; want 5", len(chapters), errs)
+		}
+		if mangafireAnyLanguage(site.queries()) {
+			t.Errorf("a call carried a language parameter: %v", site.queries())
+		}
+		if got := m.LanguageOptions().Current; got != "en" {
+			t.Errorf("Current = %q, want en", got)
+		}
+		if index, named := LinkedIndex(m, chapters); index != -1 || !named {
+			t.Errorf("LinkedIndex() = %d, %v; want -1, true", index, named)
+		}
+	})
+}
+
+func TestMangafireFlowVolumeLink(t *testing.T) {
+	site := newMangafireFlowSite(t)
+	m := mangafireFlowGrabber(t, site, "https://mangafire.to/title/l33-narutoo/volume/4wygq", "")
+
+	chapters, errs := m.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatalf("FetchChapters() errors = %v", errs)
+	}
+	if len(chapters) != 3 {
+		t.Fatalf("got %d volumes, want 3", len(chapters))
+	}
+	if !mangafireCalled(site.queries(), "en") {
+		t.Errorf("no call with language=en: %v", site.queries())
+	}
+	for _, c := range chapters {
+		if style := c.(*MangafireChapter).Label.Style; style != LabelVolume {
+			t.Errorf("volume %q has label style %v, want LabelVolume", c.GetTitle(), style)
+		}
+	}
+
+	index, named := LinkedIndex(m, chapters)
+	if index != 0 || !named {
+		t.Fatalf("LinkedIndex() = %d, %v; want 0, true", index, named)
+	}
+	if id := chapters[index].(*MangafireChapter).ID; id != "volume-4wygq" {
+		t.Errorf("linked release ID = %q, want volume-4wygq", id)
+	}
+
+	chapter, err := m.FetchChapter(chapters[index])
+	if err != nil {
+		t.Fatalf("FetchChapter() error = %v", err)
+	}
+	if len(chapter.Pages) != 3 {
+		t.Errorf("volume has %d pages, want 3", len(chapter.Pages))
+	}
+}
+
+func TestMangafireFlowFetchChapter(t *testing.T) {
+	site := newMangafireFlowSite(t)
+	m := mangafireFlowGrabber(t, site, "https://mangafire.to/title/dkw-one-piece", "")
+
+	listed := &MangafireChapter{
+		Chapter: Chapter{Number: 1050, Title: "Honor", Language: "en", ID: "72rrz1", Volume: 104, Label: Label{Style: LabelNumbered}},
+		Id:      "72rrz1",
+	}
+	listed.SetGroups(mangafireGroup("unofficial"))
+
+	chapter, err := m.FetchChapter(listed)
+	if err != nil {
+		t.Fatalf("FetchChapter() error = %v", err)
+	}
+	if len(chapter.Pages) != 15 {
+		t.Errorf("got %d pages, want 15", len(chapter.Pages))
+	}
+	if chapter.ID != "72rrz1" || chapter.Group != "Unofficial" || chapter.Volume != 104 {
+		t.Errorf("chapter ID %q group %q volume %d, want 72rrz1 Unofficial 104", chapter.ID, chapter.Group, chapter.Volume)
 	}
 }
