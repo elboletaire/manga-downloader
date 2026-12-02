@@ -557,25 +557,10 @@ func (b *Blogger) LinkedID() string {
 	if !ok || query != "" {
 		return ""
 	}
-	return bloggerListedID(b.chapters, func(c Filterable) bool {
+	return listedID(b.chapters, func(c Filterable) bool {
 		r, ok := c.(interface{ GetID() string })
 		return ok && sameRelease(link, r.GetID(), nil)
 	})
-}
-
-// bloggerListedID returns the ID of the one chapter match accepts, "" for none or
-// several. It's listedID's local copy, until the linker helpers are shared.
-func bloggerListedID(chapters Filterables, match func(Filterable) bool) string {
-	id, n := "", 0
-	for _, c := range chapters {
-		if r, ok := c.(interface{ GetID() string }); ok && match(c) {
-			id, n = r.GetID(), n+1
-		}
-	}
-	if n != 1 {
-		return ""
-	}
-	return id
 }
 
 // FetchChapter fetches a chapter post and returns its pages.

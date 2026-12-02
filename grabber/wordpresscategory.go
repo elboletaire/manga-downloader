@@ -141,7 +141,7 @@ func (w *WordPressCategory) LinkedID() string {
 		return ""
 	}
 	link := w.pasted()
-	return bloggerListedID(w.chapters, func(c Filterable) bool {
+	return listedID(w.chapters, func(c Filterable) bool {
 		r, ok := c.(interface{ GetID() string })
 		return ok && sameRelease(link, r.GetID(), nil)
 	})
