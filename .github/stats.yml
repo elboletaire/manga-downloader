@@ -11,6 +11,7 @@ epochs:
   - { version: v1.18.0, label: Installer and updater }
   - { version: v1.20.0, label: Multilingual }
   - { version: v23.0.0, label: Volume versions and Japanese }
+  - { version: v27.0.0, label: Tsundoku Mode }
 # dated marks on the date charts (needs a github-stats-action release after v1.9.0)
 events:
   - { date: 2026-11-28, label: posted on r/mangapiracy }
