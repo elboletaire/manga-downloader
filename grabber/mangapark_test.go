@@ -239,9 +239,8 @@ func TestParseMangaparkReaderImages(t *testing.T) {
 }
 
 // TestMangaparkLinkRoundTrip lands pasted reader links on the chapter they name
-// through the listing. The fixtures are trimmed from the live pages, and the
-// chapters fixture sets data-has-more to false (the live page has more batches),
-// so pagination stops after its one request. It must not run in parallel.
+// through the listing. Its fixtures are trimmed, and the chapters one sets
+// data-has-more to false so pagination stops there. It must not run in parallel.
 func TestMangaparkLinkRoundTrip(t *testing.T) {
 	const (
 		series   = "https://mangapark.cc/manga/shonan-junai-gumi"
@@ -253,6 +252,7 @@ func TestMangaparkLinkRoundTrip(t *testing.T) {
 	}
 	linkRoundTrip(t, func(g *Grabber) Site { return NewMangapark(g) }, fixtures, []linkCase{
 		{link: "https://mangapark.cc/read/shonan-junai-gumi/en/chapter-266", wantID: "/read/shonan-junai-gumi/en/chapter-266"},
+		{link: "https://mangapark.cc/read/shonan-junai-gumi/en/chapter-266/", wantID: "/read/shonan-junai-gumi/en/chapter-266"},
 		{link: "https://mangapark.cc/read/shonan-junai-gumi/en/chapter-266/3", wantID: "/read/shonan-junai-gumi/en/chapter-266"},
 		{link: "https://mangapark.cc/read/shonan-junai-gumi/en/chapter-266/3/", wantID: "/read/shonan-junai-gumi/en/chapter-266"},
 		{link: "https://mangapark.cc/read/shonan-junai-gumi/en/chapter-266?x=1", wantID: "/read/shonan-junai-gumi/en/chapter-266"},

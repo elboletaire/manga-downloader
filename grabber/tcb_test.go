@@ -6,14 +6,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
-	mhttp "github.com/elboletaire/manga-downloader/http"
 )
 
 // volumeGroupedChaptersHTML mimics the ajax/chapters response of a Madara
@@ -789,46 +787,24 @@ func TestTcbLinkRoundTripAquamanga(t *testing.T) {
 		// tcb claims the series URL too, so it names nothing
 		{link: series, wantID: ""},
 	})
-
-	body, err := os.ReadFile("testdata/linked/aquamanga/chapters.html")
-	if err != nil {
-		t.Fatal(err)
-	}
-	mhttp.SetRoundTripper(linkRoundTripper{t: t, bodies: map[string][]byte{series + "ajax/chapters": body}})
-	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
-
-	tc := NewTcb(&Grabber{URL: series, Settings: &Settings{}})
-	if ok, err := tc.Test(); !ok || err != nil {
-		t.Fatalf("Test() = %v, %v, want a match", ok, err)
-	}
-	chapters, errs := tc.FetchChapters()
-	if len(errs) > 0 {
-		t.Fatalf("FetchChapters() errors: %v", errs)
-	}
-	if len(chapters) != 3 {
-		t.Fatalf("FetchChapters() listed %d chapters, want 3", len(chapters))
-	}
-	for _, c := range chapters {
-		r := c.(interface{ GetID() string })
-		if strings.Contains(r.GetID(), "legend-of-star-general/legend-of-star-general") {
-			t.Errorf("listed ID %s repeats the series slug", r.GetID())
-		}
-	}
 }
 
 func TestTcbUndoubledHref(t *testing.T) {
 	const series = "https://aquamanga.io/manga/x/"
 	for _, c := range []struct {
-		name, href, want string
+		name, series, href, want string
 	}{
-		{"doubled slug", "https://aquamanga.io/manga/x/x/chapter-1/", "https://aquamanga.io/manga/x/chapter-1/"},
-		{"normal href", "https://aquamanga.io/manga/x/chapter-1/", "https://aquamanga.io/manga/x/chapter-1/"},
-		{"slug with nothing after", "https://aquamanga.io/manga/x/x/", "https://aquamanga.io/manga/x/x/"},
-		{"another host", "https://other.test/manga/x/x/chapter-1/", "https://other.test/manga/x/x/chapter-1/"},
-		{"relative doubled path", "/manga/x/x/chapter-1/", "/manga/x/chapter-1/"},
+		{"doubled slug", series, "https://aquamanga.io/manga/x/x/chapter-1/", "https://aquamanga.io/manga/x/chapter-1/"},
+		{"normal href", series, "https://aquamanga.io/manga/x/chapter-1/", "https://aquamanga.io/manga/x/chapter-1/"},
+		{"slug with nothing after", series, "https://aquamanga.io/manga/x/x/", "https://aquamanga.io/manga/x/x/"},
+		{"another host", series, "https://other.test/manga/x/x/chapter-1/", "https://other.test/manga/x/x/chapter-1/"},
+		{"relative doubled path", series, "/manga/x/x/chapter-1/", "/manga/x/chapter-1/"},
+		{"www href, series without www", series, "https://www.aquamanga.io/manga/x/x/chapter-1/", "https://www.aquamanga.io/manga/x/chapter-1/"},
+		{"href with a query", series, "https://aquamanga.io/manga/x/x/chapter-1/?style=list", "https://aquamanga.io/manga/x/chapter-1/?style=list"},
+		{"series without trailing slash", "https://aquamanga.io/manga/x", "https://aquamanga.io/manga/x/x/chapter-1/", "https://aquamanga.io/manga/x/chapter-1/"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if got := tcbUndoubledHref(c.href, series); got != c.want {
+			if got := tcbUndoubledHref(c.href, c.series); got != c.want {
 				t.Errorf("tcbUndoubledHref(%q) = %q, want %q", c.href, got, c.want)
 			}
 		})

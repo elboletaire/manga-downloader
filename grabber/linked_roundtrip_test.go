@@ -5,7 +5,9 @@ package grabber
 import (
 	nethttp "net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"sync/atomic"
 	"testing"
 
 	mhttp "github.com/elboletaire/manga-downloader/http"
@@ -13,33 +15,43 @@ import (
 
 // linkCase is a pasted link and the listed Chapter.ID it must land on
 type linkCase struct {
-	link   string // URL as pasted
-	wantID string // listed Chapter.ID it must land on; "" = names nothing
+	link     string    // URL as pasted
+	wantID   string    // listed Chapter.ID it must land on; "" = names nothing
+	settings *Settings // nil = &Settings{}
+}
+
+// linkRun is the subtest the round tripper reports on
+type linkRun struct {
+	t    *testing.T
+	link string // URL as pasted
+	base string // the pasted link without its query
 }
 
 // linkRoundTripper answers requests from fixtures keyed by URL, query included
 type linkRoundTripper struct {
-	t      *testing.T
 	bodies map[string][]byte
+	run    atomic.Pointer[linkRun]
 }
 
-// RoundTrip looks a request up by its exact URL, then without its query; the
-// method and fragment are ignored
-func (rt linkRoundTripper) RoundTrip(req *nethttp.Request) (*nethttp.Response, error) {
+// RoundTrip looks a request up by its exact URL, query included. Only the pasted
+// link may also match a fixture keyed without its query. The method and fragment
+// are ignored.
+func (rt *linkRoundTripper) RoundTrip(req *nethttp.Request) (*nethttp.Response, error) {
+	run := rt.run.Load()
 	u := *req.URL
 	u.Fragment = ""
 	u.RawFragment = ""
-	body, ok := rt.bodies[u.String()]
-	if !ok {
-		u.RawQuery = ""
-		body, ok = rt.bodies[u.String()]
+	key := u.String()
+	body, ok := rt.bodies[key]
+	if !ok && withoutQuery(key) == run.base {
+		body, ok = rt.bodies[withoutQuery(key)]
 	}
 
 	rec := httptest.NewRecorder()
 	if ok {
 		rec.Write(body)
 	} else {
-		rt.t.Errorf("unexpected request %s", req.URL)
+		run.t.Errorf("unexpected request %s for the link %s", req.URL, run.link)
 		rec.WriteHeader(nethttp.StatusNotFound)
 	}
 	resp := rec.Result()
@@ -47,10 +59,22 @@ func (rt linkRoundTripper) RoundTrip(req *nethttp.Request) (*nethttp.Response, e
 	return resp, nil
 }
 
-// linkRoundTrip runs each case's pasted link through the site's Test, FetchTitle
-// and FetchChapters, then checks LinkedIndex names the wantID listed. fixtures
-// maps a URL to a file under testdata/linked/, read up front. It installs a
-// global round tripper, so the callers must not use t.Parallel.
+// withoutQuery returns raw with its query and fragment dropped
+func withoutQuery(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	u.RawQuery = ""
+	u.ForceQuery = false
+	u.Fragment = ""
+	u.RawFragment = ""
+	return u.String()
+}
+
+// linkRoundTrip runs each case's pasted link through Test, FetchTitle and FetchChapters,
+// then checks LinkedIndex names its chapter. Test is called directly, so IdentifySite's
+// order isn't exercised. Each URL serves one answer whatever the method or body; no t.Parallel.
 func linkRoundTrip(t *testing.T, newSite func(*Grabber) Site, fixtures map[string]string, cases []linkCase) {
 	t.Helper()
 
@@ -62,12 +86,18 @@ func linkRoundTrip(t *testing.T, newSite func(*Grabber) Site, fixtures map[strin
 		}
 		bodies[u] = body
 	}
-	mhttp.SetRoundTripper(linkRoundTripper{t: t, bodies: bodies})
+	rt := &linkRoundTripper{bodies: bodies}
+	mhttp.SetRoundTripper(rt)
 	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
 
 	for _, c := range cases {
 		t.Run(c.link, func(t *testing.T) {
-			g := &Grabber{URL: c.link, Settings: &Settings{}, link: c.link}
+			rt.run.Store(&linkRun{t: t, link: c.link, base: withoutQuery(c.link)})
+			settings := c.settings
+			if settings == nil {
+				settings = &Settings{}
+			}
+			g := &Grabber{URL: c.link, Settings: settings, link: c.link}
 			site := newSite(g)
 
 			if ok, err := site.Test(); !ok || err != nil {

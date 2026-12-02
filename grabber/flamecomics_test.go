@@ -28,8 +28,8 @@ func TestFlamecomicsResolveSeriesURL(t *testing.T) {
 }
 
 // TestFlamecomicsLinkRoundTrip lands pasted links on the chapter they name
-// through the series listing, as the CLI and the app do. Tokens are mixed case
-// (48 of 123 on series 154), so the link must keep its case to match.
+// through the series listing, as the CLI and the app do. Tokens are case-sensitive
+// and often mixed case, so the link must keep its case to match.
 func TestFlamecomicsLinkRoundTrip(t *testing.T) {
 	const series = "https://flamecomics.xyz/series/154"
 	fixtures := map[string]string{
