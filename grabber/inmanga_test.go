@@ -82,3 +82,30 @@ func TestInmangaSeriesURL(t *testing.T) {
 		})
 	}
 }
+
+// TestInmangaLinkRoundTrip lands pasted links on the release they name through
+// the listing, as the CLI and the app do. The chapter page is requested as
+// pasted, so every spelling of it is mapped. It must not run in parallel.
+func TestInmangaLinkRoundTrip(t *testing.T) {
+	const (
+		id      = "088DBE56-CC79-4C0F-B1ED-08C385A8A76F"
+		lower   = "088dbe56-cc79-4c0f-b1ed-08c385a8a76f"
+		chapter = "https://inmanga.com/ver/manga/One-Piece/1200/"
+		series  = "https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935"
+	)
+	fixtures := map[string]string{
+		chapter + id:          "inmanga/chapter.html",
+		chapter + id + "/":    "inmanga/chapter.html",
+		chapter + lower:       "inmanga/chapter.html",
+		chapter + lower + "/": "inmanga/chapter.html",
+		series:                "inmanga/series.html",
+		"https://inmanga.com/chapter/getall?mangaIdentification=dfc7ecb5-e9b3-4aa5-a61b-a498993cd935": "inmanga/getall.json",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewInmanga(g) }, fixtures, []linkCase{
+		{link: chapter + id, wantID: id},
+		{link: chapter + lower, wantID: id},
+		{link: chapter + id + "/", wantID: id},
+		{link: chapter + id + "?page=x", wantID: id},
+		{link: series, wantID: ""},
+	})
+}
