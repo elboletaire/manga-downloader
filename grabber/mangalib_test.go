@@ -23,6 +23,10 @@ func TestMangalibSeriesSlug(t *testing.T) {
 		{"https://mangalib.me/ru/manga/206--one-piece?query=1", "206--one-piece", false},
 		// chapter reader URL: extra path segments after the slug are ignored
 		{"https://mangalib.me/ru/manga/206--one-piece/v1/c1188", "206--one-piece", false},
+		// reader URL, with and without the locale
+		{"https://mangalib.me/ru/206--one-piece/read/v1/c1188?bid=24919", "206--one-piece", false},
+		{"https://mangalib.me/206--one-piece/read/v1/c1188?bid=24919", "206--one-piece", false},
+		{"https://mangalib.me/ru/one-piece/read/v0/c0.5/", "one-piece", false},
 		{"https://mangalib.me/ru/manga/", "", true},
 		{"https://mangalib.me/", "", true},
 	}
@@ -152,6 +156,43 @@ func TestMangalibFetchChapterRequestsBranch(t *testing.T) {
 	}
 	if _, ok := (*queries)[1]["branch_id"]; ok {
 		t.Errorf("query = %v, want no branch_id", (*queries)[1])
+	}
+}
+
+func TestMangalibLinkedID(t *testing.T) {
+	cases := []struct {
+		url, want string
+	}{
+		{"https://mangalib.me/ru/gintama/read/v1/c1?bid=200", "100"},
+		{"https://mangalib.me/gintama/read/v1/c1?bid=201", "101"},
+		{"https://www.mangalib.me/ru/gintama/read/v1/c1/?bid=200&x=1#frag", "100"},
+		// no bid, an unlisted bid, or tokens that aren't the listing's verbatim strings
+		{"https://mangalib.me/ru/gintama/read/v1/c1", ""},
+		{"https://mangalib.me/ru/gintama/read/v1/c1?bid=999", ""},
+		{"https://mangalib.me/ru/gintama/read/v1/c01?bid=200", ""},
+		{"https://mangalib.me/ru/gintama/read/v1/c1?bid=0200", ""},
+		// the listed release has no branch_id, or the chapter lists none
+		{"https://mangalib.me/ru/gintama/read/v1/c2?bid=200", ""},
+		{"https://mangalib.me/ru/gintama/read/v1/c2?bid=0", ""},
+		{"https://mangalib.me/ru/gintama/read/v1/c3?bid=200", ""},
+		// a series link names nothing, whatever its query says
+		{"https://mangalib.me/ru/manga/gintama", ""},
+		{"https://mangalib.me/ru/manga/gintama?bid=200", ""},
+	}
+
+	for _, c := range cases {
+		t.Run(c.url, func(t *testing.T) {
+			server, _ := mangalibServer(t)
+			defer setMangalibApi(server.URL + "/api")()
+			m := NewMangalib(&Grabber{URL: c.url, Settings: &Settings{}})
+
+			if _, errs := m.FetchChapters(); len(errs) > 0 {
+				t.Fatalf("FetchChapters() errors = %v", errs)
+			}
+			if got := m.LinkedID(); got != c.want {
+				t.Errorf("LinkedID() = %q, want %q", got, c.want)
+			}
+		})
 	}
 }
 
