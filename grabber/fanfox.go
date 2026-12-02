@@ -37,6 +37,11 @@ type FanfoxChapter struct {
 // fanfoxDomainRe matches fanfox.net and any of its subdomains (m., www., …)
 var fanfoxDomainRe = regexp.MustCompile(`(?i)(?:^|\.)fanfox\.net$`)
 
+// LinkedID returns the chapter a reader link is a page of, "" for any other URL
+func (m *Fanfox) LinkedID() string {
+	return mangahereLinkedID(m.pastedURL(), "1.html")
+}
+
 // Test returns true if the URL is a fanfox.net URL. Any subdomain is moved to
 // the bare fanfox.net host so the desktop markup is served consistently.
 func (m *Fanfox) Test() (bool, error) {

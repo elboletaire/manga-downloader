@@ -36,6 +36,12 @@ type ChainsawManOnlineChapter struct {
 	URL string
 }
 
+// LinkedID returns the chapter a chapter link names, "" for the site root the
+// chapters are listed on or another page of the site
+func (c *ChainsawManOnline) LinkedID() string {
+	return c.listedPathLinkedID(c.BaseUrl(), c.chapters)
+}
+
 // Test returns true if the URL is a chainsawman-chapter.online URL (host check, no fetch).
 func (c *ChainsawManOnline) Test() (bool, error) {
 	return hostMatchesDomain(c.URL, chainsawManOnlineDomain), nil

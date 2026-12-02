@@ -47,6 +47,11 @@ type LeerCapituloChapter struct {
 	URL string
 }
 
+// LinkedID returns the chapter a chapter link names, "" for a series link
+func (m *LeerCapitulo) LinkedID() string {
+	return m.pathLinkedID(m.URL)
+}
+
 // Test returns true if the URL is a leercapitulo.co URL
 func (m *LeerCapitulo) Test() (bool, error) {
 	u, err := url.Parse(m.URL)

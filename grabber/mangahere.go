@@ -37,6 +37,11 @@ type MangahereChapter struct {
 	URL string
 }
 
+// LinkedID returns the chapter a reader link is a page of, "" for any other URL
+func (m *Mangahere) LinkedID() string {
+	return mangahereLinkedID(m.pastedURL(), "1.html")
+}
+
 // Test returns true if the URL is a mangahere.cc URL. Any subdomain (m.,
 // newm., bare) is moved to www.mangahere.cc so the desktop markup is served.
 func (m *Mangahere) Test() (bool, error) {

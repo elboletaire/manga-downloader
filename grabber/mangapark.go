@@ -100,6 +100,15 @@ func (m *Mangapark) LanguageOptions() FilterOptions {
 	}
 }
 
+// LinkedID returns the chapter a reader link (/read/{slug}/...) names, "" for any
+// other URL
+func (m *Mangapark) LinkedID() string {
+	if !strings.HasPrefix(m.pastedURL().Path, "/read/") {
+		return ""
+	}
+	return chapterURLID(m.pasted())
+}
+
 // Test returns true if the URL belongs to any MangaPark host.
 func (m *Mangapark) Test() (bool, error) {
 	return mangaparkHostRe.MatchString(m.URL), nil

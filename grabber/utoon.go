@@ -37,6 +37,11 @@ type UtoonChapter struct {
 	URL string
 }
 
+// LinkedID returns the chapter a chapter link names, "" for a series link
+func (u *Utoon) LinkedID() string {
+	return u.pathLinkedID(u.URL)
+}
+
 // Test returns true if the URL is a utoon.us or resetscans.net URL
 func (u *Utoon) Test() (bool, error) {
 	re := regexp.MustCompile(`utoon\.us|resetscans\.net`)

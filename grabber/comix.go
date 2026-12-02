@@ -132,6 +132,11 @@ var comixReaderScroll = browser.Scroll{
 	Init:  comixPreloadJS,
 }
 
+// LinkedID returns the chapter a chapter link names, "" for a series link
+func (c *Comix) LinkedID() string {
+	return c.pathLinkedID(c.URL)
+}
+
 // Test returns true if the URL is a comix.to URL. It only checks the
 // hostname (no fetch) so it can be tried early, before starting a browser.
 func (c *Comix) Test() (bool, error) {

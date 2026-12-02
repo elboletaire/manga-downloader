@@ -62,6 +62,18 @@ func tcbSeriesPath(u string) string {
 // and www.webtoonia.fun, which redirects to the apex.
 var tcbMovedHostRe = regexp.MustCompile(`(?i)^(https?://)(?:www\.)?(?:diamondfansub|webtoonia)\.(?:com|fun)/`)
 
+// tcbReaderPageRe matches the page a paged Madara reader adds to a chapter's
+// path, /p/{n}/
+var tcbReaderPageRe = regexp.MustCompile(`/p/\d+/?$`)
+
+// LinkedID returns the chapter a chapter link (or a page of its paged reader)
+// names, "" for a series link
+func (t *Tcb) LinkedID() string {
+	u := t.pastedURL()
+	u.Path = tcbReaderPageRe.ReplaceAllString(u.Path, "/")
+	return pathLinkedIDOf(u.String(), t.series)
+}
+
 // Test returns true if the URL is a compatible TCBScans URL
 func (t *Tcb) Test() (bool, error) {
 	t.URL = tcbMovedHostRe.ReplaceAllString(t.URL, "${1}webtoonia.fun/")

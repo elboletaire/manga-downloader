@@ -51,6 +51,11 @@ type PornhwareaderChapter struct {
 	URL string
 }
 
+// LinkedID returns the chapter a chapter link names, "" for a series link
+func (p *Pornhwareader) LinkedID() string {
+	return p.pathLinkedID(p.URL)
+}
+
 // Test returns true if the URL is a pornhwareader.com URL
 func (p *Pornhwareader) Test() (bool, error) {
 	return hostMatchesDomain(p.URL, pornhwareaderDomain), nil

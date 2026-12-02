@@ -34,6 +34,11 @@ type MgekoChapter struct {
 	URL string
 }
 
+// LinkedID returns the chapter a chapter link names, "" for a series link
+func (m *Mgeko) LinkedID() string {
+	return m.pathLinkedID(m.URL)
+}
+
 // Test returns true if the URL is a mgeko.cc URL
 func (m *Mgeko) Test() (bool, error) {
 	re := regexp.MustCompile(`mgeko\.(cc|com)`)

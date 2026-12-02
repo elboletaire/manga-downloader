@@ -43,6 +43,11 @@ type MangakChapter struct {
 	URL string
 }
 
+// LinkedID returns the chapter a chapter link names, "" for a series link
+func (m *Mangak) LinkedID() string {
+	return m.pathLinkedID(m.URL)
+}
+
 // Test returns true if the URL is a mangak.io URL
 func (m *Mangak) Test() (bool, error) {
 	re := regexp.MustCompile(`mangak\.io`)

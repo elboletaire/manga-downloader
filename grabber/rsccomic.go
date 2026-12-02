@@ -60,6 +60,21 @@ func NewRSCComicByMarkup(g *Grabber) *RSCComic {
 	return &RSCComic{Grabber: g, byMarkup: true}
 }
 
+// LinkedID returns the chapter a chapter link names, read on the path the site
+// moved to, "" for any other URL
+func (r *RSCComic) LinkedID() string {
+	u := r.pastedURL()
+	for _, move := range rscComicMoves {
+		if hostMatchesDomain(r.pasted(), move.domain) {
+			u.Path = rscComicMovedPath(u.Path, move.from, move.to)
+		}
+	}
+	if !rscComicChapterURLRe.MatchString(u.Path) {
+		return ""
+	}
+	return chapterURLID(u.String())
+}
+
 // Test returns true if the URL is on one of the platform's hosts (host check,
 // no fetch), rewriting an old host's URL first. The by-markup instance also
 // fetches a series or chapter URL on another host, once, to check its markup.
@@ -89,12 +104,19 @@ func (r *RSCComic) moveURL(host, from, to string) error {
 	}
 	uri.Scheme = "https"
 	uri.Host = host
-	if strings.HasPrefix(uri.Path, from) && !strings.HasPrefix(uri.Path, to) {
-		uri.Path = to + strings.TrimPrefix(uri.Path, from)
-	}
+	uri.Path = rscComicMovedPath(uri.Path, from, to)
 	r.URL = uri.String()
 
 	return nil
+}
+
+// rscComicMovedPath returns path as a moved site writes it, from's prefix
+// swapped for to's
+func rscComicMovedPath(path, from, to string) string {
+	if strings.HasPrefix(path, from) && !strings.HasPrefix(path, to) {
+		return to + strings.TrimPrefix(path, from)
+	}
+	return path
 }
 
 // rscComicURLShape reports whether rawURL is a series or chapter of the platform

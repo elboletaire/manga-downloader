@@ -60,6 +60,11 @@ var genzToonSeriesPathRe = regexp.MustCompile(`(?i)^/series/[^/?#]+`)
 // inline reader script, i.e. `https://cdn.meowing.org/uploads/${uid}`
 var genzToonImageBaseRe = regexp.MustCompile(`https://([\w.-]+)/uploads/\$\{uid\}`)
 
+// LinkedID returns the chapter a chapter link names, "" for a series link
+func (g *GenzToon) LinkedID() string {
+	return g.pathLinkedID(g.URL)
+}
+
 // Test returns true if the URL is a genztoons.org URL. It only checks the
 // hostname (no fetch) so it can be tried early without extra requests.
 func (g *GenzToon) Test() (bool, error) {
