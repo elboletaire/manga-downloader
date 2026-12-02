@@ -3,7 +3,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -172,7 +171,7 @@ func TestLibraryIsPushedOnlyWhenItChanges(t *testing.T) {
 	a, sink, _ := newTestApp(t, 0)
 	writeLibrary(t, a, "series:\n  - https://a.example/one\n")
 	a.launch()
-	defer a.shutdown(context.Background())
+	defer a.shutdown()
 
 	a.CheckLibrary()
 	waitUntil(t, "the first push", func() bool { return len(sink.named("library")) == 1 })
