@@ -48,7 +48,8 @@ func TestChapterLinkIDs(t *testing.T) {
 		}},
 		{"flamecomics", func(g *Grabber) Linker { return NewFlamecomics(g) }, map[string]string{
 			"https://flamecomics.xyz/series/2/9a8b7c6d5e4f3a2b":        "9a8b7c6d5e4f3a2b",
-			"https://www.flamecomics.xyz/series/2/9A8B7C6D5E4F3A2B/#p": "9a8b7c6d5e4f3a2b",
+			"https://www.flamecomics.xyz/series/2/9a8b7c6d5e4f3a2b/#p": "9a8b7c6d5e4f3a2b",
+			"https://flamecomics.xyz/series/154/6kU9AWmb5KYHXLnN":      "6kU9AWmb5KYHXLnN",
 			"https://flamecomics.xyz/series/2":                         "",
 		}},
 		{"fmteam", func(g *Grabber) Linker { return NewFmteam(g) }, map[string]string{
@@ -67,7 +68,8 @@ func TestChapterLinkIDs(t *testing.T) {
 			"https://heavenmanga.com/manga/one-piece":   "",
 		}},
 		{"inmanga", func(g *Grabber) Linker { return NewInmanga(g) }, map[string]string{
-			"https://inmanga.com/ver/manga/One-Piece/1100/0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+			"https://inmanga.com/ver/manga/One-Piece/1100/0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9": "0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9",
+			"https://inmanga.com/ver/manga/One-Piece/1100/0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9": "0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9",
 			"https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935":      "",
 		}},
 		{"japscan", func(g *Grabber) Linker { return NewJapscan(g) }, map[string]string{

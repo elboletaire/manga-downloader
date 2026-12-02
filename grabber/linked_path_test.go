@@ -133,7 +133,9 @@ func TestPathLinkIDs(t *testing.T) {
 		}},
 		{"mangapark", func(g *Grabber) Linker { return NewMangapark(g) }, map[string][2]string{
 			"https://mangapark.cc/read/shonan-junai-gumi/en/chapter-267": {"", "/read/shonan-junai-gumi/en/chapter-267"},
-			"https://mangapark.cc/manga/shonan-junai-gumi":               {"", ""},
+			// a page of the reader names its chapter
+			"https://mangapark.cc/read/shonan-junai-gumi/en/chapter-266/3": {"", "/read/shonan-junai-gumi/en/chapter-266"},
+			"https://mangapark.cc/manga/shonan-junai-gumi":                 {"", ""},
 			// an old host's series link
 			"https://mangapark.to/series/shonan-junai-gumi": {"", ""},
 		}},

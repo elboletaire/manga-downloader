@@ -48,6 +48,10 @@ var mangaparkHostRe = regexp.MustCompile(`mangapark(?:\.cc|1\.com|\.(?:to|io|pag
 // /{slug} (old hosts only, captured in group 2).
 var mangaparkPathRe = regexp.MustCompile(`^/(?:manga|read|series)/([^/]+)|^/([^/]+)/?$`)
 
+// mangaparkReaderPageRe matches a page of the reader, /read/{slug}/{lang}/chapter-N/{page},
+// capturing the chapter's path
+var mangaparkReaderPageRe = regexp.MustCompile(`^(/read/[^/]+/[^/]+/[^/]+)/\d+/?$`)
+
 // mangaparkTitlePrefixRe matches the "Chapter N" or "Chapter N: " prefix the
 // site embeds in every chapter span title, stripping it to expose the subtitle.
 var mangaparkTitlePrefixRe = regexp.MustCompile(`^Chapter \d+(\.\d+)?[: ]*`)
@@ -103,10 +107,15 @@ func (m *Mangapark) LanguageOptions() FilterOptions {
 // LinkedID returns the chapter a reader link (/read/{slug}/...) names, "" for any
 // other URL
 func (m *Mangapark) LinkedID() string {
-	if !strings.HasPrefix(m.pastedURL().Path, "/read/") {
+	u := m.pastedURL()
+	if !strings.HasPrefix(u.Path, "/read/") {
 		return ""
 	}
-	return chapterURLID(m.pasted())
+	// a page of the reader (/chapter-N/{page}) names its chapter
+	if matches := mangaparkReaderPageRe.FindStringSubmatch(u.Path); matches != nil {
+		u.Path = matches[1]
+	}
+	return chapterURLID(u.String())
 }
 
 // Test returns true if the URL belongs to any MangaPark host.

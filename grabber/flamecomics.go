@@ -24,7 +24,7 @@ type Flamecomics struct {
 }
 
 // flamecomicsChapterURLRe matches /series/{id}/{token} chapter URLs
-var flamecomicsChapterURLRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?flamecomics\.xyz/series/\d+/[0-9a-f]+(?:[/?#].*)?$`)
+var flamecomicsChapterURLRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?flamecomics\.xyz/series/\d+/[0-9a-z]+(?:[/?#].*)?$`)
 
 func NewFlamecomics(g *Grabber) *Flamecomics {
 	return &Flamecomics{Grabber: g}
@@ -38,11 +38,12 @@ type FlamecomicsChapter struct {
 }
 
 // flamecomicsTokenRe captures the chapter token of a chapter path, /series/{id}/{token}
-var flamecomicsTokenRe = regexp.MustCompile(`(?i)^/series/\d+/([0-9a-f]+)/?$`)
+var flamecomicsTokenRe = regexp.MustCompile(`(?i)^/series/\d+/([0-9a-z]+)/?$`)
 
-// LinkedID returns the token of a chapter link, "" for any other URL
+// LinkedID returns the token of a chapter link, "" for any other URL. Tokens
+// are case-sensitive, so it keeps the case the link has.
 func (f *Flamecomics) LinkedID() string {
-	return strings.ToLower(submatch(flamecomicsTokenRe, f.pastedURL().Path, 1))
+	return submatch(flamecomicsTokenRe, f.pastedURL().Path, 1)
 }
 
 // Test returns true if the URL is a flamecomics.xyz series URL

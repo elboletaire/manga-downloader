@@ -766,3 +766,47 @@ func TestTcbTestUnpaginatedChaptersOneRequest(t *testing.T) {
 		t.Errorf("kept %d rows in %d requests, want 3 in 1", n, requests.Load())
 	}
 }
+
+// TestTcbLinkRoundTripAquamanga lands pasted links on the chapter they name. The
+// ajax/chapters hrefs repeat the series slug, which must not hide the match. It
+// must not run in parallel.
+func TestTcbLinkRoundTripAquamanga(t *testing.T) {
+	const (
+		series  = "https://aquamanga.io/manga/legend-of-star-general/"
+		chapter = series + "chapter-1/"
+		id      = "/manga/legend-of-star-general/chapter-1/"
+	)
+	fixtures := map[string]string{
+		series + "ajax/chapters": "aquamanga/chapters.html",
+		series:                   "aquamanga/series.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewTcb(g) }, fixtures, []linkCase{
+		{link: chapter, wantID: id},
+		{link: chapter + "?style=list", wantID: id},
+		{link: chapter + "p/2/", wantID: id},
+		// tcb claims the series URL too, so it names nothing
+		{link: series, wantID: ""},
+	})
+}
+
+func TestTcbUndoubledHref(t *testing.T) {
+	const series = "https://aquamanga.io/manga/x/"
+	for _, c := range []struct {
+		name, series, href, want string
+	}{
+		{"doubled slug", series, "https://aquamanga.io/manga/x/x/chapter-1/", "https://aquamanga.io/manga/x/chapter-1/"},
+		{"normal href", series, "https://aquamanga.io/manga/x/chapter-1/", "https://aquamanga.io/manga/x/chapter-1/"},
+		{"slug with nothing after", series, "https://aquamanga.io/manga/x/x/", "https://aquamanga.io/manga/x/x/"},
+		{"another host", series, "https://other.test/manga/x/x/chapter-1/", "https://other.test/manga/x/x/chapter-1/"},
+		{"relative doubled path", series, "/manga/x/x/chapter-1/", "/manga/x/chapter-1/"},
+		{"www href, series without www", series, "https://www.aquamanga.io/manga/x/x/chapter-1/", "https://www.aquamanga.io/manga/x/chapter-1/"},
+		{"href with a query", series, "https://aquamanga.io/manga/x/x/chapter-1/?style=list", "https://aquamanga.io/manga/x/chapter-1/?style=list"},
+		{"series without trailing slash", "https://aquamanga.io/manga/x", "https://aquamanga.io/manga/x/x/chapter-1/", "https://aquamanga.io/manga/x/chapter-1/"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := tcbUndoubledHref(c.href, c.series); got != c.want {
+				t.Errorf("tcbUndoubledHref(%q) = %q, want %q", c.href, got, c.want)
+			}
+		})
+	}
+}
