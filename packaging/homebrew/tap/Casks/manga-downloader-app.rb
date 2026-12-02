@@ -14,7 +14,7 @@ cask "manga-downloader-app" do
 
   # Both casks install the same app and binary, so they can't be installed together.
   conflicts_with cask: "elboletaire/tap/manga-downloader"
-  depends_on :macos
+  depends_on macos: ">= :monterey"
 
   app "Manga Downloader.app"
   # `manga-downloader ui` looks for manga-downloader-gui next to the CLI or on
