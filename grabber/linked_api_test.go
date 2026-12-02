@@ -48,7 +48,8 @@ func TestChapterLinkIDs(t *testing.T) {
 		}},
 		{"flamecomics", func(g *Grabber) Linker { return NewFlamecomics(g) }, map[string]string{
 			"https://flamecomics.xyz/series/2/9a8b7c6d5e4f3a2b":        "9a8b7c6d5e4f3a2b",
-			"https://www.flamecomics.xyz/series/2/9A8B7C6D5E4F3A2B/#p": "9a8b7c6d5e4f3a2b",
+			"https://www.flamecomics.xyz/series/2/9a8b7c6d5e4f3a2b/#p": "9a8b7c6d5e4f3a2b",
+			"https://flamecomics.xyz/series/154/6kU9AWmb5KYHXLnN":      "6kU9AWmb5KYHXLnN",
 			"https://flamecomics.xyz/series/2":                         "",
 		}},
 		{"fmteam", func(g *Grabber) Linker { return NewFmteam(g) }, map[string]string{
