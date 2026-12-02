@@ -67,8 +67,8 @@ func (r *wailsRuntime) ChooseDirectory(title, defaultDir string) (string, error)
 	return dialog.PromptForSingleSelection()
 }
 
-// installMenu gives macOS v2's menu (App, Edit, Window): v3's defaults add
-// View > Reload (Cmd+R), About and Services, which the app doesn't want.
+// installMenu sets the macOS menu to App, Edit and Window. Wails' defaults add
+// View > Reload (Cmd+R), About and Services, which the app leaves out.
 // Elsewhere no menu is set.
 func installMenu(app *application.App) {
 	if runtime.GOOS != "darwin" {

@@ -56,8 +56,8 @@ print-%: ; $(if $(filter undefined,$(origin $*)),$(error $* is not defined),$(in
 # webview (WebKitGTK on Linux) and Node + pnpm for the frontend. It's written
 # next to the CLI, which is where `manga-downloader ui` looks for it.
 # GUI_GO_TAGS and GUI_GO_LDFLAGS are what every go build below gets. production
-# selects the release app (without it Wails 3 starts a stub); Linux keeps GTK3
-# and WebKitGTK 4.1 (gtk3), since Wails 3 defaults to GTK4.
+# builds the release app; without it Wails 3 builds its debug variant (devtools,
+# Reload, dev-server support). Linux uses gtk3 (WebKitGTK 4.1), as Wails 3 defaults to GTK4.
 GUI_TAGS = production,$(BUILD_TAGS)
 ifeq ($(shell uname -s),Linux)
 GUI_TAGS := $(GUI_TAGS),gtk3

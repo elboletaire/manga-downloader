@@ -147,7 +147,7 @@ function isMessage(v: unknown): v is { key: string; text: string } {
 
 /**
  * The reason a bound call rejects with: the Message's JSON when Go sent one
- * (format.ts parses it), else the plain message, as v2 sent errors.
+ * (format.ts parses it), else the plain message.
  */
 export function rejectionOf(err: unknown): string {
   const cause = typeof err === 'object' && err !== null ? (err as { cause?: unknown }).cause : undefined;
