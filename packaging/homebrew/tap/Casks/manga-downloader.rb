@@ -19,7 +19,7 @@ cask "manga-downloader" do
              replacement_cask: "manga-downloader-app"
 
   conflicts_with cask: "elboletaire/tap/manga-downloader-app"
-  depends_on :macos
+  depends_on macos: ">= :monterey"
 
   app "Manga Downloader.app"
   # `manga-downloader ui` looks for manga-downloader-gui next to the CLI or on
