@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"
+    >
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <script>
+        window.LC_ICONS =
+            {"arrow-down":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 5v14M5 12l7 7 7-7\"/\u003E"},"arrow-up":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 19V5M5 12l7-7 7 7\"/\u003E"},"ban":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636\"/\u003E"},"book-open":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253\"/\u003E"},"bookmark":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z\"/\u003E"},"calendar":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z\"/\u003E"},"check":{"vb":"0 0 24 24","k":"s","sw":"2.5","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M5 13l4 4L19 7\"/\u003E"},"check-circle":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z\"/\u003E"},"chevron-down":{"vb":"0 0 24 24","k":"s","sw":"2.5","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M19 9l-7 7-7-7\"/\u003E"},"chevron-up":{"vb":"0 0 24 24","k":"s","sw":"3","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M5 15l7-7 7 7\"/\u003E"},"clock":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Ccircle cx=\"12\" cy=\"12\" r=\"10\"/\u003E\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 6v6l4 2\"/\u003E"},"coin":{"vb":"0 0 24 24","k":"f","sw":"2","b":"\u003Cpath d=\"M12.746 2.027a10 10 0 0 1 4.699 1.584c5.563 3.618 6.124 11.579 1.116 15.936a10 10 0 0 1-2.998 1.8a10.1 10.1 0 0 1-4.309.626a10 10 0 0 1-4.699-1.584C.992 16.771.431 8.81 5.439 4.453a10 10 0 0 1 2.998-1.8a10.1 10.1 0 0 1 4.309-.626M3 12c.701.027 1.378.077 2.064.238c3.284.77 5.928 3.414 6.698 6.698c.161.686.211 1.363.238 2.064c.027-.701.077-1.378.238-2.064c.77-3.284 3.414-5.928 6.698-6.698c.686-.161 1.363-.211 2.064-.238c-.701-.027-1.378-.077-2.064-.238c-3.284-.77-5.928-3.414-6.698-6.698C12.077 4.378 12.027 3.701 12 3c-.027.701-.077 1.378-.238 2.064c-.77 3.284-3.414 5.928-6.698 6.698c-.686.161-1.363.211-2.064.238\"/\u003E"},"document":{"vb":"0 0 24 24","k":"s","sw":"2","b":"' + '\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z\"/\u003E"},"download":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3\"/\u003E"},"flame":{"vb":"0 0 24 24","k":"f","sw":"2","b":"\u003Cpath d=\"M12 2c1 3.5 4 5 4 9a4 4 0 0 1-8 0c0-1.2.4-2.2 1-3 .3 1.2 1 2 2 2 .4-2.6-.6-5.2 1-8z\"/\u003E"},"lock":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Crect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\" ry=\"2\"/\u003E\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M7 11V7a5 5 0 0110 0v4\"/\u003E"},"pause":{"vb":"0 0 24 24","k":"f","sw":"2","b":"\u003Cpath d=\"M6 5h4v14H6zM14 5h4v14h-4z\"/\u003E"},"pause-circle":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z\"/\u003E"},"play":{"vb":"0 0 24 24","k":"f","sw":"2","b":"\u003Cpath d=\"M8 5v14l11-7z\"/\u003E"},"plus":{"vb":"0 0 24 24","k":"s","sw":"2.5","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 4.5v15m7.5-7.5h-15\"/\u003E"},"refresh":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15\"/\u003E"},"server":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M3.75 6A2.25 2.25 0 016 3.75h12A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5H6a2.25 2.25 0 01-2.25-2.25V6zm0 9.75A2.25 2.25 0 016 13.5h12a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25H6A2.25 2.25 0 013.75 18v-2.25z\"/\u003E"},"star-solid":{"vb":"0 0 20 20","k":"f","sw":"2","b":"\u003Cpath d=\"M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.368 2.448a1 1 0 00-.363 1.118l1.287 3.957c.3.922-.755 1.688-1.538 1.118l-3.367-2.448a1 1 0 00-1.176 0l-3.367 2.448c-.783.57-1.838-.196-1.538-1.118l1.287-3.957a1 1 0 00-.363-1.118L2.062 9.384c-.783-.57-.38-1.81.588-1.81h4.163a1 1 0 00.95-.69l1.286-3.957z\"/\u003E"},"trash":{"vb":"0 0 24 24","k":"s","sw":"2","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16\"/\u003E"},"x":{"vb":"0 0 24 24","k":"s","sw":"2.5","b":"\u003Cpath stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 6l12 12M18 6L6 18\"/\u003E"}};
+        window.lcIcon = function(name, cls, sw, attrs) {
+            var e = window.LC_ICONS[name];
+            if (!e) return '';
+            var esc = function(v) {
+                return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g,
+                    '&gt;');
+            };
+            var s = '<svg viewBox="' + e.vb + '"' + (e.k === 's' ? ' fill="none" stroke="currentColor" stroke-width="' +
+                esc(sw || e.sw) + '" stroke-linecap="round" stroke-linejoin="round"' : ' fill="currentColor"');
+            if (cls) s += ' class="' + esc(cls) + '"';
+            if (!attrs || !('aria-label' in attrs || 'role' in attrs || 'aria-hidden' in attrs)) s +=
+                ' aria-hidden="true"';
+            if (attrs)
+                for (var k in attrs)
+                    if (attrs[k] !== null && attrs[k] !== false) s += ' ' + k + '="' + esc(attrs[k]) + '"';
+            return s + '>' + e.b + '</svg>';
+        };
+    </script>
+        <script>
+        // Keep <html data-theme / data-scheme / data-gradient> in step with the cookie even when this HTML did not come from PHP just now (the service
+        // worker's cached shell, offline, bfcache), before anything paints. The stylesheets a theme needs are linked by the server;
+        // HTML rendered for a plainer theme than the cookie asks for pulls in what is missing right here — document.write is
+        // parser-blocking, which is what keeps that first paint right too. `have` is which of the three this HTML links.
+        window.__LIGHT_CSS__ = "\/assets\/styles\/light.css?v=1795073639";
+        window.__SCHEME_CSS__ = "\/assets\/styles\/schemes.css?v=1795712727";
+        window.__GRADIENT_CSS__ = "\/assets\/styles\/gradients.css?v=1795712731";
+        window.__SCHEMES__ =
+            {"aqua":{"label":"Aqua","bar":"#e3fdfd","base":"light","grad":false},"rose":{"label":"Rose","bar":"#f8e8ee","base":"light","grad":false},"ocean":{"label":"Ocean","bar":"#e9eef7","base":"light","grad":false},"periwinkle":{"label":"Periwinkle","bar":"#eef1ff","base":"light","grad":false},"mint":{"label":"Mint","bar":"#ceeace","base":"light","grad":true},"sorbet":{"label":"Sorbet","bar":"#fadebc","base":"light","grad":true},"drizzle":{"label":"Drizzle","bar":"#dce3ee","base":"light","grad":true},"blossom":{"label":"Blossom","bar":"#ece5ca","base":"light","grad":true},"daybreak":{"label":"Daybreak","bar":"#ede0d6","base":"light","grad":true},"candy":{"label":"Candy","bar":"#eadeef","base":"light","grad":true},"meadow":{"label":"Meadow","bar":"#d1ebe1","base":"light","grad":true},"sand":{"label":"Sand","bar":"#ece5d2","base":"light","grad":true},"lilac":{"label":"Lilac","bar":"#f0dcf3","base":"light","grad":true},"ember":{"label":"Ember","bar":"#492848","base":"dark","grad":true},"prism":{"label":"Prism","bar":"#3b1f79","base":"dark","grad":true},"woodland":{"label":"Woodland","bar":"#283827","base":"dark","grad":true},"garnet":{"label":"Garnet","bar":"#420606","base":"dark","grad":true},"midnight":{"label":"Midnight","bar":"#231a56","base":"dark","grad":true},"canyon":{"label":"Canyon","bar":"#562e2a","base":"dark","grad":true},"haze":{"label":"Haze","bar":"#3b3748","base":"dark","grad":true},"lagoon":{"label":"Lagoon","bar":"#2c3c37","base":"dark","grad":true},"storm":{"label":"Storm","bar":"#293956","base":"dark","grad":true},"neon":{"label":"Neon","bar":"#393154","base":"dark","grad":true},"tropic":{"label":"Tropic","bar":"#58291c","base":"dark","grad":true},"aurora":{"label":"Aurora","bar":"#0d2d59","base":"dark","grad":true},"sepia":{"label":"Sepia","bar":"#443726","base":"dark","grad":true},"cobalt":{"label":"Cobalt","bar":"#1e2280","base":"dark","grad":true},"orchid":{"label":"Orchid","bar":"#5b1669","base":"dark","grad":true}}; // key → name, phone-chrome colour, the theme it is built on, gradient theme or not
+        window.__ACCENT_OWN__ =
+            false; // the viewer has a saved accent: a colour scheme does not change it
+        try {
+            var m = document.cookie.match(/(?:^|; )theme=([a-z]+)/),
+                want = m && m[1];
+            var scheme = !!want && Object.prototype.hasOwnProperty.call(window.__SCHEMES__, want) ? window.__SCHEMES__[
+                want] : null;
+            if (want === 'dark' || want === 'light' || scheme) {
+                var root = document.documentElement,
+                    base = scheme ? scheme.base :
+                    want, // a scheme sits on a theme of its own: the solid ones on light, a gradient theme on either
+                    have =
+                    {"light":false,"scheme":false,"grad":false};
+                root.setAttribute('data-theme', base === 'light' ? 'light' : 'dark');
+                if (scheme) root.setAttribute('data-scheme', want);
+                else root.removeAttribute('data-scheme');
+                if (scheme && scheme.grad) root.setAttribute('data-gradient', '');
+                else root.removeAttribute('data-gradient');
+                if (base === 'light' && !have.light) document.write('<link rel="stylesheet" id="light-css" href="' +
+                    window.__LIGHT_CSS__ + '">');
+                if (scheme && !have.scheme) document.write('<link rel="stylesheet" id="scheme-css" href="' + window
+                    .__SCHEME_CSS__ + '">');
+                if (scheme && scheme.grad && !have.grad) document.write('<link rel="stylesheet" id="gradient-css" href="' +
+                    window
+                    .__GRADIENT_CSS__ + '">');
+            }
+        } catch (e) {}
+    </script>
+    <title>Rita, the Oracle’s Chosen Chapter 1 | Luna Toons</title>
+    <link rel="canonical" href="https://lunatoons.net/rita-the-oracles-chosen-chapter-1">
+    <meta name="description" content="Read Chapter 1 of Rita, the Oracle’s Chosen on Luna Toons.">
+    <meta name="application-name" content="Luna Toons">
+    <meta name="apple-mobile-web-app-title" content="Luna Toons">
+            <meta name="keywords" content="Rita, the Oracle’s Chosen, Rita, the Oracle’s Chosen Chapter 1, Chapter 1, Ch 1, Ch. 1, Rita, the Oracle’s Chosen Ch 1, Rita, the Oracle’s Chosen Ch. 1">
+        <meta name="robots" content="index, follow">
+    <!-- Open Graph -->
+    <meta property="og:site_name" content="Luna Toons">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Rita, the Oracle’s Chosen Chapter 1 | Luna Toons">
+    <meta property="og:description" content="Read Chapter 1 of Rita, the Oracle’s Chosen on Luna Toons.">
+    <meta property="og:url" content="https://lunatoons.net/rita-the-oracles-chosen-chapter-1">
+            <meta property="og:image" content="https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a48a8f1.avif">
+        <meta property="og:image:alt" content="Rita, the Oracle’s Chosen Chapter 1 | Luna Toons">
+        <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Rita, the Oracle’s Chosen Chapter 1 | Luna Toons">
+    <meta name="twitter:description" content="Read Chapter 1 of Rita, the Oracle’s Chosen on Luna Toons.">
+            <meta name="twitter:image" content="https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a48a8f1.avif">
+        <!-- JSON-LD -->
+    <script type="application/ld+json">
+        {"@context":"https://schema.org","@type":"Article","headline":"Rita, the Oracle’s Chosen Chapter 1 | Luna Toons","name":"Chapter 1","isPartOf":{"@type":"Book","name":"Rita, the Oracle’s Chosen","url":"https://lunatoons.net/rita-the-oracles-chosen"},"url":"https://lunatoons.net/rita-the-oracles-chosen-chapter-1","author":{"@type":"Organization","@id":"https://lunatoons.net/#organization","name":"Luna Toons","url":"https://lunatoons.net/","logo":{"@type":"ImageObject","url":"https://wsrv.nl/?url=cdn.meowing.org/uploads/XGSAe9uwzpe"}},"publisher":{"@type":"Organization","@id":"https://lunatoons.net/#organization","name":"Luna Toons","url":"https://lunatoons.net/","logo":{"@type":"ImageObject","url":"https://wsrv.nl/?url=cdn.meowing.org/uploads/XGSAe9uwzpe"}},"keywords":"Rita, the Oracle’s Chosen, Rita, the Oracle’s Chosen Chapter 1, Chapter 1, Ch 1, Ch. 1, Rita, the Oracle’s Chosen Ch 1, Rita, the Oracle’s Chosen Ch. 1","image":"https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a48a8f1.avif","datePublished":"2026-08-03T20:03:48+00:00","dateModified":"2026-08-03T20:03:48+00:00"}    </script>
+            <link rel="icon" type="image/png" href="https://wsrv.nl/?url=cdn.meowing.org/uploads/XGSAe9uwzpe">
+        <link rel="apple-touch-icon" href="https://wsrv.nl/?url=cdn.meowing.org/uploads/XGSAe9uwzpe">
+        <link rel="stylesheet"
+        href="/assets/styles/output.css?v=1795712727">
+    
+    
+    <style type="text/css">@font-face {font-family:'Poppins';font-style:normal;font-weight:400;src:url(/cf-fonts/s/poppins/5.2.7/latin/400/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:400;src:url(/cf-fonts/s/poppins/5.2.7/devanagari/400/normal.woff2);unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:400;src:url(/cf-fonts/s/poppins/5.2.7/latin-ext/400/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:500;src:url(/cf-fonts/s/poppins/5.2.7/latin/500/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:500;src:url(/cf-fonts/s/poppins/5.2.7/latin-ext/500/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:500;src:url(/cf-fonts/s/poppins/5.2.7/devanagari/500/normal.woff2);unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:600;src:url(/cf-fonts/s/poppins/5.2.7/devanagari/600/normal.woff2);unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:600;src:url(/cf-fonts/s/poppins/5.2.7/latin-ext/600/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:600;src:url(/cf-fonts/s/poppins/5.2.7/latin/600/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:700;src:url(/cf-fonts/s/poppins/5.2.7/devanagari/700/normal.woff2);unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:700;src:url(/cf-fonts/s/poppins/5.2.7/latin/700/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:700;src:url(/cf-fonts/s/poppins/5.2.7/latin-ext/700/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:800;src:url(/cf-fonts/s/poppins/5.2.7/devanagari/800/normal.woff2);unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:800;src:url(/cf-fonts/s/poppins/5.2.7/latin/800/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:800;src:url(/cf-fonts/s/poppins/5.2.7/latin-ext/800/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:900;src:url(/cf-fonts/s/poppins/5.2.7/latin/900/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:900;src:url(/cf-fonts/s/poppins/5.2.7/latin-ext/900/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Poppins';font-style:normal;font-weight:900;src:url(/cf-fonts/s/poppins/5.2.7/devanagari/900/normal.woff2);unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:400;src:url(/cf-fonts/v/montserrat/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:400;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:400;src:url(/cf-fonts/v/montserrat/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:400;src:url(/cf-fonts/v/montserrat/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:400;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:500;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:500;src:url(/cf-fonts/v/montserrat/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:500;src:url(/cf-fonts/v/montserrat/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:500;src:url(/cf-fonts/v/montserrat/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:500;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:600;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:600;src:url(/cf-fonts/v/montserrat/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:600;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:600;src:url(/cf-fonts/v/montserrat/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:600;src:url(/cf-fonts/v/montserrat/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:700;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:700;src:url(/cf-fonts/v/montserrat/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:700;src:url(/cf-fonts/v/montserrat/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:700;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:700;src:url(/cf-fonts/v/montserrat/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:800;src:url(/cf-fonts/v/montserrat/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:800;src:url(/cf-fonts/v/montserrat/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:800;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:800;src:url(/cf-fonts/v/montserrat/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:800;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:900;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:900;src:url(/cf-fonts/v/montserrat/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:900;src:url(/cf-fonts/v/montserrat/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:900;src:url(/cf-fonts/v/montserrat/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Montserrat';font-style:normal;font-weight:900;src:url(/cf-fonts/v/montserrat/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:400;src:url(/cf-fonts/v/playfair-display/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:400;src:url(/cf-fonts/v/playfair-display/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:400;src:url(/cf-fonts/v/playfair-display/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:400;src:url(/cf-fonts/v/playfair-display/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:500;src:url(/cf-fonts/v/playfair-display/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:500;src:url(/cf-fonts/v/playfair-display/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:500;src:url(/cf-fonts/v/playfair-display/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:500;src:url(/cf-fonts/v/playfair-display/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:600;src:url(/cf-fonts/v/playfair-display/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:600;src:url(/cf-fonts/v/playfair-display/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:600;src:url(/cf-fonts/v/playfair-display/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:600;src:url(/cf-fonts/v/playfair-display/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:700;src:url(/cf-fonts/v/playfair-display/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:700;src:url(/cf-fonts/v/playfair-display/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:700;src:url(/cf-fonts/v/playfair-display/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:700;src:url(/cf-fonts/v/playfair-display/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:800;src:url(/cf-fonts/v/playfair-display/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:800;src:url(/cf-fonts/v/playfair-display/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:800;src:url(/cf-fonts/v/playfair-display/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:800;src:url(/cf-fonts/v/playfair-display/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:900;src:url(/cf-fonts/v/playfair-display/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:900;src:url(/cf-fonts/v/playfair-display/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:900;src:url(/cf-fonts/v/playfair-display/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Playfair Display';font-style:normal;font-weight:900;src:url(/cf-fonts/v/playfair-display/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Orbitron';font-style:normal;font-weight:400;src:url(/cf-fonts/v/orbitron/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Orbitron';font-style:normal;font-weight:500;src:url(/cf-fonts/v/orbitron/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Orbitron';font-style:normal;font-weight:600;src:url(/cf-fonts/v/orbitron/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Orbitron';font-style:normal;font-weight:700;src:url(/cf-fonts/v/orbitron/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Orbitron';font-style:normal;font-weight:800;src:url(/cf-fonts/v/orbitron/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Orbitron';font-style:normal;font-weight:900;src:url(/cf-fonts/v/orbitron/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:400;src:url(/cf-fonts/v/comfortaa/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:400;src:url(/cf-fonts/v/comfortaa/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:400;src:url(/cf-fonts/v/comfortaa/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:400;src:url(/cf-fonts/v/comfortaa/5.2.8/greek/wght/normal.woff2);unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:400;src:url(/cf-fonts/v/comfortaa/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:400;src:url(/cf-fonts/v/comfortaa/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:500;src:url(/cf-fonts/v/comfortaa/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:500;src:url(/cf-fonts/v/comfortaa/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:500;src:url(/cf-fonts/v/comfortaa/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:500;src:url(/cf-fonts/v/comfortaa/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:500;src:url(/cf-fonts/v/comfortaa/5.2.8/greek/wght/normal.woff2);unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:500;src:url(/cf-fonts/v/comfortaa/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:600;src:url(/cf-fonts/v/comfortaa/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:600;src:url(/cf-fonts/v/comfortaa/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:600;src:url(/cf-fonts/v/comfortaa/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:600;src:url(/cf-fonts/v/comfortaa/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:600;src:url(/cf-fonts/v/comfortaa/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:600;src:url(/cf-fonts/v/comfortaa/5.2.8/greek/wght/normal.woff2);unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:700;src:url(/cf-fonts/v/comfortaa/5.2.8/vietnamese/wght/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:700;src:url(/cf-fonts/v/comfortaa/5.2.8/cyrillic/wght/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:700;src:url(/cf-fonts/v/comfortaa/5.2.8/cyrillic-ext/wght/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:700;src:url(/cf-fonts/v/comfortaa/5.2.8/greek/wght/normal.woff2);unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:700;src:url(/cf-fonts/v/comfortaa/5.2.8/latin/wght/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Comfortaa';font-style:normal;font-weight:700;src:url(/cf-fonts/v/comfortaa/5.2.8/latin-ext/wght/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Bebas Neue';font-style:normal;font-weight:400;src:url(/cf-fonts/s/bebas-neue/5.2.7/latin-ext/400/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Bebas Neue';font-style:normal;font-weight:400;src:url(/cf-fonts/s/bebas-neue/5.2.7/latin/400/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Pacifico';font-style:normal;font-weight:400;src:url(/cf-fonts/s/pacifico/5.2.7/vietnamese/400/normal.woff2);unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;font-display:swap;}@font-face {font-family:'Pacifico';font-style:normal;font-weight:400;src:url(/cf-fonts/s/pacifico/5.2.7/cyrillic/400/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Pacifico';font-style:normal;font-weight:400;src:url(/cf-fonts/s/pacifico/5.2.7/latin-ext/400/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Pacifico';font-style:normal;font-weight:400;src:url(/cf-fonts/s/pacifico/5.2.7/cyrillic-ext/400/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}@font-face {font-family:'Pacifico';font-style:normal;font-weight:400;src:url(/cf-fonts/s/pacifico/5.2.7/latin/400/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Press Start 2P';font-style:normal;font-weight:400;src:url(/cf-fonts/s/press-start-2p/5.2.7/greek/400/normal.woff2);unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;font-display:swap;}@font-face {font-family:'Press Start 2P';font-style:normal;font-weight:400;src:url(/cf-fonts/s/press-start-2p/5.2.7/latin-ext/400/normal.woff2);unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;font-display:swap;}@font-face {font-family:'Press Start 2P';font-style:normal;font-weight:400;src:url(/cf-fonts/s/press-start-2p/5.2.7/cyrillic/400/normal.woff2);unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap;}@font-face {font-family:'Press Start 2P';font-style:normal;font-weight:400;src:url(/cf-fonts/s/press-start-2p/5.2.7/latin/400/normal.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap;}@font-face {font-family:'Press Start 2P';font-style:normal;font-weight:400;src:url(/cf-fonts/s/press-start-2p/5.2.7/cyrillic-ext/400/normal.woff2);unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;font-display:swap;}</style>
+    <noscript>
+        <link rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Orbitron:wght@400;500;600;700;800;900&family=Comfortaa:wght@400;500;600;700&family=Bebas+Neue&family=Pacifico&family=Press+Start+2P&display=swap">
+    </noscript>
+        <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+    <script src="/assets/scripts/prefetch.js?v=3" defer></script>
+    <script>
+        document.documentElement.classList.toggle('is-offline', navigator.onLine === false);
+    </script>
+    <script src="/assets/scripts/site-boot.js?v=3" defer></script>
+    <script src="/assets/scripts/back-to-top.js?v=2" defer></script>
+    <script src="/assets/scripts/theme-toggle.js?v=1795712741"
+        defer></script>
+    <script src="/components/bottom-sheet/index.js?v=6"></script>
+    <link rel="stylesheet"
+        href="/assets/styles/global.css?v=1795712732">
+                                    <link rel="stylesheet" href="/assets/styles/global-deferred.css?v=9" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="/assets/styles/global-deferred.css?v=9">
+    </noscript>
+</head>
+
+<body class="min-h-screen" hx-boost="true" hx-target="#page-content" hx-select="#page-content"
+    hx-swap="outerHTML transition:true">
+    <div id="page-loader"></div>
+    <script>
+        window.__accentGradient = "linear-gradient(135deg,rgb(109,40,217),rgb(167,139,250))";
+    </script>
+    <script src="/assets/scripts/xp-toast.js?v=1795073623" defer>
+    </script>
+    <main id="page-content" data-view="chapter">
+
+        
+                                                        <nav id="site-nav" data-header="1"            class="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl transition-transform duration-300 bg-surface/50"
+            style="display:none;">
+                        <div class="hdr-bar max-w-[1400px] mx-auto px-5 h-16 flex items-center justify-between">
+                <div class="hdr-left flex items-center min-w-0">
+                <a class="hdr-brand flex items-center gap-3 group shrink-0" href="/">
+                                            <img alt="Luna Toons" class="h-7" src="https://wsrv.nl/?url=cdn.meowing.org/uploads/XGSAe9uwzpe">
+                                        <span class="text-white font-bold text-lg">Luna Toons</span>
+                </a>
+                                </div>
+                                <div class="hdr-actions flex items-center gap-3">
+                    <!-- Recently Updated (desktop/tablet only — mobile uses the bottom tab bar). Icon only until there is room for the label (lg).
+                         The badge in its corner (.hdr-recent-badge, global.css) is the count of chapters released since the reader last
+                         opened the page ($_recent_new_count, index.php); recent-badge.js keeps it right across boosted navigations. -->
+                    <a href="/recently-updated" aria-label="Recently Updated" title="Recently Updated"
+                        class="hdr-recent relative hidden md:flex items-center gap-1.5 h-9 rounded-lg text-sm font-medium transition-colors text-white/70 hover:text-white"
+                        style="padding:0 9px;background:rgb(var(--c-white) / 0.06);border:1px solid rgb(var(--c-white) / 0.08);">
+                                                <svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 shrink-0" aria-hidden="true"><path d="M19.5 16c-1.9 0-3.5 1.6-3.5 3.5s1.6 3.5 3.5 3.5s3.5-1.6 3.5-3.5s-1.6-3.5-3.5-3.5M14 19.5c0-.17 0-.33.03-.5H5V9h14v5.03c.17-.03.33-.03.5-.03c.5 0 1 .08 1.5.21V5a2 2 0 0 0-2-2h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9.21c-.13-.5-.21-1-.21-1.5M5 5h14v2H5z"/></svg>                        <span class="hidden lg:flex pr-0.5">Recent</span>
+                        <span class="hdr-recent-badge js-recent-badge" hidden>0</span>                    </a>
+                                        <!-- Desktop search (the form is built above the nav; design 2 places it in the middle of the bar instead) -->
+                                        <style>
+                    /* the search popover's "recent" panel (nav-search.js draws it when the empty field gets focus): two sections
+                       under small icon headings — Recent searches as chips (the word → its results, × forgets it) and Recently
+                       viewed as series rows (the suggestions' rows). One gutter for everything: the popover pads 6px, a section
+                       10px more, so headings, chips and covers all start 16px in and "Clear" ends 16px from the other side; the
+                       rows reach back out so their hover fills the panel's width. Corners are the roundness tokens with the
+                       as-designed fallbacks; a two-line series row never becomes a pill (capped at 1rem, suggestions included). */
+                    #nav-search-popover .ns-sec { padding: .625rem; }
+                    #nav-search-popover .ns-sec + .ns-sec { border-top: 1px solid rgb(var(--c-white) / .06); }
+                    #nav-search-popover .ns-sec-rows { padding-bottom: .125rem; } /* its last row brings 8px of its own */
+                    #nav-search-popover .ns-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.5rem; }
+                    #nav-search-popover .ns-label { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; font-size: .6875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--c-white) / calc(var(--ta-b, 0) + var(--ta-m, 1) * .5)); }
+                    #nav-search-popover .ns-label svg { flex: none; width: .875rem; height: .875rem; color: var(--zmio-accent-soft, rgb(var(--c-violet-soft))); }
+                    #nav-search-popover .ns-clear { flex: none; margin-right: -.5rem; padding: .25rem .5rem; border: 0; border-radius: var(--ui-r-full, 9999px); background: transparent; color: rgb(var(--c-white) / calc(var(--ta-b, 0) + var(--ta-m, 1) * .5)); font: inherit; font-size: .75rem; font-weight: 600; line-height: 1rem; cursor: pointer; transition: color .15s ease, background-color .15s ease; }
+                    #nav-search-popover .ns-clear:hover { color: rgb(var(--c-white)); background: rgb(var(--c-white) / .07); }
+                    #nav-search-popover .ns-chips { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
+                    #nav-search-popover .ns-chip { display: inline-flex; align-items: center; gap: .125rem; max-width: 100%; height: 2rem; padding: 0 .25rem 0 .75rem; border: 1px solid rgb(var(--c-white) / .06); border-radius: var(--ui-r-full, 9999px); background: rgb(var(--c-white) / .05); transition: background-color .15s ease; }
+                    #nav-search-popover .ns-chip:hover { background: rgb(var(--c-white) / .1); }
+                    #nav-search-popover .ns-chip-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 600; line-height: 2rem; color: rgb(var(--c-white)); text-decoration: none; }
+                    #nav-search-popover .ns-chip-x { flex: none; display: flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: var(--ui-r-full, 9999px); background: transparent; color: rgb(var(--c-white) / calc(var(--ta-b, 0) + var(--ta-m, 1) * .5)); cursor: pointer; transition: color .15s ease, background-color .15s ease; }
+                    #nav-search-popover .ns-chip-x svg { width: .75rem; height: .75rem; }
+                    #nav-search-popover .ns-chip-x:hover { color: rgb(var(--c-white)); background: rgb(var(--c-white) / .14); }
+                    #nav-search-popover .ns-rows { margin: .25rem -.625rem 0; }
+                    /* the menu's colours — the recent panel and the typed results alike — are the palette of the site's dialogs
+                       (bulk-chapters.css) on the field's own colour as the surface (set on the popover): chips a step lighter (white .05, hairline .06),
+                       names in white and bold, labels and the type · status line in the .5 grey; the reader's accent
+                       (--zmio-accent-*, violet without one) for the heading icons and the "See all results" link. */
+                    #nav-search-popover .ns-row .ns-title { color: rgb(var(--c-white)); font-weight: 600; }
+                    #nav-search-popover .ns-row .ns-meta, #nav-search-popover .ns-none { color: rgb(var(--c-white) / calc(var(--ta-b, 0) + var(--ta-m, 1) * .5)); }
+                    #nav-search-popover .ns-row .ns-meta { text-transform: capitalize; } /* "Manga · Ongoing": the row's Tailwind `capitalize` class is not in the compiled output.css, so it never did this */
+                    /* the divider over "See all results" is drawn apart from the link: a border on the link itself bends with the link's corner at the rounder levels */
+                    #nav-search-popover .ns-all { position: relative; margin-top: .5625rem; color: var(--zmio-accent-soft, rgb(var(--c-violet-soft))); }
+                    #nav-search-popover .ns-all::before { content: ""; position: absolute; left: 0; right: 0; top: -.3125rem; height: 1px; background: rgb(var(--c-white) / .06); }
+                    #nav-search-popover .ns-all:hover { color: var(--zmio-accent-light, rgb(var(--c-violet-light))); }
+                    #nav-search-popover :is(.ns-chip-link, .ns-chip-x, .ns-clear):focus-visible { outline: 2px solid var(--zmio-accent-soft, #a78bfa); outline-offset: 1px; }
+                    html[data-ui-round] #nav-search-popover a:is([data-ns-item], [data-ns-viewed]) { border-radius: min(var(--ui-r-lg), 1rem); }
+                    html[data-ui-round] #nav-search-popover span.rounded-md { border-radius: var(--ui-rc-md); } /* the blank tile of a series without a cover: the covers' corner */
+                    html[data-ui-plain] #nav-search-popover .ns-chip { border-color: transparent; }
+                    </style>
+                    <form method="GET" action="/" class="hidden sm:flex relative items-center" id="nav-search-form">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 w-4 h-4 text-white/30 pointer-events-none" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 111 11a6 6 0 0116 0z"/></svg>                        <input type="text" name="q" placeholder="Search series…" value=""
+                            autocomplete="off" id="nav-search-input" aria-keyshortcuts="Control+K /"
+                            class="pl-9 pr-4 py-2 rounded-lg text-sm text-white/80 placeholder-white/25 outline-none transition-all focus:border-violet-500/40"
+                            style="background:rgb(var(--c-white) / 0.06);border:1px solid rgb(var(--c-white) / 0.08);width:320px;max-width:320px;">
+                        <!-- key hint (.hdr-kbd, global.css): nav-search.js swaps it to ⌘ K on a Mac and to ESC while the field has focus -->
+                        <kbd id="nav-search-kbd" class="hdr-kbd" aria-hidden="true">Ctrl K</kbd>
+                                                <div id="nav-search-popover"
+                            class="opacity-0 invisible pointer-events-none absolute top-full right-0 mt-2 w-[320px] max-w-[320px] rounded-xl p-1.5 z-50 max-h-[420px] overflow-y-auto transition-opacity duration-200"
+                            style="background:linear-gradient(rgb(var(--c-white) / 0.06),rgb(var(--c-white) / 0.06)),rgb(var(--c-surface));border:1px solid rgb(var(--c-white) / 0.08);box-shadow:0 20px 60px rgba(0,0,0,0.7),0 4px 16px rgba(0,0,0,0.4);">
+                        </div>
+                    </form>
+                    <script src="/assets/scripts/nav-search.js?v=8"></script>
+                    <!-- Mobile search icon → browse page -->
+                    <a href="/?browse" aria-label="Search"
+                        class="sm:hidden flex items-center justify-center w-9 h-9 rounded-full transition-colors text-white/50 hover:text-white"
+                        style="background:rgb(var(--c-white) / 0.06);border:1px solid rgb(var(--c-white) / 0.08);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 111 11a6 6 0 0116 0z"/></svg>                    </a>
+                    <!-- Colour theme picker (everyone, every width): Dark / Light / the optional schemes of colour_schemes() — assets/scripts/theme-toggle.js.
+                         theme_picker (plugins/settings.php): 2 = the Appearance dialog (a preview card per theme; kept in a <template>, the script
+                         lifts a copy to <body> when the button is pressed), 1 = the dropdown menu under the button. -->
+                                        <div class="relative shrink-0" id="theme-menu-wrap">
+                        <button type="button" id="theme-toggle" data-theme-toggle aria-haspopup="dialog" aria-expanded="false"
+                            aria-label="Colour scheme: Dark"
+                            title="Colour scheme: Dark"
+                            class="theme-toggle flex items-center justify-center w-9 h-9 rounded-full border border-white/[0.08] hover:border-white/20 transition-all shrink-0"
+                            style="background:rgb(var(--c-white) / 0.04);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon-moon w-4 h-4 text-white/60" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon-sun w-4 h-4 text-white/60" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon-scheme w-4 h-4 text-white/60" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3.2c2.9 3.3 6.2 6.7 6.2 10.3a6.2 6.2 0 11-12.4 0C5.8 9.9 9.1 6.5 12 3.2z"/></svg>                        </button>
+                                                <template id="theme-dialog-tpl">
+                            <div class="td-modal" id="theme-dialog" hidden>
+                                <div class="td-backdrop" data-theme-dialog-close></div>
+                                <div class="td-dialog" role="dialog" aria-modal="true" aria-labelledby="td-title" aria-describedby="td-sub">
+                                    <div class="td-head">
+                                        <span class="td-tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20a10 9 0 0 1 10 9a5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
+                                        <div class="td-head-text">
+                                            <h3 id="td-title" class="td-title">Appearance</h3>
+                                            <p id="td-sub" class="td-sub">Pick how Luna Toons looks on this device.</p>
+                                        </div>
+                                        <button type="button" class="td-x" data-theme-dialog-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
+                                    </div>
+                                    <div class="td-body custom-scrollbar" data-sheet-scroll role="radiogroup" aria-labelledby="td-title">
+                                                                                    <section class="td-sec">
+                                                <h4 class="td-label">Standard</h4>
+                                                <div class="td-grid">
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="dark"
+                                                            aria-checked="true" tabindex="0">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:#08080a;--tp-bar:#111113;--tp-card:#17171f;--tp-ink:rgb(255 255 255 / .5);--tp-accent:#a78bfa;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch theme-swatch-dark" aria-hidden="true"></span><span class="td-name-text">Dark</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="light"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:#f3f3f7;--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#7c3aed;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch theme-swatch-light" aria-hidden="true"></span><span class="td-name-text">Light</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                    </div>
+                                            </section>
+                                                                                    <section class="td-sec">
+                                                <h4 class="td-label">Colours</h4>
+                                                <div class="td-grid">
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="aqua"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:#e3fdfd;--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#228387;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(to bottom,#e3fdfd 25%,#cbf1f5 25% 50%,#a6e3e9 50% 75%,#71c9ce 75%);"></span><span class="td-name-text">Aqua</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="rose"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:#f8e8ee;--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#be4373;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(to bottom,#f9f5f6 25%,#f8e8ee 25% 50%,#fdcedf 50% 75%,#f2bed1 75%);"></span><span class="td-name-text">Rose</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="ocean"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:#e9eef7;--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#3f72af;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(to bottom,#f9f7f7 25%,#dbe2ef 25% 50%,#3f72af 50% 75%,#112d4e 75%);"></span><span class="td-name-text">Ocean</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="periwinkle"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:#eef1ff;--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#575bd6;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(to bottom,#b1b2ff 25%,#aac4ff 25% 50%,#d2daff 50% 75%,#eef1ff 75%);"></span><span class="td-name-text">Periwinkle</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                    </div>
+                                            </section>
+                                                                                    <section class="td-sec">
+                                                <h4 class="td-label">Light gradients</h4>
+                                                <div class="td-grid">
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="mint"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #cbe9e2, #ceeace, #d3eaba);--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#2a7f62;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #58b8a2, #69c06b, #a6d472);"></span><span class="td-name-text">Mint</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="sorbet"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #fbdfa8, #faddd1);--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#b9501a;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #f5b83d, #ee8459);"></span><span class="td-name-text">Sorbet</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="drizzle"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #e2e1f0, #d7e5ed);--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#5a66b0;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #8a88c4, #3f83a8);"></span><span class="td-name-text">Drizzle</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="blossom"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #f8dbe0, #f6e6bf, #cdeacb);--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#b84672;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #f0aeb8, #f1d99c, #a8dba5);"></span><span class="td-name-text">Blossom</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="daybreak"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #eedee7, #efe1d4, #e7e3ca);--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#a3477c;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #a3477c, #c7966a, #aa9a40);"></span><span class="td-name-text">Daybreak</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="candy"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #fbdbe1, #dae2fd);--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#b8457f;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #f5aebc, #b3c4fb);"></span><span class="td-name-text">Candy</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="meadow"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #d6e3fc, #c9eef0, #ceedd3, #e2ebc5);--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#2b7799;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #a8c3f8, #ace5e8, #b4e3bc, #d2e0a6);"></span><span class="td-name-text">Meadow</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="sand"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #f1e9e2, #ebe2d0, #ece6c5);--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#8a6d3b;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #e9ddd2, #e0d2b6, #e1d8a6);"></span><span class="td-name-text">Sand</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="lilac"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #e7defb, #f8dbec);--tp-bar:#fff;--tp-card:#fff;--tp-ink:rgb(20 20 40 / .3);--tp-accent:#7a55d6;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #b79cf2, #f1b6d9);"></span><span class="td-name-text">Lilac</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                    </div>
+                                            </section>
+                                                                                    <section class="td-sec">
+                                                <h4 class="td-label">Dark gradients</h4>
+                                                <div class="td-grid">
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="ember"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #3b2272, #572e1e);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#db7447;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #4a2a8f, #d9744a);"></span><span class="td-name-text">Ember</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="prism"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #063f45, #40169f, #680f63);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#8b6cf0;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #12b3c4, #5a1fe0, #b01aa7);"></span><span class="td-name-text">Prism</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="woodland"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #121e15, #233f30, #2d3d2c, #42381e);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#55a06a;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #16261a, #2f5440, #5d7f5b, #a8904e);"></span><span class="td-name-text">Woodland</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="garnet"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #760d0d, #0e0000);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#e5484d;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #9b1111, #120000);"></span><span class="td-name-text">Garnet</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="midnight"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #352b81, #11082b);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#7c6ef0;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #5546d0, #150a36);"></span><span class="td-name-text">Midnight</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="canyon"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #513126, #5c2b2d);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#d9705a;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #8a5340, #8f4347);"></span><span class="td-name-text">Canyon</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="haze"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #443448, #323949);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#7f90dc;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #6a5270, #8fa2d0);"></span><span class="td-name-text">Haze</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="lagoon"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #2f3d32, #283d36, #2f3b3f);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#4a9f86;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #5f7a64, #5a8878, #6a8590);"></span><span class="td-name-text">Lagoon</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="storm"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #1c3c4e, #35365e);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#5b93c9;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #3b7da3, #585a9c);"></span><span class="td-name-text">Storm</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="neon"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #02413e, #3f325f, #621f53);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#c04fb0;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #06a79f, #7c62bb, #b53a99);"></span><span class="td-name-text">Neon</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="tropic"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #6d1245, #55300f, #4a340d);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#dc7430;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #ad1d6d, #c26c22, #e6a428);"></span><span class="td-name-text">Tropic</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="aurora"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #061b46, #161b93, #094044, #104037, #061666);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#27a09b;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #072257, #1b22b8, #15929b, #218672, #071c80);"></span><span class="td-name-text">Aurora</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="sepia"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #3f382f, #49371c);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#b58e52;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #857765, #5c4523);"></span><span class="td-name-text">Sepia</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="cobalt"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #1d2a95, #1f196a);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#5b6cf5;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #2d41e6, #271f85);"></span><span class="td-name-text">Cobalt</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                            <button type="button" class="td-opt" role="radio" data-theme-set="orchid"
+                                                            aria-checked="false" tabindex="-1">
+                                                            <span class="td-prev" aria-hidden="true" style="--tp-page:linear-gradient(135deg, #471b8f, #6e1044);--tp-bar:rgb(255 255 255 / .1);--tp-card:rgb(255 255 255 / .13);--tp-ink:rgb(255 255 255 / .5);--tp-accent:#d653b5;"><span class="td-prev-bar"></span><span class="td-prev-cover"></span><span class="td-prev-card"></span></span>
+                                                            <span class="td-name"><span class="theme-swatch " aria-hidden="true" style="background:linear-gradient(135deg, #7b2ff7, #e0218a);"></span><span class="td-name-text">Orchid</span><span class="td-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                                                        </button>
+                                                                                                    </div>
+                                            </section>
+                                                                            </div>
+                                </div>
+                            </div>
+                        </template>
+                                            </div>
+                    <!-- Notifications bell (desktop/tablet only — mobile uses the bottom tab bar) -->
+                                        <!-- User profile / login (desktop/tablet only — mobile uses the bottom tab bar) -->
+                                            <a href="/?auth" aria-label="Login"
+                            class="hidden md:flex items-center gap-1.5 px-3 h-9 rounded-lg text-sm font-medium text-white/70 hover:text-white transition-colors "
+                            style="background:rgb(var(--c-white) / 0.06);border:1px solid rgb(var(--c-white) / 0.08);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>                            <span class="hidden sm:inline">Login</span>
+                        </a>
+                                    </div>
+            </div>
+        </nav>
+        
+        
+                    <!-- CHAPTER READER -->
+                        <div id="reader-wrap"
+                class="min-h-screen bg-page flex flex-col rd-ui"
+                 data-default-mode="strip"
+                data-prev-url=""
+                data-next-url="/rita-the-oracles-chosen-chapter-2"
+                >
+                <h1 class="page-h1-sr">Rita, the Oracle’s Chosen Chapter 1</h1>
+                                                    <script id="chapter-offline-data" type="application/json">
+                        {"chapterUid":"6582a084677","chapterUrl":"/rita-the-oracles-chosen-chapter-1","chapterLabel":"Chapter 1","seriesSlug":"rita-the-oracles-chosen","seriesTitle":"Rita, the Oracle’s Chosen","seriesCover":"https://wsrv.nl/?url=cdn.meowing.org/uploads/65827d4059c.avif\u0026w=200\u0026q=55","chapterCover":"https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a48a8f1.avif\u0026w=200\u0026q=55","novel":false,"chapterDate":1785787428,"pages":["https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a084677.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a087b7a.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a088bb2.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a089d32.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a08afcf.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a08c9c5.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a08e2a5.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a08f6c6.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a0906d7.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a0916f4.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a0926e4.avif","https://wsrv.nl/?url=cdn.meowing.org/uploads/6582a0938e7.avif"],"locked":false,"paid":0,"coins":0}                    </script>
+                                <!-- Top bar -->
+                <div id="reader-nav"
+                    class="fixed top-0 left-0 right-0 z-50 h-14 bg-surface/95 backdrop-blur-xl border-b border-white/[0.06] transition-transform duration-300">
+                    <div class="max-w-5xl mx-auto h-full flex items-center px-4 gap-3">
+                        <a href="/rita-the-oracles-chosen"
+                            class="flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors shrink-0"
+                            title="Back to series">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-white/70" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>                        </a>
+                        <a href="/"
+                            class="flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors shrink-0"
+                            title="Home">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-white/70" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>                        </a>
+                        <!-- Breadcrumb -->
+                        <div class="flex items-center gap-1.5 text-sm min-w-0 flex-1">
+                            <a href="/rita-the-oracles-chosen"
+                                class="text-white/40 hover:text-white/70 transition-colors truncate max-w-[200px] shrink">Rita, the Oracle’s Chosen</a>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-white/20 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>                            <span class="text-white font-semibold shrink-0">Chapter 1</span>
+                        </div>
+                        <!-- Page counter -->
+                        <span id="reader-page-count"
+                            class="text-xs text-white/30 shrink-0">1 / 12</span>
+                        <!-- Action buttons (hidden on mobile, shown on md+); the reader menu button sits in the group so the
+                         same gap runs between every button -->
+                        <div class="hidden md:flex items-center gap-1.5 shrink-0">
+                                                            <button id="btn-reader-menu" type="button" title="Reader menu (M)" aria-label="Reader menu"
+                                    aria-controls="reader-menu" aria-expanded="false"
+                                    class="flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors border-0 cursor-pointer shrink-0">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-white/60" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M15 4v16M18 8.5h-.01M18 11.5h-.01"/></svg>                                </button>
+                                                                                        <button data-mo-reader title="Download for offline"
+                                    class="mo-btn flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors border-0 cursor-pointer text-white/60"
+                                    style="padding:8px"></button>
+                                                                                    <button id="btn-autoscroll" title="Auto scroll"
+                                class="flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors border-0 cursor-pointer">
+                                <svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 text-white/60" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>                            </button>
+                            <button id="btn-chapters" title="Chapters"
+                                class="flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors border-0 cursor-pointer">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-white/60" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>                            </button>
+                            <button id="btn-settings" title="Settings" aria-hidden="true"
+                                class="hidden items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors border-0 cursor-pointer">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-white/60" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>                            </button>
+                                                                                        <a href="/rita-the-oracles-chosen-chapter-2"                                     title="Next chapter"
+                                    class="flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 transition-colors">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-white/60" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>                                </a>
+                                                    </div>
+                    </div><!-- /.max-w-5xl -->
+                </div>
+
+                <!-- Mobile bottom nav bar -->
+                <div id="reader-bottom-nav"
+                    class="md:hidden fixed bottom-0 left-0 right-0 z-50 h-14 bg-surface/95 backdrop-blur-xl border-t border-white/[0.06] transition-transform duration-300">
+                    <div class="h-full flex items-center justify-center gap-1 px-1">
+                                                <button id="btn-autoscroll-mob" title="Auto scroll"
+                            class="flex items-center justify-center w-12 h-full rounded-lg hover:bg-white/10 transition-colors border-0 cursor-pointer bg-transparent">
+                            <svg viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 text-white/60" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>                        </button>
+                                                                            <button data-mo-reader title="Download for offline"
+                                class="mo-btn flex items-center justify-center w-12 h-full rounded-lg hover:bg-white/10 transition-colors border-0 cursor-pointer bg-transparent text-white/60"
+                                style="padding:18px"></button>
+                                                <button id="btn-chapters-mob" title="Chapters"
+                            class="flex items-center justify-center w-12 h-full rounded-lg hover:bg-white/10 transition-colors border-0 cursor-pointer bg-transparent">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 text-white/60" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>                        </button>
+                                                    <button id="btn-reader-menu-mob" type="button" title="Reader menu" aria-label="Reader menu"
+                                aria-controls="reader-menu" aria-expanded="false"
+                                class="flex items-center justify-center w-12 h-full rounded-lg hover:bg-white/10 transition-colors border-0 cursor-pointer bg-transparent">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 text-white/60" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M15 4v16M18 8.5h-.01M18 11.5h-.01"/></svg>                            </button>
+                                                                            <a href="/rita-the-oracles-chosen-chapter-2"                                 title="Next chapter"
+                                class="flex items-center justify-center w-12 h-full hover:bg-white/10 transition-colors rounded-lg">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 text-white/60" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>                            </a>
+                                            </div>
+                </div>
+
+                <!-- Main reader area -->
+                <div id="reader-content" class="flex-1 pt-14 pb-14 md:pb-0"
+                    style="transition:padding-top 300ms ease;overflow-anchor:none;">
+                                    <!-- Image reader. With $rd_ui the MangaDex-style shell (reader-ui.css / reader-ui.js) wraps the same
+                 strip: click zones for the paged modes, the menu + progress bar below; the fixed top bar is the header. -->
+                <link rel="stylesheet" href="/assets/styles/reader-page.css?v=4">
+                                                        <link rel="stylesheet" href="/assets/styles/reader-ui.css?v=1796031282">
+                                                <div id="strip-reader" class="mx-auto" style="max-width:720px;">
+                                            <div class="rd-zone rd-zone-left" data-rd-zone="left" aria-hidden="true"></div>
+                        <div class="rd-zone rd-zone-right" data-rd-zone="right" aria-hidden="true"></div>
+                                                                                                                    <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="1"
+                                    loading="eager" decoding="async" src="https://cdn.meowing.org/uploads/6582a084677.avif"
+                                    alt="Page 1" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">1</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="2"
+                                    loading="eager" decoding="async" src="https://cdn.meowing.org/uploads/6582a087b7a.avif"
+                                    alt="Page 2" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">2</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="3"
+                                    loading="eager" decoding="async" src="https://cdn.meowing.org/uploads/6582a088bb2.avif"
+                                    alt="Page 3" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">3</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="4"
+                                    loading="lazy" decoding="async" src="https://cdn.meowing.org/uploads/6582a089d32.avif"
+                                    alt="Page 4" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">4</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="5"
+                                    loading="lazy" decoding="async" src="https://cdn.meowing.org/uploads/6582a08afcf.avif"
+                                    alt="Page 5" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">5</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="6"
+                                    loading="lazy" decoding="async" src="https://cdn.meowing.org/uploads/6582a08c9c5.avif"
+                                    alt="Page 6" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">6</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="7"
+                                    loading="lazy" decoding="async" src="https://cdn.meowing.org/uploads/6582a08e2a5.avif"
+                                    alt="Page 7" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">7</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="8"
+                                    loading="lazy" decoding="async" src="https://cdn.meowing.org/uploads/6582a08f6c6.avif"
+                                    alt="Page 8" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">8</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="9"
+                                    loading="lazy" decoding="async" src="https://cdn.meowing.org/uploads/6582a0906d7.avif"
+                                    alt="Page 9" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">9</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="10"
+                                    loading="lazy" decoding="async" src="https://cdn.meowing.org/uploads/6582a0916f4.avif"
+                                    alt="Page 10" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">10</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="11"
+                                    loading="lazy" decoding="async" src="https://cdn.meowing.org/uploads/6582a0926e4.avif"
+                                    alt="Page 11" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">11</span>                            </div>
+                                                                                                                        <div class="reader-page-ph w-full">
+                                <img class="reader-page w-full block" data-page="12"
+                                    loading="lazy" decoding="async" src="https://cdn.meowing.org/uploads/6582a0938e7.avif"
+                                    alt="Page 12" onload="this.parentElement.classList.add('is-loaded')"
+                                    onerror="this.parentElement.classList.add('is-loaded')">
+                                <span class="page-num-label">12</span>                            </div>
+                                                            </div>
+                                    <!-- End of chapter (before the comments, like MangaDex's chapter end) -->
+                    <div class="rd-end">
+                        <p class="rd-end-kicker">End of</p>
+                        <p class="rd-end-title">Chapter 1</p>
+                        <p class="rd-end-sub">Rita, the Oracle’s Chosen</p>
+                        <div class="rd-end-actions">
+                                                        <button id="rd-end-chapters" type="button" class="rd-btn" title="All chapters">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>                                All chapters
+                            </button>
+                                                            <a href="/rita-the-oracles-chosen-chapter-2"                                     class="rd-end-next on-brand">
+                                    Next chapter
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>                                </a>
+                                                    </div>
+                    </div>
+                                        <div class="rd-share" style="max-width:720px;margin:1rem auto 0;">
+                        <section id="community-bar" class="cb-alone" data-design="1" aria-label="Share Rita, the Oracle’s Chosen Chapter 1" data-site-name="Rita, the Oracle’s Chosen Chapter 1" data-share-text="Read Rita, the Oracle’s Chosen Chapter 1 on Luna Toons" data-share-url="https://lunatoons.net/rita-the-oracles-chosen-chapter-1"><style>:root{--cb-rose:251,113,133;--cb-rose-ink:251,113,133;--cb-blurple:88,101,242;--cb-blurple-ink:#a9afff;--cb-sky:59,130,246;--cb-sky-ink:#7ab8ff}
+html[data-theme="light"]{--cb-rose:225,29,72;--cb-rose-ink:190,18,60;--cb-blurple-ink:#4752c4;--cb-sky-ink:#1d4ed8}
+#community-bar{margin-bottom:2.25rem}
+#community-bar .cb-grid{display:grid;gap:.75rem}
+#community-bar .cb-card{--cb-rgb:var(--zmio-accent-rgb,167,139,250);--cb-ink:var(--zmio-accent-soft,#a78bfa);position:relative;display:flex;align-items:center;gap:.875rem 1rem;padding:.875rem 1rem;border-radius:.75rem;border:1px solid rgb(var(--c-white) / .06);background:radial-gradient(130% 180% at 0% 0%,rgba(var(--cb-rgb),.11),transparent 58%),rgb(var(--c-surface));box-shadow:0 4px 20px rgba(0,0,0,.3);}
+html[data-theme="light"] #community-bar .cb-card{box-shadow:0 2px 6px -1px rgb(15 15 30 / .14),0 1px 2px rgb(15 15 30 / .08)}
+#community-bar .cb-tone-rose{--cb-rgb:var(--cb-rose);--cb-ink:rgb(var(--cb-rose-ink))}
+#community-bar .cb-tone-blurple{--cb-rgb:var(--cb-blurple);--cb-ink:var(--cb-blurple-ink)}
+#community-bar .cb-tone-sky{--cb-rgb:var(--cb-sky);--cb-ink:var(--cb-sky-ink)}
+#community-bar .cb-pill-ico{display:none;line-height:0}
+#community-bar .cb-mascot{display:none}
+#community-bar .cb-donate-actions{display:flex;align-items:center;gap:.5rem;margin-left:auto;flex-shrink:0}
+#community-bar .cb-brand-patreon{--cb-brand:#000}
+#community-bar .cb-brand-paypal{--cb-brand:#003087}
+#community-bar .cb-share-btn.cb-filled{border-color:transparent;background:var(--cb-brand);color:#fff}
+#community-bar .cb-info{display:flex;align-items:center;gap:.875rem;min-width:0;flex:1 1 auto}
+#community-bar .cb-tile{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;border-radius:.75rem;background:rgba(var(--cb-rgb),.15);color:var(--cb-ink)}
+#community-bar .cb-text{min-width:0}
+#community-bar .cb-title{font-size:.875rem;font-weight:700;line-height:1.35;color:rgb(var(--c-white))}
+#community-bar .cb-sub{margin-top:.125rem;font-size:.75rem;line-height:1.45;color:rgb(var(--c-white) / calc(var(--ta-b,0) + var(--ta-m,1) * .55))}
+#community-bar .cb-pill{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;height:2.25rem;padding:0 1rem;border:1px solid rgba(var(--cb-rgb),.34);border-radius:.5rem;background:rgba(var(--cb-rgb),.14);color:var(--cb-ink);font:inherit;font-size:.8125rem;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s,transform .1s}
+#community-bar .cb-pill:active{transform:scale(.97)}
+#community-bar .cb-share-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-left:auto}
+#community-bar .cb-share-btn{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;padding:0;border:1px solid rgb(var(--c-white) / .1);border-radius:9999px;background:rgb(var(--c-white) / .05);color:rgb(var(--c-white) / calc(var(--ta-b,0) + var(--ta-m,1) * .6));cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,color .15s,transform .1s}
+/* a share button's border goes transparent whenever it is filled (hover, focus, the filled donate marks) and a gradient
+   fill — the accent's — would repeat under it as a 1px rim: every fill of the button runs to its outer edge instead */
+#community-bar .cb-share-btn{background-origin:border-box!important}
+#community-bar .cb-share-btn svg{width:1rem;height:1rem}
+#community-bar .cb-share-btn[hidden]{display:none}
+#community-bar .cb-share-btn:active{transform:scale(.94)}
+#community-bar .cb-brand-facebook{--cb-brand:#1877f2}
+#community-bar .cb-brand-x{--cb-brand:#000}
+#community-bar .cb-brand-whatsapp{--cb-brand:#25d366}
+#community-bar .cb-brand-telegram{--cb-brand:#26a5e4}
+#community-bar .cb-brand-reddit{--cb-brand:#ff4500}
+#community-bar .cb-brand-accent{--cb-brand:var(--zmio-accent-pill-bg,linear-gradient(135deg,rgb(109,40,217),rgb(167,139,250)))}
+#community-bar .cb-share-btn:focus-visible{border-color:transparent;background:var(--cb-brand,rgb(var(--c-white) / .2));color:#fff}
+#community-bar .cb-ico-link,#community-bar .cb-ico-done{display:inline-flex}
+#community-bar .cb-ico-done,#community-bar .cb-share-btn.is-copied .cb-ico-link{display:none}
+#community-bar .cb-share-btn.is-copied .cb-ico-done{display:inline-flex}
+#community-bar .cb-share-btn.is-copied{border-color:rgb(var(--c-emerald) / .4);background:rgb(var(--c-emerald) / .16);color:rgb(var(--c-emerald))}
+#community-bar .cb-live{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#community-bar .cb-pill:focus-visible,#community-bar .cb-share-btn:focus-visible{outline:2px solid rgb(var(--c-white) / .75);outline-offset:2px}
+@media (hover:hover){
+#community-bar .cb-pill:hover{border-color:rgba(var(--cb-rgb),.55);background:rgba(var(--cb-rgb),.24)}
+#community-bar .cb-share-btn:hover{border-color:transparent;background:var(--cb-brand,rgb(var(--c-white) / .2));color:#fff}
+#community-bar .cb-share-btn.is-copied:hover{border-color:rgb(var(--c-emerald) / .4);background:rgb(var(--c-emerald) / .16);color:rgb(var(--c-emerald))}
+}
+@media (max-width:639px){#community-bar .cb-share{flex-wrap:wrap}#community-bar .cb-share-actions{flex-basis:100%;margin-left:0}}
+@media (max-width:359px){#community-bar .cb-card:not(.cb-share){flex-wrap:wrap}#community-bar .cb-card:not(.cb-share) .cb-pill{width:100%}}
+#community-bar .cb-close{display:none;position:absolute;top:.5rem;right:.5rem;z-index:1;width:1.75rem;height:1.75rem;padding:0;border:0;border-radius:.5rem;background:rgb(var(--c-white) / .06);color:rgb(var(--c-white) / calc(var(--ta-b,0) + var(--ta-m,1) * .55));cursor:pointer;align-items:center;justify-content:center}
+#community-bar .cb-close svg{width:.875rem;height:.875rem}
+#community-bar .cb-close:hover,#community-bar .cb-close:focus-visible{background:rgb(var(--c-white) / .12);color:rgb(var(--c-white));outline:none}
+@media (max-width:639px){#community-bar{margin-bottom:1.125rem}#community-bar .cb-close{display:flex}#community-bar .cb-share{padding-right:2.75rem}}
+@media (min-width:640px){#community-bar .cb-grid{gap:1rem}}
+@media (min-width:768px){
+#community-bar .cb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#community-bar .cb-share,#community-bar .cb-grid.cb-solo .cb-card{grid-column:1/-1}
+}
+@media (min-width:1024px){#community-bar .cb-grid.cb-four{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){#community-bar .cb-pill,#community-bar .cb-share-btn{transition:none}}#community-bar.cb-alone{margin-bottom:0}
+#community-bar.cb-alone .cb-card{flex:1 1 100%;min-width:0}
+#community-bar.cb-alone .cb-share{flex-wrap:wrap}
+#community-bar.cb-alone .cb-info{flex:1 1 13rem}
+#community-bar.cb-alone .cb-share-actions{flex:0 1 auto;margin-left:0}
+#community-bar.cb-alone .cb-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#community-bar.cb-alone[data-design="2"] .cb-share .cb-sub{display:block}
+#community-bar.cb-alone[data-design="2"] .cb-share .cb-title{white-space:normal}
+@media (max-width:639px){#community-bar.cb-alone:not([data-design="4"]) .cb-share{padding-right:1rem}}</style><div class="cb-grid cb-solo"><div class="cb-card cb-share cb-tone-accent"><div class="cb-info"><span class="cb-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" d="m16.407 6.81l-6 3.145m0 4.089l6 3.145M11 12a4 4 0 1 1-8 0a4 4 0 0 1 8 0Zm10-6.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0Zm0 13a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0Z"/></svg></span><div class="cb-text"><div class="cb-title">Share this chapter</div><div class="cb-sub">to your friends</div></div></div><div class="cb-share-actions" role="group" aria-label="Share Rita, the Oracle’s Chosen Chapter 1"><button type="button" class="cb-share-btn cb-brand-accent" data-cb-native hidden aria-label="Share" title="Share"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" d="m16.407 6.81l-6 3.145m0 4.089l6 3.145M11 12a4 4 0 1 1-8 0a4 4 0 0 1 8 0Zm10-6.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0Zm0 13a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0Z"/></svg></button><a class="cb-share-btn cb-brand-facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Flunatoons.net%2Frita-the-oracles-chosen-chapter-1" target="_blank" rel="noopener noreferrer nofollow" aria-label="Share on Facebook" title="Facebook"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978c.401 0 .955.042 1.468.103a9 9 0 0 1 1.141.195v3.325a9 9 0 0 0-.653-.036a27 27 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.7 1.7 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103l-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647"/></svg></a><a class="cb-share-btn cb-brand-x" href="https://twitter.com/intent/tweet?url=https%3A%2F%2Flunatoons.net%2Frita-the-oracles-chosen-chapter-1&amp;text=Read%20Rita%2C%20the%20Oracle%E2%80%99s%20Chosen%20Chapter%201%20on%20Luna%20Toons" target="_blank" rel="noopener noreferrer nofollow" aria-label="Share on X" title="X"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14.234 10.162L22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299l-.929-1.329L3.076 1.56h3.182l5.965 8.532l.929 1.329l7.754 11.09h-3.182z"/></svg></a><a class="cb-share-btn cb-brand-whatsapp" href="https://wa.me/?text=Read%20Rita%2C%20the%20Oracle%E2%80%99s%20Chosen%20Chapter%201%20on%20Luna%20Toons%20https%3A%2F%2Flunatoons.net%2Frita-the-oracles-chosen-chapter-1" target="_blank" rel="noopener noreferrer nofollow" aria-label="Share on WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967c-.273-.099-.471-.148-.67.15c-.197.297-.767.966-.94 1.164c-.173.199-.347.223-.644.075c-.297-.15-1.255-.463-2.39-1.475c-.883-.788-1.48-1.761-1.653-2.059c-.173-.297-.018-.458.13-.606c.134-.133.298-.347.446-.52s.198-.298.298-.497c.099-.198.05-.371-.025-.52s-.669-1.612-.916-2.207c-.242-.579-.487-.5-.669-.51a13 13 0 0 0-.57-.01c-.198 0-.52.074-.792.372c-.272.297-1.04 1.016-1.04 2.479c0 1.462 1.065 2.875 1.213 3.074s2.096 3.2 5.077 4.487c.709.306 1.262.489 1.694.625c.712.227 1.36.195 1.871.118c.571-.085 1.758-.719 2.006-1.413s.248-1.289.173-1.413c-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214l-3.741.982l.998-3.648l-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884c2.64 0 5.122 1.03 6.988 2.898a9.82 9.82 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.82 11.82 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.9 11.9 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.82 11.82 0 0 0-3.48-8.413"/></svg></a><a class="cb-share-btn cb-brand-telegram" href="https://t.me/share/url?url=https%3A%2F%2Flunatoons.net%2Frita-the-oracles-chosen-chapter-1&amp;text=Read%20Rita%2C%20the%20Oracle%E2%80%99s%20Chosen%20Chapter%201%20on%20Luna%20Toons" target="_blank" rel="noopener noreferrer nofollow" aria-label="Share on Telegram" title="Telegram"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12a12 12 0 0 0 12-12A12 12 0 0 0 12 0zm4.962 7.224c.1-.002.321.023.465.14a.5.5 0 0 1 .171.325c.016.093.036.306.02.472c-.18 1.898-.962 6.502-1.36 8.627c-.168.9-.499 1.201-.82 1.23c-.696.065-1.225-.46-1.9-.902c-1.056-.693-1.653-1.124-2.678-1.8c-1.185-.78-.417-1.21.258-1.91c.177-.184 3.247-2.977 3.307-3.23c.007-.032.014-.15-.056-.212s-.174-.041-.249-.024q-.159.037-5.061 3.345q-.72.495-1.302.48c-.428-.008-1.252-.241-1.865-.44c-.752-.245-1.349-.374-1.297-.789q.04-.324.893-.663q5.247-2.286 6.998-3.014c3.332-1.386 4.025-1.627 4.476-1.635"/></svg></a><a class="cb-share-btn cb-brand-reddit" href="https://www.reddit.com/submit?url=https%3A%2F%2Flunatoons.net%2Frita-the-oracles-chosen-chapter-1&amp;title=Read%20Rita%2C%20the%20Oracle%E2%80%99s%20Chosen%20Chapter%201%20on%20Luna%20Toons" target="_blank" rel="noopener noreferrer nofollow" aria-label="Share on Reddit" title="Reddit"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286A.72.72 0 0 0 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0m4.388 3.199a1.999 1.999 0 1 1-1.947 2.46v.002a2.37 2.37 0 0 0-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363a2.802 2.802 0 1 1 2.908 4.753c-.088 3.256-3.637 5.876-7.997 5.876c-4.361 0-7.905-2.617-7.998-5.87a2.8 2.8 0 0 1 1.189-5.34c.645 0 1.239.218 1.712.585c1.275-.79 2.881-1.291 4.64-1.365v-.01a3.23 3.23 0 0 1 2.88-3.207a2 2 0 0 1 1.959-1.595m-8.085 8.376c-.784 0-1.459.78-1.506 1.797s.64 1.429 1.426 1.429s1.371-.369 1.418-1.385s-.553-1.841-1.338-1.841m7.406 0c-.786 0-1.385.824-1.338 1.841s.634 1.385 1.418 1.385c.785 0 1.473-.413 1.426-1.429c-.046-1.017-.721-1.797-1.506-1.797m-3.703 4.013c-.974 0-1.907.048-2.77.135a.222.222 0 0 0-.183.305a3.2 3.2 0 0 0 2.953 1.964a3.2 3.2 0 0 0 2.953-1.964a.222.222 0 0 0-.184-.305a28 28 0 0 0-2.769-.135"/></svg></a><button type="button" class="cb-share-btn cb-brand-accent" data-cb-copy data-url="https://lunatoons.net/rita-the-oracles-chosen-chapter-1" aria-label="Copy link" title="Copy link"><span class="cb-ico-link"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" d="m11.646 5.989l-1.414-1.414a4 4 0 1 0-5.657 5.656l2.829 2.829a4 4 0 0 0 5.657 0m-.707 4.95l1.414 1.414a4 4 0 1 0 5.657-5.657l-2.829-2.828a4 4 0 0 0-5.657 0"/></svg></span><span class="cb-ico-done"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="m3.514 11.83l5.657 5.656L20.485 6.172"/></svg></span></button></div></div></div><span class="cb-live" data-cb-live role="status" aria-live="polite"></span></section>                    </div>
+                                                    <div id="rd-comments-anchor" class="mx-auto w-full px-4 mt-8" style="max-width:1030px;">
+                                                <script src="/assets/scripts/zmio-comments.js?v=1795073625" defer></script>
+        <section class="zc" data-zmio-comments data-src="https://zmio.org/post?color=08080a&amp;host=lunatoons.org&amp;path=%2Fseries%2F658278000f7-6582a084677%2F&amp;client_only=1&amp;profile=0" data-origin="https://zmio.org" data-client="" data-sign-in="/?auth" aria-label="Comments">
+                    <h2 class="text-lg font-bold text-white mb-3">Comments</h2>
+                <div class="zc-frame rounded-xl border border-white/[0.06] overflow-hidden" style="background:rgb(var(--c-page));min-height:12rem;">
+            <div class="zc-wait flex items-center justify-center gap-2 text-sm" style="min-height:12rem;color:rgb(var(--c-white) / calc(var(--ta-b,0) + var(--ta-m,1) * .4));">
+                <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M12 3a9 9 0 1 0 9 9" /></svg>
+                Loading comments…
+            </div>
+        </div>
+    </section>                    </div>
+                                
+                        </div>
+
+                            <!-- MangaDex-style shell (reader-ui.js): bottom progress bar, the desktop's floating menu tab and the reader menu —
+             docked on the right on desktop, a bottom sheet (components/bottom-sheet) opened from the bottom bar on phones -->
+                <div id="rd-progress" aria-hidden="true"></div>                <button id="rd-menu-tab" type="button" title="Reader menu (M)" aria-label="Open reader menu"
+                    aria-controls="reader-menu" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M15 4v16M18 8.5h-.01M18 11.5h-.01"/></svg>                </button>
+                                <aside id="reader-menu" aria-label="Reader menu"
+                    class="bg-surface border-l border-white/[0.06]">
+                    <!-- same header as #panel-chapters below: classes, close button and icon -->
+                    <div class="rd-menu-head flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.06]">
+                        <div class="min-w-0 flex-1">
+                            <a href="/rita-the-oracles-chosen"
+                                class="rd-menu-series text-base font-bold text-white">Rita, the Oracle’s Chosen</a>
+                            <div class="rd-menu-ch text-xs text-white/50 truncate">
+                                Chapter 1                            </div>
+                        </div>
+                        <button id="rd-menu-close" type="button" title="Close menu" aria-label="Close menu"
+                            class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors bg-transparent border-0 cursor-pointer shrink-0">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-white/50" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>                        </button>
+                    </div>
+                    <div class="rd-menu-body" data-sheet-scroll>
+                        <!-- chapter: previous / list / next -->
+                        <div class="rd-nav-row">
+                                                            <span class="rd-btn rd-nav-arrow" aria-disabled="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>                                </span>
+                                                        <button id="rd-ch-list" type="button" class="rd-btn rd-grow" title="All chapters">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>                                <span class="rd-trunc">Chapter 1</span>
+                            </button>
+                                                            <a href="/rita-the-oracles-chosen-chapter-2"                                     class="rd-btn rd-nav-arrow" title="Next chapter">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>                                </a>
+                                                    </div>
+                        <!-- page: previous / picker / next (paged modes) -->
+                        <div class="rd-nav-row rd-paged-only rd-image-only">
+                            <button id="rd-pg-prev" type="button" class="rd-btn rd-nav-arrow" title="Previous page">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>                            </button>
+                            <label class="rd-sel-wrap rd-grow">
+                                <select id="rd-page-select" class="rd-sel" aria-label="Go to page">
+                                                                            <option value="1">Pg. 1 / 12</option>
+                                                                            <option value="2">Pg. 2 / 12</option>
+                                                                            <option value="3">Pg. 3 / 12</option>
+                                                                            <option value="4">Pg. 4 / 12</option>
+                                                                            <option value="5">Pg. 5 / 12</option>
+                                                                            <option value="6">Pg. 6 / 12</option>
+                                                                            <option value="7">Pg. 7 / 12</option>
+                                                                            <option value="8">Pg. 8 / 12</option>
+                                                                            <option value="9">Pg. 9 / 12</option>
+                                                                            <option value="10">Pg. 10 / 12</option>
+                                                                            <option value="11">Pg. 11 / 12</option>
+                                                                            <option value="12">Pg. 12 / 12</option>
+                                                                    </select>
+                            </label>
+                            <button id="rd-pg-next" type="button" class="rd-btn rd-nav-arrow" title="Next page">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>                            </button>
+                        </div>
+                        <p class="rd-sect">Reading</p>
+                        <div class="rd-opt rd-image-only" data-rd-opt="mode">
+                            <button type="button" class="rd-opt-head" aria-haspopup="listbox" aria-expanded="false"><span
+                                    class="rd-opt-ico"></span><span class="rd-opt-label"></span><span
+                                    class="rd-opt-val"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="rd-opt-chev" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+                            <div class="rd-opt-list" role="listbox" hidden></div>
+                        </div>
+                        <div class="rd-opt rd-image-only" data-rd-opt="fit">
+                            <button type="button" class="rd-opt-head" aria-haspopup="listbox" aria-expanded="false"><span
+                                    class="rd-opt-ico"></span><span class="rd-opt-label"></span><span
+                                    class="rd-opt-val"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="rd-opt-chev" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+                            <div class="rd-opt-list" role="listbox" hidden></div>
+                        </div>
+                        <div class="rd-row rd-row-slider rd-seg-row rd-paged-only" data-rd-seg-row="dir">
+                            <div class="rd-row-head"><span class="rd-row-label">Direction</span></div>
+                            <div class="rd-seg" role="radiogroup" aria-label="Direction" data-rd-seg="dir"></div>
+                        </div>
+                        <div class="rd-row rd-row-slider rd-seg-row rd-paged-only" data-rd-seg-row="turn">
+                            <div class="rd-row-head"><span class="rd-row-label">Page turn</span></div>
+                            <div class="rd-seg" role="radiogroup" aria-label="Page turn effect" data-rd-seg="turn"></div>
+                        </div>
+                        <div class="rd-row rd-row-slider rd-strip-only">
+    <div class="rd-row-head"><span class="rd-row-label">Container width</span><span id="width-val" class="rd-row-val">720px</span></div>
+    <input id="width-slider" type="range" min="400" max="1200" step="20" value="720" class="rd-range" aria-label="Container width">
+</div>
+                        <p class="rd-sect" id="rd-settings-sect">Interface</p>
+                        <div class="rd-row rd-row-slider rd-seg-row rd-image-only" data-rd-seg-row="pb">
+                            <div class="rd-row-head"><span class="rd-row-label">Progress bar</span></div>
+                            <div class="rd-seg" role="radiogroup" aria-label="Progress bar" data-rd-seg="pb"></div>
+                        </div>
+                        <div class="rd-row rd-row-slider rd-seg-row rd-pb-dep rd-image-only" data-rd-seg-row="pos">
+                            <div class="rd-row-head"><span class="rd-row-label">Progress bar position</span></div>
+                            <div class="rd-seg" role="radiogroup" aria-label="Progress bar position" data-rd-seg="pos"></div>
+                        </div>
+                        <div class="rd-row rd-row-slider rd-pb-size-row rd-pb-dep rd-image-only">
+                            <div class="rd-row-head"><span class="rd-row-label">Progress size</span><span id="rd-pb-size-val"
+                                    class="rd-row-val">7 px</span></div>
+                            <input id="rd-pb-size" type="range" min="2" max="24" step="1" value="7" class="rd-range"
+                                aria-label="Progress bar size">
+                        </div>
+                        <div class="rd-row rd-row-slider rd-seg-row rd-desktop-only" data-rd-seg-row="top">
+                            <div class="rd-row-head"><span class="rd-row-label">Top bar</span></div>
+                            <div class="rd-seg" role="radiogroup" aria-label="Top bar" data-rd-seg="top"></div>
+                        </div>
+                        <div class="rd-group">
+<div class="rd-row rd-row-toggle rd-strip-only rd-image-only"><span class="rd-row-label">Page numbers</span><button id="toggle-page-numbers" type="button" role="switch" aria-checked="false" class="rd-switch"><span id="toggle-knob" class="rd-switch-knob"></span></button></div>
+<div class="rd-row rd-row-toggle"><span class="rd-row-label">Double tap shows bars</span><button id="toggle-doubletap" type="button" role="switch" aria-checked="true" class="rd-switch" style="background:#a78bfa;"><span id="toggle-doubletap-knob" class="rd-switch-knob" style="transform:translateX(16px);"></span></button></div>
+<div class="rd-row rd-row-toggle"><span class="rd-row-label">Hide bars on scroll</span><button id="toggle-autohide-scroll" type="button" role="switch" aria-checked="true" class="rd-switch" style="background:#a78bfa;"><span id="toggle-autohide-scroll-knob" class="rd-switch-knob" style="transform:translateX(16px);"></span></button></div>
+</div>
+                        <p class="rd-sect" id="rd-as-title">Auto scroll</p>
+<div class="rd-group">
+    <div class="rd-row rd-row-slider rd-as">
+        <button id="settings-autoscroll-toggle" type="button" class="rd-btn rd-as-btn">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" id="settings-autoscroll-icon"><path d="M8 5v14l11-7z"/></svg>            <span id="settings-autoscroll-label">Play</span>
+        </button>
+        <div class="rd-as-speed">
+            <div class="rd-row-head"><span class="rd-row-label">Speed <span id="rd-as-interval" class="rd-row-val" hidden></span></span><span id="settings-autoscroll-speed-val" class="rd-row-val">3x</span></div>
+            <input id="settings-autoscroll-speed" type="range" min="1" max="10" step="1" value="3" class="rd-range" aria-label="Auto scroll speed">
+        </div>
+    </div>
+<div class="rd-row rd-row-toggle"><span class="rd-row-label">Start on chapter open</span><button id="toggle-autoscroll-auto" type="button" role="switch" aria-checked="false" class="rd-switch"><span id="toggle-autoscroll-auto-knob" class="rd-switch-knob"></span></button></div>
+<div class="rd-row rd-row-toggle"><span class="rd-row-label">Jump to next chapter</span><button id="toggle-autoscroll-next" type="button" role="switch" aria-checked="false" class="rd-switch"><span id="toggle-autoscroll-next-knob" class="rd-switch-knob"></span></button></div>
+</div>
+                                                <p class="rd-sect">Tools</p>
+                        <div class="rd-tools">
+                                                                                        <div id="rd-download" class="rd-btn rd-tool" role="button" tabindex="0"
+                                    title="Download for offline">
+                                    <button type="button" data-mo-reader class="mo-btn" title="Download for offline"></button>
+                                    <span class="rd-trunc">Download</span>
+                                </div>
+                                                                                        <button id="rd-comments" type="button" class="rd-btn rd-tool" title="Comments">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5M21 12c0 4.418-4.03 8-9 8a9.9 9.9 0 0 1-3.5-.63L3 21l1.63-4.07A7.4 7.4 0 0 1 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8Z"/></svg>                                    <span class="rd-trunc">Comments</span>
+                                </button>
+                                                    </div>
+                        <button id="btn-reset-settings" type="button" class="rd-btn rd-reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>Reset to defaults</span></button>
+                        <p class="rd-hint rd-desktop-only"><kbd>←</kbd> <kbd>→</kbd> turn pages (chapters on the strip) ·
+                            <kbd>Space</kbd> next page · <kbd>M</kbd> menu
+                        </p>
+                    </div>
+                    <div class="rd-menu-foot">
+                        <a href="/rita-the-oracles-chosen" class="rd-btn rd-grow">Go to series page</a>
+                        <a href="/" class="rd-btn rd-nav-arrow" title="Home">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>                        </a>
+                    </div>
+                </aside>
+                            
+            <!-- Chapters sidebar -->
+            <div id="panel-chapters"
+                class="hidden fixed top-0 right-0 bottom-0 z-[60] md:w-96 w-full bg-surface border-l border-white/[0.06] flex flex-col"
+                style="box-shadow:-4px 0 24px rgba(0,0,0,0.5);">
+                <div class="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
+                    <h2 class="text-base font-bold text-white">Chapters</h2>
+                    <div class="flex items-center gap-2">
+                                                    <div id="sidebar-ch-view-toggle" role="group" aria-label="Chapter view"
+                                class="flex items-center rounded-lg border border-white/[0.08] bg-white/5 p-0.5">
+                                <button type="button" data-view="list" aria-label="List view" title="List view"
+                                    class="flex items-center justify-center rounded-md p-1.5 transition-colors cursor-pointer"
+                                    style="color:rgb(var(--c-white) / calc(var(--ta-b,0) + var(--ta-m,1) * 0.4));">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>                                </button>
+                                <button type="button" data-view="grid" aria-label="Grid view" title="Grid view"
+                                    class="flex items-center justify-center rounded-md p-1.5 transition-colors cursor-pointer"
+                                    style="color:rgb(var(--c-white) / calc(var(--ta-b,0) + var(--ta-m,1) * 0.4));">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>                                </button>
+                            </div>
+                                                <button id="sidebar-sort-btn"
+                            class="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/5 px-3 py-1.5 text-xs font-medium text-white/50 hover:bg-white/10 hover:text-white/70 transition-colors cursor-pointer select-none"
+                            data-order="asc">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/></svg>                            <span id="sidebar-sort-label">Oldest</span>
+                        </button>
+                        <button id="btn-close-chapters"
+                            class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors bg-transparent border-0 cursor-pointer">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-white/50" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>                        </button>
+                    </div>
+                </div>
+                <div class="px-4 py-3 border-b border-white/[0.06]">
+                    <div class="relative">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/25" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 111 11a6 6 0 0116 0z"/></svg>                        <input id="sidebar-ch-search" type="text" placeholder="Go to chapter..."
+                            style="background:rgb(var(--c-white) / 0.04);outline:none;"
+                            class="w-full rounded-lg border border-white/[0.08] pl-9 pr-3 py-2 text-sm text-white/70 placeholder-white/25 focus:border-white/20 transition-colors">
+                    </div>
+                </div>
+                <link rel="stylesheet" href="/assets/styles/sidebar-chapters.css?v=6">
+                <div id="sidebar-ch-list" class="flex-1 overflow-y-auto" data-series-slug="rita-the-oracles-chosen"
+                    data-chapter-token="1">
+                    <div class="sidebar-ch-row flex items-center gap-3 px-4 py-3 border-t border-white/[0.04] animate-pulse"><div class="sch-thumb shrink-0 rounded bg-white/[0.06]"></div><div class="sch-info flex-1 min-w-0 space-y-2"><div class="h-3.5 rounded bg-white/[0.08]" style="width:30%;"></div><div class="h-2.5 w-16 rounded bg-white/[0.05]"></div></div></div><div class="sidebar-ch-row flex items-center gap-3 px-4 py-3 border-t border-white/[0.04] animate-pulse"><div class="sch-thumb shrink-0 rounded bg-white/[0.06]"></div><div class="sch-info flex-1 min-w-0 space-y-2"><div class="h-3.5 rounded bg-white/[0.08]" style="width:38%;"></div><div class="h-2.5 w-16 rounded bg-white/[0.05]"></div></div></div><div class="sidebar-ch-row flex items-center gap-3 px-4 py-3 border-t border-white/[0.04] animate-pulse"><div class="sch-thumb shrink-0 rounded bg-white/[0.06]"></div><div class="sch-info flex-1 min-w-0 space-y-2"><div class="h-3.5 rounded bg-white/[0.08]" style="width:46%;"></div><div class="h-2.5 w-16 rounded bg-white/[0.05]"></div></div></div><div class="sidebar-ch-row flex items-center gap-3 px-4 py-3 border-t border-white/[0.04] animate-pulse"><div class="sch-thumb shrink-0 rounded bg-white/[0.06]"></div><div class="sch-info flex-1 min-w-0 space-y-2"><div class="h-3.5 rounded bg-white/[0.08]" style="width:30%;"></div><div class="h-2.5 w-16 rounded bg-white/[0.05]"></div></div></div><div class="sidebar-ch-row flex items-center gap-3 px-4 py-3 border-t border-white/[0.04] animate-pulse"><div class="sch-thumb shrink-0 rounded bg-white/[0.06]"></div><div class="sch-info flex-1 min-w-0 space-y-2"><div class="h-3.5 rounded bg-white/[0.08]" style="width:38%;"></div><div class="h-2.5 w-16 rounded bg-white/[0.05]"></div></div></div><div class="sidebar-ch-row flex items-center gap-3 px-4 py-3 border-t border-white/[0.04] animate-pulse"><div class="sch-thumb shrink-0 rounded bg-white/[0.06]"></div><div class="sch-info flex-1 min-w-0 space-y-2"><div class="h-3.5 rounded bg-white/[0.08]" style="width:46%;"></div><div class="h-2.5 w-16 rounded bg-white/[0.05]"></div></div></div><div class="sidebar-ch-row flex items-center gap-3 px-4 py-3 border-t border-white/[0.04] animate-pulse"><div class="sch-thumb shrink-0 rounded bg-white/[0.06]"></div><div class="sch-info flex-1 min-w-0 space-y-2"><div class="h-3.5 rounded bg-white/[0.08]" style="width:30%;"></div><div class="h-2.5 w-16 rounded bg-white/[0.05]"></div></div></div><div class="sidebar-ch-row flex items-center gap-3 px-4 py-3 border-t border-white/[0.04] animate-pulse"><div class="sch-thumb shrink-0 rounded bg-white/[0.06]"></div><div class="sch-info flex-1 min-w-0 space-y-2"><div class="h-3.5 rounded bg-white/[0.08]" style="width:38%;"></div><div class="h-2.5 w-16 rounded bg-white/[0.05]"></div></div></div>                </div>
+                <script id="series-offline-data" type="application/json">
+                    {"seriesSlug":"rita-the-oracles-chosen","seriesTitle":"Rita, the Oracle’s Chosen","seriesCover":"https://wsrv.nl/?url=cdn.meowing.org/uploads/65827d4059c.avif\u0026w=200\u0026q=55"}                </script>
+            </div>
+
+            <!-- Settings panel: a hidden stub. The controls (components/reader-settings) live in the reader menu when the
+             shell is on; otherwise they sit in here, out of sight, so reader.js — which wires them and
+             #btn-close-settings unconditionally — keeps working. -->
+            <div id="panel-settings" class="hidden">
+                <button id="btn-close-settings" type="button" class="hidden" aria-hidden="true"></button>
+                            </div>
+
+            <!-- Panel backdrop -->
+            <div id="panel-backdrop" class="hidden fixed inset-0 z-[55] bg-black/40" id="panel-backdrop"></div>
+            </div>
+
+            <script>
+                window.__READER_HAS_NOTES__ = false;
+                window.__READER_LOCKED__ = false;
+                window.__READER_PAGES__ = 12;
+                window.__READER_AUTH__ = false;
+                window.__READER_SERIES_UID__ = "658278000f7";
+                window.__READER_CHAPTER_UID__ = "6582a084677";
+            </script>
+                        <script src="/assets/scripts/chapter-parts.js?v=1796008236"></script>
+            <script src="/assets/scripts/reader.js?clear=1796031288"></script>
+                            <script src="/assets/scripts/reader-ui.js?v=1795073633"></script>
+                                    <script src="/assets/scripts/offline.js?v=20"  defer></script>
+                                        <script src="/assets/scripts/reader-view-beacon.js?v=1"></script>
+                        
+
+                <div id="lightbox" class="hidden fixed inset-0 z-[100] bg-black/90 items-center justify-center p-4"
+            role="dialog" aria-modal="true">
+            <button
+                class="absolute top-4 right-4 text-white/50 hover:text-white transition-colors bg-transparent border-0 cursor-pointer p-2"
+                onclick="closeLightbox()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>            </button>
+            <img id="lightbox-img" src="" alt="" class="max-h-[90vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
+                onclick="event.stopPropagation()">
+        </div>
+
+        <script>
+            window.__APP__ = {
+                lmOffset: 0, // profile reading list: API rows consumed so far (a public list can skip rows that have no card)
+                website: "lunatoons.org",
+                seriesUid: "658278000f7"            };
+        </script>
+                <script src="/assets/scripts/series.js?clear=22"></script>
+                                    <script
+                src="/components/community-bar/index.js?v=1795713137"
+                defer></script>
+                <script src="/assets/scripts/user-menu.js?v=2" defer></script>
+                <script src="/assets/scripts/notif-menu.js?v=2" defer></script>
+                <script src="/assets/scripts/profile-notif-items.js?v=1" defer></script>
+        <script src="/assets/scripts/bookmark-init.js?v=5" defer></script>
+                <script src="/assets/scripts/reviews.js?v=1795712737" defer>
+        </script>
+        <script
+            src="/assets/scripts/featured-slider.js?v=1795073630"
+            defer></script>
+                <script
+            src="/assets/scripts/filter-select.js?v=1795073621"
+            defer></script>
+            </main><!-- #page-content -->
+    <script src="/assets/scripts/page-loader.js?v=1" defer></script>
+
+    
+    
+            <link rel="stylesheet"
+            href="/assets/styles/chapter-lock.css?v=1795073646">
+        <script src="/assets/scripts/chapter-lock.js?v=1795073634"
+            data-auth="0"
+            data-subs="0" defer></script>
+    
+    </body>
+
+</html>

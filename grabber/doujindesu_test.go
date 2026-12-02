@@ -397,3 +397,21 @@ func TestDoujinDesuFailClosed(t *testing.T) {
 		}
 	})
 }
+
+func TestDoujinDesuLinkedID(t *testing.T) {
+	const id = "0b8c3f1e-2d4a-4e5b-9f6a-7c8d9e0f1a2b"
+	cases := map[string]string{
+		"https://doujin.desu.xxx/reader/" + id:                id,
+		"https://doujin.desu.xxx/reader/" + id + "/":          id,
+		"https://www.doujin.desu.xxx/reader/" + id + "?x=1#p": id,
+		"https://doujin.desu.xxx/manga/some-slug":             "",
+		"https://doujin.desu.xxx/manga/some-slug/":            "",
+		"https://doujin.desu.xxx/":                            "",
+	}
+	for link, want := range cases {
+		d := &DoujinDesu{Grabber: &Grabber{URL: link, link: link}}
+		if got := d.LinkedID(); got != want {
+			t.Errorf("LinkedID(%s) = %q, want %q", link, got, want)
+		}
+	}
+}

@@ -46,6 +46,26 @@ func LinkedIndex(site Site, chapters Filterables) (index int, named bool) {
 	return -1, true
 }
 
+// listedID returns the Chapter.ID of the one listed chapter match accepts, ""
+// when it accepts none or several, so a link never lands on a guessed release
+func listedID(chapters Filterables, match func(Filterable) bool) string {
+	var found Filterable
+	for _, c := range chapters {
+		if !match(c) {
+			continue
+		}
+		if found != nil {
+			return ""
+		}
+		found = c
+	}
+	r, ok := found.(interface{ GetID() string })
+	if !ok {
+		return ""
+	}
+	return r.GetID()
+}
+
 // pathLinkedID is LinkedID for a grabber whose Chapter.IDs are the chapterURLID
 // of its hrefs: the pasted link's, "" when the link is series, the page the
 // listing was read from, so a series link names nothing

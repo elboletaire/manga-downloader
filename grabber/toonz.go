@@ -22,7 +22,8 @@ import (
 // "Show all" button, the pages from the reader's RSC payload.
 type Toonz struct {
 	*Grabber
-	series *toonzSeries
+	series   *toonzSeries
+	chapters Filterables
 
 	// sessionMu serialises the session refreshes; generation counts them, so
 	// chapters that fail together render the series page once. A failed refresh
@@ -118,8 +119,18 @@ func (t *Toonz) FetchChapters() (Filterables, []error) {
 			URL: strings.TrimRight(t.URL, "/") + "/chapter/" + strings.TrimPrefix(c.Slug, "chapter-"),
 		})
 	}
+	t.chapters = chapters
 
 	return chapters, nil
+}
+
+// LinkedID returns the release a reader link (/{category}/{slug}/chapter/{n}) names, by its listed URL's path
+func (t *Toonz) LinkedID() string {
+	link := t.pasted()
+	return listedID(t.chapters, func(f Filterable) bool {
+		c, ok := f.(*ToonzChapter)
+		return ok && samePath(link, c.URL)
+	})
 }
 
 // FetchChapter fetches the reader page and returns its pages

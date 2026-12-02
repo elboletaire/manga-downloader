@@ -53,8 +53,10 @@ const (
 var batcaveOrigin = "https://batcave.biz"
 
 var (
-	batcaveHostRe       = regexp.MustCompile(`(?i)^(?:https?://)?(?:www\.)?batcave\.biz(?:[/?#]|$)`)
-	batcaveReaderRe     = regexp.MustCompile(`^/reader/(\d+)/`)
+	batcaveHostRe   = regexp.MustCompile(`(?i)^(?:https?://)?(?:www\.)?batcave\.biz(?:[/?#]|$)`)
+	batcaveReaderRe = regexp.MustCompile(`^/reader/(\d+)/`)
+	// batcaveReaderIDRe captures the chapter id out of a reader path (/reader/{news_id}/{chapter_id})
+	batcaveReaderIDRe   = regexp.MustCompile(`^/reader/\d+/(\d+)(?:/|$)`)
 	batcaveSeriesDataRe = regexp.MustCompile(`(?s)window\.__DATA__ = (\{.*?\});</script>`)
 	batcaveReaderDataRe = regexp.MustCompile(`(?s)window\.__DATA__ = (\{.*?\});\s*if\(window\.__DATA__\.images`)
 	// batcaveIssueRe matches a title that ends in its issue number ("#15", "Issue 15")
@@ -91,6 +93,19 @@ func (b *Batcave) resolveSeriesURL() {
 		return
 	}
 	b.URL = batcaveOrigin + u.Path
+}
+
+// LinkedID returns the chapter a reader link (/reader/{news_id}/{chapter_id}) names, "" for a series link
+func (b *Batcave) LinkedID() string {
+	raw := b.pasted()
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return submatch(batcaveReaderIDRe, u.Path, 1)
 }
 
 // FetchTitle fetches and returns the manga title

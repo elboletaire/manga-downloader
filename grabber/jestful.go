@@ -34,13 +34,17 @@ import (
 // stripping the "bsaq-" prefix and the "-chapter-N" suffix.
 type Jestful struct {
 	*Grabber
-	title string
+	title    string
+	chapters Filterables
 }
 
 // jestfulChapterRe matches chapter URLs like
 // https://jestful.net/bsaq-hwms-jitsu-wa-ore-saikyou-deshita-chapter-154.html
 // and decimal variants (chapter-154.5). www., query strings and fragments are tolerated.
 var jestfulChapterRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?jestful\.net/[^/]+-chapter-[\d.]+[^/]*\.html(?:[?#].*)?$`)
+
+// jestfulReaderTokenRe captures the chapter token (its number, as written) of a reader path
+var jestfulReaderTokenRe = regexp.MustCompile(`^/bsaq-.+-chapter-([^/]+)\.html$`)
 
 // jestfulChapterSlugRe extracts the slug from a chapter URL.
 // Chapter URL format: https://jestful.net/bsaq-<slug>-chapter-<N>.html
@@ -160,7 +164,21 @@ func (m *Jestful) FetchChapters() (Filterables, []error) {
 		})
 	}
 
+	m.chapters = chapters
+
 	return chapters, nil
+}
+
+// LinkedID returns the release a reader link (/bsaq-{slug}-chapter-{n}.html) names, by its listed chapter token
+func (m *Jestful) LinkedID() string {
+	token := submatch(jestfulReaderTokenRe, m.pastedURL().Path, 1)
+	if token == "" {
+		return ""
+	}
+	return listedID(m.chapters, func(f Filterable) bool {
+		c, ok := f.(*JestfulChapter)
+		return ok && c.Slug == token
+	})
 }
 
 // FetchChapter fetches a chapter and its pages

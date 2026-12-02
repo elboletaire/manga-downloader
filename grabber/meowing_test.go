@@ -151,3 +151,26 @@ func TestMeowingFetchChapter(t *testing.T) {
 		t.Error("FetchChapter on a locked reader succeeded, want an error")
 	}
 }
+
+// TestMeowingLinkRoundTrip lands reader links on the release their listed row names,
+// on the listed host and on its www. alias
+func TestMeowingLinkRoundTrip(t *testing.T) {
+	const series = "https://lunatoons.net/rita-the-oracles-chosen"
+	fixtures := map[string]string{}
+	for _, origin := range []string{"https://lunatoons.net", "https://www.lunatoons.net"} {
+		fixtures[origin+"/rita-the-oracles-chosen"] = "meowing/series.html"
+		fixtures[origin+"/rita-the-oracles-chosen/"] = "meowing/series.html"
+		fixtures[origin+"/rita-the-oracles-chosen-chapter-1"] = "meowing/reader.html"
+		fixtures[origin+"/rita-the-oracles-chosen-chapter-1/"] = "meowing/reader.html"
+		fixtures[origin+"/?_chapters_html=1&series_slug=rita-the-oracles-chosen&series_uid=658278000f7"] = "meowing/chapters.json"
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewMeowing(g) }, fixtures, []linkCase{
+		{link: "https://lunatoons.net/rita-the-oracles-chosen-chapter-1", wantID: "6582a084677"},
+		{link: "https://lunatoons.net/rita-the-oracles-chosen-chapter-1/", wantID: "6582a084677"},
+		{link: "https://www.lunatoons.net/rita-the-oracles-chosen-chapter-1", wantID: "6582a084677"},
+		{link: "https://lunatoons.net/rita-the-oracles-chosen-chapter-1?x=1#top", wantID: "6582a084677"},
+		// a series link names nothing, with or without its slash
+		{link: series, wantID: ""},
+		{link: series + "/", wantID: ""},
+	})
+}
