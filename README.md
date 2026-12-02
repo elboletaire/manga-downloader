@@ -371,7 +371,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [apcomics.org](https://apcomics.org) | English | 2026-11-23 |
 | [apenasuma-fa.blogspot.com](https://apenasuma-fa.blogspot.com) | Portuguese | 2026-11-30 |
 | [apollcomics.es](https://apollcomics.es) | Spanish | 2026-11-30 |
-| [aquamanga.io](https://aquamanga.io) | English, manhua | 2026-11-29 |
+| [aquamanga.io](https://aquamanga.io) | English, manhua | 2026-12-02 |
 | [aquareader.org](https://aquareader.org) | English | ❌ failing since 2026-11-29 (checked 2026-11-29) |
 | [arbxcomix.com](https://arbxcomix.com) | Arabic, mostly NSFW | 2026-11-23 |
 | [archiviumbar.com](https://archiviumbar.com) | Spanish | 2026-11-30 |
@@ -477,7 +477,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [feelweb.jp](https://feelweb.jp) | Japanese, Feel Web (GigaViewer) | 2026-11-23 |
 | [fenixproject.website](https://fenixproject.website) | Portuguese | 2026-11-23 |
 | [fin-manga.com](https://www.fin-manga.com) | Thai, some NSFW | 2026-11-30 |
-| [flamecomics.xyz](https://flamecomics.xyz) | Flame Comics, former Flame Scans | 2026-11-23 |
+| [flamecomics.xyz](https://flamecomics.xyz) | Flame Comics, former Flame Scans | 2026-12-02 |
 | [flash-manga.net](https://www.flash-manga.net) | Thai | 2026-11-23 |
 | [fmteam.fr](https://fmteam.fr) |  | 2026-11-23 |
 | [frieren.online](https://ww5.frieren.online) | English | 2026-11-30 |
@@ -534,7 +534,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [imanevilgod.com](https://imanevilgod.com) | English, single series | 2026-11-23 |
 | [infrafandub.com](https://infrafandub.com) | Spanish | 2026-11-30 |
 | [inkapk.net](https://inkapk.net) | Portuguese | 2026-11-30 |
-| [inmanga.com](https://inmanga.com) |  | 2026-11-30 |
+| [inmanga.com](https://inmanga.com) |  | 2026-12-02 |
 | [inu-manga.net](https://www.inu-manga.net) | Thai | 2026-11-30 |
 | [inventariooculto.com](https://inventariooculto.com) | Spanish | 2026-11-30 |
 | [izanamiscans.my.id](https://izanamiscans.my.id) | Indonesian | 2026-11-30 |
@@ -595,7 +595,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [lepoytl.my.id](https://www.lepoytl.my.id) | Indonesian | 2026-11-30 |
 | [ler999.blogspot.com](https://ler999.blogspot.com) | Portuguese | 2026-10-19 |
 | [lgbtics.com](https://lgbtics.com) | English, NSFW | 2026-11-23 |
-| [lhtranslation.net](https://lhtranslation.net) | LHTranslation | 2026-11-30 |
+| [lhtranslation.net](https://lhtranslation.net) | LHTranslation | 2026-12-02 |
 | [lianscans.com](https://www.lianscans.com) | Indonesian, mostly NSFW | 2026-11-23 |
 | [lilymanga.net](https://lilymanga.net) | yuri, some NSFW | 2026-11-29 |
 | [limonmanga.com](https://limonmanga.com) |  | 2026-10-18 |
@@ -666,7 +666,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangaonline.fun](https://mangaonline.fun) | MangaOnline, English | 2026-11-30 |
 | [mangaowl.io](https://mangaowl.io) | English | 2026-11-30 |
 | [mangapanda.onl](https://mangapanda.onl) | MangaPanda, English | 2026-11-30 |
-| [mangapark.cc](https://mangapark.cc) | MangaPark | 2026-11-30 |
+| [mangapark.cc](https://mangapark.cc) | MangaPark | 2026-12-02 |
 | [mangapark.tv](https://mangapark.tv) | English, unrelated to mangapark.cc | 2026-11-30 |
 | [mangapill.com](https://mangapill.com) |  | 2026-11-30 |
 | [mangaplus.shueisha.co.jp](https://mangaplus.shueisha.co.jp) | Manga Plus, Shueisha's official reader | 2026-11-23 |
