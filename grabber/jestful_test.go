@@ -115,11 +115,13 @@ func TestJestfulLinkedID(t *testing.T) {
 		&JestfulChapter{Chapter: Chapter{Number: 155, ID: "1003"}, ID: "1003", Slug: "155"},
 	}}
 	cases := map[string]string{
-		"https://jestful.net/bsaq-hwms-jitsu-wa-ore-saikyou-deshita-chapter-154.html":           "1001",
-		"https://www.jestful.net/bsaq-hwms-jitsu-wa-ore-saikyou-deshita-chapter-154.5.html?x=1": "1002",
-		"https://jestful.net/bsaq-chapter-1-chapter-155.html":                                   "1003",
-		"https://jestful.net/bsaq-hwms-jitsu-wa-ore-saikyou-deshita-chapter-156.html":           "",
-		"https://jestful.net/hwms-jitsu-wa-ore-saikyou-deshita.html":                            "",
+		"https://jestful.net/bsaq-hwms-jitsu-wa-ore-saikyou-deshita-chapter-154.html":               "1001",
+		"https://www.jestful.net/bsaq-hwms-jitsu-wa-ore-saikyou-deshita-chapter-154.5.html?x=1":     "1002",
+		"https://jestful.net/bsaq-hwms-jitsu-wa-ore-saikyou-deshita-chapter-154.html#top":           "1001",
+		"https://www.jestful.net/bsaq-hwms-jitsu-wa-ore-saikyou-deshita-chapter-154.5.html?x=1#top": "1002",
+		"https://jestful.net/bsaq-chapter-1-chapter-155.html":                                       "1003",
+		"https://jestful.net/bsaq-hwms-jitsu-wa-ore-saikyou-deshita-chapter-156.html":               "",
+		"https://jestful.net/hwms-jitsu-wa-ore-saikyou-deshita.html":                                "",
 	}
 	for link, want := range cases {
 		m.URL, m.link = link, link

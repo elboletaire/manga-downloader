@@ -312,13 +312,15 @@ func TestToonzLinkedID(t *testing.T) {
 		},
 	}
 	cases := map[string]string{
-		"https://toonz.to/manhwa/some-series/chapter/4.10":          "10041845",
-		"https://www.toonz.to/manhwa/some-series/chapter/4.10/?x=1": "10041845",
-		"https://toonz.to/manhwa/some-series/chapter/1":             "66038",
-		"https://toonz.to/manhwa/some-series/chapter/1-alt":         "66039",
-		"https://toonz.to/manhwa/some-series/chapter/9":             "",
-		"https://toonz.to/manhwa/some-series":                       "",
-		"https://toonz.to/manhwa/some-series/":                      "",
+		"https://toonz.to/manhwa/some-series/chapter/4.10":               "10041845",
+		"https://www.toonz.to/manhwa/some-series/chapter/4.10/?x=1":      "10041845",
+		"https://toonz.to/manhwa/some-series/chapter/1":                  "66038",
+		"https://toonz.to/manhwa/some-series/chapter/1#top":              "66038",
+		"https://www.toonz.to/manhwa/some-series/chapter/4.10/?x=1#frag": "10041845",
+		"https://toonz.to/manhwa/some-series/chapter/1-alt":              "66039",
+		"https://toonz.to/manhwa/some-series/chapter/9":                  "",
+		"https://toonz.to/manhwa/some-series":                            "",
+		"https://toonz.to/manhwa/some-series/":                           "",
 	}
 	for link, want := range cases {
 		tz := &Toonz{Grabber: &Grabber{URL: link, link: link}, series: series}

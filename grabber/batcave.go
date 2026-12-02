@@ -55,7 +55,7 @@ var batcaveOrigin = "https://batcave.biz"
 var (
 	batcaveHostRe   = regexp.MustCompile(`(?i)^(?:https?://)?(?:www\.)?batcave\.biz(?:[/?#]|$)`)
 	batcaveReaderRe = regexp.MustCompile(`^/reader/(\d+)/`)
-	// batcaveReaderIDRe captures the chapter id out of a reader path (/reader/{news_id}/{chapter_id})
+	// kept apart from batcaveReaderRe, which resolveSeriesURL relies on for reader paths without a chapter id
 	batcaveReaderIDRe   = regexp.MustCompile(`^/reader/\d+/(\d+)(?:/|$)`)
 	batcaveSeriesDataRe = regexp.MustCompile(`(?s)window\.__DATA__ = (\{.*?\});</script>`)
 	batcaveReaderDataRe = regexp.MustCompile(`(?s)window\.__DATA__ = (\{.*?\});\s*if\(window\.__DATA__\.images`)
