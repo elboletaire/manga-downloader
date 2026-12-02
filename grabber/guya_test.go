@@ -223,3 +223,20 @@ func TestGuyaVolume(t *testing.T) {
 		}
 	}
 }
+
+// TestGuyaLinkRoundTrip lands pasted reader links on the release they name. A
+// number with two groups names none, since its token can't pick one of them.
+func TestGuyaLinkRoundTrip(t *testing.T) {
+	fixtures := map[string]string{
+		"https://guya.moe/api/series/Series/": "guya/series.json",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewGuya(g) }, fixtures, []linkCase{
+		{link: "https://guya.moe/read/manga/Series/2/1/", wantID: "0002_def/1"},
+		{link: "https://guya.moe/read/manga/Series/2/", wantID: "0002_def/1"},
+		{link: "https://guya.moe/read/manga/Series/10-5/", wantID: "0010_x/2"},
+		{link: "https://guya.moe/read/manga/Series/10-5/3/?x=1#p", wantID: "0010_x/2"},
+		{link: "https://guya.moe/read/manga/Series/1/", wantID: ""},
+		{link: "https://guya.moe/read/manga/Series/10.5/", wantID: ""},
+		{link: "https://guya.moe/read/manga/Series/", wantID: ""},
+	})
+}

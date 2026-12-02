@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/elboletaire/manga-downloader/http"
@@ -97,6 +98,7 @@ func (o *Oremanga) FetchChapters() (chapters Filterables, errs []error) {
 			Title:    c.Title,
 			Language: "th",
 			Label:    Label{Style: LabelNumbered},
+			ID:       chapterURLID(o.chapterURL(slug, number)),
 		})
 	}
 
@@ -134,6 +136,7 @@ func (o *Oremanga) FetchChapter(f Filterable) (*Chapter, error) {
 		Number:     f.GetNumber(),
 		Language:   "th",
 		PagesCount: int64(len(pages)),
+		ID:         chapterURLID(uri),
 	}
 	for i, p := range pages {
 		if p.Puzzle != nil {
@@ -156,6 +159,17 @@ func (o *Oremanga) slug() (string, error) {
 		return "", fmt.Errorf("could not find series slug in url %s", o.URL)
 	}
 	return matches[1], nil
+}
+
+// LinkedID returns the chapter a reader link names, by its path. A /series/
+// link reads as /manga/, the form the listing's IDs take.
+func (o *Oremanga) LinkedID() string {
+	slug, err := o.slug()
+	if err != nil {
+		return ""
+	}
+	link := strings.Replace(o.pasted(), "/series/", "/manga/", 1)
+	return pathLinkedIDOf(link, o.seriesURL(slug))
 }
 
 // seriesURL returns the series page of the slug on the grabber's host

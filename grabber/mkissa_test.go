@@ -57,3 +57,18 @@ func TestMkissaResolveSeriesURL(t *testing.T) {
 		})
 	}
 }
+
+// TestMkissaLinkRoundTrip lands pasted reader links on the chapter they name
+// through the listing. The info query is keyed by the API's URL, not the series'.
+func TestMkissaLinkRoundTrip(t *testing.T) {
+	fixtures := map[string]string{
+		mkissaInfoURL("eaYBWW65WLabNiLEi"): "mkissa/info.json",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewMkissa(g) }, fixtures, []linkCase{
+		{link: "https://mkissa.to/manga/eaYBWW65WLabNiLEi/chapter-59-sub", wantID: "/manga/eaYBWW65WLabNiLEi/chapter-59-sub"},
+		{link: "https://www.mkissa.to/manga/eaYBWW65WLabNiLEi/chapter-59-sub/", wantID: "/manga/eaYBWW65WLabNiLEi/chapter-59-sub"},
+		{link: "https://mkissa.to/manga/eaYBWW65WLabNiLEi/chapter-10.5-sub?x=1#p", wantID: "/manga/eaYBWW65WLabNiLEi/chapter-10.5-sub"},
+		{link: "https://mkissa.to/manga/eaYBWW65WLabNiLEi", wantID: ""},
+		{link: "https://mkissa.to/manga/eaYBWW65WLabNiLEi/", wantID: ""},
+	})
+}

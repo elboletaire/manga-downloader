@@ -54,3 +54,21 @@ func TestStonescapeTest(t *testing.T) {
 		}
 	}
 }
+
+// TestStonescapeLinkRoundTrip lands pasted reader links on the chapter their
+// number names through the listing. Its IDs are the chapter UUIDs, unchanged.
+func TestStonescapeLinkRoundTrip(t *testing.T) {
+	fixtures := map[string]string{}
+	for _, host := range []string{"https://stonescape.xyz", "https://www.stonescape.xyz"} {
+		fixtures[host+"/api/series/by-slug/only-see-you"] = "stonescape/title.json"
+		fixtures[host+"/api/series/by-slug/only-see-you/chapters"] = "stonescape/chapters.json"
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewStonescape(g) }, fixtures, []linkCase{
+		{link: "https://stonescape.xyz/series/only-see-you/ch-21", wantID: "11111111-aaaa"},
+		{link: "https://stonescape.xyz/series/only-see-you/ch-21/", wantID: "11111111-aaaa"},
+		{link: "https://stonescape.xyz/series/only-see-you/ch-21?x=1#p", wantID: "11111111-aaaa"},
+		{link: "https://www.stonescape.xyz/series/only-see-you/ch-21.5", wantID: "22222222-bbbb"},
+		{link: "https://stonescape.xyz/series/only-see-you/ch-21.50", wantID: ""},
+		{link: "https://stonescape.xyz/series/only-see-you", wantID: ""},
+	})
+}

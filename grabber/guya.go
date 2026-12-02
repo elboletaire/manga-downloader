@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/elboletaire/manga-downloader/http"
 )
@@ -22,7 +23,8 @@ import (
 // already in that JSON
 type Guya struct {
 	*Grabber
-	title string
+	title    string
+	chapters Filterables
 }
 
 func NewGuya(g *Grabber) *Guya {
@@ -36,12 +38,16 @@ type GuyaChapter struct {
 	Folder  string
 	GroupId string
 	Files   []string
+	// Key is the chapter's key in the series feed, its number as the site writes it
+	Key string
 }
 
 var (
 	guyaHostRe = regexp.MustCompile(`(guya\.(moe|cubari\.moe)|danke\.moe)`)
 	// guyaReadRe is the reader path every Guya instance shares
 	guyaReadRe = regexp.MustCompile(`/read/manga/[^/]+`)
+	// guyaChapterRe captures the chapter token of a reader URL, /read/manga/{slug}/{n}
+	guyaChapterRe = regexp.MustCompile(`/read/manga/[^/]+/([^/?#]+)`)
 )
 
 // Test returns true if the URL is a guya.moe/guya.cubari.moe or danke.moe URL,
@@ -78,7 +84,7 @@ func (g *Guya) FetchTitle() (string, error) {
 // FetchChapters returns the chapters of the manga: one per group that
 // scanlated each chapter, the group in Chapter.Group, so --scanlator picks
 // among them (see grabber.SelectGroup)
-func (g Guya) FetchChapters() (Filterables, []error) {
+func (g *Guya) FetchChapters() (Filterables, []error) {
 	feed, err := g.seriesData(false)
 	if err != nil {
 		return nil, []error{err}
@@ -104,13 +110,28 @@ func (g Guya) FetchChapters() (Filterables, []error) {
 				c.Folder,
 				groupId,
 				c.Groups[groupId],
+				key,
 			}
 			listed.SetGroups(feed.Groups[groupId])
 			chapters = append(chapters, listed)
 		}
 	}
+	g.chapters = chapters
 
 	return chapters, nil
+}
+
+// LinkedID returns the release a reader link (/read/manga/{slug}/{n}) names. A
+// number several groups scanlated names none: its token can't pick one.
+func (g *Guya) LinkedID() string {
+	tok := submatch(guyaChapterRe, g.pastedURL().Path, 1)
+	if tok == "" {
+		return ""
+	}
+	return listedID(g.chapters, func(f Filterable) bool {
+		c, ok := f.(*GuyaChapter)
+		return ok && strings.ReplaceAll(c.Key, ".", "-") == tok
+	})
 }
 
 // FetchChapter fetches a chapter and its pages. All the data needed (folder,

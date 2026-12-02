@@ -4,8 +4,12 @@ package grabber
 
 import (
 	"encoding/json"
+	nethttp "net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	mhttp "github.com/elboletaire/manga-downloader/http"
 )
 
 func TestOremangaTest(t *testing.T) {
@@ -150,4 +154,57 @@ func TestOremangaChaptersFeedNumbers(t *testing.T) {
 			t.Errorf("chapters[%d].Number = %q, want %q", i, got, w)
 		}
 	}
+}
+
+// TestOremangaLinkRoundTrip lands pasted links on the chapter they name through
+// the listing. A /series/ link reads as the /manga/ form the listing uses.
+func TestOremangaLinkRoundTrip(t *testing.T) {
+	fixtures := map[string]string{}
+	for _, host := range []string{"https://www.oremanga.net", "https://oremanga.net"} {
+		fixtures[host+"/manga/blue-lock"] = "oremanga/series.html"
+		fixtures[host+"/api/v1/series/blue-lock/chapter-list"] = "oremanga/chapter-list.json"
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewOremanga(g) }, fixtures, []linkCase{
+		{link: "https://www.oremanga.net/manga/blue-lock/chapter-367", wantID: "/manga/blue-lock/chapter-367"},
+		{link: "https://www.oremanga.net/manga/blue-lock/chapter-367/", wantID: "/manga/blue-lock/chapter-367"},
+		{link: "https://www.oremanga.net/manga/blue-lock/chapter-367?x=1#p", wantID: "/manga/blue-lock/chapter-367"},
+		{link: "https://oremanga.net/series/blue-lock/chapter-340.2", wantID: "/manga/blue-lock/chapter-340.2"},
+		{link: "https://www.oremanga.net/series/blue-lock", wantID: ""},
+		{link: "https://www.oremanga.net/manga/blue-lock/", wantID: ""},
+	})
+}
+
+// TestOremangaFetchChapterKeepsID checks the chapter FetchChapter returns carries
+// the reader path as its ID, the one the pasted link is matched by
+func TestOremangaFetchChapterKeepsID(t *testing.T) {
+	const stream = `{"chapter":{"access":"free","pageCount":1},"pages":[{"src":"https://img.oremanga.net/a.jpg","puzzle":null}]}`
+	rt := roundTripFunc(func(req *nethttp.Request) (*nethttp.Response, error) {
+		rec := httptest.NewRecorder()
+		if req.URL.String() != "https://www.oremanga.net/manga/blue-lock/chapter-246" {
+			rec.WriteHeader(nethttp.StatusNotFound)
+		} else {
+			rec.WriteString(oremangaPush(stream))
+		}
+		resp := rec.Result()
+		resp.Request = req
+		return resp, nil
+	})
+	mhttp.SetRoundTripper(rt)
+	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
+
+	o := NewOremanga(&Grabber{URL: "https://www.oremanga.net/manga/blue-lock", Settings: &Settings{}})
+	chapter, err := o.FetchChapter(&Chapter{Number: 246, ID: "/manga/blue-lock/chapter-246"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if chapter.ID != "/manga/blue-lock/chapter-246" || len(chapter.Pages) != 1 {
+		t.Errorf("FetchChapter() ID %q, %d pages; want /manga/blue-lock/chapter-246, 1 page", chapter.ID, len(chapter.Pages))
+	}
+}
+
+// roundTripFunc is an http.RoundTripper that answers each request with f
+type roundTripFunc func(*nethttp.Request) (*nethttp.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *nethttp.Request) (*nethttp.Response, error) {
+	return f(req)
 }
