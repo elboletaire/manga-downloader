@@ -21,6 +21,9 @@ type Grabber struct {
 	Settings *Settings
 	// identifyPages caches the pages fetched while IdentifySite runs (see identifyPage)
 	identifyPages *pageCache
+	// link is the URL as pasted, which a grabber's Test or resolveSeriesURL
+	// moves URL away from (see pasted)
+	link string
 }
 
 // Settings are grabber settings
@@ -392,7 +395,7 @@ func NewSite(url string, settings *Settings) (Site, []error) {
 		return nil, []error{errors.New("invalid url")}
 	}
 
-	g := &Grabber{URL: url, Settings: settings}
+	g := &Grabber{URL: url, Settings: settings, link: url}
 
 	return g.IdentifySite()
 }

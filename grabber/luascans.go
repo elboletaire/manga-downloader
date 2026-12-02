@@ -50,6 +50,15 @@ type LuascansChapter struct {
 	Slug string
 }
 
+// luascansChapterSlugRe captures the chapter slug of a chapter path,
+// /series/{series}/{chapter}
+var luascansChapterSlugRe = regexp.MustCompile(`^/series/[^/]+/([^/]+)/?$`)
+
+// LinkedID returns the chapter slug of a chapter link, "" for any other URL
+func (l *Luascans) LinkedID() string {
+	return submatch(luascansChapterSlugRe, l.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a luacomic.org URL. The by-markup instance
 // also fetches a series or chapter URL on another host, once, to check its markup.
 func (l *Luascans) Test() (bool, error) {

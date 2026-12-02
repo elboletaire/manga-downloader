@@ -700,17 +700,16 @@ type PlainHTML struct {
 	doc  *goquery.Document
 	rows *goquery.Selection
 	site SiteSelector
-	// link is the URL as pasted, before Test or resolveSeriesURL moved m.URL to
-	// the series, and linkedID the ID of the release FetchChapters found at it.
+	// linkedID is the ID of the release FetchChapters found at the pasted URL
+	// (pasted, which Test or resolveSeriesURL moved m.URL away from), and
 	// linkShaped is set when a listed release's URL sits in the link's folder,
-	// so a link the listing lacks is a release of it rather than another page.
-	link       string
+	// so a link the listing lacks is a release of it rather than another page
 	linkedID   string
 	linkShaped bool
 }
 
 func NewPlainHTML(g *Grabber) *PlainHTML {
-	return &PlainHTML{Grabber: g, link: g.URL}
+	return &PlainHTML{Grabber: g}
 }
 
 type SiteSelector struct {
@@ -1495,6 +1494,7 @@ func volumeOnlyRow(text string) bool {
 // notes the release the pasted link names, for LinkedID.
 func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 	m.linkedID, m.linkShaped = "", false
+	link := m.pasted()
 	seriesTitle := m.pageTitle()
 	var strip *regexp.Regexp
 	if m.site.ChapterTitleStrip != "" {
@@ -1555,11 +1555,11 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 				// carries the query
 				id := releaseID(u, idRe)
 				// a row linking the page itself (href "#") is no release a link names
-				if m.link != "" && !pageHref(upload.href) {
-					if m.linkedID == "" && sameRelease(m.link, u, idRe) {
+				if link != "" && !pageHref(upload.href) {
+					if m.linkedID == "" && sameRelease(link, u, idRe) {
 						m.linkedID = id
 					}
-					m.linkShaped = m.linkShaped || sameFolder(m.link, u)
+					m.linkShaped = m.linkShaped || sameFolder(link, u)
 				}
 				if m.site.ChapterQuery != "" {
 					sep := "?"
@@ -1794,12 +1794,13 @@ func releaseID(u string, idRe *regexp.Regexp) string {
 // one whose URL it is. A link to a page the listing was read from (a series
 // page, or a reader that lists the chapters) names nothing unless it's listed.
 func (m *PlainHTML) LinkedID() string {
-	if m.linkedID != "" || m.link == "" {
+	link := m.pasted()
+	if m.linkedID != "" || link == "" {
 		return m.linkedID
 	}
 	// a page that isn't one of the listing's releases (the series page, a
 	// reader page of a chapter, another spelling) names nothing, as before
-	if samePath(m.link, m.URL) || !m.linkShaped {
+	if samePath(link, m.URL) || !m.linkShaped {
 		return ""
 	}
 	// a release the listing lacks (another group, or locked), so the front
@@ -1808,7 +1809,7 @@ func (m *PlainHTML) LinkedID() string {
 	if m.site.IDRe != "" {
 		idRe = regexp.MustCompile(m.site.IDRe)
 	}
-	return releaseID(m.link, idRe)
+	return releaseID(link, idRe)
 }
 
 // sameRelease reports whether a pasted link is the listed release URL u: the

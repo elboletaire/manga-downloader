@@ -65,6 +65,12 @@ type mangamoinsScan struct {
 // mangamoinsScanRe matches a reader path (/scan/{slug}) and captures the slug
 var mangamoinsScanRe = regexp.MustCompile(`(?i)^/scan/([^/?#]+)/?$`)
 
+// LinkedID returns the slug of a reader link (/scan/{slug}), "" for any other URL
+func (m *Mangamoins) LinkedID() string {
+	// the list writes the slugs upper-case ("OP01"), a link may not
+	return strings.ToUpper(submatch(mangamoinsScanRe, m.pastedURL().Path, 1))
+}
+
 // Test returns true if the URL is a mangamoins.com URL. It only checks the
 // hostname (no fetch), since starting a browser is expensive.
 func (m *Mangamoins) Test() (bool, error) {

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/elboletaire/manga-downloader/http"
 )
@@ -34,6 +35,17 @@ type PizzaReaderChapter struct {
 	Chapter
 	// Path is the reader path (/read/{slug}/{lang}/...); its pages are at /api + Path
 	Path string
+}
+
+// LinkedID returns the reader path of a chapter link, which the API lists as
+// the release's url (/read/{slug}/{lang}/vol/{v}/ch/{c}), "" for any other URL
+func (p *PizzaReader) LinkedID() string {
+	path := strings.TrimRight(p.pastedURL().Path, "/")
+	if !pizzaReaderReadRe.MatchString(path) {
+		return ""
+	}
+	// the API writes the path lower-case, a link may not
+	return strings.ToLower(path)
 }
 
 // Test returns true if the page carries the PizzaReader markup (one GET, shared

@@ -87,6 +87,25 @@ func (m *Mangadot) LanguageOptions() FilterOptions {
 	}
 }
 
+// mangadotSource returns the table a chapter or volume link's release is in:
+// "user" for a volume or a ?source=user chapter, "scraper" otherwise
+func mangadotSource(u *url.URL, kind string) string {
+	if strings.EqualFold(kind, "volume") || u.Query().Get("source") == "user" {
+		return "user"
+	}
+	return "scraper"
+}
+
+// LinkedID returns the release a chapter link names, as the listing writes it
+// ({source}:{id}), "" for any other URL. A volume link names nothing yet.
+func (m *Mangadot) LinkedID() string {
+	match := mangadotChapterRe.FindStringSubmatch(m.pasted())
+	if match == nil || !strings.EqualFold(match[1], "chapter") {
+		return ""
+	}
+	return mangadotSource(m.pastedURL(), match[1]) + ":" + match[2]
+}
+
 // Test returns true if the URL is a mangadot.net series, chapter or volume URL
 func (m *Mangadot) Test() (bool, error) {
 	if !hostMatchesDomain(m.URL, "mangadot.net") {
@@ -107,15 +126,11 @@ func (m *Mangadot) resolveSeriesURL() error {
 		return errSeriesNotFound(m.URL)
 	}
 
-	source := "scraper"
-	if u, err := url.Parse(m.URL); err == nil && u.Query().Get("source") == "user" {
-		source = "user"
+	u, err := url.Parse(m.URL)
+	if err != nil {
+		return errSeriesNotFound(m.URL)
 	}
-	if match[1] == "volume" {
-		source = "user"
-	}
-
-	pages, err := m.pages(source, match[2])
+	pages, err := m.pages(mangadotSource(u, match[1]), match[2])
 	if err != nil || pages.Chapter.MangaID == 0 {
 		return errSeriesNotFound(m.URL)
 	}

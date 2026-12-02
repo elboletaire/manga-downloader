@@ -227,6 +227,16 @@ type MangaplusChapter struct {
 	Name     string // e.g. "#001"
 }
 
+// LinkedID returns the chapter id of a viewer link (/viewer/{id}), "" for any
+// other URL
+func (m *Mangaplus) LinkedID() string {
+	kind, id, ok := mangaplusURL(m.pasted())
+	if !ok || kind != mangaplusURLViewer {
+		return ""
+	}
+	return strconv.FormatUint(uint64(id), 10)
+}
+
 // Test matches the URL alone: a request would cost a rate limit tick
 func (m *Mangaplus) Test() (bool, error) {
 	_, _, ok := mangaplusURL(m.URL)

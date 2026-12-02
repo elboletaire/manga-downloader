@@ -35,6 +35,15 @@ type Manhwa18Chapter struct {
 // manhwa18SeriesRe is the URL shape of a series; a chapter URL extends it
 var manhwa18SeriesRe = regexp.MustCompile(`^/manga/[^/]+`)
 
+// manhwa18ChapterSlugRe captures the chapter slug of a chapter path,
+// /manga/{series}/{chapter}
+var manhwa18ChapterSlugRe = regexp.MustCompile(`^/manga/[^/]+/([^/]+)/?$`)
+
+// LinkedID returns the chapter slug of a chapter link, "" for any other URL
+func (m *Manhwa18) LinkedID() string {
+	return submatch(manhwa18ChapterSlugRe, m.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a manhwa18.net URL
 func (m *Manhwa18) Test() (bool, error) {
 	return hostMatchesDomain(m.URL, "manhwa18.net"), nil

@@ -37,6 +37,12 @@ type KomikmangaChapter struct {
 	Chapter
 }
 
+// LinkedID returns the chapter id of a chapter link (/chapter/{id}), "" for any
+// other URL
+func (k *Komikmanga) LinkedID() string {
+	return submatch(komikmangaChapterRe, k.pasted(), 1)
+}
+
 // Test returns true if the URL is a komikmanga.com series or chapter URL
 func (k *Komikmanga) Test() (bool, error) {
 	return komikmangaURLRe.MatchString(k.URL), nil

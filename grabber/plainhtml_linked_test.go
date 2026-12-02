@@ -83,7 +83,7 @@ func TestPlainHTMLLinkedID(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			m := NewPlainHTML(&Grabber{URL: c.link, Settings: &Settings{}})
+			m := NewPlainHTML(linkedGrabber(c.link))
 			if ok, err := m.Test(); err != nil || !ok {
 				t.Fatalf("Test() = %v, %v", ok, err)
 			}
@@ -114,8 +114,7 @@ func TestPlainHTMLLinkedIDReaderListing(t *testing.T) {
 		"https://example.com/manga/one/chapter-9/": "",
 	} {
 		m := &PlainHTML{
-			Grabber: &Grabber{URL: link},
-			link:    link,
+			Grabber: &Grabber{URL: link, link: link},
 			doc:     docFromHTML(t, html),
 			site:    SiteSelector{Rows: "#chapterlist li", Chapter: "a", ChapterTitle: "a", Link: "a"},
 		}
@@ -152,8 +151,7 @@ func TestPlainHTMLLinkedIDShapes(t *testing.T) {
 	}
 	for _, c := range cases {
 		m := &PlainHTML{
-			Grabber: &Grabber{URL: series},
-			link:    c.link,
+			Grabber: &Grabber{URL: series, link: c.link},
 			doc:     docFromHTML(t, html),
 			site:    SiteSelector{Rows: "#chapterlist li", Chapter: "a", ChapterTitle: "a", Link: "a"},
 		}

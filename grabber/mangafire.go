@@ -51,8 +51,6 @@ type Mangafire struct {
 	// volumeID is the volume a volume link names (0 for any other URL): the
 	// title's volumes are listed then, instead of its chapters
 	volumeID int64
-	// chapterID is the chapter a chapter link names (0 for any other URL)
-	chapterID int64
 }
 
 func NewMangafire(g *Grabber) *Mangafire {
@@ -95,34 +93,34 @@ func (c *MangafireChapter) pagesAPI() string {
 var mangafireReaderRe = regexp.MustCompile(`(?i)^(https?://(?:www\.)?mangafire\.to/(?:title|manga)/[^/?#]+)/(chapter|volume)/(\d*)`)
 
 // resolveSeriesURL rewrites m.URL to the series URL when it is a reader URL,
-// keeping the id it names (see volumeID and chapterID). Series URLs are unchanged.
+// keeping the id of a volume's (see volumeID). Series URLs are unchanged.
 func (m *Mangafire) resolveSeriesURL() {
 	match := mangafireReaderRe.FindStringSubmatch(m.URL)
 	if match == nil {
 		return
 	}
 	m.URL = match[1]
-	// a reader link without an id names nothing, like the series link (a
-	// volume one lists the chapters then)
-	id, _ := strconv.ParseInt(match[3], 10, 64)
 	if strings.EqualFold(match[2], mangafireVolume) {
-		m.volumeID = id
-	} else {
-		m.chapterID = id
+		// a volume link without an id lists the chapters, like the series link
+		m.volumeID, _ = strconv.ParseInt(match[3], 10, 64)
 	}
 }
 
-// LinkedID returns the Chapter.ID of the volume or chapter a reader link names,
-// "" for a series URL
+// LinkedID returns the Chapter.ID of the volume or chapter the pasted reader
+// link names, "" for a series URL or a reader link without a numeric id
 func (m *Mangafire) LinkedID() string {
-	m.resolveSeriesURL()
-	switch {
-	case m.volumeID != 0:
-		return mangafireVolumeID(m.volumeID)
-	case m.chapterID != 0:
-		return strconv.FormatInt(m.chapterID, 10)
+	match := mangafireReaderRe.FindStringSubmatch(m.pasted())
+	if match == nil {
+		return ""
 	}
-	return ""
+	id, _ := strconv.ParseInt(match[3], 10, 64)
+	switch {
+	case id == 0:
+		return ""
+	case strings.EqualFold(match[2], mangafireVolume):
+		return mangafireVolumeID(id)
+	}
+	return strconv.FormatInt(id, 10)
 }
 
 // mangafireVolumeID is a volume's Chapter.ID: chapters have ids of their own,

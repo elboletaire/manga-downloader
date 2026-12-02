@@ -56,6 +56,15 @@ func NewTanstackComicByMarkup(g *Grabber) *TanstackComic {
 	return &TanstackComic{Grabber: g, byMarkup: true}
 }
 
+// tanstackChapterSlugRe captures the chapter slug of a chapter path,
+// /series/{series}/chapter-{n}
+var tanstackChapterSlugRe = regexp.MustCompile(`^/series/[^/]+/(chapter-[^/]+)/?$`)
+
+// LinkedID returns the chapter slug of a chapter link, "" for any other URL
+func (t *TanstackComic) LinkedID() string {
+	return submatch(tanstackChapterSlugRe, t.pastedURL().Path, 1)
+}
+
 // Test returns true for a listed domain, or for a series or chapter page of
 // another host carrying the platform's markup
 func (t *TanstackComic) Test() (bool, error) {

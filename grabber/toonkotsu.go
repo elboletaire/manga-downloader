@@ -50,6 +50,17 @@ var toonkotsuTitleRe = regexp.MustCompile(`(?i)^chapter\s+[\d.]+\s*(?:[:\-–—
 // volume already says
 var toonkotsuVolumeTitleRe = regexp.MustCompile(`(?i)^vol(?:ume)?\.?\s*\d+$`)
 
+// toonkotsuReleaseIDRe captures the release id of a chapter path,
+// /title/{code}-{slug}/{id}-chapter-{n}, or /{id}-{label slug} for a release
+// without a number ("4575274-side-story-15-the-hours-between"), as the site's
+// router reads it: the id, then a dash or the end of the segment
+var toonkotsuReleaseIDRe = regexp.MustCompile(`^/title/[^/]+/(\d+)(?:-[^/]*)?(?:/|$)`)
+
+// LinkedID returns the release id of a chapter link, "" for any other URL
+func (t *Toonkotsu) LinkedID() string {
+	return submatch(toonkotsuReleaseIDRe, t.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a toonkotsu.com URL. It only checks the
 // hostname (no fetch) so it can be tried early without extra requests.
 func (t *Toonkotsu) Test() (bool, error) {

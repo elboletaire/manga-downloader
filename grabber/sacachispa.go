@@ -47,6 +47,12 @@ var (
 	sacachispaReadRe  = regexp.MustCompile(`/read/([0-9a-fA-F-]{36})`)
 )
 
+// LinkedID returns the release UUID of a reader link (/read/{uuid}), "" for any
+// other URL
+func (s *Sacachispa) LinkedID() string {
+	return strings.ToLower(submatch(sacachispaReadRe, s.pastedURL().Path, 1))
+}
+
 // Test returns true if the URL is a sacachispa.site URL
 func (s *Sacachispa) Test() (bool, error) {
 	re := regexp.MustCompile(`sacachispa\.site`)

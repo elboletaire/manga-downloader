@@ -98,6 +98,12 @@ type globalcomixCDN struct {
 	Ranges      [][2]int `json:"ranges"`
 }
 
+// LinkedID returns the release key of a reader link (/read/{key}), "" for any
+// other URL
+func (g *Globalcomix) LinkedID() string {
+	return strings.ToLower(submatch(globalcomixReaderRe, g.pastedURL().Path, 1))
+}
+
 // Test returns true for globalcomix.com URLs
 func (g *Globalcomix) Test() (bool, error) {
 	return globalcomixHostRe.MatchString(g.URL), nil

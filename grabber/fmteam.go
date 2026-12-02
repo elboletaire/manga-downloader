@@ -49,6 +49,16 @@ type FmteamChapter struct {
 	ReadUrl string
 }
 
+// LinkedID returns the reader path of a chapter link, which the API lists as
+// the release's url (/read/{slug}/{lang}/ch/{n}), "" for any other URL
+func (f *Fmteam) LinkedID() string {
+	if !fmteamChapterRe.MatchString(f.pasted()) {
+		return ""
+	}
+	// the API writes the path lower-case, a link may not
+	return strings.ToLower(strings.TrimRight(f.pastedURL().Path, "/"))
+}
+
 // Test returns true if the URL is a fmteam.fr series or chapter URL.
 // Chapter URLs are resolved to series URLs lazily in FetchTitle/FetchChapters.
 func (f *Fmteam) Test() (bool, error) {

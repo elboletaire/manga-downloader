@@ -55,6 +55,12 @@ type RoliascanChapter struct {
 // roliascanReaderRe matches reader URLs like /read/{series-slug}/...
 var roliascanReaderRe = regexp.MustCompile(`(?i)/read/([^/?#]+)/`)
 
+// LinkedID returns the chapter id of a reader link (/read/{series}/ch{number}-{id},
+// the platform mangataro shares), "" for any other URL
+func (m *Roliascan) LinkedID() string {
+	return submatch(mangataroChapterIDRe, m.pastedURL().Path, 1)
+}
+
 // Test returns true if the URL is a roliascan.com URL
 func (m *Roliascan) Test() (bool, error) {
 	re := regexp.MustCompile(`roliascan\.com`)

@@ -311,19 +311,17 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 		name   string
 		input  string
 		wanted string
-		// volume and chapter are the id a volume or chapter link names, 0 for
-		// every other URL
-		volume, chapter int64
+		// volume is the id a volume link names, 0 for every other URL
+		volume int64
 		// linked is the Chapter.ID of the release the link names, "" for none
 		linked string
 	}{
 		{
 			// #505
-			name:    "chapter URL resolves to series URL and keeps its id",
-			input:   "https://mangafire.to/title/dkw-one-piece/chapter/9485827",
-			wanted:  "https://mangafire.to/title/dkw-one-piece",
-			chapter: 9485827,
-			linked:  "9485827",
+			name:   "chapter URL resolves to series URL and keeps its id",
+			input:  "https://mangafire.to/title/dkw-one-piece/chapter/9485827",
+			wanted: "https://mangafire.to/title/dkw-one-piece",
+			linked: "9485827",
 		},
 		{
 			name:   "chapter URL without an id",
@@ -352,25 +350,22 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 			wanted: "https://mangafire.to/title/92kk8-naruto",
 		},
 		{
-			name:    "www. prefix preserved",
-			input:   "https://www.mangafire.to/title/dkw-one-piece/chapter/9485827",
-			wanted:  "https://www.mangafire.to/title/dkw-one-piece",
-			chapter: 9485827,
-			linked:  "9485827",
+			name:   "www. prefix preserved",
+			input:  "https://www.mangafire.to/title/dkw-one-piece/chapter/9485827",
+			wanted: "https://www.mangafire.to/title/dkw-one-piece",
+			linked: "9485827",
 		},
 		{
-			name:    "chapter URL with case, query and fragment",
-			input:   "https://mangafire.to/title/dkw-one-piece/Chapter/9485827?page=2#top",
-			wanted:  "https://mangafire.to/title/dkw-one-piece",
-			chapter: 9485827,
-			linked:  "9485827",
+			name:   "chapter URL with case, query and fragment",
+			input:  "https://mangafire.to/title/dkw-one-piece/Chapter/9485827?page=2#top",
+			wanted: "https://mangafire.to/title/dkw-one-piece",
+			linked: "9485827",
 		},
 		{
-			name:    "legacy /manga/ format",
-			input:   "https://mangafire.to/manga/one-piecee.dkw/chapter/9485827",
-			wanted:  "https://mangafire.to/manga/one-piecee.dkw",
-			chapter: 9485827,
-			linked:  "9485827",
+			name:   "legacy /manga/ format",
+			input:  "https://mangafire.to/manga/one-piecee.dkw/chapter/9485827",
+			wanted: "https://mangafire.to/manga/one-piecee.dkw",
+			linked: "9485827",
 		},
 		{
 			name:   "series URL unchanged",
@@ -396,16 +391,16 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			m := &Mangafire{Grabber: &Grabber{URL: c.input}}
+			// as NewSite makes it, so the pasted link outlives the resolve
+			m := &Mangafire{Grabber: linkedGrabber(c.input)}
 			m.resolveSeriesURL()
 			if m.URL != c.wanted {
 				t.Errorf("got %q, want %q", m.URL, c.wanted)
 			}
-			if m.volumeID != c.volume || m.chapterID != c.chapter {
-				t.Errorf("volumeID, chapterID = %d, %d; want %d, %d", m.volumeID, m.chapterID, c.volume, c.chapter)
+			if m.volumeID != c.volume {
+				t.Errorf("volumeID = %d, want %d", m.volumeID, c.volume)
 			}
-			// a second resolve, as load makes after LinkedID, keeps what the
-			// link named although the URL is the series' now
+			// LinkedID reads the pasted link, although the URL is the series' now
 			if got := m.LinkedID(); got != c.linked {
 				t.Errorf("LinkedID() = %q, want %q", got, c.linked)
 			}
@@ -417,20 +412,19 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 	}
 }
 
-// LinkedID can be read before the title and chapters are fetched
+// LinkedID needs no resolve or fetch: it reads the link as pasted
 func TestMangafireLinkedIDBeforeLoad(t *testing.T) {
 	cases := map[string]string{
 		"https://mangafire.to/title/92kk8-naruto/volume/127605":   "volume-127605",
 		"https://mangafire.to/title/92kk8-naruto/chapter/1286995": "1286995",
 		"https://mangafire.to/title/92kk8-naruto":                 "",
+		// the redesigned site's alphanumeric ids aren't read yet (#552)
+		"https://mangafire.to/title/dkw-one-piece/chapter/y4y65z1": "",
 	}
 	for url, want := range cases {
 		m := &Mangafire{Grabber: &Grabber{URL: url}}
 		if got := m.LinkedID(); got != want {
 			t.Errorf("LinkedID(%s) = %q, want %q", url, got, want)
-		}
-		if m.URL != "https://mangafire.to/title/92kk8-naruto" {
-			t.Errorf("URL = %q, want the series URL", m.URL)
 		}
 	}
 }

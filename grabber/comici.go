@@ -90,6 +90,11 @@ type comiciPages struct {
 	} `json:"result"`
 }
 
+// LinkedID returns the episode ID of an episode link, "" for any other URL
+func (c *Comici) LinkedID() string {
+	return submatch(comiciEpisodeRe, c.pastedURL().Path, 2)
+}
+
 // Test returns true if the URL is on one of the Comici hosts (host check, no
 // fetch). The NewComiciByMarkup instance also fetches an episode or series URL
 // on another host, once, and checks its markup.
