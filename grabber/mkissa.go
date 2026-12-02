@@ -99,6 +99,28 @@ type mkissaMangaInfo struct {
 	} `json:"availableChaptersDetail"`
 }
 
+// mkissaInfoURL returns the persisted-query request for the manga info of id
+func mkissaInfoURL(id string) string {
+	variables := fmt.Sprintf(`{"_id":%q,"search":{"allowAdult":false,"allowUnknown":false,"denyEcchi":false,"lite":false,"forMe":false}}`, id)
+	extensions := fmt.Sprintf(`{"persistedQuery":{"version":1,"sha256Hash":%q}}`, mkissaInfoQueryHash)
+
+	q := url.Values{}
+	q.Set("variables", variables)
+	q.Set("extensions", extensions)
+
+	return mkissaAPI + "?" + q.Encode()
+}
+
+// mkissaChapterPath returns the reader path of a chapter, the form its ID takes
+func mkissaChapterPath(mangaID, number string) string {
+	return fmt.Sprintf("/manga/%s/chapter-%s-sub", mangaID, number)
+}
+
+// LinkedID returns the chapter a reader link names, by its path
+func (m *Mkissa) LinkedID() string {
+	return m.pathLinkedID(m.URL)
+}
+
 // fetchInfo fetches and caches the manga info (title + chapter list)
 func (m *Mkissa) fetchInfo() (*mkissaMangaInfo, error) {
 	if m.info != nil {
@@ -110,15 +132,8 @@ func (m *Mkissa) fetchInfo() (*mkissaMangaInfo, error) {
 		return nil, err
 	}
 
-	variables := fmt.Sprintf(`{"_id":%q,"search":{"allowAdult":false,"allowUnknown":false,"denyEcchi":false,"lite":false,"forMe":false}}`, id)
-	extensions := fmt.Sprintf(`{"persistedQuery":{"version":1,"sha256Hash":%q}}`, mkissaInfoQueryHash)
-
-	q := url.Values{}
-	q.Set("variables", variables)
-	q.Set("extensions", extensions)
-
 	body, err := http.GetText(http.RequestParams{
-		URL:     mkissaAPI + "?" + q.Encode(),
+		URL:     mkissaInfoURL(id),
 		Referer: m.BaseUrl(),
 	})
 	if err != nil {
@@ -177,6 +192,7 @@ func (m *Mkissa) FetchChapters() (chapters Filterables, errs []error) {
 				Number:   number,
 				Language: "en",
 				Label:    Label{Style: LabelNumbered, Number: numStr},
+				ID:       mkissaChapterPath(id, numStr),
 			},
 			id,
 			numStr,
@@ -197,8 +213,7 @@ const (
 func (m *Mkissa) FetchChapter(f Filterable) (*Chapter, error) {
 	mchap := f.(*MkissaChapter)
 
-	href := fmt.Sprintf("/manga/%s/chapter-%s-sub", mchap.MangaId, mchap.NumberStr)
-	linkSelector := fmt.Sprintf(`div[data-href=%q]`, href)
+	linkSelector := fmt.Sprintf(`div[data-href=%q]`, mkissaChapterPath(mchap.MangaId, mchap.NumberStr))
 	// unique to this chapter's page image URLs, e.g. "/eaYBWW65WLabNiLEi/59/";
 	// used both to know when scrolling has resolved every page of *this*
 	// chapter (some mkissa readers auto-continue into the next one) and to
@@ -223,6 +238,7 @@ func (m *Mkissa) FetchChapter(f Filterable) (*Chapter, error) {
 		Label:    labelOf(f),
 		Number:   f.GetNumber(),
 		Language: "en",
+		ID:       mchap.ID,
 	}
 
 	doc.Find(mkissaImgSelector).Each(func(i int, s *goquery.Selection) {

@@ -131,6 +131,8 @@ func (m *MangaHub) FetchChapters() (Filterables, []error) {
 				Number: c.Number,
 				Volume: volume,
 				Label:  Label{Style: LabelNumbered},
+				// the reader path the chapter's link takes, so a pasted link matches it
+				ID: "/chapter/" + manga.slug + "/chapter-" + strconv.FormatFloat(c.Number, 'f', -1, 64),
 			},
 			source: manga.source,
 			slug:   manga.slug,
@@ -178,12 +180,19 @@ func (m *MangaHub) FetchChapter(f Filterable) (*Chapter, error) {
 		Volume:     mchap.Volume,
 		PagesCount: int64(len(images)),
 		Language:   "en",
+		ID:         mchap.ID,
 	}
 	for i, img := range images {
 		chapter.Pages = append(chapter.Pages, Page{Number: int64(i + 1), URL: img})
 	}
 
 	return chapter, nil
+}
+
+// LinkedID returns the chapter a reader link names, by its path. It's read
+// after FetchChapters, once resolveSeriesURL has moved URL to the series.
+func (m *MangaHub) LinkedID() string {
+	return m.pathLinkedID(m.URL)
 }
 
 // mangahubVolume returns the volume a title leads with, 0 when it names none

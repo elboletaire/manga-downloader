@@ -21,7 +21,8 @@ import (
 //   - GET /api/chapters/{chapterId}/pages        page image URLs for a chapter
 type Stonescape struct {
 	*Grabber
-	title string
+	title    string
+	chapters Filterables
 }
 
 func NewStonescape(g *Grabber) *Stonescape {
@@ -41,6 +42,9 @@ var stonescapeHostRe = regexp.MustCompile(`(?i)(^|\.)stonescape\.xyz$`)
 // stonescapeSeriesRe extracts the series slug from a series URL, i.e.
 // "only-see-you" from https://stonescape.xyz/series/only-see-you
 var stonescapeSeriesRe = regexp.MustCompile(`/series/([^/?#]+)`)
+
+// stonescapeReaderRe captures the chapter number token of a reader URL, /series/{slug}/ch-{n}
+var stonescapeReaderRe = regexp.MustCompile(`/series/[^/]+/ch-([^/?#]+)`)
 
 // Test returns true if the URL is a stonescape.xyz URL. It only checks the
 // hostname (no fetch) so it can be tried early without extra requests.
@@ -86,7 +90,7 @@ func (s *Stonescape) FetchTitle() (string, error) {
 }
 
 // FetchChapters returns the chapters of the manga
-func (s Stonescape) FetchChapters() (chapters Filterables, errs []error) {
+func (s *Stonescape) FetchChapters() (chapters Filterables, errs []error) {
 	slug, err := s.slug()
 	if err != nil {
 		return nil, []error{err}
@@ -129,8 +133,22 @@ func (s Stonescape) FetchChapters() (chapters Filterables, errs []error) {
 			c.ChapterId,
 		})
 	}
+	s.chapters = chapters
 
 	return
+}
+
+// LinkedID returns the chapter a reader link (/series/{slug}/ch-{n}) names, by
+// its number, when one listed chapter has that number
+func (s *Stonescape) LinkedID() string {
+	tok := submatch(stonescapeReaderRe, s.pastedURL().Path, 1)
+	if tok == "" {
+		return ""
+	}
+	return listedID(s.chapters, func(f Filterable) bool {
+		c, ok := f.(*StonescapeChapter)
+		return ok && strconv.FormatFloat(c.Number, 'f', -1, 64) == tok
+	})
 }
 
 // FetchChapter fetches a chapter and its pages

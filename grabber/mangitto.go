@@ -100,6 +100,7 @@ func (m Mangitto) FetchChapters() (chapters Filterables, errs []error) {
 					Number:   c.Number,
 					Language: "tr",
 					Label:    Label{Style: LabelNumbered},
+					ID:       chapterURLID(m.chapterURL(slug, c.Number)),
 				},
 			})
 		}
@@ -119,9 +120,8 @@ func (m Mangitto) FetchChapter(f Filterable) (*Chapter, error) {
 		return nil, err
 	}
 
-	uri, _ := url.JoinPath(m.BaseUrl(), "manga", slug, strconv.FormatFloat(mchap.Number, 'f', -1, 64))
 	body, err := http.Get(http.RequestParams{
-		URL:     uri,
+		URL:     m.chapterURL(slug, mchap.Number),
 		Referer: m.URL,
 	})
 	if err != nil {
@@ -139,6 +139,7 @@ func (m Mangitto) FetchChapter(f Filterable) (*Chapter, error) {
 		Label:    labelOf(f),
 		Number:   f.GetNumber(),
 		Language: mchap.Language,
+		ID:       mchap.ID,
 	}
 
 	doc.Find("img[data-page-number]").Each(func(i int, s *goquery.Selection) {
@@ -154,6 +155,22 @@ func (m Mangitto) FetchChapter(f Filterable) (*Chapter, error) {
 	chapter.PagesCount = int64(len(chapter.Pages))
 
 	return chapter, nil
+}
+
+// chapterURL returns the reader page of a chapter number, which is also the
+// path the chapter's ID is built from
+func (m Mangitto) chapterURL(slug string, number float64) string {
+	uri, _ := url.JoinPath(m.BaseUrl(), "manga", slug, strconv.FormatFloat(number, 'f', -1, 64))
+	return uri
+}
+
+// LinkedID returns the chapter a reader link (/manga/{slug}/{n}) names, by its path
+func (m *Mangitto) LinkedID() string {
+	slug, err := m.slug()
+	if err != nil {
+		return ""
+	}
+	return m.pathLinkedID("/manga/" + slug)
 }
 
 // slug returns the manga slug from the URL (i.e. "chainsaw-man" for

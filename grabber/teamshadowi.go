@@ -45,6 +45,14 @@ type TeamshadowiChapter struct {
 // teamshadowiChapterRe matches reader URLs like /read/{slug}/{chapter}
 var teamshadowiChapterRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?team-shadowi\.com/read/([^/?#]+)/`)
 
+// teamshadowiSeriesRe captures the slug of a series URL, /series/{slug}
+var teamshadowiSeriesRe = regexp.MustCompile(`/series/([^/?#]+)`)
+
+// LinkedID returns the chapter a reader link (/read/{slug}/{n}) names, by its path
+func (t *Teamshadowi) LinkedID() string {
+	return t.pathLinkedID(t.URL)
+}
+
 // Test returns true if the URL is a team-shadowi.com URL
 func (t *Teamshadowi) Test() (bool, error) {
 	re := regexp.MustCompile(`team-shadowi\.com`)
@@ -88,6 +96,7 @@ func (t *Teamshadowi) FetchChapters() (Filterables, []error) {
 		return nil, []error{err}
 	}
 
+	slug := submatch(teamshadowiSeriesRe, t.URL, 1)
 	chapters := make(Filterables, 0, len(data.Chapters))
 	for _, c := range data.Chapters {
 		number, err := strconv.ParseFloat(c.Number, 64)
@@ -111,6 +120,7 @@ func (t *Teamshadowi) FetchChapters() (Filterables, []error) {
 				Pages:      pages,
 				Language:   "en",
 				Label:      Label{Style: LabelPrefixed, Number: c.Number},
+				ID:         "/read/" + slug + "/" + c.Number,
 			},
 		})
 	}

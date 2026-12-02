@@ -438,3 +438,51 @@ func TestMangaHubVolume(t *testing.T) {
 		}
 	}
 }
+
+// TestMangaHubLinkedID lands reader links on the chapter their path names, and
+// FetchChapter keeps that ID. A series link and a decimal spelled otherwise name none.
+func TestMangaHubLinkedID(t *testing.T) {
+	srv := mangahubSite(t)
+	base := srv.URL
+	cases := []struct {
+		name string
+		url  string
+		link string
+		want string
+	}{
+		{"reader", base + "/chapter/red-storm_111/chapter-482", "", "/chapter/red-storm_111/chapter-482"},
+		{"trailing slash", base + "/chapter/red-storm_111/chapter-482/", "", "/chapter/red-storm_111/chapter-482"},
+		{"query and fragment", base + "/chapter/red-storm_111/chapter-482", "https://WWW.mangahub.io/chapter/red-storm_111/chapter-482?x=1#y", "/chapter/red-storm_111/chapter-482"},
+		{"decimal", base + "/chapter/red-storm_111/chapter-388.5", "", "/chapter/red-storm_111/chapter-388.5"},
+		{"decimal spelled otherwise", base + "/chapter/red-storm_111/chapter-388.50", "", ""},
+		{"series", base + "/manga/red-storm_111", "", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m := NewMangaHub(&Grabber{URL: c.url, link: c.link})
+			if c.link == "" {
+				m.link = c.url
+			}
+			chapters, errs := m.FetchChapters()
+			if len(errs) > 0 {
+				t.Fatal(errs)
+			}
+			if got := listedAt(m, chapters); got != c.want {
+				t.Errorf("LinkedIndex() names %q, want %q", got, c.want)
+			}
+		})
+	}
+
+	m := NewMangaHub(&Grabber{URL: base + "/manga/red-storm_111"})
+	chapters, errs := m.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	chapter, err := m.FetchChapter(chapters[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "/chapter/red-storm_111/chapter-482"; chapter.ID != want || chapters[0].(*MangaHubChapter).ID != want {
+		t.Errorf("chapter ID = %q, listed %q, want %q", chapter.ID, chapters[0].(*MangaHubChapter).ID, want)
+	}
+}

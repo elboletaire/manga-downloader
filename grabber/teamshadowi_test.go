@@ -73,3 +73,39 @@ func TestTeamshadowiParseSeries(t *testing.T) {
 		t.Errorf("first page URL = %q", got)
 	}
 }
+
+// TestTeamshadowiLinkedID lands reader links on the chapter their path names,
+// from the series page's data. It runs on the parsed fixture, no browser.
+func TestTeamshadowiLinkedID(t *testing.T) {
+	b, err := os.ReadFile("testdata/teamshadowi/series.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := parseTeamshadowiPublicData(string(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const series = "/read/the-regressed-mercenary-has-a-plan/"
+	cases := map[string]string{
+		"https://team-shadowi.com" + series + "110":                          series + "110",
+		"https://team-shadowi.com" + series + "110/":                         series + "110",
+		"https://www.team-shadowi.com" + series + "2?x=1#p":                  series + "2",
+		"https://team-shadowi.com/series/the-regressed-mercenary-has-a-plan": "",
+	}
+	for link, want := range cases {
+		ts := &Teamshadowi{Grabber: &Grabber{URL: link, link: link, Settings: &Settings{}}, data: data}
+		chapters, errs := ts.FetchChapters()
+		if len(errs) > 0 {
+			t.Fatal(errs)
+		}
+		if got := listedAt(ts, chapters); got != want {
+			t.Errorf("LinkedIndex(%s) names %q, want %q", link, got, want)
+		}
+		if want != "" {
+			chapter, err := ts.FetchChapter(chapters[0])
+			if err != nil || chapter.ID == "" {
+				t.Errorf("FetchChapter() ID %q, %v; want the listed ID", chapter.ID, err)
+			}
+		}
+	}
+}
