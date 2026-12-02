@@ -311,14 +311,23 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 		name   string
 		input  string
 		wanted string
-		// volume is the id a volume link names, 0 for every other URL
-		volume int64
+		// volume and chapter are the id a volume or chapter link names, 0 for
+		// every other URL
+		volume, chapter int64
 		// linked is the Chapter.ID of the release the link names, "" for none
 		linked string
 	}{
 		{
-			name:   "chapter URL resolves to series URL",
-			input:  "https://mangafire.to/title/dkw-one-piece/chapter/9485827",
+			// #505
+			name:    "chapter URL resolves to series URL and keeps its id",
+			input:   "https://mangafire.to/title/dkw-one-piece/chapter/9485827",
+			wanted:  "https://mangafire.to/title/dkw-one-piece",
+			chapter: 9485827,
+			linked:  "9485827",
+		},
+		{
+			name:   "chapter URL without an id",
+			input:  "https://mangafire.to/title/dkw-one-piece/chapter/",
 			wanted: "https://mangafire.to/title/dkw-one-piece",
 		},
 		{
@@ -343,14 +352,25 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 			wanted: "https://mangafire.to/title/92kk8-naruto",
 		},
 		{
-			name:   "www. prefix preserved",
-			input:  "https://www.mangafire.to/title/dkw-one-piece/chapter/9485827",
-			wanted: "https://www.mangafire.to/title/dkw-one-piece",
+			name:    "www. prefix preserved",
+			input:   "https://www.mangafire.to/title/dkw-one-piece/chapter/9485827",
+			wanted:  "https://www.mangafire.to/title/dkw-one-piece",
+			chapter: 9485827,
+			linked:  "9485827",
 		},
 		{
-			name:   "legacy /manga/ format",
-			input:  "https://mangafire.to/manga/one-piecee.dkw/chapter/9485827",
-			wanted: "https://mangafire.to/manga/one-piecee.dkw",
+			name:    "chapter URL with case, query and fragment",
+			input:   "https://mangafire.to/title/dkw-one-piece/Chapter/9485827?page=2#top",
+			wanted:  "https://mangafire.to/title/dkw-one-piece",
+			chapter: 9485827,
+			linked:  "9485827",
+		},
+		{
+			name:    "legacy /manga/ format",
+			input:   "https://mangafire.to/manga/one-piecee.dkw/chapter/9485827",
+			wanted:  "https://mangafire.to/manga/one-piecee.dkw",
+			chapter: 9485827,
+			linked:  "9485827",
 		},
 		{
 			name:   "series URL unchanged",
@@ -381,8 +401,8 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 			if m.URL != c.wanted {
 				t.Errorf("got %q, want %q", m.URL, c.wanted)
 			}
-			if m.volumeID != c.volume {
-				t.Errorf("volumeID = %d, want %d", m.volumeID, c.volume)
+			if m.volumeID != c.volume || m.chapterID != c.chapter {
+				t.Errorf("volumeID, chapterID = %d, %d; want %d, %d", m.volumeID, m.chapterID, c.volume, c.chapter)
 			}
 			// a second resolve, as load makes after LinkedID, keeps what the
 			// link named although the URL is the series' now
@@ -397,12 +417,12 @@ func TestMangafireResolveSeriesURL(t *testing.T) {
 	}
 }
 
-// LinkedID can be read before the title and chapters are fetched; a chapter
-// link names nothing, as it's treated as its series on every grabber
+// LinkedID can be read before the title and chapters are fetched
 func TestMangafireLinkedIDBeforeLoad(t *testing.T) {
 	cases := map[string]string{
 		"https://mangafire.to/title/92kk8-naruto/volume/127605":   "volume-127605",
-		"https://mangafire.to/title/92kk8-naruto/chapter/1286995": "",
+		"https://mangafire.to/title/92kk8-naruto/chapter/1286995": "1286995",
+		"https://mangafire.to/title/92kk8-naruto":                 "",
 	}
 	for url, want := range cases {
 		m := &Mangafire{Grabber: &Grabber{URL: url}}

@@ -824,6 +824,51 @@ func TestLinkedRanges(t *testing.T) {
 	}
 }
 
+// a chapter link's chapter is saved as a chapter file, never as a volume or
+// bundle holding only it; a volume link's volume is packed as asked (#505)
+func TestLinkedChapterAlone(t *testing.T) {
+	chapter := &grabber.Chapter{Number: 5}
+	volume := &grabber.Chapter{Number: 3, Volume: 3, Label: grabber.Label{Style: grabber.LabelVolume}}
+	volumeRow := volumeOnlyChapter{grabber.Chapter{Number: 18, Volume: 18}}
+	sameNumber := &grabber.Chapter{Number: 5, Volume: 5}
+	cases := []struct {
+		name     string
+		chosen   grabber.Filterable
+		settings grabber.Settings
+		want     grabber.Settings
+		wantFlag string
+	}{
+		{"per chapter", chapter, grabber.Settings{}, grabber.Settings{}, ""},
+		{"bundle", chapter, grabber.Settings{Bundle: true}, grabber.Settings{}, "--bundle"},
+		{"volumes auto", chapter, grabber.Settings{Volumes: "auto"}, grabber.Settings{}, "--volumes"},
+		{"volumes parts", chapter, grabber.Settings{Volumes: "parts"}, grabber.Settings{}, "--volumes"},
+		{"volume ranges", chapter, grabber.Settings{Volumes: "1-7/8-16"}, grabber.Settings{}, "--volumes"},
+		{"a volume link's volume", volume, grabber.Settings{Volumes: "auto"}, grabber.Settings{Volumes: "auto"}, ""},
+		// a row naming only its volume (sushiscan's "Volume 18") is a whole volume too
+		{"a volume-only row", volumeRow, grabber.Settings{Volumes: "auto"}, grabber.Settings{Volumes: "auto"}, ""},
+		// a chapter numbered as its volume isn't
+		{"a chapter of its volume's number", sameNumber, grabber.Settings{Volumes: "auto"}, grabber.Settings{}, "--volumes"},
+		{"a bundled volume", volume, grabber.Settings{Bundle: true}, grabber.Settings{Bundle: true}, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := c.settings
+			note := linkedChapterAlone(c.chosen, &s)
+			if s.Bundle != c.want.Bundle || s.Volumes != c.want.Volumes {
+				t.Errorf("settings = bundle %v, volumes %q; want %v, %q", s.Bundle, s.Volumes, c.want.Bundle, c.want.Volumes)
+			}
+			if (note == "") != (c.wantFlag == "") || !strings.Contains(note, c.wantFlag) {
+				t.Errorf("note = %q, want one naming %q", note, c.wantFlag)
+			}
+		})
+	}
+}
+
+// volumeOnlyChapter is a listed row naming only its volume, as PlainHTML lists one
+type volumeOnlyChapter struct{ grabber.Chapter }
+
+func (volumeOnlyChapter) VolumeOnly() bool { return true }
+
 // only a "y" answer confirms; the answered line is drawn once, not repeated
 func TestReadConfirm(t *testing.T) {
 	const label = "Do you want to download all 5 chapters"

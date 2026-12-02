@@ -137,12 +137,33 @@ func TestRowVolume(t *testing.T) {
 	}
 }
 
+// a row that names only its volume releases the whole volume (#529)
+func TestVolumeOnlyRow(t *testing.T) {
+	cases := map[string]bool{
+		"Volume 18":            true,
+		"Volume 2.":            true,
+		"Том 2":                true,
+		"  Vol. 3  ":           true,
+		"Vol. 01 – Pról.":      false, // a prologue of volume 1
+		"Vol. 2 Chapter 2":     false, // a chapter numbered as its volume
+		"Chapter 15":           false,
+		"Volume 18 - The Gate": false, // a title beside the volume
+		"Notice":               false,
+	}
+	for text, want := range cases {
+		if got := volumeOnlyRow(text); got != want {
+			t.Errorf("volumeOnlyRow(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
 func TestFetchChaptersReadsVolumes(t *testing.T) {
 	html := `<html><body><ul>
 		<li class="chapter"><a href="https://example.com/read/a-15">Vol.2 Chapter 15</a></li>
 		<li class="chapter"><a href="https://example.com/read/a-1">Vol. 01 – Pról.</a></li>
 		<li class="chapter"><a href="https://example.com/read/a-3">Volume 3</a></li>
 		<li class="chapter"><a href="https://example.com/read/a-4">Chapter 4</a></li>
+		<li class="chapter"><a href="https://example.com/read/a-5">Vol. 5 Chapter 5</a></li>
 	</ul></body></html>`
 
 	doc := docFromHTML(t, html)
@@ -159,16 +180,18 @@ func TestFetchChaptersReadsVolumes(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
+	// only the "Volume 3" row holds a whole volume
 	want := []struct {
 		number float64
 		volume int
-	}{{15, 2}, {1, 1}, {3, 3}, {4, 0}}
+		whole  bool
+	}{{15, 2, false}, {1, 1, false}, {3, 3, true}, {4, 0, false}, {5, 5, false}}
 	if len(chapters) != len(want) {
 		t.Fatalf("got %d chapters, want %d", len(chapters), len(want))
 	}
 	for i, c := range chapters {
-		if c.GetNumber() != want[i].number || VolumeOf(c) != want[i].volume {
-			t.Errorf("chapter %d: number %v volume %d, want %v, %d", i, c.GetNumber(), VolumeOf(c), want[i].number, want[i].volume)
+		if c.GetNumber() != want[i].number || VolumeOf(c) != want[i].volume || WholeVolume(c) != want[i].whole {
+			t.Errorf("chapter %d: number %v volume %d whole %v, want %v, %d, %v", i, c.GetNumber(), VolumeOf(c), WholeVolume(c), want[i].number, want[i].volume, want[i].whole)
 		}
 	}
 }
@@ -1180,8 +1203,8 @@ func TestFetchChaptersZonatmoUploads(t *testing.T) {
 // builds carries the group and ID its listing row gave it.
 func TestChapterFromDocKeepsListedRelease(t *testing.T) {
 	listed := &PlainHTMLChapter{
-		Chapter{Number: 148, Title: "Capítulo 148", Group: "TMO Bot", ID: "953633"},
-		"https://zonatmo.org/view_uploads/953633",
+		Chapter: Chapter{Number: 148, Title: "Capítulo 148", Group: "TMO Bot", ID: "953633"},
+		URL:     "https://zonatmo.org/view_uploads/953633",
 	}
 	reader := `<html><body><img class="reader-image" src="https://img.example.com/1.jpg"></body></html>`
 	m := PlainHTML{site: SiteSelector{Image: "img.reader-image"}}

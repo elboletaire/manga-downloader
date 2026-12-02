@@ -85,7 +85,7 @@ func TestTrmanga(t *testing.T) {
 
 func TestTrmangaReaderImages(t *testing.T) {
 	m := PlainHTML{site: SiteSelector{Image: "#images img.reader-img"}}
-	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter{Number: 1}, ""}, docFromHTML(t, trmangaReaderHTML))
+	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 1}}, docFromHTML(t, trmangaReaderHTML))
 
 	want := []string{
 		"https://cdn.trmanga.com/images/no-place-for-the-fake-princess/1/first.webp",

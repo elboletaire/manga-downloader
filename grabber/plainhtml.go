@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"path"
 	"regexp"
 	"sort"
 	"strconv"
@@ -699,10 +700,17 @@ type PlainHTML struct {
 	doc  *goquery.Document
 	rows *goquery.Selection
 	site SiteSelector
+	// link is the URL as pasted, before Test or resolveSeriesURL moved m.URL to
+	// the series, and linkedID the ID of the release FetchChapters found at it.
+	// linkShaped is set when a listed release's URL sits in the link's folder,
+	// so a link the listing lacks is a release of it rather than another page.
+	link       string
+	linkedID   string
+	linkShaped bool
 }
 
 func NewPlainHTML(g *Grabber) *PlainHTML {
-	return &PlainHTML{Grabber: g}
+	return &PlainHTML{Grabber: g, link: g.URL}
 }
 
 type SiteSelector struct {
@@ -793,6 +801,14 @@ type SiteSelector struct {
 type PlainHTMLChapter struct {
 	Chapter
 	URL string
+	// volumeOnly is set for a row that names only its volume (sushiscan's
+	// "Volume 18"): the release is the whole volume, numbered as it
+	volumeOnly bool
+}
+
+// VolumeOnly reports whether the row names only its volume (see WholeVolume)
+func (c *PlainHTMLChapter) VolumeOnly() bool {
+	return c.volumeOnly
 }
 
 // Test returns true if the URL is a valid grabber URL
@@ -1462,9 +1478,23 @@ func rowVolume(text string, number float64) int {
 	return 0
 }
 
+// volumeOnlyRow reports whether a row's text names a volume and nothing else
+// ("Volume 18", "Том 2"): no chapter, and no title or note beside the volume
+// ("Vol. 01 – Pról." is a prologue), so the row releases the whole volume
+func volumeOnlyRow(text string) bool {
+	match := volumeMatch(text)
+	if match == nil || chapterMatch(text) != nil {
+		return false
+	}
+	rest := text[:match[0]] + text[match[1]:]
+	return strings.TrimFunc(rest, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsPunct(r) }) == ""
+}
+
 // FetchChapters returns a slice of chapters, one per release: a row whose
-// upload sub-rows are set (Uploads) gives one chapter for each of them
-func (m PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
+// upload sub-rows are set (Uploads) gives one chapter for each of them. It
+// notes the release the pasted link names, for LinkedID.
+func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
+	m.linkedID, m.linkShaped = "", false
 	seriesTitle := m.pageTitle()
 	var strip *regexp.Regexp
 	if m.site.ChapterTitleStrip != "" {
@@ -1512,6 +1542,7 @@ func (m PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 
 			locked := lockedNumbers[number] || (m.site.Locked != "" && (s.Is(m.site.Locked) || s.Find(m.site.Locked).Length() > 0))
 			volume := rowVolume(chapterText, number)
+			volumeOnly := volume != 0 && volumeOnlyRow(chapterText)
 			if volume == 0 {
 				volume = m.headerRowVolume(s)
 			}
@@ -1523,6 +1554,13 @@ func (m PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 				// the ID is read before ChapterQuery is appended, so it never
 				// carries the query
 				id := releaseID(u, idRe)
+				// a row linking the page itself (href "#") is no release a link names
+				if m.link != "" && !pageHref(upload.href) {
+					if m.linkedID == "" && sameRelease(m.link, u, idRe) {
+						m.linkedID = id
+					}
+					m.linkShaped = m.linkShaped || sameFolder(m.link, u)
+				}
 				if m.site.ChapterQuery != "" {
 					sep := "?"
 					if strings.Contains(u, "?") {
@@ -1540,6 +1578,7 @@ func (m PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 						Label:  Label{Style: LabelNumbered},
 					},
 					u,
+					volumeOnly,
 				}
 				chapter.SetGroups(upload.groups...)
 
@@ -1749,6 +1788,72 @@ func releaseID(u string, idRe *regexp.Regexp) string {
 		}
 	}
 	return chapterURLID(u)
+}
+
+// LinkedID returns the ID of the release a pasted chapter link names: the listed
+// one whose URL it is. A link to a page the listing was read from (a series
+// page, or a reader that lists the chapters) names nothing unless it's listed.
+func (m *PlainHTML) LinkedID() string {
+	if m.linkedID != "" || m.link == "" {
+		return m.linkedID
+	}
+	// a page that isn't one of the listing's releases (the series page, a
+	// reader page of a chapter, another spelling) names nothing, as before
+	if samePath(m.link, m.URL) || !m.linkShaped {
+		return ""
+	}
+	// a release the listing lacks (another group, or locked), so the front
+	// ends warn
+	var idRe *regexp.Regexp
+	if m.site.IDRe != "" {
+		idRe = regexp.MustCompile(m.site.IDRe)
+	}
+	return releaseID(m.link, idRe)
+}
+
+// sameRelease reports whether a pasted link is the listed release URL u: the
+// same releaseID, or the same path when u has no query of its own, so the link's
+// www., trailing slash, fragment and added query (?style=list, a share tag)
+// don't matter. A link is never matched by the chapter number it holds.
+func sameRelease(link, u string, idRe *regexp.Regexp) bool {
+	if releaseID(link, idRe) == releaseID(u, idRe) {
+		return true
+	}
+	if !samePath(link, u) {
+		return false
+	}
+	// both parse, or samePath would have said no
+	l, _ := url.Parse(link)
+	r, _ := url.Parse(u)
+	return r.RawQuery == "" || l.Query().Encode() == r.Query().Encode()
+}
+
+// pageHref reports whether a row's href links the page it's on: empty, or a
+// fragment only ("#")
+func pageHref(href string) bool {
+	href = strings.TrimSpace(href)
+	return href == "" || strings.HasPrefix(href, "#")
+}
+
+// sameFolder reports whether two URLs' paths sit in the same folder, a trailing
+// slash aside: /manga/x/chapter-9 and /manga/x/chapter-5/ do, /manga/x/chapter-5/3 doesn't
+func sameFolder(a, b string) bool {
+	ua, aerr := url.Parse(a)
+	ub, berr := url.Parse(b)
+	if aerr != nil || berr != nil {
+		return false
+	}
+	return path.Dir(strings.TrimRight(ua.Path, "/")) == path.Dir(strings.TrimRight(ub.Path, "/"))
+}
+
+// samePath reports whether two URLs have the same path, a trailing slash aside
+func samePath(a, b string) bool {
+	ua, aerr := url.Parse(a)
+	ub, berr := url.Parse(b)
+	if aerr != nil || berr != nil {
+		return false
+	}
+	return strings.TrimRight(ua.Path, "/") == strings.TrimRight(ub.Path, "/")
 }
 
 // chapterOnlyTitleRe matches a chapter title that is just its number ("12",

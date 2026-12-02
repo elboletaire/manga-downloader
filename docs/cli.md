@@ -17,10 +17,18 @@ manga-downloader [flags] [url] [chapters]
   it out and the tool asks whether to download the whole series, defaulting to
   "no"; `all` skips the question, as cron jobs and Docker runs without a
   terminal need.
-  On mangafire.to, a volume link with no range downloads that volume, without
-  the question; give a range, or `all`, for others. A volume link lists one
-  language's volumes, so `--language all` there means the linked volume's
-  language rather than every language.
+  A chapter link with no range downloads that chapter, without the question
+  (on mangafire.to, a volume link downloads that volume); give a range, or
+  `all`, for others. Sites that can't tell which chapter a link names still
+  ask. The link is matched by the release it names, never by the number in
+  its URL, so when several groups or languages released that chapter, only
+  the linked one is downloaded. If it isn't in the listing (another language
+  or group, or locked), the tool says so and asks about the whole series.
+  With `--volumes` or `--bundle`, the linked chapter is saved as a chapter
+  file of its own, as a volume or bundle holding only it would look whole;
+  give a range to pack several. A volume link lists one language's volumes,
+  so `--language all` there means the linked volume's language rather than
+  every language.
 
 Arguments aren't positional, so `manga-downloader 1-50 [url]` works too.
 `list` and `library` are subcommands: see [Listing a series](#listing-a-series)

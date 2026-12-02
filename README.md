@@ -301,7 +301,9 @@ manga-downloader [flags] [url] [chapters]
 - `url` is the manga's **index page**, the page that lists all its chapters.
   The URL of a single chapter works too: it resolves to the whole series.
 - `chapters` is a list of numbers and ranges, such as `1,3,5-10`, or `all`.
-  Leave it out and the tool asks before downloading the whole series.
+  Leave it out and the tool asks before downloading the whole series, or,
+  for a chapter link on a site that can tell which chapter it names,
+  downloads that chapter.
 
 Arguments aren't positional, so `manga-downloader 1-50 [url]` works too.
 `manga-downloader list [url]` prints the chapters, languages, groups and

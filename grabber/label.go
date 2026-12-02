@@ -226,6 +226,17 @@ func IsVolume(f Filterable) bool {
 	return labelOf(f).Style == LabelVolume
 }
 
+// WholeVolume reports whether a listed release holds a whole volume: one the
+// site serves as a volume (IsVolume), or a row that names only its volume
+// ("Volume 18", PlainHTML), labelled as a chapter of the volume's number
+func WholeVolume(f Filterable) bool {
+	if IsVolume(f) {
+		return true
+	}
+	v, ok := f.(interface{ VolumeOnly() bool })
+	return ok && v.VolumeOnly()
+}
+
 // Unnumbered reports whether a listed chapter has no number the site gives it
 // (its Number is 0, or its position in the list, as mangapark numbers them), so
 // it must not be grouped by number

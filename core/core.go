@@ -147,9 +147,9 @@ type Series struct {
 	// doesn't list them (see FilterOptionsOf)
 	Languages  *grabber.FilterOptions
 	Scanlators *grabber.FilterOptions
-	// Linked is the position in Chapters of the volume a volume link names
-	// (grabber.Linker), -1 when there's none; LinkMissing is set when the link
-	// names one that Chapters lacks or that is locked
+	// Linked is the position in Chapters of the release (a chapter or volume)
+	// a pasted link names (grabber.Linker), -1 when there's none; LinkMissing is
+	// set when the link names one that Chapters lacks or that is locked
 	Linked      int
 	LinkMissing bool
 	// SiteTitle is the title the site gives the series. It differs from Title

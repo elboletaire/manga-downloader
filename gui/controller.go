@@ -716,7 +716,8 @@ func (c *Controller) load(url string, s *grabber.Settings) error {
 	c.series = series
 	c.selGen++
 	c.selected = make([]bool, len(series.Chapters))
-	// a volume link lands on the volume it names: it starts selected
+	// a chapter or volume link lands on the release it names: it starts
+	// selected, packed as Pack as says like any selection
 	linked := series.Linked
 	c.linked = linked
 	c.hasDuplicates = core.HasDuplicateChapterNumbers(series.Chapters)
@@ -731,7 +732,7 @@ func (c *Controller) load(url string, s *grabber.Settings) error {
 		c.selected[linked] = true
 		c.appendLogLocked(LogInfo, fmt.Sprintf("Selected %s, the one the link names", c.releaseLabel(series.Chapters[linked])))
 	case series.LinkMissing:
-		c.appendLogLocked(LogWarn, "The link's volume isn't in this list (another language, or locked?), so nothing is selected")
+		c.appendLogLocked(LogWarn, "The chapter or volume the link names isn't in this list (another language or group, or locked?), so nothing is selected")
 	}
 	return nil
 }
@@ -1175,8 +1176,8 @@ func (c *Controller) HasDuplicates() bool {
 	return c.hasDuplicates
 }
 
-// Linked returns the position in Chapters of the volume the loaded volume link
-// names, selected when the series loaded; -1 when none
+// Linked returns the position in Chapters of the chapter or volume the loaded
+// link names, selected when the series loaded; -1 when none
 func (c *Controller) Linked() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()

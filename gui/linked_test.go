@@ -13,8 +13,8 @@ import (
 	"github.com/elboletaire/manga-downloader/grabber"
 )
 
-// linkedSite is the fake site loaded from a volume link: it names the release
-// with the ID linkedID, and its listing carries IDs ("c1", "c2", ...)
+// linkedSite is the fake site loaded from a chapter or volume link: it names
+// the release with the ID linkedID, and its listing carries IDs ("c1", "c2", ...)
 type linkedSite struct {
 	*fakeSite
 	linkedID string
@@ -64,7 +64,7 @@ func loadLinked(t *testing.T, linkedID string, lockLinked bool) *App {
 }
 
 // linkedMissingText is the log line for a link whose release isn't in the list
-const linkedMissingText = "The link's volume isn't in this list (another language, or locked?), so nothing is selected"
+const linkedMissingText = "The chapter or volume the link names isn't in this list (another language or group, or locked?), so nothing is selected"
 
 // lastLog returns the text and level of the last log line
 func lastLog(c *Controller) (string, LogLevel) {
