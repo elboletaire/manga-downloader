@@ -88,7 +88,7 @@ your system. Or get it from the [releases page][releases]:
   same name instead: unzip it and run `manga-downloader-gui.exe`.
 - **macOS**: `manga-downloader-gui-<tag>-darwin-universal.dmg`. Open it and drag
   `Manga Downloader.app` to Applications (the `.zip` of the same name holds the
-  same app). Or install it with [Homebrew][homebrew], which also puts
+  same app). It needs macOS 12 or newer. Or install it with [Homebrew][homebrew], which also puts
   `manga-downloader-gui` on your `PATH`:
 
   ~~~bash
@@ -981,16 +981,17 @@ make install   # download dependencies
 make build     # test and build ./manga-downloader
 ~~~
 
-The desktop app is a [Wails](https://wails.io) app: a Go program showing a
+The desktop app is a [Wails 3](https://wails.io) app: a Go program showing a
 React frontend in the system's webview. It needs Go 1.26 or newer (`gui/go.mod`),
-Node 22, pnpm 12, and on Linux the WebKitGTK 4.1 and GTK 3 development headers
-(`libgtk-3-dev libwebkit2gtk-4.1-dev` on Debian and Ubuntu):
+Node 22, pnpm 12, macOS 12 or newer on macOS, and on Linux the WebKitGTK 4.1 and
+GTK 3 development headers (`libgtk-3-dev libwebkit2gtk-4.1-dev` on Debian and
+Ubuntu):
 
 ~~~bash
+make install/wails3    # the wails3 CLI the build uses
 make build/gui         # build ./manga-downloader-gui (frontend first)
-make build/gui/linux   # the release's wails build into gui/build/bin/ (also /windows, /darwin)
+make build/gui/linux   # the release's build into gui/build/bin/ (also /windows, /darwin)
 make test/gui          # the GUI's vet, race tests and frontend tests
-make install/wails     # the wails CLI the release builds with
 ~~~
 
 ## A note on AI

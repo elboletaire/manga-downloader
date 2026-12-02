@@ -8,8 +8,7 @@ interface Window {
 }
 
 // Set VITE_MOCK=1 at build time to include the mock API and One Piece dataset
-// in a production bundle, e.g. for the screenshot capture build (pass via
-// wails.json's frontend:build env or VITE_MOCK=1 wails build).
+// in a production bundle, e.g. the screenshot build (`VITE_MOCK=1 make build/gui`).
 interface ImportMetaEnv {
   readonly VITE_MOCK?: string;
 }
