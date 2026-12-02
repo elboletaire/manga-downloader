@@ -165,21 +165,17 @@ func messageOf(err error) *Message {
 }
 
 // marshalError is the Wails MarshalError. A message error goes to the window as
-// its Message JSON, which the window parses; nil leaves other errors to Wails.
+// its Message JSON, which the window parses; nil leaves other errors, and a
+// message that won't marshal, to Wails.
 func marshalError(err error) []byte {
-	if m := messageOf(err); m != nil {
-		return []byte(messageJSON(*m))
+	m := messageOf(err)
+	if m == nil {
+		return nil
+	}
+	raw, jsonErr := json.Marshal(*m)
+	if jsonErr != nil {
+		return nil
 	}
 
-	return nil
-}
-
-// messageJSON is m as JSON, its English text when that fails
-func messageJSON(m Message) string {
-	raw, err := json.Marshal(m)
-	if err != nil {
-		return m.Text
-	}
-
-	return string(raw)
+	return raw
 }

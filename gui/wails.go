@@ -58,6 +58,7 @@ func (r *wailsRuntime) ChooseDirectory(title, defaultDir string) (string, error)
 		CanChooseFiles(false).
 		CanCreateDirectories(true).
 		SetTitle(title).
+		SetMessage(title).
 		SetDirectory(defaultDir)
 	if window != nil {
 		dialog = dialog.AttachToWindow(window)
@@ -66,21 +67,27 @@ func (r *wailsRuntime) ChooseDirectory(title, defaultDir string) (string, error)
 	return dialog.PromptForSingleSelection()
 }
 
-// installMenu gives macOS the menu v2 had (App, Edit and Window), without v3's
-// View menu, whose Reload (Cmd+R) the app doesn't want. Elsewhere no menu is
-// set, which leaves the window menu-less.
+// installMenu gives macOS the menu v2 had (App, Edit and Window). v3's default
+// adds a View menu whose Reload (Cmd+R) the app doesn't want, and its App role
+// adds About and Services, which v2 didn't have. Elsewhere no menu is set,
+// which leaves the window menu-less.
 func installMenu(app *application.App) {
 	if runtime.GOOS != "darwin" {
 		return
 	}
 
 	menu := application.NewMenu()
-	menu.AddRole(application.AppMenu)
+	appMenu := menu.AddSubmenu("Manga Downloader")
+	appMenu.AddRole(application.Hide)
+	appMenu.AddRole(application.HideOthers)
+	appMenu.AddRole(application.UnHide)
+	appMenu.AddSeparator()
+	appMenu.AddRole(application.Quit)
 	menu.AddRole(application.EditMenu)
 	window := menu.AddSubmenu("Window")
 	window.AddRole(application.Minimise)
 	window.AddRole(application.Zoom)
 	window.AddSeparator()
-	window.AddRole(application.FullScreen)
+	window.AddRole(application.ToggleFullscreen)
 	app.Menu.SetApplicationMenu(menu)
 }

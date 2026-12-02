@@ -112,6 +112,11 @@ func TestMarshalError(t *testing.T) {
 			t.Errorf("marshalError = %q, want nil so Wails marshals it", got)
 		}
 	})
+	t.Run("unmarshalable args", func(t *testing.T) {
+		if got := marshalError(uiErr("errors.enterURL", map[string]any{"f": func() {}}, nil)); got != nil {
+			t.Errorf("marshalError = %q, want nil so Wails marshals it", got)
+		}
+	})
 }
 
 // a uiErr keeps its key and English text, and its wrapped error

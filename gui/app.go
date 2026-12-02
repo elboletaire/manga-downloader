@@ -177,10 +177,8 @@ func (a *App) pump() {
 	}
 }
 
-// start is called once the window is up. It sets how the app quits and starts
-// the pushes.
-func (a *App) start(quit func()) {
-	a.quit = quit
+// start is called once the window is up. It starts the pushes.
+func (a *App) start() {
 	go sweepUpdateDirs(os.TempDir())
 	a.launch()
 }
@@ -193,10 +191,10 @@ func (a *App) SetSystemLocale(locale string) {
 	a.startupCheck.Do(a.checkUpdates)
 }
 
-// checkUpdates starts the update check in the background, unless one is running,
-// when shouldCheckUpdates allows it and this macOS can run the release
+// checkUpdates starts the update check in the background, unless one is running, when
+// shouldCheckUpdates allows it
 func (a *App) checkUpdates() {
-	if !shouldCheckUpdates(a.tag, a.ctrl.Prefs()) || !macOSSupported(macOSVersion()) || !a.ctrl.claimUpdateCheck() {
+	if !shouldCheckUpdates(a.tag, a.ctrl.Prefs()) || !a.ctrl.claimUpdateCheck() {
 		return
 	}
 	go a.ctrl.CheckUpdate(a.updateCtx, a.tag, a.updateSource)
