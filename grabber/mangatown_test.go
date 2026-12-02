@@ -247,3 +247,20 @@ func TestMangatownFetchChapterStrip(t *testing.T) {
 		}
 	}
 }
+
+// TestMangatownLinkRoundTrip lands pasted chapter and reader links on the chapter
+// they name. The chapter list links the folder, so a page link lands on it too.
+func TestMangatownLinkRoundTrip(t *testing.T) {
+	const series = "https://www.mangatown.com/manga/berserk/"
+	fixtures := map[string]string{
+		series: "mangatown/series.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewMangatown(g) }, fixtures, []linkCase{
+		{link: series + "c386/", wantID: "/manga/berserk/c386/"},
+		{link: "https://m.mangatown.com/manga/berserk/c386/1.html", wantID: "/manga/berserk/c386/"},
+		{link: series + "c386?x=1#p", wantID: "/manga/berserk/c386/"},
+		{link: series + "c385/2.html", wantID: "/manga/berserk/c385/"},
+		{link: series + "c385/", wantID: "/manga/berserk/c385/"},
+		{link: series, wantID: ""},
+	})
+}

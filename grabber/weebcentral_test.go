@@ -125,3 +125,28 @@ func TestWeebCentralRowNumberWithoutLabelSpan(t *testing.T) {
 		t.Errorf("weebCentralRowNumber() = (%v, %v), want (200.8, true)", got, ok)
 	}
 }
+
+// TestWeebCentralLinkRoundTrip lands pasted chapter links on the chapter they name.
+// The listing writes ULIDs upper-case and a link may be either, so both must land.
+func TestWeebCentralLinkRoundTrip(t *testing.T) {
+	const (
+		base    = "https://weebcentral.com"
+		series  = base + "/series/01J76XYCSGWJ2FD9C4A1VPJS7R/Kengan-Omega"
+		chapter = "01M8VP1HH7EASJ5CMTCYHFDB8A"
+		second  = "01M89Q9TSMMX5JBB9CCA4A39V2"
+	)
+	fixtures := map[string]string{
+		base + "/chapters/" + chapter:                  "weebcentral/chapter.html",
+		base + "/chapters/" + strings.ToLower(chapter): "weebcentral/chapter.html",
+		base + "/chapters/" + second:                   "weebcentral/chapter-379.html",
+		series:                                         "weebcentral/series.html",
+		base + "/series/01J76XYCSGWJ2FD9C4A1VPJS7R/full-chapter-list": "weebcentral/full-chapter-list.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewWeebCentral(g) }, fixtures, []linkCase{
+		{link: base + "/chapters/" + chapter, wantID: chapter},
+		{link: base + "/chapters/" + strings.ToLower(chapter), wantID: chapter},
+		{link: base + "/chapters/" + chapter + "?x=1", wantID: chapter},
+		{link: base + "/chapters/" + second, wantID: second},
+		{link: series, wantID: ""},
+	})
+}

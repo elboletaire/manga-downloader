@@ -456,3 +456,29 @@ func TestMangadexAPISendsUserAgent(t *testing.T) {
 		}
 	}
 }
+
+// TestMangadexLinkRoundTrip lands pasted chapter links on the release they name.
+// The API knows only lowercase ids, so an upper-case UUID must still land.
+func TestMangadexLinkRoundTrip(t *testing.T) {
+	const (
+		api     = "https://api.mangadex.org"
+		manga   = api + "/manga/a1c7c817-4e59-43b7-9365-09675a149a6f"
+		chapter = "9f7df325-7d13-4dd3-be30-54ab79f79f84"
+		second  = "5baae7fe-aeca-467e-86ee-e86d80e1ae04"
+		feed    = manga + "/feed?includes%5B%5D=scanlation_group&limit=500&offset="
+	)
+	fixtures := map[string]string{
+		api + "/chapter/" + chapter: "mangadex/chapter.json",
+		api + "/chapter/" + second:  "mangadex/chapter-2.json",
+		manga:                       "mangadex/manga.json",
+		feed + "0&order%5Bchapter%5D=asc&order%5Bvolume%5D=asc":   "mangadex/feed.json",
+		feed + "500&order%5Bchapter%5D=asc&order%5Bvolume%5D=asc": "mangadex/feed-empty.json",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewMangadex(g) }, fixtures, []linkCase{
+		{link: "https://mangadex.org/chapter/" + chapter, wantID: chapter},
+		{link: "https://www.mangadex.org/chapter/" + chapter + "/?x=1", wantID: chapter},
+		{link: "https://mangadex.org/chapter/9F7DF325-7D13-4DD3-BE30-54AB79F79F84", wantID: chapter},
+		{link: "https://mangadex.org/chapter/" + second, wantID: second},
+		{link: "https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f", wantID: ""},
+	})
+}

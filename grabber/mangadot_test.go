@@ -228,3 +228,23 @@ func TestMangadotFetchChapter(t *testing.T) {
 		t.Errorf("FetchChapter(scraper) ID %q group %q, want scraper:39688 and no group", chapter.ID, chapter.GetGroup())
 	}
 }
+
+// TestMangadotLinkRoundTrip lands pasted chapter links on the release they name:
+// the table comes from ?source=user, so a scraper and an upload never share an
+// id. The release's pages name the series, which the listing then reads.
+func TestMangadotLinkRoundTrip(t *testing.T) {
+	const base = "https://mangadot.net"
+	fixtures := map[string]string{
+		base + "/api/manga/229":               "mangadot/manga.json",
+		base + "/api/manga/229/chapters/list": "mangadot/chapters-list.json",
+		base + "/api/chapters/39688/images":   "mangadot/chapter-images.json",
+		base + "/api/uploads/1807106/images":  "mangadot/upload-images.json",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewMangadot(g) }, fixtures, []linkCase{
+		{link: base + "/chapter/39688", wantID: "scraper:39688"},
+		{link: base + "/chapter/39688/", wantID: "scraper:39688"},
+		{link: base + "/chapter/1807106?source=user", wantID: "user:1807106"},
+		{link: base + "/chapter/1807106?source=user&x=1#p", wantID: "user:1807106"},
+		{link: base + "/manga/229", wantID: ""},
+	})
+}

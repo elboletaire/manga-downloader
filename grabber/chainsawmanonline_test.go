@@ -82,3 +82,25 @@ func TestChainsawManOnlineParseRoot(t *testing.T) {
 		}
 	}
 }
+
+// TestChainsawManOnlineLinkRoundTrip lands pasted chapter links on the chapter they
+// name, read from the listing on the site root. A link on another page of the site
+// (/about/) names nothing, as its folder holds no listed chapter.
+func TestChainsawManOnlineLinkRoundTrip(t *testing.T) {
+	const (
+		root    = "https://chainsawman-chapter.online"
+		mirror  = "https://w3.chainsawman-chapter.online"
+		chapter = "/comic/chainsaw-man-chapter-232/"
+	)
+	fixtures := map[string]string{
+		root:   "chainsawmanonline/root.html",
+		mirror: "chainsawmanonline/root.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewChainsawManOnline(g) }, fixtures, []linkCase{
+		{link: root + chapter, wantID: chapter},
+		{link: root + strings.TrimSuffix(chapter, "/"), wantID: chapter},
+		{link: mirror + "/comic/chainsaw-man-chapter-231/?x=1", wantID: "/comic/chainsaw-man-chapter-231/"},
+		{link: root + "/about/", wantID: ""},
+		{link: root + "/", wantID: ""},
+	})
+}

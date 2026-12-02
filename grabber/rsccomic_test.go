@@ -259,3 +259,22 @@ func TestRSCComicTest(t *testing.T) {
 		}
 	}
 }
+
+// TestRSCComicLinkRoundTrip lands pasted chapter links on their chapter, whose
+// listed ids are reader paths: a trailing slash or query must not stop a match.
+func TestRSCComicLinkRoundTrip(t *testing.T) {
+	const (
+		series = "https://witchtoons.net/series/comic/all-my-summons-have-sss-rank-talents"
+		reader = "/series/comic/all-my-summons-have-sss-rank-talents/chapter/"
+	)
+	fixtures := map[string]string{
+		series: "rsccomic/series.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewRSCComic(g) }, fixtures, []linkCase{
+		{link: "https://witchtoons.net" + reader + "2", wantID: reader + "2"},
+		{link: "https://witchtoons.net" + reader + "2/", wantID: reader + "2"},
+		{link: "https://witchtoons.net" + reader + "2?x=1#p", wantID: reader + "2"},
+		{link: "https://witchtoons.net" + reader + "4", wantID: reader + "4"},
+		{link: series, wantID: ""},
+	})
+}

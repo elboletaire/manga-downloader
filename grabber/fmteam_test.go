@@ -136,3 +136,19 @@ func TestFmteamFetchChaptersGroups(t *testing.T) {
 		}
 	}
 }
+
+// TestFmteamLinkRoundTrip lands pasted reader links on the chapter they name. The
+// API writes the reader path lower-case, and the slug in a link may not be.
+func TestFmteamLinkRoundTrip(t *testing.T) {
+	const api = "https://fmteam.fr/api/comics/"
+	fixtures := map[string]string{
+		api + "batuque": "fmteam/comic.json",
+		api + "Batuque": "fmteam/comic.json",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewFmteam(g) }, fixtures, []linkCase{
+		{link: "https://fmteam.fr/read/batuque/fr/ch/157", wantID: "/read/batuque/fr/ch/157"},
+		{link: "https://fmteam.fr/read/Batuque/fr/ch/157/", wantID: "/read/batuque/fr/ch/157"},
+		{link: "https://www.fmteam.fr/read/batuque/fr/ch/156?x=1#p", wantID: "/read/batuque/fr/ch/156"},
+		{link: "https://fmteam.fr/comics/batuque", wantID: ""},
+	})
+}

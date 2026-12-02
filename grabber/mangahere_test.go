@@ -37,3 +37,35 @@ func TestMangahereTest(t *testing.T) {
 		}
 	}
 }
+
+// TestMangahereLinkRoundTrip lands pasted reader links on the chapter they are a
+// page of, volume folders included: the listing gives each chapter its 1.html.
+func TestMangahereLinkRoundTrip(t *testing.T) {
+	const series = "https://www.mangahere.cc/manga/one_piece_1/"
+	fixtures := map[string]string{
+		series: "mangahere/series.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewMangahere(g) }, fixtures, []linkCase{
+		{link: series + "v98/c1195/1.html", wantID: "/manga/one_piece_1/v98/c1195/1.html"},
+		{link: series + "v98/c1195/", wantID: "/manga/one_piece_1/v98/c1195/1.html"},
+		{link: series + "v98/c1194/2.html", wantID: "/manga/one_piece_1/v98/c1194/1.html"},
+		{link: "https://m.mangahere.cc/manga/one_piece_1/v98/c1194/1.html?x=1#p", wantID: "/manga/one_piece_1/v98/c1194/1.html"},
+		{link: series, wantID: ""},
+	})
+}
+
+// TestMangahereLinkRoundTripPlain is TestMangahereLinkRoundTrip for a series whose
+// chapters have no volume folder, the form the site lists without one.
+func TestMangahereLinkRoundTripPlain(t *testing.T) {
+	const series = "https://www.mangahere.cc/manga/apotheosis/"
+	fixtures := map[string]string{
+		series: "mangahere/series-plain.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewMangahere(g) }, fixtures, []linkCase{
+		{link: series + "c998/1.html", wantID: "/manga/apotheosis/c998/1.html"},
+		{link: series + "c998/", wantID: "/manga/apotheosis/c998/1.html"},
+		{link: series + "c998/2.html", wantID: "/manga/apotheosis/c998/1.html"},
+		{link: "https://m.mangahere.cc/manga/apotheosis/c999/1.html?x=1#p", wantID: "/manga/apotheosis/c999/1.html"},
+		{link: series, wantID: ""},
+	})
+}
