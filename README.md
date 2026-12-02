@@ -88,7 +88,8 @@ your system. Or get it from the [releases page][releases]:
   same name instead: unzip it and run `manga-downloader-gui.exe`.
 - **macOS**: `manga-downloader-gui-<tag>-darwin-universal.dmg`. Open it and drag
   `Manga Downloader.app` to Applications (the `.zip` of the same name holds the
-  same app). It needs macOS 12 or newer. Or install it with [Homebrew][homebrew], which also puts
+  same app). It needs macOS 12 or newer. Or install it with
+  [Homebrew][homebrew], which also puts
   `manga-downloader-gui` on your `PATH`:
 
   ~~~bash
@@ -988,10 +989,10 @@ GTK 3 development headers (`libgtk-3-dev libwebkit2gtk-4.1-dev` on Debian and
 Ubuntu):
 
 ~~~bash
-make install/wails3    # the wails3 CLI the build uses
 make build/gui         # build ./manga-downloader-gui (frontend first)
 make build/gui/linux   # the release's build into gui/build/bin/ (also /windows, /darwin)
 make test/gui          # the GUI's vet, race tests and frontend tests
+make install/wails3    # the wails3 CLI the Windows and macOS builds and the bindings use
 ~~~
 
 ## A note on AI
