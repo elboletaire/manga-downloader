@@ -371,7 +371,6 @@ func TestBatcaveLinkedID(t *testing.T) {
 	cases := map[string]string{
 		"https://batcave.biz/reader/33758/242956":          "242956",
 		"https://www.batcave.biz/reader/33758/242956/?x=1": "242956",
-		"batcave.biz/reader/33758/242956":                  "242956",
 		"http://batcave.biz/reader/33758/242956#top":       "242956",
 		"https://batcave.biz/reader/33758/":                "",
 		"https://batcave.biz/33758-batman-2025.html":       "",

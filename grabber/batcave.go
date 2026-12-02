@@ -97,11 +97,7 @@ func (b *Batcave) resolveSeriesURL() {
 
 // LinkedID returns the chapter a reader link (/reader/{news_id}/{chapter_id}) names, "" for a series link
 func (b *Batcave) LinkedID() string {
-	raw := b.pasted()
-	if !strings.Contains(raw, "://") {
-		raw = "https://" + raw
-	}
-	u, err := url.Parse(raw)
+	u, err := url.Parse(b.pasted())
 	if err != nil {
 		return ""
 	}
