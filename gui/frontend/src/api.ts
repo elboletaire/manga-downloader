@@ -204,6 +204,7 @@ export function createWailsApi(): Api {
     openFolder: () => call(app.OpenFolder()),
     // the backend opens it: the JS runtime's browser call can't reach a phone's opener
     openURL: (url) => {
+      // every caller passes a fixed link, so a refusal here is a bug to log, not to show
       call(app.OpenURL(url)).catch((err: unknown) => console.error('could not open the URL:', err));
     },
     // async, so a missing runtime rejects rather than throwing into the click

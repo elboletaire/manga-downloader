@@ -726,3 +726,14 @@ func TestOpenURLOnlyOpensWebLinks(t *testing.T) {
 		t.Errorf("opened = %v, want %v", sink.opened, want)
 	}
 }
+
+func TestOpenURLEncodesTheLinkForTheBrowser(t *testing.T) {
+	a, sink, _ := newTestApp(t, 1)
+
+	if err := a.OpenURL("https://example.com/manga/one piece/ñ"); err != nil {
+		t.Fatalf("OpenURL = %v, want nil", err)
+	}
+	if want := []string{"https://example.com/manga/one%20piece/%C3%B1"}; !reflect.DeepEqual(sink.opened, want) {
+		t.Errorf("opened = %v, want %v", sink.opened, want)
+	}
+}

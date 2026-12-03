@@ -732,18 +732,23 @@ func existingDir(dir string) string {
 // system's browser. Other schemes are refused, so the window can't open a file
 // or an app's own link.
 func (a *App) OpenURL(link string) error {
-	if !isWebURL(link) {
+	encoded, ok := webURL(link)
+	if !ok {
 		return uiErr("errors.badURL", nil, nil)
 	}
 
-	return a.sink.OpenURL(link)
+	return a.sink.OpenURL(encoded)
 }
 
-// isWebURL is whether link is an absolute http or https URL with a host
-func isWebURL(link string) bool {
+// webURL returns link as an absolute http or https URL with a host, percent-encoded
+// the way the browser needs it (iOS's URL parser rejects a raw space), and whether it is one
+func webURL(link string) (string, bool) {
 	u, err := url.Parse(link)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", false
+	}
 
-	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+	return u.String(), true
 }
 
 // OpenFolder opens the folder of the last run's output, or the output folder
