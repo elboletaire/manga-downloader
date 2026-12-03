@@ -13,6 +13,7 @@ import { extendsSpan, moveActive, pickable, spanIndices } from './listKeys';
 import { addLanguageOf, checkedLanguage, lockedAttrs, seriesInLibrary, unlessLocked } from './library';
 import { hostOf, isBusy } from './run';
 import type { Chapter, Library, State } from './types';
+import { isMobile } from './platform';
 import { useVirtualList } from './virtual';
 import {
   chapterSpan,
@@ -31,6 +32,8 @@ import {
 } from './volumes';
 
 const ROW_HEIGHT = 34;
+// a phone's rows are touch targets (44 px, the platform's minimum)
+const TOUCH_ROW_HEIGHT = 44;
 
 interface Props {
   state: State;
@@ -228,7 +231,9 @@ function ChapterList({
     }
     return parts !== null ? partRows(parts, collapsed, t) : plainRows(chapters);
   }, [grouping, parts, chapters, collapsed, t]);
-  const list = useVirtualList(rows.length, ROW_HEIGHT);
+  const mobile = isMobile(state);
+  const rowHeight = mobile ? TOUCH_ROW_HEIGHT : ROW_HEIGHT;
+  const list = useVirtualList(rows.length, rowHeight);
 
   // a new list starts at the top, with nothing active and nothing folded
   useEffect(() => {
@@ -394,7 +399,7 @@ function ChapterList({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const page = Math.max(1, Math.floor(list.viewHeight / ROW_HEIGHT));
+    const page = Math.max(1, Math.floor(list.viewHeight / rowHeight));
     const next = moveActive(e.key, active, rows.length, page);
     if (next !== null) {
       e.preventDefault();
@@ -495,12 +500,14 @@ function ChapterList({
             {state.loading && <span className="reloading">{t('chapters.reloading')}</span>}
           </p>
         </div>
-        <AddToLibrary
-          inLibrary={inList}
-          locked={isBusy(state) || adding}
-          added={added?.key === addKey && inList}
-          onAdd={addToLibrary}
-        />
+        {!mobile && (
+          <AddToLibrary
+            inLibrary={inList}
+            locked={isBusy(state) || adding}
+            added={added?.key === addKey && inList}
+            onAdd={addToLibrary}
+          />
+        )}
       </div>
       {addMessage !== '' && <AddFailure text={addMessage} />}
 
@@ -584,14 +591,14 @@ function ChapterList({
         onKeyDown={onKeyDown}
         onFocus={() => {
           if (active < 0 && rows.length > 0) {
-            setActive(Math.min(rows.length - 1, Math.floor((list.ref.current?.scrollTop ?? 0) / ROW_HEIGHT)));
+            setActive(Math.min(rows.length - 1, Math.floor((list.ref.current?.scrollTop ?? 0) / rowHeight)));
           }
         }}
       >
-        <div className="list-inner" style={{ height: rows.length * ROW_HEIGHT }}>
+        <div className="list-inner" style={{ height: rows.length * rowHeight }}>
           {rows.slice(first, last).map((row, i) => {
             const pos = first + i;
-            const style = { transform: `translateY(${pos * ROW_HEIGHT}px)`, height: ROW_HEIGHT };
+            const style = { transform: `translateY(${pos * rowHeight}px)`, height: rowHeight };
             const keepFocus = (e: MouseEvent) => {
               // keep the focus on the list and stop Shift from selecting text
               e.preventDefault();
@@ -688,6 +695,8 @@ function ChapterList({
           })}
         </div>
       </div>
+      {/* a phone has no keyboard, so the key hints are left out; the duplicates' notes stay */}
+      {(!mobile || state.hasDuplicates || state.hasGroupDuplicates) && (
       <p className="list-foot">
         {state.hasDuplicates || state.hasGroupDuplicates ? (
           <>
@@ -704,6 +713,7 @@ function ChapterList({
           <T k="chapters.hint.plain" />
         )}
       </p>
+      )}
     </section>
   );
 }

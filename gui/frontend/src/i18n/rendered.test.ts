@@ -22,6 +22,7 @@ import { LogDrawer, StatusBar } from '../LogPanel';
 import { createMockApi, type MockSetup } from '../mock';
 import { OptionsPanel } from '../OptionsPanel';
 import { SettingsDialog } from '../SettingsDialog';
+import { Sheet } from '../Sheet';
 import { SourceBar } from '../SourceBar';
 import type { Chapter, Library, LibraryKey, LibraryRun, LogLine, State } from '../types';
 import { UpdateDialog } from '../UpdateDialog';
@@ -162,6 +163,11 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       file: 'ViewSwitch.tsx',
       name: 'ViewSwitch',
       element: createElement(ViewSwitch, { section: 'series', library: state.library, onSelect: noop }),
+    },
+    {
+      file: 'Sheet.tsx',
+      name: 'Sheet',
+      element: createElement(Sheet, { title: t('app.tabs.options'), onClose: noop, children: null }),
     },
     {
       file: 'LibraryBar.tsx',

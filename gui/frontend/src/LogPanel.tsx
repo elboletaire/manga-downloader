@@ -218,12 +218,14 @@ export function logText(log: LogLine[]): string {
 
 interface DrawerProps {
   log: LogLine[];
+  /** A full-height sheet, for a phone */
+  sheet?: boolean;
   onClose: () => void;
   /** Empties the log (api.clearLog); left out where the log can't be cleared, as the library's */
   onClear?: () => void;
 }
 
-export function LogDrawer({ log, onClose, onClear }: DrawerProps) {
+export function LogDrawer({ log, sheet = false, onClose, onClear }: DrawerProps) {
   const { t } = useI18n();
   const box = useRef<HTMLDivElement>(null);
   const { copied, copy: copyText } = useCopy();
@@ -251,7 +253,7 @@ export function LogDrawer({ log, onClose, onClear }: DrawerProps) {
 
   return (
     <section
-      className="log-drawer"
+      className={sheet ? 'log-drawer sheet' : 'log-drawer'}
       id="log-drawer"
       aria-label={t("log.title")}
       onKeyDown={(e) => {

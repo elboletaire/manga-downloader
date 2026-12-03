@@ -3,6 +3,7 @@
   "readFailed": "No s'ha pogut llegir l'estat de la finestra: {{error}}",
   "tabs": {
     "label": "Panell lateral",
+    "chapters": "Capítols",
     "options": "Opcions",
     "activity": "Activitat"
   },

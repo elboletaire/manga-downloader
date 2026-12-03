@@ -6,6 +6,7 @@ import { say } from './i18n';
 import { useI18n } from './i18n/react';
 import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentence } from './format';
 import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
+import { isMobile } from './platform';
 import { overallProgress, summaryTone } from './run';
 import type { Job, State, Summary } from './types';
 import { useVirtualList } from './virtual';
@@ -32,7 +33,7 @@ export function ActivityPanel({ state, onOpenFolder }: Props) {
 
   return (
     <div className="activity">
-      {summary && <SummaryCard summary={summary} onOpenFolder={onOpenFolder} />}
+      {summary && <SummaryCard summary={summary} onOpenFolder={isMobile(state) ? undefined : onOpenFolder} />}
       {state.jobs.length > 0 &&
         (state.run.bundle ? (
           <BundleCard job={state.jobs[0]} chapters={state.run.chapters} />
@@ -43,7 +44,8 @@ export function ActivityPanel({ state, onOpenFolder }: Props) {
   );
 }
 
-function SummaryCard({ summary, onOpenFolder }: { summary: Summary; onOpenFolder: () => void }) {
+/** onOpenFolder is left out on a phone, which has no folder window to open */
+function SummaryCard({ summary, onOpenFolder }: { summary: Summary; onOpenFolder?: () => void }) {
   const { t } = useI18n();
   const tone = summaryTone(summary);
   const ToneIcon =
@@ -79,9 +81,11 @@ function SummaryCard({ summary, onOpenFolder }: { summary: Summary; onOpenFolder
           ))}
         </ul>
       )}
-      <button type="button" className="btn small" onClick={onOpenFolder}>
-        <FolderIcon size={14} /> {t('activity.openFolder')}
-      </button>
+      {onOpenFolder && (
+        <button type="button" className="btn small" onClick={onOpenFolder}>
+          <FolderIcon size={14} /> {t('activity.openFolder')}
+        </button>
+      )}
     </section>
   );
 }

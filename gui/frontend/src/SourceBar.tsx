@@ -13,6 +13,7 @@ import { AlertIcon, GearIcon, LinkIcon, RefreshIcon, Spinner } from './icons';
 import { Mascot, useExpression, Wordmark } from './Mascot';
 import type { Expression } from './expression';
 import { isBusy } from './run';
+import { isMobile } from './platform';
 import type { FilterChoice, Options, State } from './types';
 
 /** What the clipboard's text means for the URL box: trimmed, or '' when there is nothing to paste */
@@ -32,6 +33,8 @@ export function Brand({ expression }: { expression: Expression }) {
 
 interface SettingsButtonProps {
   open: boolean;
+  /** Names the shortcut in the label; a phone has no keyboard to use it */
+  shortcut?: boolean;
   /** The simple view's button shows its label; the full view's is the gear alone */
   simple?: boolean;
   /** So the dialog can hand focus back to it when it closes */
@@ -39,9 +42,9 @@ interface SettingsButtonProps {
   onOpen: () => void;
 }
 
-export function SettingsButton({ open, simple = false, buttonRef, onOpen }: SettingsButtonProps) {
+export function SettingsButton({ open, shortcut = true, simple = false, buttonRef, onOpen }: SettingsButtonProps) {
   const { t } = useI18n();
-  const label = `${t('settings.open')} (${shortcutLabel(isMac())})`;
+  const label = shortcut ? `${t('settings.open')} (${shortcutLabel(isMac())})` : t('settings.open');
   return (
     <button
       ref={buttonRef}
@@ -163,7 +166,13 @@ export function SourceBar({
   const problem = loadRefusal !== '' ? loadRefusal : state.loaded ? say(t, state.loadErrorMsg, state.loadError) : '';
 
   const settings = (
-    <SettingsButton open={settingsOpen} simple={simple} buttonRef={settingsRef} onOpen={onOpenSettings} />
+    <SettingsButton
+      open={settingsOpen}
+      shortcut={!isMobile(state)}
+      simple={simple}
+      buttonRef={settingsRef}
+      onOpen={onOpenSettings}
+    />
   );
 
   return (
