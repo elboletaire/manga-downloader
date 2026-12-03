@@ -566,6 +566,10 @@ func (c *Controller) libraryRunDTO() LibraryRunDTO {
 // libraryStateDTO is the library's part of State: its entries, and the update's
 // running and failed series and whether it finished
 func (c *Controller) libraryStateDTO() LibraryStateDTO {
+	// a phone has no Library, so its State carries none
+	if isMobile() {
+		return LibraryStateDTO{}
+	}
 	s := c.lib.stateDTO()
 	c.mu.Lock()
 	defer c.mu.Unlock()

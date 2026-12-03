@@ -93,8 +93,11 @@ type App struct {
 // the pushes once the window exists.
 func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 	updateCtx, cancelUpdate := context.WithCancel(context.Background())
-	// the library is read at session start, so the first State already counts its series
-	_, _ = ctrl.lib.refresh(false)
+	// the library is read at session start, so the first State already counts its
+	// series; a phone has no Library, so nothing is read there
+	if !isMobile() {
+		_, _ = ctrl.lib.refresh(false)
+	}
 	return &App{
 		ctrl:         ctrl,
 		sink:         s,
@@ -640,6 +643,9 @@ func (a *App) SetSimpleStart(on bool) error {
 // it on turns the simple view off, as that view hides the Library switch. It's
 // never refused while busy.
 func (a *App) SetStartOnLibrary(on bool) error {
+	if isMobile() {
+		return nil
+	}
 	a.ctrl.SetPrefs(func(p *PrefsDTO) {
 		p.StartOnLibrary = on
 		if on {

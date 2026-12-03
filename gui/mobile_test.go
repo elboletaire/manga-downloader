@@ -250,3 +250,43 @@ func TestDesktopOptionsStillUseTheCLIDefaults(t *testing.T) {
 		t.Errorf("desktop ConvertImages = %q", s.ConvertImages)
 	}
 }
+
+func TestMobileSetStartOnLibraryIsNoOp(t *testing.T) {
+	forceHost(t, "android")
+	a, _, _ := newTestApp(t, 1)
+	before := a.State().Prefs
+
+	if err := a.SetStartOnLibrary(true); err != nil {
+		t.Fatalf("SetStartOnLibrary on mobile = %v, want nil", err)
+	}
+	if got := a.State().Prefs; got != before || got.StartOnLibrary {
+		t.Errorf("prefs changed on mobile: %+v, was %+v", got, before)
+	}
+}
+
+func TestMobileDoesNotReadTheLibrary(t *testing.T) {
+	for _, tc := range []struct {
+		goos string
+		read bool
+	}{{"android", false}, {"linux", true}} {
+		t.Run(tc.goos, func(t *testing.T) {
+			forceHost(t, tc.goos)
+			c, _, _ := newTestController(t, false, nil, chapters(1, 2)...)
+			path := filepath.Join(t.TempDir(), "series.yaml")
+			if err := os.WriteFile(path, []byte("series: []\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			c.lib.path = path
+			a := newApp(c, &fakeSink{}, "", "", "v1.2.3")
+
+			if got := c.lib.snapshot().Exists; got != tc.read {
+				t.Errorf("library read at startup = %v, want %v", got, tc.read)
+			}
+			if tc.goos == "android" {
+				if st := a.State(); st.Library != (LibraryStateDTO{}) {
+					t.Errorf("State.Library on mobile = %+v, want empty", st.Library)
+				}
+			}
+		})
+	}
+}
