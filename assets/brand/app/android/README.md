@@ -8,7 +8,19 @@ Masters of the Android adaptive icon. The Gradle project will take them at `gui/
 | `ic_launcher_background.svg` | the app tile's gradient, `#FBF9FF` (top) to `#E8E0FD` (bottom), full 108dp |
 | `ic_launcher_monochrome.svg` | the themed icon (Android 13+): the `mark-mono` artwork as plain paths, same placement as the foreground. Only its alpha is used; the launcher tints it |
 | `ic_launcher_legacy.svg`, `ic_launcher_legacy_round.svg` | the full icons for Android 7.1 and older, drawn at 192 (xxxhdpi): the tile, and a circle |
-| `drawable/*.xml` | the three layers as vector drawables, the same paths as the SVGs. After changing an SVG, change its XML too |
+| `drawable/*.xml` | the three layers as vector drawables, written by `gen.py` from the SVGs. Don't edit them |
+| `gen.py` | converts the three SVG layers to `drawable/*.xml` (Python 3, standard library only) |
+
+## Changing a layer
+
+Edit the SVG, then convert it and commit both:
+
+```bash
+python3 assets/brand/app/android/gen.py          # rewrites drawable/*.xml
+python3 assets/brand/app/android/gen.py --check  # exits 1 when the XML is stale
+```
+
+`gen.py` knows only what these layers use: paths, ellipses and circles in one group with a `translate`/`scale` transform, and a canvas-sized rect with a linear gradient. It stops with an error on anything else. The legacy icons have no XML.
 
 ## Wiring
 
