@@ -84,6 +84,22 @@ GOARCH ?= $(shell go env GOARCH)
 # Info.plist. Empty builds 0.0.0, the version in gui/build/config.yml
 PRODUCT_VERSION ?=
 GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
+# the iOS app: the simulator and ad-hoc signing by default. IOS_PLATFORM=device
+# only picks the device SDK and target (not verified). IOS_DEBUG drops production
+# so Safari's Web Inspector attaches; GUI_EXTRA_TAGS adds tags (mobilee2e).
+COMMA := ,
+GUI_EXTRA_TAGS ?=
+GUI_MOBILE_TAGS = $(if $(IOS_DEBUG),,production$(COMMA))$(BUILD_TAGS)$(if $(GUI_EXTRA_TAGS),$(COMMA)$(GUI_EXTRA_TAGS))
+IOS_MIN ?= 16.0
+IOS_PLATFORM ?= simulator
+IOS_SIM ?= iPhone 18 Pro
+CODESIGN_IDENTITY ?= -
+IOS_DEBUG ?=
+IOS_SDK = $(if $(filter device,$(IOS_PLATFORM)),iphoneos,iphonesimulator)
+IOS_TARGET = arm64-apple-ios$(IOS_MIN)$(if $(filter device,$(IOS_PLATFORM)),,-simulator)
+IOS_VERSION_FLAG = $(if $(filter device,$(IOS_PLATFORM)),-miphoneos-version-min=$(IOS_MIN),-mios-simulator-version-min=$(IOS_MIN))
+# the UDID of IOS_SIM from simctl's device list, booted or not
+IOS_UDID = xcrun simctl list devices available | grep -F "$(IOS_SIM) (" | head -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}'
 # without cgo: the CLI's cgo build wants GTK4 headers the runners don't have
 install/wails3:
 	CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@$(WAILS_VERSION)
@@ -101,9 +117,14 @@ build/gui: build/gui/frontend
 	cd gui && $(GUI_CGO) go build -trimpath -tags $(GUI_GO_TAGS) -ldflags="$(GUI_GO_LDFLAGS)" \
 		-o ../manga-downloader-gui .
 
-# the Go bindings the frontend imports, committed in gui/frontend/bindings
-gui/bindings: build/gui/frontend
+# the Go bindings the frontend imports, committed in gui/frontend/bindings. They
+# only need frontend/dist for the go:embed, not build/gui/frontend's tsc, which
+# checks against the bindings this regenerates
+gui/bindings: gui/frontend/dist
 	cd gui && $(WAILS) generate bindings -ts -i -f "-tags $(GUI_GO_TAGS)"
+
+gui/frontend/dist:
+	cd gui/frontend && pnpm install --frozen-lockfile && pnpm exec vite build
 
 # fails when the committed bindings are stale, or none are committed (a missing
 # folder must not pass vacuously)
@@ -160,6 +181,56 @@ build/gui/darwin: build/gui/frontend gui/build/darwin/icons.icns
 		plutil -replace CFBundleShortVersionString -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist" && \
 		plutil -replace CFBundleVersion -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist"; }; } && \
 	xattr -cr "$$app" && codesign --force --deep --sign - "$$app" && codesign --verify --deep --strict "$$app"
+
+# gui/build/bin/ios/Manga Downloader.app (macOS only). go build and clang, not
+# wails3 build: its overlay would declare WailsIOSMain again. xcode:gen gives main.m.
+build/gui/ios: build/gui/frontend
+	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	app="build/bin/ios/Manga Downloader.app" && mkdir -p "$$app" && \
+	sdk=$$(xcrun --sdk $(IOS_SDK) --show-sdk-path) && \
+	$(WAILS) ios xcode:gen -outdir "$$tmp/xcode" -config build/config.yml -icon build/ios/appicon.png >/dev/null && \
+	GOOS=ios GOARCH=arm64 CGO_ENABLED=1 \
+	CGO_CFLAGS="-isysroot $$sdk -target $(IOS_TARGET) $(IOS_VERSION_FLAG)" \
+	CGO_LDFLAGS="-isysroot $$sdk -target $(IOS_TARGET)" \
+	go build -buildmode=c-archive -trimpath -tags $(GUI_MOBILE_TAGS) -ldflags="$(GUI_GO_LDFLAGS)" \
+	-o "$$tmp/manga-downloader-gui.a" . && \
+	xcrun -sdk $(IOS_SDK) clang -target $(IOS_TARGET) -isysroot "$$sdk" \
+	-framework Foundation -framework UIKit -framework WebKit -framework Security \
+	-framework CoreFoundation -framework UniformTypeIdentifiers -framework LocalAuthentication \
+	-framework UserNotifications -framework AVFoundation -framework CoreLocation \
+	-framework CoreMotion -framework SystemConfiguration -lresolv \
+	-o "$$app/manga-downloader-gui" "$$tmp/xcode/main/main.m" -Wl,-force_load,"$$tmp/manga-downloader-gui.a" && \
+	cp -R build/ios/Assets.xcassets "$$tmp/" && \
+	cp build/ios/appicon.png build/ios/appicon-dark.png build/ios/appicon-tinted.png "$$tmp/Assets.xcassets/AppIcon.appiconset/" && \
+	mkdir -p "$$tmp/compiled" && \
+	xcrun actool --compile "$$tmp/compiled" --app-icon AppIcon --platform $(IOS_SDK) \
+	--minimum-deployment-target $(IOS_MIN) --product-type com.apple.product-type.application \
+	--target-device iphone --target-device ipad \
+	--output-partial-info-plist "$$tmp/partial.plist" "$$tmp/Assets.xcassets" && \
+	cp "$$tmp/compiled/Assets.car" build/ios/Info.plist "$$app/" && \
+	/usr/libexec/PlistBuddy -c "Merge $$tmp/partial.plist" "$$app/Info.plist" && \
+	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$app/Info.plist" && \
+	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$app/Info.plist" && \
+	xattr -cr "$$app" && codesign --force --sign "$(CODESIGN_IDENTITY)" "$$app" && codesign --verify --strict "$$app"
+
+# boots IOS_SIM, then installs and launches the app on it. The Simulator window
+# is optional: Xcode 27.2 doesn't always ship Simulator.app.
+run/gui/ios: build/gui/ios
+	udid=$$($(IOS_UDID)) && [ -n "$$udid" ] || { echo "no simulator named $(IOS_SIM): see xcrun simctl list devices available" >&2; exit 1; } && \
+	app="gui/build/bin/ios/Manga Downloader.app" && \
+	bundle=$$(plutil -extract CFBundleIdentifier raw -o - "$$app/Info.plist") && \
+	{ xcrun simctl boot "$$udid" 2>/dev/null || true; } && \
+	{ open -a "$$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$$udid" 2>/dev/null || true; } && \
+	xcrun simctl bootstatus "$$udid" -b >/dev/null && \
+	{ xcrun simctl terminate "$$udid" "$$bundle" 2>/dev/null || true; } && \
+	{ xcrun simctl uninstall "$$udid" "$$bundle" 2>/dev/null || true; } && \
+	xcrun simctl install "$$udid" "$$app" && \
+	xcrun simctl launch "$$udid" "$$bundle"
+
+# the app's console (what the Go log writes to stderr), relaunching it
+logs/gui/ios:
+	udid=$$($(IOS_UDID)) && bundle=$$(plutil -extract CFBundleIdentifier raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
+	xcrun simctl launch --console-pty --terminate-running-process "$$udid" "$$bundle"
 
 test:
 ifdef RICHGO
