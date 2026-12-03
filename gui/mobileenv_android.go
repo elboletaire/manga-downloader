@@ -12,7 +12,7 @@ import (
 )
 
 // mobileEnv gives the process the folders an Android app lacks: no HOME, and a
-// TMPDIR that isn't writable. It runs before anything reads them (newSession).
+// TMPDIR that isn't writable. main calls it first, before newSession reads them.
 func mobileEnv() {
 	base := application.Mobile.StoragePath()
 	if base == "" {

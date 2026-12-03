@@ -38,6 +38,7 @@ var assets embed.FS
 var appIcon []byte
 
 func main() {
+	mobileEnv()
 	rt := &wailsRuntime{}
 	var app *App
 	// notify is called from the download goroutines too, so it reads app
