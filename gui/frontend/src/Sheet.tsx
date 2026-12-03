@@ -2,7 +2,7 @@
 // instead of beside the chapters. Escape closes it, as Android's Back does (see
 // sheetHistory.ts).
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useI18n } from './i18n/react';
 import { XIcon } from './icons';
 
@@ -14,6 +14,14 @@ interface Props {
 
 export function Sheet({ title, onClose, children }: Props) {
   const { t } = useI18n();
+  const close = useRef<HTMLButtonElement>(null);
+  // the sheet is modal: focus moves into it, and goes back to what opened it when it closes
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    return () => opener?.focus();
+  }, []);
+
   return (
     <section
       className="sheet"
@@ -26,7 +34,13 @@ export function Sheet({ title, onClose, children }: Props) {
     >
       <header className="sheet-head">
         <h2>{title}</h2>
-        <button type="button" className="btn ghost icon-only" aria-label={t('common.close')} onClick={onClose}>
+        <button
+          ref={close}
+          type="button"
+          className="btn ghost icon-only"
+          aria-label={t('common.close')}
+          onClick={onClose}
+        >
           <XIcon size={16} />
         </button>
       </header>

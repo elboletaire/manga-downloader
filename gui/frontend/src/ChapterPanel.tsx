@@ -697,22 +697,22 @@ function ChapterList({
       </div>
       {/* a phone has no keyboard, so the key hints are left out; the duplicates' notes stay */}
       {(!mobile || state.hasDuplicates || state.hasGroupDuplicates) && (
-      <p className="list-foot">
-        {state.hasDuplicates || state.hasGroupDuplicates ? (
-          <>
-            {state.hasDuplicates && <>{t('chapters.duplicates.language')} </>}
-            {state.hasGroupDuplicates && <>{t('chapters.duplicates.group')}</>}
-          </>
-        ) : grouping !== null ? (
-          <T k="chapters.hint.volume" />
-        ) : byParts && split > 0 ? (
-          <T k="chapters.hint.part" />
-        ) : byParts ? (
-          t('chapters.parts.none')
-        ) : (
-          <T k="chapters.hint.plain" />
-        )}
-      </p>
+        <p className="list-foot">
+          {state.hasDuplicates || state.hasGroupDuplicates ? (
+            <>
+              {state.hasDuplicates && <>{t('chapters.duplicates.language')} </>}
+              {state.hasGroupDuplicates && <>{t('chapters.duplicates.group')}</>}
+            </>
+          ) : grouping !== null ? (
+            <T k="chapters.hint.volume" />
+          ) : byParts && split > 0 ? (
+            <T k="chapters.hint.part" />
+          ) : byParts ? (
+            t('chapters.parts.none')
+          ) : (
+            <T k="chapters.hint.plain" />
+          )}
+        </p>
       )}
     </section>
   );

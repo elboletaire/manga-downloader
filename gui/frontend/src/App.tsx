@@ -388,11 +388,13 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         <main className={`workspace${mobile ? ' mobile' : ''}`}>
           {mobile ? (
             <>
+              {/* a phone has no side panel, so the 'options' tab stands for the chapters here (Options is a sheet) */}
               <div className="tabs" role="tablist" aria-label={t('app.tabs.label')}>
                 <button
                   type="button"
                   role="tab"
                   id="tab-chapters"
+                  aria-controls="panel-chapters"
                   aria-selected={tab === 'options'}
                   className={`tab${tab === 'options' ? ' on' : ''}`}
                   onClick={() => setTab('options')}
@@ -405,13 +407,22 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
                 </TabButton>
               </div>
               {/* both stay mounted, so the list keeps its scroll and folds while Activity shows */}
-              <div className="mobile-panel" hidden={tab !== 'options'}>
+              <div
+                className="mobile-panel"
+                id="panel-chapters"
+                role="tabpanel"
+                aria-labelledby="tab-chapters"
+                tabIndex={0}
+                hidden={tab !== 'options'}
+              >
                 {chapterPanel}
               </div>
               <section
                 className="mobile-panel"
                 id="panel-activity"
+                role="tabpanel"
                 aria-labelledby="tab-activity"
+                tabIndex={0}
                 hidden={tab !== 'activity'}
               >
                 <ActivityPanel state={state} onOpenFolder={openFolder} />

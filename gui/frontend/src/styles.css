@@ -3351,186 +3351,188 @@ a.version:hover {
 }
 
 /* ---------- phones (State.platform, see platform.ts) ----------
-   One column, 44px touch targets, the safe areas kept clear, 16px inputs (iOS
-   zooms on smaller ones), and the sheets full height. Only the phone's classes
-   and this width reach it; the desktop at 900px and wider never does. */
-@media (max-width: 720px) {
-  /* the one column is the window's width, never the widest child's */
-  .app.mobile {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-      env(safe-area-inset-left);
-  }
+   Phones (State.platform, see platform.ts): one column, 44px touch targets, safe areas, 16px inputs (iOS zooms on smaller ones), full-height sheets.
+   Every rule hangs off .app.mobile (the sheets render inside .app too), so no width query gates it. */
+.app.mobile {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
 
-  input,
-  select,
-  textarea {
-    font-size: 16px;
-  }
+.app.mobile input,
+.app.mobile select,
+.app.mobile textarea {
+  font-size: 16px;
+}
 
-  .app.mobile > .view:not([hidden]) {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-  }
+.app.mobile > .view:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
 
-  .app.mobile .source {
-    padding: 10px 12px 8px;
-  }
+.app.mobile .source {
+  padding: 10px 12px 8px;
+}
 
-  /* the logo takes the room the URL needs; the simple view keeps it */
-  .app.mobile:not(.simple) .brand {
-    display: none;
-  }
+/* the logo takes the room the URL needs; the simple view keeps it */
+.app.mobile:not(.simple) .brand {
+  display: none;
+}
 
-  /* the URL box gives up its width to Load and the gear, not the other way round */
-  .app.mobile .source-row,
-  .app.mobile .url-form {
-    min-width: 0;
-  }
+/* the filters' hints (the scanlator's note too) take the room the chapter list needs */
+.app.mobile .filter-hint,
+.app.mobile .inline-field .hint {
+  display: none;
+}
 
-  .app.mobile .url-box {
-    flex: 1 1 0;
-  }
+/* the URL box gives up its width to Load and the gear, not the other way round */
+.app.mobile .source-row,
+.app.mobile .url-form {
+  min-width: 0;
+}
 
-  .app.mobile .load-btn,
-  .app.mobile .settings-btn {
-    flex: none;
-  }
+.app.mobile .url-box {
+  flex: 1 1 0;
+}
 
-  .app.mobile .settings-btn.icon-only {
-    width: 44px;
-    padding: 0;
-  }
+.app.mobile .load-btn,
+.app.mobile .settings-btn {
+  flex: none;
+}
 
-  .app.mobile .btn {
-    height: 44px;
-  }
+.app.mobile .settings-btn.icon-only {
+  width: 44px;
+  padding: 0;
+}
 
-  .app.mobile .btn.small {
-    height: 40px;
-  }
+.app.mobile .btn {
+  height: 44px;
+}
 
-  .workspace.mobile {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    gap: 0;
-    padding: 0;
-    min-height: 0;
-  }
+.app.mobile .btn.small {
+  height: 40px;
+}
 
-  .workspace.mobile .tabs {
-    padding: 6px 12px 0;
-  }
+.app.mobile .workspace.mobile {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0;
+  padding: 0;
+  min-height: 0;
+}
 
-  .workspace.mobile .tab {
-    height: 44px;
-  }
+.app.mobile .workspace.mobile .tabs {
+  padding: 6px 12px 0;
+}
 
-  .workspace.mobile .mobile-panel {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    padding: 10px 12px 0;
-  }
+.app.mobile .workspace.mobile .tab {
+  height: 44px;
+}
 
-  .workspace.mobile .mobile-panel[hidden] {
-    display: none;
-  }
+.app.mobile .workspace.mobile .mobile-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 12px 0;
+}
 
-  .workspace.mobile .mobile-panel > * {
-    flex: 1;
-    min-height: 0;
-  }
+.app.mobile .workspace.mobile .mobile-panel[hidden] {
+  display: none;
+}
 
-  .workspace.mobile .dock {
-    flex: none;
-  }
+.app.mobile .workspace.mobile .mobile-panel > * {
+  flex: 1;
+  min-height: 0;
+}
 
-  .workspace.mobile .list-toolbar {
-    flex-wrap: wrap;
-  }
+.app.mobile .workspace.mobile .dock {
+  flex: none;
+}
 
-  .workspace.mobile .range-form {
-    margin-left: 0;
-    width: 100%;
-  }
+.app.mobile .workspace.mobile .list-toolbar {
+  flex-wrap: wrap;
+}
 
-  .dock-buttons {
-    display: flex;
-    gap: 8px;
-  }
+.app.mobile .workspace.mobile .range-form {
+  margin-left: 0;
+  width: 100%;
+}
 
-  .dock-buttons .btn.primary {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-  }
+.app.mobile .dock-buttons {
+  display: flex;
+  gap: 8px;
+}
 
-  .dock-buttons .dock-options {
-    flex: none;
-    width: auto;
-    padding: 0 14px;
-  }
+.app.mobile .dock-buttons .btn.primary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
 
-  /* the sheets: Options (section), Settings (dialog) and the Log (drawer) fill the window */
-  section.sheet {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    background: var(--surface);
-    padding-top: env(safe-area-inset-top);
-    animation: slide-up 0.22s var(--ease);
-  }
+.app.mobile .dock-buttons .dock-options {
+  flex: none;
+  width: auto;
+  padding: 0 14px;
+}
 
-  .sheet-head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 8px 6px 16px;
-    border-bottom: 1px solid var(--border);
-  }
+/* the sheets: Options (section), Settings (dialog) and the Log (drawer) fill the window */
+.app.mobile section.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  padding-top: env(safe-area-inset-top);
+  animation: slide-up 0.22s var(--ease);
+}
 
-  .sheet-head h2 {
-    flex: 1;
-    font-size: 16px;
-    font-weight: 650;
-  }
+.app.mobile .sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--border);
+}
 
-  .sheet-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
+.app.mobile .sheet-head h2 {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 650;
+}
 
-  .settings-dialog.sheet {
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-    border: 0;
-    border-radius: 0;
-    animation: none;
-  }
+.app.mobile .sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+}
 
-  .log-drawer.sheet {
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: auto;
-    padding-top: env(safe-area-inset-top);
-    border: 0;
-    border-radius: 0;
-  }
+.app.mobile .settings-dialog.sheet {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  border: 0;
+  border-radius: 0;
+  animation: none;
+}
+
+.app.mobile .log-drawer.sheet {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: auto;
+  padding-top: env(safe-area-inset-top);
+  border: 0;
+  border-radius: 0;
 }
