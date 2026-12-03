@@ -111,9 +111,10 @@ func (c *Controller) claimUpdateCheck() bool {
 }
 
 // shouldCheckUpdates is whether the update check runs: never for a dev build
-// (no release tag, e.g. the makefile's "develop"), nor when the user turned it off
+// (no release tag, e.g. the makefile's "develop"), nor when the user turned it off,
+// nor on iOS, where the App Store updates the app
 func shouldCheckUpdates(tag string, prefs PrefsDTO) bool {
-	return update.IsRelease(tag) && prefs.CheckUpdates
+	return update.IsRelease(tag) && prefs.CheckUpdates && platformName() != "ios"
 }
 
 // Update is the newer release the update check found, nil when there's none or

@@ -71,7 +71,7 @@ func (r *wailsRuntime) ChooseDirectory(title, defaultDir string) (string, error)
 // View > Reload (Cmd+R), About and Services, which the app leaves out.
 // Elsewhere no menu is set.
 func installMenu(app *application.App) {
-	if runtime.GOOS != "darwin" {
+	if runtime.GOOS != "darwin" || isMobile() {
 		return
 	}
 

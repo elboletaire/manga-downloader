@@ -33,5 +33,8 @@
   "libraryChangedAgain": "保存中にseries.yamlがまた変更されたため、何も書き込みませんでした。もう一度お試しください",
   "librarySaveFailed": "series.yamlを保存できませんでした: {{reason}}",
   "libraryNothing": "ライブラリで更新できる作品がありません",
-  "libraryUpdating": "ライブラリを更新中です"
+  "libraryUpdating": "ライブラリを更新中です",
+  "mobileFolder": "フォルダーの選択と表示はモバイルアプリでは使えません",
+  "mobileLibrary": "ライブラリはモバイルアプリでは使えません",
+  "mobileBrowser": "このサイトはデスクトップ版のブラウザーが必要で、モバイルアプリでは実行できません"
 }

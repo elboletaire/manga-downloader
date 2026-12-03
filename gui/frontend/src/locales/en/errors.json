@@ -33,5 +33,8 @@
   "libraryChangedAgain": "series.yaml changed again while it was being saved, so nothing was written. Try again",
   "librarySaveFailed": "couldn't save series.yaml: {{reason}}",
   "libraryNothing": "no series of the library can be updated",
-  "libraryUpdating": "the library is being updated"
+  "libraryUpdating": "the library is being updated",
+  "mobileFolder": "choosing and opening folders isn't available in the mobile app",
+  "mobileLibrary": "the Library isn't available in the mobile app",
+  "mobileBrowser": "this site needs a desktop browser, which the mobile app can't run"
 }

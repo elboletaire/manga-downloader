@@ -480,6 +480,11 @@ export interface State {
     "version": string;
 
     /**
+     * Platform is the platform the window runs on: "desktop", "android" or "ios"
+     */
+    "platform": string;
+
+    /**
      * ReleaseURL is the GitHub release of this build, "" for a dev build
      */
     "releaseURL": string;

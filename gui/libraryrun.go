@@ -663,15 +663,24 @@ func (e libEvents) SeriesDone(i int, r core.SeriesResult) {
 
 // UpdateLibrary updates the library's series in the background (see Controller.UpdateLibrary)
 func (a *App) UpdateLibrary(ids []int, attended bool) error {
+	if isMobile() {
+		return uiErr("errors.mobileLibrary", nil, nil)
+	}
 	return a.ctrl.UpdateLibrary(ids, attended)
 }
 
 // CancelLibrary stops the library update from starting its next series
 func (a *App) CancelLibrary() {
+	if isMobile() {
+		return
+	}
 	a.ctrl.CancelLibrary()
 }
 
 // LibraryLog returns the log of the last library update, apart from the window's
 func (a *App) LibraryLog() []LogDTO {
+	if isMobile() {
+		return []LogDTO{}
+	}
 	return a.ctrl.libraryLogDTO()
 }

@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
@@ -103,7 +104,9 @@ func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 		updateSource: update.Default,
 		updateCtx:    updateCtx,
 		cancelUpdate: cancelUpdate,
-		installed:    installedCopy(),
+		// a phone or tablet never has a copy to update in place (the store or the
+		// release page does it), whatever installedCopy says
+		installed: installedCopy() && !isMobile(),
 		fetch: func(ctx context.Context, pkg, sums *Asset) (string, error) {
 			ctx, cancel := context.WithTimeout(ctx, updateTimeout)
 			defer cancel()
@@ -246,6 +249,8 @@ type State struct {
 	Languages  *FilterDTO `json:"languages"`
 	Scanlators *FilterDTO `json:"scanlators"`
 	Version    string     `json:"version"`
+	// Platform is the platform the window runs on: "desktop", "android" or "ios"
+	Platform string `json:"platform"`
 	// ReleaseURL is the GitHub release of this build, "" for a dev build
 	ReleaseURL string `json:"releaseURL"`
 	// Update is the newer release the update check found, null when there's none
@@ -404,6 +409,7 @@ func (a *App) State() State {
 		Options:            optionsOf(c.Settings()),
 		Prefs:              c.Prefs(),
 		Version:            a.version,
+		Platform:           platformName(),
 		ReleaseURL:         releaseURL(a.tag),
 		Update:             updateDTO(c.Update(), a.installed),
 
@@ -678,6 +684,9 @@ func (a *App) save() {
 // and starting at the current one. A picked folder becomes the output folder; "" means the
 // picker was cancelled.
 func (a *App) ChooseFolder(title string) (string, error) {
+	if isMobile() {
+		return "", uiErr("errors.mobileFolder", nil, nil)
+	}
 	if a.ctrl.Busy() {
 		return "", a.ctrl.busyError()
 	}
@@ -713,6 +722,9 @@ func existingDir(dir string) string {
 // OpenFolder opens the folder of the last run's output, or the output folder
 // when no run has finished, in the system's file manager
 func (a *App) OpenFolder() error {
+	if isMobile() {
+		return uiErr("errors.mobileFolder", nil, nil)
+	}
 	dir := optionsOf(a.ctrl.Settings()).OutputDir
 	if s := a.ctrl.Summary(); s != nil && s.Dir != "" {
 		dir = s.Dir
@@ -843,6 +855,9 @@ func loadMessage(err error) (string, *Message) {
 		return m.Text, &m
 	case errors.As(err, &noChapters):
 		return noChapters.Error(), nil
+	case errors.Is(err, browser.ErrMobileNoBrowser):
+		m := msg("errors.mobileBrowser", nil)
+		return m.Text, &m
 	}
 
 	return err.Error(), nil

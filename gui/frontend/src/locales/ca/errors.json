@@ -33,5 +33,8 @@
   "libraryChangedAgain": "el series.yaml ha canviat de nou mentre es desava, així que no s'ha escrit res. Torna-ho a provar",
   "librarySaveFailed": "no s'ha pogut desar el series.yaml: {{reason}}",
   "libraryNothing": "cap sèrie de la biblioteca no es pot actualitzar",
-  "libraryUpdating": "la biblioteca s'està actualitzant"
+  "libraryUpdating": "la biblioteca s'està actualitzant",
+  "mobileFolder": "triar i obrir carpetes no està disponible a l'app mòbil",
+  "mobileLibrary": "la biblioteca no està disponible a l'app mòbil",
+  "mobileBrowser": "aquest lloc necessita un navegador d'escriptori, que l'app mòbil no pot executar"
 }
