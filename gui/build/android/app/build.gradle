@@ -67,8 +67,8 @@ android {
         }
     }
 
-    // The bridge's location and vibrate calls are never reached from the Go side (StoragePath and
-    // OpenURL are all it calls), so MissingPermission is noise here; the template stays unchanged.
+    // Location is reached only through Go APIs the app doesn't call, and vibrate (the runtime's
+    // Haptics.Vibrate) catches its SecurityException, so MissingPermission is noise; the template stays.
     lint {
         disable 'MissingPermission'
     }

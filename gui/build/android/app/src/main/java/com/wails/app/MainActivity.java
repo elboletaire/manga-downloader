@@ -290,6 +290,10 @@ public class MainActivity extends AppCompatActivity {
                 if (isAppUrl(url)) {
                     return false;
                 }
+                // a frame navigating elsewhere is dropped rather than opening the browser unasked
+                if (!request.isForMainFrame()) {
+                    return true;
+                }
                 String scheme = url.getScheme();
                 if ("http".equals(scheme) || "https".equals(scheme)) {
                     try {
