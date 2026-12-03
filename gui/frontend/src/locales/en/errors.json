@@ -36,5 +36,6 @@
   "libraryUpdating": "the library is being updated",
   "mobileFolder": "choosing and opening folders isn't available in the mobile app",
   "mobileLibrary": "the Library isn't available in the mobile app",
-  "mobileBrowser": "this site needs a desktop browser, which the mobile app can't run"
+  "mobileBrowser": "this site needs a desktop browser, which the mobile app can't run",
+  "badURL": "only http and https links can be opened"
 }

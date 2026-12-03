@@ -39,6 +39,22 @@ func (r *wailsRuntime) get() (*application.App, *application.WebviewWindow) {
 	return r.app, r.window
 }
 
+// OpenURL implements sink. The desktop browser's open command fails on iOS and
+// Android, so a phone gets the platform's own link opener.
+func (r *wailsRuntime) OpenURL(link string) error {
+	app, _ := r.get()
+	if app == nil {
+		return uiErr("errors.notReady", nil, nil)
+	}
+	if isMobile() {
+		application.Mobile.OpenURL(link)
+
+		return nil
+	}
+
+	return app.Browser.OpenURL(link)
+}
+
 // Emit implements sink
 func (r *wailsRuntime) Emit(event string, data any) {
 	if app, _ := r.get(); app != nil {

@@ -2,7 +2,7 @@
 // Wails 3 bindings and runtime; createMockApi (mock.ts) stands in for them in a
 // plain browser, so the UI can be worked on without the Go app.
 
-import { Browser, Clipboard, Events } from '@wailsio/runtime';
+import { Clipboard, Events } from '@wailsio/runtime';
 import * as app from '../bindings/github.com/elboletaire/manga-downloader/gui/app';
 import type { LangPref } from './i18n';
 import type { Chapter, Library, LibraryFiles, LibraryKey, LibraryRun, LogLine, Options, State } from './types';
@@ -202,8 +202,10 @@ export function createWailsApi(): Api {
     setVolumes: (text) => call(app.SetVolumes(text)),
     chooseFolder: (title) => call(app.ChooseFolder(title)),
     openFolder: () => call(app.OpenFolder()),
+    // the backend opens it: the JS runtime's browser call can't reach a phone's opener
     openURL: (url) => {
-      Browser.OpenURL(url).catch((err: unknown) => console.error('could not open the URL:', err));
+      // every caller passes a fixed link, so a refusal here is a bug to log, not to show
+      call(app.OpenURL(url)).catch((err: unknown) => console.error('could not open the URL:', err));
     },
     // async, so a missing runtime rejects rather than throwing into the click
     readClipboard: async () => Clipboard.Text(),
