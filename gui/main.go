@@ -38,6 +38,7 @@ var assets embed.FS
 var appIcon []byte
 
 func main() {
+	mobileEnv()
 	rt := &wailsRuntime{}
 	var app *App
 	// notify is called from the download goroutines too, so it reads app
@@ -60,6 +61,11 @@ func main() {
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 		Linux: application.LinuxOptions{ProgramName: "manga-downloader-gui"},
+		IOS: application.IOSOptions{
+			BackgroundColour:          startupBackground(),
+			DisableInputAccessoryView: true,
+			DisableLinkPreview:        true,
+		},
 	})
 	installMenu(wapp)
 	window := wapp.Window.NewWithOptions(application.WebviewWindowOptions{
