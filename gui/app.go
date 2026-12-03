@@ -186,10 +186,17 @@ func (a *App) pump() {
 	}
 }
 
+// startHooks run once the window is up, after the pushes start. The test-only
+// mobilee2e build registers its driver here (e2e_mobile.go).
+var startHooks []func(*App)
+
 // start is called once the window is up. It starts the pushes.
 func (a *App) start() {
 	go sweepUpdateDirs(os.TempDir())
 	a.launch()
+	for _, hook := range startHooks {
+		hook(a)
+	}
 }
 
 // SetSystemLocale is called by the window once it's up, with the system's
