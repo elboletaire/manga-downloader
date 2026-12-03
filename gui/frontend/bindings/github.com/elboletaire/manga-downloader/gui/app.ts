@@ -234,6 +234,15 @@ export function OpenLibrarySeriesFolder(id: number): $CancellablePromise<void> {
 }
 
 /**
+ * OpenURL opens an http or https link (a release or a log's link) in the
+ * system's browser. Other schemes are refused, so the window can't open a file
+ * or an app's own link.
+ */
+export function OpenURL(link: string): $CancellablePromise<void> {
+    return $Call.ByID(3584934946, link);
+}
+
+/**
  * Options returns the current options
  */
 export function Options(): $CancellablePromise<$models.OptionsDTO> {

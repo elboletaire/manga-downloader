@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,6 +39,8 @@ type sink interface {
 	Emit(event string, data any)
 	// ChooseDirectory shows the native folder picker titled title, "" when cancelled
 	ChooseDirectory(title, defaultDir string) (string, error)
+	// OpenURL opens link in the system's browser, or the phone's
+	OpenURL(link string) error
 	// Close makes every later Emit a no-op; the window is going away
 	Close()
 }
@@ -723,6 +726,24 @@ func existingDir(dir string) string {
 	}
 
 	return ""
+}
+
+// OpenURL opens an http or https link (a release or a log's link) in the
+// system's browser. Other schemes are refused, so the window can't open a file
+// or an app's own link.
+func (a *App) OpenURL(link string) error {
+	if !isWebURL(link) {
+		return uiErr("errors.badURL", nil, nil)
+	}
+
+	return a.sink.OpenURL(link)
+}
+
+// isWebURL is whether link is an absolute http or https URL with a host
+func isWebURL(link string) bool {
+	u, err := url.Parse(link)
+
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 // OpenFolder opens the folder of the last run's output, or the output folder

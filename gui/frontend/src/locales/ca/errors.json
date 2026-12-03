@@ -36,5 +36,6 @@
   "libraryUpdating": "la biblioteca s'està actualitzant",
   "mobileFolder": "triar i obrir carpetes no està disponible a l'app mòbil",
   "mobileLibrary": "la biblioteca no està disponible a l'app mòbil",
-  "mobileBrowser": "aquest lloc necessita un navegador d'escriptori, que l'app mòbil no pot executar"
+  "mobileBrowser": "aquest lloc necessita un navegador d'escriptori, que l'app mòbil no pot executar",
+  "badURL": "només es poden obrir enllaços http i https"
 }
