@@ -67,6 +67,12 @@ android {
         }
     }
 
+    // The bridge's location and vibrate calls are never reached from the Go side (StoragePath and
+    // OpenURL are all it calls), so MissingPermission is noise here; the template stays unchanged.
+    lint {
+        disable 'MissingPermission'
+    }
+
     // Packaging options
     packagingOptions {
         // Don't strip Go symbols in debug builds

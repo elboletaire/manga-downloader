@@ -1,6 +1,7 @@
 package com.wails.app;
 
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -22,6 +23,7 @@ import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.util.Log;
+import android.view.Window;
 import android.webkit.ConsoleMessage;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -36,6 +38,8 @@ import androidx.annotation.Nullable;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONObject;
@@ -61,6 +65,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int FILE_PICKER_REQUEST = 7001;
 
     private WebView webView;
+    private OnBackPressedCallback backCallback;
     private Uri devServer;
     private WailsBridge bridge;
     // Battery: system-event receivers are registered only while the activity is
@@ -106,6 +111,7 @@ public class MainActivity extends AppCompatActivity {
         // Set up WebView
         setupWebView();
         registerBackNavigation();
+        applySystemBars();
 
         // Load the application
         loadApplication();
@@ -114,7 +120,7 @@ public class MainActivity extends AppCompatActivity {
     // Wails' onBackPressed() override is skipped when predictive back reaches the system's
     // OnBackInvokedCallback, so Back is an OnBackPressedCallback here instead.
     private void registerBackNavigation() {
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+        backCallback = new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (webView != null && webView.canGoBack()) {
@@ -124,7 +130,41 @@ public class MainActivity extends AppCompatActivity {
                     getOnBackPressedDispatcher().onBackPressed();
                 }
             }
-        });
+        };
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
+    }
+
+    // Enabled only while the webview has history: otherwise the system handles Back itself,
+    // with its predictive back-to-home animation.
+    private void syncBackCallback() {
+        if (backCallback != null) {
+            backCallback.setEnabled(webView != null && webView.canGoBack());
+        }
+    }
+
+    // The bar colours follow the theme. From API 35 the activity is edge-to-edge and ignores
+    // them, so only the icons' appearance applies there.
+    private void applySystemBars() {
+        Window window = getWindow();
+        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            int background = getColor(R.color.wails_background);
+            window.setStatusBarColor(background);
+            window.setNavigationBarColor(background);
+        }
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+        controller.setAppearanceLightStatusBars(!dark);
+        controller.setAppearanceLightNavigationBars(!dark);
+    }
+
+    // The app's own pages: the asset loader's origin, and the dev server when debugging.
+    private boolean isAppUrl(Uri url) {
+        if (WAILS_SCHEME.equals(url.getScheme()) && WAILS_HOST.equals(url.getHost())) {
+            return true;
+        }
+        return devServer != null && devServer.getScheme().equals(url.getScheme())
+                && devServer.getAuthority().equals(url.getAuthority());
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -234,6 +274,31 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 return super.shouldInterceptRequest(view, request);
+            }
+
+            // Chromium reports pushState and history navigation here, which moves the Back callback.
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                super.doUpdateVisitedHistory(view, url, isReload);
+                syncBackCallback();
+            }
+
+            // Only the app's own pages stay in the webview, which has the bridge attached.
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                if (isAppUrl(url)) {
+                    return false;
+                }
+                String scheme = url.getScheme();
+                if ("http".equals(scheme) || "https".equals(scheme)) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, url));
+                    } catch (ActivityNotFoundException e) {
+                        Log.w(TAG, "no app opens " + url, e);
+                    }
+                }
+                return true;
             }
 
             @Override
@@ -889,6 +954,7 @@ public class MainActivity extends AppCompatActivity {
         super.onConfigurationChanged(newConfig);
         // Fires for light/dark switches because the manifest lists uiMode in
         // android:configChanges (otherwise the activity would be recreated).
+        applySystemBars();
         emitTheme();
     }
 
@@ -908,6 +974,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        syncBackCallback();
         if (bridge != null) {
             bridge.onResume();
         }
