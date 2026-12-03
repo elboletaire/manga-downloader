@@ -103,6 +103,10 @@ func packAsOf(s grabber.Settings) string {
 // volumes the settings already have; the Volumes box replaces them at Start,
 // so "auto" only stands for the choice until then.
 func applyPackAs(s *grabber.Settings, packAs string) {
+	// a phone doesn't offer one file, so a saved one packs chapters
+	if packAs == PackBundle && isMobile() {
+		packAs = PackChapters
+	}
 	switch packAs {
 	case PackBundle:
 		s.Bundle, s.Volumes = true, ""
@@ -129,6 +133,41 @@ const (
 	MaxRetry                  = 3
 )
 
+// The phone's defaults for the two concurrency counts: the same maximums, fewer
+// downloads at once
+const (
+	mobileChapterConcurrency = 2
+	mobilePageConcurrency    = 4
+)
+
+// defaultChapterConcurrency is the chapter concurrency a first run starts from
+func defaultChapterConcurrency() int {
+	if isMobile() {
+		return mobileChapterConcurrency
+	}
+
+	return DefaultChapterConcurrency
+}
+
+// defaultPageConcurrency is the page concurrency a first run starts from
+func defaultPageConcurrency() int {
+	if isMobile() {
+		return mobilePageConcurrency
+	}
+
+	return DefaultPageConcurrency
+}
+
+// convertImagesDefault is the --convert-images a first run starts from. A phone
+// starts with none: its AVIF decoder runs interpreted there, which is too slow.
+func convertImagesDefault() string {
+	if isMobile() {
+		return "none"
+	}
+
+	return grabber.ConvertImagesDefault
+}
+
 // savedCount returns a saved count when it's within [low, high], and def
 // otherwise, with a warning naming the CLI flag
 func savedCount(flag string, value, low, high, def int) int {
@@ -144,11 +183,11 @@ func savedCount(flag string, value, low, high, def int) int {
 // directory the GUI picks for a first run
 func defaultSettings() *grabber.Settings {
 	return &grabber.Settings{
-		MaxConcurrency:   grabber.MaxConcurrency{Chapters: DefaultChapterConcurrency, Pages: DefaultPageConcurrency},
+		MaxConcurrency:   grabber.MaxConcurrency{Chapters: uint8(defaultChapterConcurrency()), Pages: uint8(defaultPageConcurrency())},
 		Retry:            DefaultRetry,
 		Format:           packer.FormatCBZ,
 		ReadingDirection: packer.ReadingDirectionRTL,
-		ConvertImages:    grabber.ConvertImagesDefault,
+		ConvertImages:    convertImagesDefault(),
 		JPEGQuality:      grabber.JPEGQualityDefault,
 		FilenameTemplate: packer.FilenameTemplateDefault,
 		OutputDir:        defaultOutputDir(),
@@ -156,8 +195,12 @@ func defaultSettings() *grabber.Settings {
 }
 
 // defaultOutputDir is the Downloads folder when there is one, the home folder
-// otherwise, and the working directory as a last resort
+// otherwise, and the working directory as a last resort. A phone has its own
+// (mobileOutputDir).
 func defaultOutputDir() string {
+	if isMobile() {
+		return mobileOutputDir()
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "./"
@@ -167,6 +210,26 @@ func defaultOutputDir() string {
 		return downloads
 	}
 	return home
+}
+
+// mobileOutputDir is where a phone's downloads go: the shared Download folder on
+// Android, where the user finds them in the file manager, and the app's Documents
+// folder on iOS, the only place the app may write to (its home is its container)
+func mobileOutputDir() string {
+	if platformName() == "ios" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "./"
+		}
+
+		return filepath.Join(home, "Documents")
+	}
+	root := os.Getenv("EXTERNAL_STORAGE")
+	if root == "" {
+		root = "/storage/emulated/0"
+	}
+
+	return filepath.Join(root, "Download", "Manga Downloader")
 }
 
 // optionsOf returns the options the window shows for s
@@ -197,7 +260,10 @@ func optionsOf(s grabber.Settings) OptionsDTO {
 // (the window refuses those before they're sent), as a 0 concurrency would
 // never start a download.
 func applyOptions(s *grabber.Settings, o OptionsDTO) {
-	s.OutputDir = o.OutputDir
+	// a phone's output folder is fixed (mobileOutputDir), so a saved or sent one is ignored
+	if !isMobile() {
+		s.OutputDir = o.OutputDir
+	}
 	s.Format = o.Format
 	s.ReadingDirection = o.ReadingDirection
 	applyPackAs(s, o.PackAs)
@@ -286,8 +352,8 @@ func loadOptions(path string, s *grabber.Settings) error {
 	// a value the parser rejects would only fail at Start, once a series is
 	// loaded, so fall back to the default now and say so
 	if _, err := grabber.ParseConvertFormats(o.ConvertImages); err != nil {
-		notice.Warn("ignoring the saved convert-images %q, using %q: %v", o.ConvertImages, grabber.ConvertImagesDefault, err)
-		o.ConvertImages = grabber.ConvertImagesDefault
+		notice.Warn("ignoring the saved convert-images %q, using %q: %v", o.ConvertImages, convertImagesDefault(), err)
+		o.ConvertImages = convertImagesDefault()
 	}
 	// the range core.Validate enforces at Start, so a saved 0 falls back now
 	if o.JPEGQuality < 1 || o.JPEGQuality > 100 {
@@ -296,8 +362,8 @@ func loadOptions(path string, s *grabber.Settings) error {
 	}
 	// the CLI's limits (--concurrency, --concurrency-pages, --retry), so a
 	// hand-edited value never reaches a download
-	o.Concurrency = savedCount("concurrency", o.Concurrency, 1, MaxChapterConcurrency, DefaultChapterConcurrency)
-	o.ConcurrencyPages = savedCount("concurrency-pages", o.ConcurrencyPages, 1, MaxPageConcurrency, DefaultPageConcurrency)
+	o.Concurrency = savedCount("concurrency", o.Concurrency, 1, MaxChapterConcurrency, defaultChapterConcurrency())
+	o.ConcurrencyPages = savedCount("concurrency-pages", o.ConcurrencyPages, 1, MaxPageConcurrency, defaultPageConcurrency())
 	o.Retry = savedCount("retry", o.Retry, 0, MaxRetry, DefaultRetry)
 	applyOptions(s, o)
 
@@ -321,6 +387,10 @@ func loadPrefs(path string) PrefsDTO {
 	if !validUILanguage(p.UILanguage) {
 		notice.Warn("ignoring the saved ui-language %q, following the system", p.UILanguage)
 		p.UILanguage = ""
+	}
+	// a phone has no Library to open on
+	if isMobile() {
+		p.StartOnLibrary = false
 	}
 	// a hand-edited file with both on opens on the Library, as the switch would have it
 	if p.StartOnLibrary {
