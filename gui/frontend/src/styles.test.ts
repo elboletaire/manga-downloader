@@ -38,8 +38,8 @@ describe('focus styles in shot mode', () => {
 });
 
 describe('the phone layout', () => {
-  // from the phone rules' first comment to the end: every rule there hangs off the phone's class
-  const phone = css.slice(css.indexOf('/* the two filters share a line'));
+  // from the phones banner to the end: every rule there hangs off the phone's class
+  const phone = css.slice(css.indexOf('/* ---------- phones'));
 
   it('has the short-window and landscape blocks', () => {
     expect(css).toContain('@media (max-height: 500px) {');

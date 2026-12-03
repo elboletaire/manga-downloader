@@ -3351,8 +3351,9 @@ a.version:hover {
 }
 
 /* ---------- phones (State.platform, see platform.ts) ----------
-   Phones (State.platform, see platform.ts): one column, 44px touch targets, safe areas, 16px inputs (iOS zooms on smaller ones), full-height sheets.
-   Every rule hangs off .app.mobile (the sheets render inside .app too), so no width query gates it. */
+   One column, 44px touch targets, safe areas, 16px inputs (iOS zooms on
+   smaller ones), full-height sheets. Every rule hangs off .app.mobile, so no
+   width query gates it. */
 .app.mobile {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
@@ -3537,9 +3538,8 @@ a.version:hover {
   border-radius: 0;
 }
 
-/* the two filters share a line, without the label and the hint (the phone's portrait) */
-.app.mobile .filter-label,
-.app.mobile .filter-hint {
+/* the two filters share a line, without the label (the phone's portrait) */
+.app.mobile .filter-label {
   display: none;
 }
 
@@ -3678,8 +3678,9 @@ a.version:hover {
     align-self: end;
   }
 
+  /* Download above Options, keeping the DOM and tab order of the portrait dock */
   .app.mobile .dock-buttons {
-    flex-direction: column;
+    flex-direction: column-reverse;
   }
 
   .app.mobile .dock-buttons .btn,
