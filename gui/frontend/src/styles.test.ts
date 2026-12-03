@@ -36,3 +36,19 @@ describe('focus styles in shot mode', () => {
     expect(unscopedFocus('.a:focus-visible { outline: 0; }')).toEqual(['.a:focus-visible']);
   });
 });
+
+describe('the phone layout', () => {
+  // from the phone rules' first comment to the end: every rule there hangs off the phone's class
+  const phone = css.slice(css.indexOf('/* the two filters share a line'));
+
+  it('has the short-window and landscape blocks', () => {
+    expect(css).toContain('@media (max-height: 500px) {');
+    expect(css).toContain('@media (max-height: 500px) and (min-width: 600px) {');
+  });
+
+  it('scopes every phone rule to .app.mobile, so no width or height alone reaches it', () => {
+    const rules = selectors(phone).filter((sel) => !sel.startsWith('@'));
+    expect(rules.length).toBeGreaterThan(20);
+    expect(rules.filter((sel) => !sel.startsWith('.app.mobile'))).toEqual([]);
+  });
+});

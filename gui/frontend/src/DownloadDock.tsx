@@ -148,7 +148,7 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
         </p>
       ) : (
         blocker !== '' && (
-          <p className="hint center" id="dock-blocker">
+          <p className="hint center dock-blocker" id="dock-blocker">
             {blocker}
           </p>
         )

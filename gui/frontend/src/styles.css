@@ -3536,3 +3536,155 @@ a.version:hover {
   border: 0;
   border-radius: 0;
 }
+
+/* the two filters share a line, without the label and the hint (the phone's portrait) */
+.app.mobile .filter-label,
+.app.mobile .filter-hint {
+  display: none;
+}
+
+.app.mobile .filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.app.mobile .filter-row .inline-field {
+  min-width: 0;
+}
+
+.app.mobile .filter-row .inline-field .input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+}
+
+/* short windows (a landscape phone, or a keyboard up): one line per bar, the list keeps the room */
+@media (max-height: 500px) {
+  .app.mobile .source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-block: 6px;
+  }
+
+  /* a zero basis: the URL box's own width would push the filters onto a line of their own */
+  .app.mobile .source-row {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .app.mobile .filter-row {
+    flex: 0 0 auto;
+  }
+
+  .app.mobile .series-head {
+    align-items: baseline;
+    padding: 4px 12px;
+  }
+
+  .app.mobile .series-id {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .app.mobile .series-title {
+    min-width: 0;
+    font-size: 15px;
+  }
+
+  .app.mobile .series-meta {
+    flex: none;
+    margin-top: 0;
+    white-space: nowrap;
+  }
+
+  .app.mobile .workspace.mobile .list-toolbar {
+    flex-wrap: nowrap;
+    padding: 2px 12px;
+  }
+
+  .app.mobile .workspace.mobile .range-form {
+    flex: 1 1 96px;
+    width: auto;
+    min-width: 0;
+    max-width: 200px;
+    margin-left: 0;
+  }
+
+  .app.mobile .workspace.mobile .range-form .input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app.mobile .dock {
+    padding: 4px 12px;
+  }
+
+  .app.mobile .dock-dest {
+    display: none;
+  }
+
+  /* kept for the button's description, which a screen reader reads, but out of the layout */
+  .app.mobile .dock-blocker {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+    padding: 0;
+  }
+
+  .app.mobile .workspace.mobile .tab {
+    height: auto;
+    min-height: 36px;
+    padding-block: 0;
+  }
+
+  .app.mobile .filter-row .inline-field .input {
+    height: 36px;
+  }
+}
+
+/* a landscape phone: the list on the left, the tabs and the dock stacked on the right */
+@media (max-height: 500px) and (min-width: 600px) {
+  .app.mobile .workspace.mobile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 224px;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+  }
+
+  .app.mobile .workspace.mobile .mobile-panel {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .app.mobile .workspace.mobile .tabs {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app.mobile .workspace.mobile .dock {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+  }
+
+  .app.mobile .dock-buttons {
+    flex-direction: column;
+  }
+
+  .app.mobile .dock-buttons .btn,
+  .app.mobile .dock-buttons .btn.primary {
+    flex: none;
+    width: 100%;
+  }
+}

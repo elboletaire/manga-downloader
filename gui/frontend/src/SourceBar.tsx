@@ -158,6 +158,12 @@ export function SourceBar({
   const identified = filtersIdentified(state);
   const languageStale = state.loaded && state.options.language !== state.loadedLanguage;
   const scanlatorStale = state.loaded && !sameScanlator(state.options.scanlator, state.loadedScanlator);
+  // on a phone a filter the loaded series doesn't offer is left out, and so is its row when nothing else is
+  const mobile = isMobile(state);
+  const languageControl = filterControl(state, state.languages);
+  const scanlatorControl = filterControl(state, state.scanlators);
+  const showLanguage = !mobile || languageControl !== 'disabled';
+  const showScanlator = !mobile || scanlatorControl !== 'disabled';
   // a pick is applied with the reload of the series, in one step (see onPick)
   const pick = (patch: Partial<Options>) => {
     void onPick(patch);
@@ -276,35 +282,39 @@ export function SourceBar({
         )}
       </div>
 
-      {!simple && (
+      {!simple && (showLanguage || showScanlator || !mobile || state.stale) && (
         <div className="filter-row">
           <span className="filter-label">{t('source.filter.heading')}</span>
-          <FilterField
-            kind="language"
-            label={t('source.filter.language')}
-            typed={state.options.language}
-            choice={state.languages}
-            control={filterControl(state, state.languages)}
-            loaded={state.loaded}
-            busy={busy}
-            flagged={languageStale}
-            onPick={(language) => pick({ language })}
-            onOptions={onOptions}
-            onError={onError}
-          />
-          <FilterField
-            kind="scanlator"
-            label={t('source.filter.scanlator')}
-            typed={state.options.scanlator}
-            choice={state.scanlators}
-            control={filterControl(state, state.scanlators)}
-            loaded={state.loaded}
-            busy={busy}
-            flagged={scanlatorStale}
-            onPick={(scanlator) => pick({ scanlator })}
-            onOptions={onOptions}
-            onError={onError}
-          />
+          {showLanguage && (
+            <FilterField
+              kind="language"
+              label={t('source.filter.language')}
+              typed={state.options.language}
+              choice={state.languages}
+              control={languageControl}
+              loaded={state.loaded}
+              busy={busy}
+              flagged={languageStale}
+              onPick={(language) => pick({ language })}
+              onOptions={onOptions}
+              onError={onError}
+            />
+          )}
+          {showScanlator && (
+            <FilterField
+              kind="scanlator"
+              label={t('source.filter.scanlator')}
+              typed={state.options.scanlator}
+              choice={state.scanlators}
+              control={scanlatorControl}
+              loaded={state.loaded}
+              busy={busy}
+              flagged={scanlatorStale}
+              onPick={(scanlator) => pick({ scanlator })}
+              onOptions={onOptions}
+              onError={onError}
+            />
+          )}
           {state.stale ? (
             <div className="stale-note" role="status">
               <AlertIcon />
