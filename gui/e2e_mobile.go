@@ -126,29 +126,46 @@ func e2eRun(a *App, cfg e2eConfig, logf func(string, ...any)) (err error) {
 	if err := a.Start(); err != nil {
 		return err
 	}
-	if _, err := e2eWait(a, logf, func(st State) bool { return st.Summary != nil && !st.Running }); err != nil {
+	done, err := e2eWait(a, logf, func(st State) bool { return st.Summary != nil && !st.Running })
+	if err != nil {
 		return err
 	}
 
-	s := a.ctrl.Summary()
+	return e2eCheckRun(*done.Summary, a.ctrl.Log(), logf)
+}
+
+// e2eCheckRun fails the run unless it saved something new, then logs and checks
+// the saved files. A re-run with skip-existing saves nothing: that's a failure
+// too, since it proves no download landed.
+func e2eCheckRun(sum SummaryDTO, lines []LogLine, logf func(string, ...any)) error {
 	switch {
-	case s.Err != nil:
-		return s.Err
-	case s.Cancelled:
+	case sum.Error != "":
+		return errors.New(sum.Error)
+	case sum.Cancelled:
 		return errors.New("the run was cancelled")
-	case len(s.Failures) > 0:
-		f := s.Failures[0]
-		return fmt.Errorf("%d failure(s), first: %s: %s", len(s.Failures), f.Label, f.Reason)
-	case s.Saved == 0:
+	case len(sum.Failures) > 0:
+		f := sum.Failures[0]
+		return fmt.Errorf("%d failure(s), first: %s: %s", len(sum.Failures), f.Label, f.Reason)
+	case sum.Saved == 0 && sum.Existing > 0:
+		return fmt.Errorf("nothing new was saved: %d file(s) already existed, clear the output folder and run again", sum.Existing)
+	case sum.Saved == 0:
 		return errors.New("nothing was saved")
 	}
 
-	return e2eCheckSaved(s.Dir, a.ctrl.Log(), logf)
+	return e2eCheckSaved(sum, lines, logf)
 }
 
 // e2eCheckSaved logs the path of each file the run saved and fails when one
-// isn't on disk. The packer's "saved <name>" lines are the only record of the names.
-func e2eCheckSaved(dir string, lines []LogLine, logf func(string, ...any)) error {
+// isn't on disk. A bundle is named by the summary; chapters and volumes are
+// named only by the packer's "saved <name>" log lines.
+func e2eCheckSaved(sum SummaryDTO, lines []LogLine, logf func(string, ...any)) error {
+	if sum.Bundled {
+		if sum.Bundle == "" {
+			return errors.New("the bundle run saved no file")
+		}
+		return e2eCheckFile(filepath.Join(sum.Dir, sum.Bundle), logf)
+	}
+
 	const prefix = "saved "
 	saved := 0
 	for _, line := range lines {
@@ -156,20 +173,28 @@ func e2eCheckSaved(dir string, lines []LogLine, logf func(string, ...any)) error
 		if !ok {
 			continue
 		}
-		path := filepath.Join(dir, name)
-		info, err := os.Stat(path)
-		if err != nil {
-			return fmt.Errorf("saved file is missing: %w", err)
+		if err := e2eCheckFile(filepath.Join(sum.Dir, name), logf); err != nil {
+			return err
 		}
-		if info.Size() == 0 {
-			return fmt.Errorf("saved file is empty: %s", path)
-		}
-		logf("E2E saved %s", path)
 		saved++
 	}
 	if saved == 0 {
 		return errors.New("no saved file was logged")
 	}
+
+	return nil
+}
+
+// e2eCheckFile logs path as saved and fails when it's missing or empty
+func e2eCheckFile(path string, logf func(string, ...any)) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("saved file is missing: %w", err)
+	}
+	if info.Size() == 0 {
+		return fmt.Errorf("saved file is empty: %s", path)
+	}
+	logf("E2E saved %s", path)
 
 	return nil
 }
