@@ -7,6 +7,9 @@ export type JobState = 'fetching' | 'downloading' | 'archiving' | 'done' | 'fail
 
 export type LogLevel = 'info' | 'warn' | 'error';
 
+/** The platform the app runs on: the desktop, or a phone (see platform.ts) */
+export type Platform = 'desktop' | 'android' | 'ios';
+
 /** How the chapters are packed: one file each, one per chapter with its parts merged, one per volume, or one for everything */
 export type PackAs = 'chapters' | 'parts' | 'volumes' | 'bundle';
 
@@ -148,6 +151,8 @@ export interface State {
   languages: FilterChoice | null;
   /** null when the site doesn't list scanlation groups */
   scanlators: FilterChoice | null;
+  /** The platform the app runs on. Missing (an older backend) means the desktop */
+  platform?: Platform;
   version: string;
   /** The GitHub release of this build; "" for a dev build, which has none */
   releaseURL: string;

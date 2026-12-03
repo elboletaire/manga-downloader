@@ -37,6 +37,10 @@
 // from OP_TITLES; every fifth chapter also appears once in another language. A list in ja
 // (multi's ja, or the window's on a site without languages) is titled from OP_TITLES_JA where it has one.
 //
+// ?platform=android|ios reports that phone platform (State.platform: the touch
+// layout, with the Library, the folder picker and the browser window left out);
+// without it, or with any other value, the mock is the desktop.
+//
 // &site= picks what the series lists for the two filters: multi (the default:
 // languages ca, en, es with All, the window's language shown by default, no groups), plus
 // (Manga Plus: languages without All, the URL edition shown by default),
@@ -77,6 +81,7 @@ import type {
   LogLine,
   Message,
   Options,
+  Platform,
   Prefs,
   State,
   Summary,
@@ -203,6 +208,8 @@ export interface MockSetup {
   startOnLibrary: boolean;
   /** The window's language preference the mock starts with */
   uiLanguage: LangPref;
+  /** The platform the window reports (?platform=android|ios; the desktop otherwise) */
+  platform: Platform;
 }
 
 /** What the mock series offers for each filter; null when the site lists none */
@@ -294,6 +301,12 @@ export function markShot(setup: Pick<MockSetup, 'shot'>, root: { dataset: DOMStr
   if (setup.shot) root.dataset.shot = '';
 }
 
+/** ?platform=android or ios is a phone; anything else is the desktop */
+function platformFrom(search: string): Platform {
+  const value = new URLSearchParams(search).get('platform');
+  return value === 'android' || value === 'ios' ? value : 'desktop';
+}
+
 /** The mock's whole setup from the page's query string */
 export function mockSetupFrom(search: string): MockSetup {
   const params = new URLSearchParams(search);
@@ -317,6 +330,7 @@ export function mockSetupFrom(search: string): MockSetup {
     simpleStart: !params.has('nosimple'),
     startOnLibrary: params.has('startlibrary'),
     uiLanguage: uiLanguageFrom(search),
+    platform: platformFrom(search),
   };
 }
 
@@ -492,6 +506,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     simpleStart,
     startOnLibrary,
     uiLanguage,
+    platform,
   } = {
     scenario: 'empty' as Scenario,
     freeze: false,
@@ -511,6 +526,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     simpleStart: true,
     startOnLibrary: false,
     uiLanguage: 'en' as LangPref,
+    platform: 'desktop' as Platform,
     ...(typeof setup === 'string' ? { scenario: setup } : setup),
   };
   // the window's language: the one a multi site shows and lists in
@@ -692,6 +708,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     summary: summary ? { ...summary, failures: [...summary.failures] } : null,
     options: { ...options },
     volumes: { text: volumesText, site: volumesSite, listed: volumesListed },
+    platform,
     version: reportsRelease ? releaseVersion : 'v0.0.0-mock',
     releaseURL: reportsRelease ? `${REPO}/releases/tag/${releaseVersion}` : '',
     // off hides the update; on brings it back

@@ -5,7 +5,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { T as Translator } from './i18n';
 import { T, useI18n } from './i18n/react';
-import { DownloadIcon, Spinner, XIcon } from './icons';
+import { DownloadIcon, SlidersIcon, Spinner, XIcon } from './icons';
+import { packAsOf } from './platform';
 import { downloadBlocker, downloadLabel, overallProgress } from './run';
 import type { Chapter, Options, PackAs, State } from './types';
 
@@ -18,9 +19,11 @@ interface Props {
   selected: number[];
   onStart: () => void;
   onCancel: () => void;
+  /** Opens the Options sheet; given on a phone, where the dock carries the button */
+  onOptions?: () => void;
 }
 
-export function DownloadDock({ state, error, chapters, selected, onStart, onCancel }: Props) {
+export function DownloadDock({ state, error, chapters, selected, onStart, onCancel, onOptions }: Props) {
   const { t } = useI18n();
   // Download and Cancel are different buttons, so the focus moves to the other
   // one when the run starts or ends, rather than falling to the body
@@ -41,9 +44,10 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
   }, [state.running]);
 
   // the label regroups the chapters, so it's kept across the progress ticks
+  const packAs = packAsOf(state);
   const label = useMemo(
-    () => downloadLabel(state, chapters, selected, t),
-    [state.selectedCount, state.options.packAs, state.volumes.text, chapters, selected, t],
+    () => downloadLabel({ ...state, options: { ...state.options, packAs } }, chapters, selected, t),
+    [state.selectedCount, packAs, state.volumes.text, chapters, selected, t],
   );
 
   if (state.running) {
@@ -103,7 +107,7 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
   }
 
   const blocker = downloadBlocker(state, t);
-  const o = state.options;
+  const o = { ...state.options, packAs };
   return (
     <div className="dock">
       <p className="dock-dest" title={o.outputDir}>
@@ -119,25 +123,32 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
           }}
         />
       </p>
-      <button
-        type="button"
-        ref={startButton}
-        className="btn primary block big"
-        disabled={blocker !== ''}
-        aria-describedby={blocker !== '' ? 'dock-blocker' : undefined}
-        onFocus={() => (focused.current = 'start')}
-        onBlur={() => (focused.current = null)}
-        onClick={onStart}
-      >
-        <DownloadIcon /> {label}
-      </button>
+      <div className="dock-buttons">
+        {onOptions && (
+          <button type="button" className="btn big block dock-options" onClick={onOptions}>
+            <SlidersIcon size={15} /> {t('app.tabs.options')}
+          </button>
+        )}
+        <button
+          type="button"
+          ref={startButton}
+          className="btn primary block big"
+          disabled={blocker !== ''}
+          aria-describedby={blocker !== '' ? 'dock-blocker' : undefined}
+          onFocus={() => (focused.current = 'start')}
+          onBlur={() => (focused.current = null)}
+          onClick={onStart}
+        >
+          <DownloadIcon /> {label}
+        </button>
+      </div>
       {error !== '' ? (
         <p className="error-text small" role="alert">
           {t('download.failed', { error })}
         </p>
       ) : (
         blocker !== '' && (
-          <p className="hint center" id="dock-blocker">
+          <p className="hint center dock-blocker" id="dock-blocker">
             {blocker}
           </p>
         )

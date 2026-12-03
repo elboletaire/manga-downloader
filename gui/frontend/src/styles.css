@@ -3349,3 +3349,343 @@ a.version:hover {
 .y-n {
   color: var(--warning);
 }
+
+/* ---------- phones (State.platform, see platform.ts) ----------
+   One column, 44px touch targets, safe areas, 16px inputs (iOS zooms on
+   smaller ones), full-height sheets. Every rule hangs off .app.mobile, so no
+   width query gates it. */
+.app.mobile {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.app.mobile input,
+.app.mobile select,
+.app.mobile textarea {
+  font-size: 16px;
+}
+
+.app.mobile > .view:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.app.mobile .source {
+  padding: 10px 12px 8px;
+}
+
+/* the logo takes the room the URL needs; the simple view keeps it */
+.app.mobile:not(.simple) .brand {
+  display: none;
+}
+
+/* the filters' hints (the scanlator's note too) take the room the chapter list needs */
+.app.mobile .filter-hint,
+.app.mobile .inline-field .hint {
+  display: none;
+}
+
+/* the URL box gives up its width to Load and the gear, not the other way round */
+.app.mobile .source-row,
+.app.mobile .url-form {
+  min-width: 0;
+}
+
+.app.mobile .url-box {
+  flex: 1 1 0;
+}
+
+.app.mobile .load-btn,
+.app.mobile .settings-btn {
+  flex: none;
+}
+
+.app.mobile .settings-btn.icon-only {
+  width: 44px;
+  padding: 0;
+}
+
+.app.mobile .btn {
+  height: 44px;
+}
+
+.app.mobile .btn.small {
+  height: 40px;
+}
+
+.app.mobile .workspace.mobile {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0;
+  padding: 0;
+  min-height: 0;
+}
+
+.app.mobile .workspace.mobile .tabs {
+  padding: 6px 12px 0;
+}
+
+.app.mobile .workspace.mobile .tab {
+  height: 44px;
+}
+
+.app.mobile .workspace.mobile .mobile-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 12px 0;
+}
+
+.app.mobile .workspace.mobile .mobile-panel[hidden] {
+  display: none;
+}
+
+.app.mobile .workspace.mobile .mobile-panel > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.app.mobile .workspace.mobile .dock {
+  flex: none;
+}
+
+.app.mobile .workspace.mobile .list-toolbar {
+  flex-wrap: wrap;
+}
+
+.app.mobile .workspace.mobile .range-form {
+  margin-left: 0;
+  width: 100%;
+}
+
+.app.mobile .dock-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.app.mobile .dock-buttons .btn.primary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.app.mobile .dock-buttons .dock-options {
+  flex: none;
+  width: auto;
+  padding: 0 14px;
+}
+
+/* the sheets: Options (section), Settings (dialog) and the Log (drawer) fill the window */
+.app.mobile section.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  padding-top: env(safe-area-inset-top);
+  animation: slide-up 0.22s var(--ease);
+}
+
+.app.mobile .sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.app.mobile .sheet-head h2 {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.app.mobile .sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.app.mobile .settings-dialog.sheet {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  border: 0;
+  border-radius: 0;
+  animation: none;
+}
+
+.app.mobile .log-drawer.sheet {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: auto;
+  padding-top: env(safe-area-inset-top);
+  border: 0;
+  border-radius: 0;
+}
+
+/* the two filters share a line, without the label (the phone's portrait) */
+.app.mobile .filter-label {
+  display: none;
+}
+
+.app.mobile .filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.app.mobile .filter-row .inline-field {
+  min-width: 0;
+}
+
+.app.mobile .filter-row .inline-field .input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+}
+
+/* short windows (a landscape phone, or a keyboard up): one line per bar, the list keeps the room */
+@media (max-height: 500px) {
+  .app.mobile .source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-block: 6px;
+  }
+
+  /* a zero basis: the URL box's own width would push the filters onto a line of their own */
+  .app.mobile .source-row {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .app.mobile .filter-row {
+    flex: 0 0 auto;
+  }
+
+  .app.mobile .series-head {
+    align-items: baseline;
+    padding: 4px 12px;
+  }
+
+  .app.mobile .series-id {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .app.mobile .series-title {
+    min-width: 0;
+    font-size: 15px;
+  }
+
+  .app.mobile .series-meta {
+    flex: none;
+    margin-top: 0;
+    white-space: nowrap;
+  }
+
+  .app.mobile .workspace.mobile .list-toolbar {
+    flex-wrap: nowrap;
+    padding: 2px 12px;
+  }
+
+  .app.mobile .workspace.mobile .range-form {
+    flex: 1 1 96px;
+    width: auto;
+    min-width: 0;
+    max-width: 200px;
+    margin-left: 0;
+  }
+
+  .app.mobile .workspace.mobile .range-form .input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app.mobile .dock {
+    padding: 4px 12px;
+  }
+
+  .app.mobile .dock-dest {
+    display: none;
+  }
+
+  /* kept for the button's description, which a screen reader reads, but out of the layout */
+  .app.mobile .dock-blocker {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+    padding: 0;
+  }
+
+  .app.mobile .workspace.mobile .tab {
+    height: auto;
+    min-height: 36px;
+    padding-block: 0;
+  }
+
+  .app.mobile .filter-row .inline-field .input {
+    height: 36px;
+  }
+}
+
+/* a landscape phone: the list on the left, the tabs and the dock stacked on the right */
+@media (max-height: 500px) and (min-width: 600px) {
+  .app.mobile .workspace.mobile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 224px;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+  }
+
+  .app.mobile .workspace.mobile .mobile-panel {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .app.mobile .workspace.mobile .tabs {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app.mobile .workspace.mobile .dock {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+  }
+
+  /* Download above Options, keeping the DOM and tab order of the portrait dock */
+  .app.mobile .dock-buttons {
+    flex-direction: column-reverse;
+  }
+
+  .app.mobile .dock-buttons .btn,
+  .app.mobile .dock-buttons .btn.primary {
+    flex: none;
+    width: 100%;
+  }
+}

@@ -561,6 +561,7 @@ describe('mockSetupFrom', () => {
       simpleStart: true,
       startOnLibrary: false,
       uiLanguage: 'en',
+      platform: 'desktop',
     });
     expect(mockSetupFrom('?nosimple').simpleStart).toBe(false);
     expect(mockSetupFrom('?startlibrary').startOnLibrary).toBe(true);
@@ -574,6 +575,18 @@ describe('mockSetupFrom', () => {
     expect(mockSetupFrom('?shot').shot).toBe(true);
     expect(mockSetupFrom('?prompt').prompt).toBe(true);
     expect(mockSetupFrom('?epub').epub).toBe(true);
+  });
+
+  it('reports a phone platform for ?platform=android or ios, and the desktop otherwise', () => {
+    expect(mockSetupFrom('?platform=android').platform).toBe('android');
+    expect(mockSetupFrom('?mock&platform=ios').platform).toBe('ios');
+    expect(mockSetupFrom('?platform=windows').platform).toBe('desktop');
+    expect(mockSetupFrom('').platform).toBe('desktop');
+  });
+
+  it('states the platform it was set up with', async () => {
+    expect((await createMockApi({ scenario: 'empty', platform: 'android' }).state()).platform).toBe('android');
+    expect((await createMockApi('empty').state()).platform).toBe('desktop');
   });
 
   it('starts with EPUB as the format when epub is set', async () => {

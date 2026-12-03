@@ -60,3 +60,30 @@ describe('nextView', () => {
     expect(nextView('full', fresh({ loaded: true, url: SERIES }, false), true)).toBe('full');
   });
 });
+
+describe('the phone start view', () => {
+  const phone = (over: Partial<ViewState> = {}, simpleStart = true): ViewState => ({
+    ...fresh(over, simpleStart),
+    platform: 'android',
+  });
+
+  it('opens on the simple view whatever the simpleStart pref says', () => {
+    expect(bootView(phone({}, false))).toBe('simple');
+    expect(bootView(phone())).toBe('simple');
+    expect(bootView({ ...phone(), platform: 'ios' })).toBe('simple');
+  });
+
+  it('still opens on the full view when there is something to show', () => {
+    expect(bootView(phone({ loaded: true, url: SERIES }))).toBe('full');
+  });
+
+  it('follows the simple view before a load starts, and keeps the full view after', () => {
+    expect(nextView('full', phone(), false)).toBe('simple');
+    expect(nextView('full', phone(), true)).toBe('full');
+  });
+
+  it('leaves the desktop on the pref', () => {
+    const desktop = { ...fresh({}, false), platform: 'desktop' as const };
+    expect(bootView(desktop)).toBe('full');
+  });
+});

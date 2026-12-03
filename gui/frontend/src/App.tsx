@@ -23,7 +23,10 @@ import { askStart, pushedStart, refusedStart, sentStart, type UpdateStart } from
 import { YamlDrawer } from './YamlDrawer';
 import { createOptionsWriter } from './optionsWriter';
 import { OptionsPanel } from './OptionsPanel';
+import { isMobile } from './platform';
 import { SettingsDialog } from './SettingsDialog';
+import { Sheet } from './Sheet';
+import { useBackClosesSheet } from './sheetHistory';
 import { SourceBar } from './SourceBar';
 import { isMac, shouldToggleSettings } from './settingsShortcut';
 import { bootView, hasWork, nextView, type View } from './startView';
@@ -41,8 +44,11 @@ const FLIP_MODES: Record<string, FlipMode> = { mascot: 'scale', wordmark: 'scale
 export function App({ api, initial }: { api: Api; initial?: State }) {
   const { t } = useI18n();
   const { state, chapters, selected, log, failure } = useWindow(api, initial);
+  // a phone has no Library and no side panel: Options opens as a sheet, and Activity takes the chapters' place
+  const mobile = state !== null && isMobile(state);
   const [tab, setTab] = useState<Tab>('options');
   const [logOpen, setLogOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   // the library file's YAML drawer. ?yaml opens it at start in dev and VITE_MOCK builds (the screenshots need no click);
   // it's read here, not in the mock's setup, because the mock's setup never reaches the window
   const [yamlOpen, setYamlOpen] = useState(
@@ -84,7 +90,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     setView(bootView(state));
     // a run that is going on, or has ended in this session, opens the Library: its progress or its summary;
     // the startOnLibrary pref opens it on a fresh launch
-    const onLibrary = state.library.running || state.library.finished || state.prefs.startOnLibrary;
+    const onLibrary = !mobile && (state.library.running || state.library.finished || state.prefs.startOnLibrary);
     setSection(onLibrary ? 'library' : 'series');
     setLibraryOpened(onLibrary);
   }
@@ -130,6 +136,11 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // on a phone each sheet takes a history entry, so Android's Back closes it (sheetHistory.ts)
+  useBackClosesSheet(mobile && optionsOpen, () => setOptionsOpen(false));
+  useBackClosesSheet(mobile && settingsOpen, () => setSettingsOpen(false));
+  useBackClosesSheet(mobile && logOpen, () => setLogOpen(false));
 
   // the browser alert must not sit under the dialog's top layer, so it closes the dialog
   const browserAlert = state?.browserAlert ?? '';
@@ -243,7 +254,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const simple = section === 'series' && view === 'simple';
   // the status bar and the drawer show the update's log in the Library view, the Series' log otherwise
   const shownLog = logShown(section, log, library.log);
-  const nav = <ViewSwitch section={section} library={state.library} onSelect={switchTo} />;
+  const nav = mobile ? undefined : <ViewSwitch section={section} library={state.library} onSelect={switchTo} />;
   // a library action's failure stays until the next one succeeds
   const libraryFailed = (text: string) => {
     setLibraryError(text);
@@ -283,10 +294,66 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     );
   };
 
+  const openFolder = () => {
+    api.openFolder().catch((e) => setActionError(errorMessage(e, t)));
+  };
+  const chooseFolder = async () => {
+    setOptionError('');
+    await api.chooseFolder(t('options.folder.dialogTitle'));
+  };
+  const chapterPanel = (
+    <ChapterPanel
+      state={state}
+      chapters={chapters}
+      selected={selected}
+      disabled={busy}
+      onToggle={(index, on) => api.setSelected(index, on)}
+      onToggleMany={(indices, on) => api.setSelectedMany(indices, on)}
+      onSetAll={(on) => api.setAll(on)}
+      onRange={(text) => api.selectRange(text)}
+      onVolumes={(text) => api.setVolumes(text)}
+      library={library.library}
+      onAddToLibrary={() => library.addLoaded()}
+      onReload={() => load(state.url)}
+      onError={setActionError}
+    />
+  );
+  const dock = (
+    <DownloadDock
+      state={state}
+      error={actionError}
+      chapters={chapters}
+      selected={selected}
+      onStart={() => {
+        setActionError('');
+        api.start().catch((e) => setActionError(errorMessage(e, t)));
+      }}
+      onCancel={() => {
+        api.cancel().catch((e) => setActionError(errorMessage(e, t)));
+      }}
+      onOptions={mobile ? () => setOptionsOpen(true) : undefined}
+    />
+  );
+  // the activity tab's badge: a spinner while running, else the failures or the outcome
+  const activityBadge = state.running ? (
+    <span className="tab-badge live" aria-label={t('app.running')}>
+      <Spinner size={11} />
+    </span>
+  ) : failed > 0 ? (
+    <span className="tab-badge danger" aria-label={t('count.failed', { count: failed })}>
+      {failed}
+    </span>
+  ) : state.summary ? (
+    <span className="tab-badge success" aria-label={t('app.finished')} />
+  ) : null;
+
   // the two views stay mounted, the hidden one with its state: the Series screen
   // keeps its typed URL, range and scroll; Library mounts on its first opening
   return (
-    <div ref={frame} className={`app${simple ? ' simple' : ''}${revealing ? ' revealing' : ''}`}>
+    <div
+      ref={frame}
+      className={`app${simple ? ' simple' : ''}${revealing ? ' revealing' : ''}${mobile ? ' mobile' : ''}`}
+    >
       <div className="view" hidden={section !== 'series'}>
       <SourceBar
         state={state}
@@ -304,108 +371,119 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         simple={view === 'simple'}
         nav={nav}
         simpleActions={
-          <button type="button" id="start-library" className="btn ghost" onClick={() => switchTo('library')}>
-            <LibraryIcon size={15} />
-            <span>
-              {state.library.count > 0
-                ? t('app.startLibraryCount', { count: state.library.count })
-                : t('app.startLibrary')}
-            </span>
-          </button>
+          mobile ? undefined : (
+            <button type="button" id="start-library" className="btn ghost" onClick={() => switchTo('library')}>
+              <LibraryIcon size={15} />
+              <span>
+                {state.library.count > 0
+                  ? t('app.startLibraryCount', { count: state.library.count })
+                  : t('app.startLibrary')}
+              </span>
+            </button>
+          )
         }
       />
 
       {view === 'full' && (
-        <main className="workspace">
-          <ChapterPanel
-            state={state}
-            chapters={chapters}
-            selected={selected}
-            disabled={busy}
-            onToggle={(index, on) => api.setSelected(index, on)}
-            onToggleMany={(indices, on) => api.setSelectedMany(indices, on)}
-            onSetAll={(on) => api.setAll(on)}
-            onRange={(text) => api.selectRange(text)}
-            onVolumes={(text) => api.setVolumes(text)}
-            library={library.library}
-            onAddToLibrary={() => library.addLoaded()}
-            onReload={() => load(state.url)}
-            onError={setActionError}
-          />
+        <main className={`workspace${mobile ? ' mobile' : ''}`}>
+          {mobile ? (
+            <>
+              {/* a phone has no side panel, so the 'options' tab stands for the chapters here (Options is a sheet) */}
+              <div className="tabs" role="tablist" aria-label={t('app.tabs.label')}>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-chapters"
+                  aria-controls="panel-chapters"
+                  aria-selected={tab === 'options'}
+                  className={`tab${tab === 'options' ? ' on' : ''}`}
+                  onClick={() => setTab('options')}
+                >
+                  {t('app.tabs.chapters')}
+                </button>
+                <TabButton id="activity" tab={tab} onSelect={setTab}>
+                  <ActivityIcon size={15} /> {t('app.tabs.activity')}
+                  {activityBadge}
+                </TabButton>
+              </div>
+              {/* both stay mounted, so the list keeps its scroll and folds while Activity shows */}
+              <div
+                className="mobile-panel"
+                id="panel-chapters"
+                role="tabpanel"
+                aria-labelledby="tab-chapters"
+                tabIndex={0}
+                hidden={tab !== 'options'}
+              >
+                {chapterPanel}
+              </div>
+              <section
+                className="mobile-panel"
+                id="panel-activity"
+                role="tabpanel"
+                aria-labelledby="tab-activity"
+                tabIndex={0}
+                hidden={tab !== 'activity'}
+              >
+                <ActivityPanel state={state} onOpenFolder={openFolder} />
+              </section>
+              {dock}
+            </>
+          ) : (
+            <>
+              {chapterPanel}
 
-          <aside className="side" aria-label={t('app.download')}>
-            <div className="tabs" role="tablist" aria-label={t('app.tabs.label')}>
-              <TabButton id="options" tab={tab} onSelect={setTab}>
-                <SlidersIcon size={15} /> {t('app.tabs.options')}
-              </TabButton>
-              <TabButton id="activity" tab={tab} onSelect={setTab}>
-                <ActivityIcon size={15} /> {t('app.tabs.activity')}
-                {state.running ? (
-                  <span className="tab-badge live" aria-label={t('app.running')}>
-                    <Spinner size={11} />
-                  </span>
-                ) : failed > 0 ? (
-                  <span className="tab-badge danger" aria-label={t('count.failed', { count: failed })}>
-                    {failed}
-                  </span>
-                ) : state.summary ? (
-                  <span className="tab-badge success" aria-label={t('app.finished')} />
-                ) : null}
-              </TabButton>
-            </div>
+              <aside className="side" aria-label={t('app.download')}>
+                <div className="tabs" role="tablist" aria-label={t('app.tabs.label')}>
+                  <TabButton id="options" tab={tab} onSelect={setTab}>
+                    <SlidersIcon size={15} /> {t('app.tabs.options')}
+                  </TabButton>
+                  <TabButton id="activity" tab={tab} onSelect={setTab}>
+                    <ActivityIcon size={15} /> {t('app.tabs.activity')}
+                    {activityBadge}
+                  </TabButton>
+                </div>
 
-            {/* both panels stay mounted, so each tab's aria-controls has a target */}
-            <div
-              className="side-body"
-              role="tabpanel"
-              id="panel-options"
-              aria-labelledby="tab-options"
-              tabIndex={0}
-              hidden={tab !== 'options'}
-            >
-              <OptionsPanel
-                state={state}
-                onOptions={setOptions}
-                onChooseFolder={async () => {
-                  setOptionError('');
-                  await api.chooseFolder(t('options.folder.dialogTitle'));
-                }}
-                onError={setOptionError}
-              />
-            </div>
-            <div
-              className="side-body"
-              role="tabpanel"
-              id="panel-activity"
-              aria-labelledby="tab-activity"
-              tabIndex={0}
-              hidden={tab !== 'activity'}
-            >
-              <ActivityPanel
-                state={state}
-                onOpenFolder={() => {
-                  api.openFolder().catch((e) => setActionError(errorMessage(e, t)));
-                }}
-              />
-            </div>
+                {/* both panels stay mounted, so each tab's aria-controls has a target */}
+                <div
+                  className="side-body"
+                  role="tabpanel"
+                  id="panel-options"
+                  aria-labelledby="tab-options"
+                  tabIndex={0}
+                  hidden={tab !== 'options'}
+                >
+                  <OptionsPanel
+                    state={state}
+                    onOptions={setOptions}
+                    onChooseFolder={chooseFolder}
+                    onError={setOptionError}
+                  />
+                </div>
+                <div
+                  className="side-body"
+                  role="tabpanel"
+                  id="panel-activity"
+                  aria-labelledby="tab-activity"
+                  tabIndex={0}
+                  hidden={tab !== 'activity'}
+                >
+                  <ActivityPanel state={state} onOpenFolder={openFolder} />
+                </div>
 
-            <DownloadDock
-              state={state}
-              error={actionError}
-              chapters={chapters}
-              selected={selected}
-              onStart={() => {
-                setActionError('');
-                api.start().catch((e) => setActionError(errorMessage(e, t)));
-              }}
-              onCancel={() => {
-                api.cancel().catch((e) => setActionError(errorMessage(e, t)));
-              }}
-            />
-          </aside>
+                {dock}
+              </aside>
+            </>
+          )}
         </main>
       )}
       </div>
+
+      {mobile && optionsOpen && (
+        <Sheet title={t('app.tabs.options')} onClose={() => setOptionsOpen(false)}>
+          <OptionsPanel state={state} onOptions={setOptions} onChooseFolder={chooseFolder} onError={setOptionError} />
+        </Sheet>
+      )}
 
       {libraryMounted && (
         <div className="view" hidden={section !== 'library'}>
@@ -465,6 +543,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         <LogDrawer
           key={section}
           log={shownLog}
+          sheet={mobile}
           onClose={() => setLogOpen(false)}
           onClear={
             section === 'series'
@@ -486,7 +565,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           onOpenFile={() => runLibrary(() => api.openLibraryFile())}
         />
       )}
-      {state.browserAlert !== '' && (
+      {state.browserAlert !== '' && !mobile && (
         <BrowserAlert
           message={say(t, state.browserAlertMsg, state.browserAlert)}
           onShow={() => {

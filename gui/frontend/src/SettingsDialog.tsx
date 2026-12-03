@@ -8,6 +8,7 @@ import { T, useI18n } from './i18n/react';
 import { SelectField, Switch } from './fields';
 import { KofiIcon, XIcon } from './icons';
 import { ISSUES_URL, KOFI_URL, LICENSE_URL, linkClick } from './links';
+import { isMobile } from './platform';
 import type { State } from './types';
 
 interface Props {
@@ -45,6 +46,8 @@ export function SettingsDialog({
   const { t, pref, systemLang, lang, setLanguage } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const devBuild = state.releaseURL === '';
+  // a phone has no start view to choose: the simple view and the Library are left out
+  const mobile = isMobile(state);
 
   useEffect(() => {
     const el = dialog.current;
@@ -79,7 +82,7 @@ export function SettingsDialog({
   return (
     <dialog
       ref={dialog}
-      className="settings-dialog"
+      className={`settings-dialog${mobile ? ' sheet' : ''}`}
       aria-labelledby="settings-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -107,23 +110,25 @@ export function SettingsDialog({
             />
           </section>
 
-          <section className="opt-group">
-            <h3>{t('settings.start.heading')}</h3>
-            <Switch
-              label={t('settings.start.simple')}
-              description={t('settings.start.hint')}
-              checked={state.prefs.simpleStart}
-              // the simple view hides the Series | Library switch, so it can't open with the Library
-              disabled={state.prefs.startOnLibrary}
-              onChange={onSimpleStart}
-            />
-            <Switch
-              label={t('settings.start.library')}
-              description={t('settings.start.libraryHint')}
-              checked={state.prefs.startOnLibrary}
-              onChange={onStartOnLibrary}
-            />
-          </section>
+          {!mobile && (
+            <section className="opt-group">
+              <h3>{t('settings.start.heading')}</h3>
+              <Switch
+                label={t('settings.start.simple')}
+                description={t('settings.start.hint')}
+                checked={state.prefs.simpleStart}
+                // the simple view hides the Series | Library switch, so it can't open with the Library
+                disabled={state.prefs.startOnLibrary}
+                onChange={onSimpleStart}
+              />
+              <Switch
+                label={t('settings.start.library')}
+                description={t('settings.start.libraryHint')}
+                checked={state.prefs.startOnLibrary}
+                onChange={onStartOnLibrary}
+              />
+            </section>
+          )}
 
           <section className="opt-group">
             <h3>{t('settings.updates.heading')}</h3>
