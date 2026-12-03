@@ -60,6 +60,11 @@ func main() {
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 		Linux: application.LinuxOptions{ProgramName: "manga-downloader-gui"},
+		IOS: application.IOSOptions{
+			BackgroundColour:          startupBackground(),
+			DisableInputAccessoryView: true,
+			DisableLinkPreview:        true,
+		},
 	})
 	installMenu(wapp)
 	window := wapp.Window.NewWithOptions(application.WebviewWindowOptions{

@@ -299,3 +299,44 @@ func TestMobileDoesNotReadTheLibrary(t *testing.T) {
 		})
 	}
 }
+
+func TestMobileEnvPlanFillsOnlyUnusableVariables(t *testing.T) {
+	const base = "/data/user/0/app/files"
+	usable := map[string]bool{"/usable": true}
+	check := func(dir string) bool { return usable[dir] }
+
+	for _, tc := range []struct {
+		name string
+		env  map[string]string
+		want map[string]string
+	}{
+		{
+			name: "nothing set",
+			env:  map[string]string{},
+			want: map[string]string{"HOME": base, "XDG_CONFIG_HOME": base + "/config", "TMPDIR": base + "/tmp"},
+		},
+		{
+			name: "usable values are kept",
+			env:  map[string]string{"HOME": "/usable", "XDG_CONFIG_HOME": "/usable", "TMPDIR": "/usable"},
+			want: map[string]string{},
+		},
+		{
+			name: "only the unusable one is replaced",
+			env:  map[string]string{"HOME": "/usable", "TMPDIR": "/nope"},
+			want: map[string]string{"XDG_CONFIG_HOME": base + "/config", "TMPDIR": base + "/tmp"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			getenv := func(name string) string { return tc.env[name] }
+			got := mobileEnvPlan(base, getenv, check)
+			if len(got) != len(tc.want) {
+				t.Fatalf("plan = %v, want %v", got, tc.want)
+			}
+			for name, dir := range tc.want {
+				if got[name] != dir {
+					t.Errorf("%s = %q, want %q", name, got[name], dir)
+				}
+			}
+		})
+	}
+}
