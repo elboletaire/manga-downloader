@@ -740,8 +740,8 @@ func (a *App) OpenURL(link string) error {
 	return a.sink.OpenURL(encoded)
 }
 
-// webURL returns link as an absolute http or https URL with a host, percent-encoded
-// the way the browser needs it (iOS's URL parser rejects a raw space), and whether it is one
+// webURL returns link as an absolute http or https URL with a host, its path
+// percent-encoded (iOS's URL parser rejects a raw space), and whether it is one
 func webURL(link string) (string, bool) {
 	u, err := url.Parse(link)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
