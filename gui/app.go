@@ -853,6 +853,10 @@ func loadMessage(err error) (string, *Message) {
 	case errors.As(err, &ue):
 		m := ue.Message
 		return m.Text, &m
+	// before the title and chapters cases: a browser-only site fails inside them, and their reason is English
+	case errors.Is(err, browser.ErrMobileNoBrowser):
+		m := msg("errors.mobileBrowser", nil)
+		return m.Text, &m
 	case errors.As(err, &titleErr):
 		m := msg("errors.loadTitle", map[string]any{"reason": titleErr.Err.Error()})
 		return m.Text, &m
@@ -861,9 +865,6 @@ func loadMessage(err error) (string, *Message) {
 		return m.Text, &m
 	case errors.As(err, &noChapters):
 		return noChapters.Error(), nil
-	case errors.Is(err, browser.ErrMobileNoBrowser):
-		m := msg("errors.mobileBrowser", nil)
-		return m.Text, &m
 	}
 
 	return err.Error(), nil

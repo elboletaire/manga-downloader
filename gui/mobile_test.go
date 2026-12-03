@@ -4,11 +4,13 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/browser"
+	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 )
 
@@ -234,9 +236,16 @@ func TestMobileIgnoresStartOnLibrary(t *testing.T) {
 }
 
 func TestMobileBrowserErrorIsTranslated(t *testing.T) {
-	_, m := loadMessage(browser.ErrMobileNoBrowser)
-	if m == nil || m.Key != "errors.mobileBrowser" {
-		t.Errorf("loadMessage(ErrMobileNoBrowser) message = %+v, want errors.mobileBrowser", m)
+	// a browser-only site fails inside the title or the chapters fetch, so the wrapped forms must translate too
+	for _, err := range []error{
+		browser.ErrMobileNoBrowser,
+		&core.TitleError{Err: fmt.Errorf("x: %w", browser.ErrMobileNoBrowser)},
+		&core.ChaptersError{Errs: []error{fmt.Errorf("x: %w", browser.ErrMobileNoBrowser)}},
+	} {
+		_, m := loadMessage(err)
+		if m == nil || m.Key != "errors.mobileBrowser" {
+			t.Errorf("loadMessage(%T) message = %+v, want errors.mobileBrowser", err, m)
+		}
 	}
 }
 
