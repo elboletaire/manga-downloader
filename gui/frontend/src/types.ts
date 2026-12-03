@@ -151,8 +151,8 @@ export interface State {
   languages: FilterChoice | null;
   /** null when the site doesn't list scanlation groups */
   scanlators: FilterChoice | null;
-  /** The platform the app runs on. Missing (an older backend) means the desktop */
-  platform?: Platform;
+  /** The platform the app runs on */
+  platform: Platform;
   version: string;
   /** The GitHub release of this build; "" for a dev build, which has none */
   releaseURL: string;

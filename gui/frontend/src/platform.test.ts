@@ -3,8 +3,9 @@ import { isMobile, packAsOf, platformOf } from './platform';
 import type { PackAs } from './types';
 
 describe('platformOf', () => {
-  it('takes a missing platform for the desktop', () => {
-    expect(platformOf({})).toBe('desktop');
+  it('takes an unknown platform for the desktop', () => {
+    expect(platformOf({ platform: 'windows' })).toBe('desktop');
+    expect(platformOf({ platform: '' })).toBe('desktop');
   });
 
   it('keeps the platform the backend sends', () => {
@@ -15,8 +16,8 @@ describe('platformOf', () => {
 });
 
 describe('isMobile', () => {
-  it('is false for the desktop and for a missing platform', () => {
-    expect(isMobile({})).toBe(false);
+  it('is false for the desktop and for an unknown platform', () => {
+    expect(isMobile({ platform: 'windows' })).toBe(false);
     expect(isMobile({ platform: 'desktop' })).toBe(false);
   });
 
@@ -31,7 +32,7 @@ describe('packAsOf', () => {
 
   it('keeps the saved Pack as on the desktop, one file included', () => {
     expect(packAsOf({ platform: 'desktop', ...options('bundle') })).toBe('bundle');
-    expect(packAsOf({ ...options('volumes') })).toBe('volumes');
+    expect(packAsOf({ platform: 'desktop', ...options('volumes') })).toBe('volumes');
   });
 
   it('packs a saved one file as chapters on a phone, and keeps the other choices', () => {

@@ -14,7 +14,7 @@ import { DownloadDock } from './DownloadDock';
 import { glideMs, measure, play, prefersReducedMotion, stop, type Box, type FlipMode } from './flip';
 import { errorMessage } from './format';
 import { say } from './i18n';
-import { ActivityIcon, LibraryIcon, SlidersIcon, Spinner } from './icons';
+import { ActivityIcon, AlertIcon, LibraryIcon, SlidersIcon, Spinner } from './icons';
 import { useI18n } from './i18n/react';
 import { Mascot } from './Mascot';
 import { logShown, LogDrawer, StatusBar } from './LogPanel';
@@ -364,7 +364,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         onPick={pickFilter}
         onError={setOptionError}
         loadRefusal={loadRefusal}
-        optionError={optionError}
+        optionError={mobile && optionsOpen ? '' : optionError}
         onOpenSettings={() => setSettingsOpen(true)}
         settingsOpen={settingsOpen}
         settingsRef={gear}
@@ -480,7 +480,19 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       </div>
 
       {mobile && optionsOpen && (
-        <Sheet title={t('app.tabs.options')} onClose={() => setOptionsOpen(false)}>
+        <Sheet
+          title={t('app.tabs.options')}
+          onClose={() => setOptionsOpen(false)}
+          // the source bar's banner is under this sheet, so a refused write shows here
+          banner={
+            optionError !== '' && (
+              <div className="banner danger" role="alert">
+                <AlertIcon />
+                <span>{optionError}</span>
+              </div>
+            )
+          }
+        >
           <OptionsPanel state={state} onOptions={setOptions} onChooseFolder={chooseFolder} onError={setOptionError} />
         </Sheet>
       )}

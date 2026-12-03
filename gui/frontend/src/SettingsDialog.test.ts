@@ -5,12 +5,13 @@ import { LANGS, type LangPref } from './i18n';
 import { I18nProvider } from './i18n/react';
 import { KOFI_URL, LICENSE_URL } from './links';
 import { SettingsDialog, websiteURL } from './SettingsDialog';
-import type { State } from './types';
+import type { Platform, State } from './types';
 
 const persist = async () => undefined;
 
 type Overrides = Partial<{
   releaseURL: string;
+  platform: Platform;
   prefs: { uiLanguage: LangPref; checkUpdates: boolean; simpleStart: boolean; startOnLibrary: boolean };
 }>;
 
@@ -104,6 +105,11 @@ describe('SettingsDialog', () => {
     expect(html).not.toContain('Asks GitHub for the latest release');
     expect(input).toContain('disabled=""');
     expect(input).not.toContain('checked=""');
+  });
+
+  it('hides the update section on iOS, where the app never checks', () => {
+    expect(render('en', state({ platform: 'ios' }))).not.toContain('Check for new versions at startup');
+    expect(render('en', state({ platform: 'android' }))).toContain('Check for new versions at startup');
   });
 
   it('enables the update switch with its hint on a release build', () => {

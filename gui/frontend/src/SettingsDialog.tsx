@@ -8,7 +8,7 @@ import { T, useI18n } from './i18n/react';
 import { SelectField, Switch } from './fields';
 import { KofiIcon, XIcon } from './icons';
 import { ISSUES_URL, KOFI_URL, LICENSE_URL, linkClick } from './links';
-import { isMobile } from './platform';
+import { isMobile, platformOf } from './platform';
 import type { State } from './types';
 
 interface Props {
@@ -48,6 +48,8 @@ export function SettingsDialog({
   const devBuild = state.releaseURL === '';
   // a phone has no start view to choose: the simple view and the Library are left out
   const mobile = isMobile(state);
+  // the backend never checks for updates on iOS (gui/update.go), so there's nothing to switch
+  const checksUpdates = platformOf(state) !== 'ios';
 
   useEffect(() => {
     const el = dialog.current;
@@ -130,16 +132,18 @@ export function SettingsDialog({
             </section>
           )}
 
-          <section className="opt-group">
-            <h3>{t('settings.updates.heading')}</h3>
-            <Switch
-              label={t('settings.updates.check')}
-              description={devBuild ? t('settings.updates.devHint') : t('settings.updates.hint')}
-              checked={!devBuild && state.prefs.checkUpdates}
-              disabled={devBuild}
-              onChange={onCheckUpdates}
-            />
-          </section>
+          {checksUpdates && (
+            <section className="opt-group">
+              <h3>{t('settings.updates.heading')}</h3>
+              <Switch
+                label={t('settings.updates.check')}
+                description={devBuild ? t('settings.updates.devHint') : t('settings.updates.hint')}
+                checked={!devBuild && state.prefs.checkUpdates}
+                disabled={devBuild}
+                onChange={onCheckUpdates}
+              />
+            </section>
+          )}
         </div>
 
         <footer className="settings-about">
