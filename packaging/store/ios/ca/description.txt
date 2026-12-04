@@ -4,7 +4,7 @@ Enganxa l'enllaç d'una sèrie del lloc on llegeixes. L'aplicació troba el tít
 
 QUÈ FA
 • Empaqueta cada capítol en un fitxer CBZ, EPUB o PDF. També pot empaquetar cada volum en el seu propi fitxer, o unir les parts d'un capítol en un de sol.
-• Converteix les pàgines AVIF a JPEG, perquè no surtin en blanc a les aplicacions de lectura.
+• Pot convertir les pàgines AVIF a JPEG (sempre per a EPUB i PDF), perquè no surtin en blanc a les aplicacions de lectura.
 • Et deixa triar l'idioma o el grup de traducció quan un lloc té diverses versions d'un capítol.
 • Salta les pàgines de crèdits o d'anuncis que no vulguis.
 • Posa nom als fitxers amb una plantilla que tu defineixes. Si dos fitxers coincideixen, s'hi afegeix un sufix de versió; mai no se sobreescriu res.

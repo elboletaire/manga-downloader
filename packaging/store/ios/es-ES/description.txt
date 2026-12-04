@@ -4,7 +4,7 @@ Pega el enlace de una serie del sitio donde sueles leer. La app encuentra su tí
 
 QUÉ HACE
 • Empaqueta cada capítulo en un archivo CBZ, EPUB o PDF. También puede empaquetar cada volumen en su propio archivo, o unir las partes de un capítulo en uno solo.
-• Convierte las páginas AVIF a JPEG, para que no salgan en blanco en las apps de lectura.
+• Puede convertir las páginas AVIF a JPEG (siempre para EPUB y PDF), para que no salgan en blanco en las apps de lectura.
 • Te deja elegir el idioma o el grupo de traducción cuando un sitio tiene varias versiones de un capítulo.
 • Salta las páginas de créditos o anuncios que no quieras.
 • Pone nombre a los archivos con una plantilla que tú defines. Si dos archivos coinciden, se añade un sufijo de versión; nunca se sobrescribe nada.

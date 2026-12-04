@@ -88,10 +88,9 @@ GOARCH ?= $(shell go env GOARCH)
 # Info.plist. Empty builds 0.0.0, the version in gui/build/config.yml
 PRODUCT_VERSION ?=
 GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
-# the iOS app: the simulator and ad-hoc signing by default. IOS_PLATFORM=device
-# picks the device SDK and, with IOS_PROFILE, the entitlements (package/gui/ios
-# makes the .ipa). IOS_DEBUG drops production, which turns on Wails' verbose iOS
-# logging and dev logger (the Web Inspector is on either way). GUI_EXTRA_TAGS adds tags.
+# the iOS app: the simulator and ad-hoc signing by default. IOS_PLATFORM=device picks the device
+# SDK and, with IOS_PROFILE, the entitlements (package/gui/ios makes the .ipa). IOS_DEBUG drops
+# production: verbose logging, the dev logger and an inspectable web view. GUI_EXTRA_TAGS adds tags.
 IOS_TAGS = $(if $(IOS_DEBUG),$(BUILD_TAGS),$(GUI_MOBILE_TAGS))
 IOS_MIN ?= 16.0
 IOS_PLATFORM ?= simulator
@@ -131,9 +130,12 @@ ANDROID_APK = gui/build/bin/android/manga-downloader.apk
 # the listed ones are copied), the unsplit AAB and the R8 mapping. The first APK also becomes
 # ANDROID_APK, so run/gui/android installs the release. Run from the root, after build/gui/android's cd ..
 ANDROID_FIRST_ABI = $(if $(filter arm64,$(firstword $(ANDROID_ARCHS))),arm64-v8a,x86_64)
+# Play requires 16 KB page-aligned native libraries; zipalign -P checks each APK with the newest build-tools
+ANDROID_ZIPALIGN = $$(ls -d '$(ANDROID_HOME)'/build-tools/* | sort -V | tail -1)/zipalign
 ANDROID_RELEASE_COPY = for arch in $(ANDROID_ARCHS); do \
 	case $$arch in arm64) abi=arm64-v8a;; x86_64) abi=x86_64;; esac && \
 	cp gui/build/android/app/build/outputs/apk/release/app-$$abi-release.apk gui/build/bin/android/manga-downloader-$$abi.apk || exit 1; \
+	$(ANDROID_ZIPALIGN) -c -P 16 4 gui/build/bin/android/manga-downloader-$$abi.apk || { echo "$$abi APK isn't 16 KB page aligned" >&2; exit 1; }; \
 	done && cp gui/build/android/app/build/outputs/bundle/release/app-release.aab gui/build/bin/android/manga-downloader.aab && \
 	cp gui/build/android/app/build/outputs/mapping/release/mapping.txt gui/build/bin/android/manga-downloader-mapping.txt && \
 	cp gui/build/bin/android/manga-downloader-$(ANDROID_FIRST_ABI).apk $(ANDROID_APK)

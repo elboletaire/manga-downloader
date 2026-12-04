@@ -4,14 +4,14 @@ Guidance for coding agents working in this repository.
 
 ## Project
 
-Go CLI (cobra) that downloads manga chapters from supported websites and packs them into CBZ, CBR, EPUB or PDF files, plus a Wails desktop app in `gui/` (see the `gui` skill). Module: `github.com/elboletaire/manga-downloader`, targeting Go 1.26 (the `go` directive in `go.mod` and `gui/go.mod` is the minimum, 1.26.0; every workflow builds with the newest 1.26 patch through `go-version: "1.26"` and `check-latest`).
+Go CLI (cobra) that downloads manga chapters from supported websites and packs them into CBZ, CBR, EPUB or PDF files, plus a Wails app in `gui/` for the desktop and the iOS and Android apps (the `gui` skill covers the mobile apps too). Module: `github.com/elboletaire/manga-downloader`, targeting Go 1.26 (the `go` directive in `go.mod` and `gui/go.mod` is the minimum, 1.26.0; every workflow builds with the newest 1.26 patch through `go-version: "1.26"` and `check-latest`).
 
 ## On-demand guides
 
 These guides are not loaded with every session. Open the file when the task matches; agents that load skills by name can use the skill instead.
 
 - **Sites and grabbers** (adding, fixing or investigating a site (new or supported), smoke-test failures, Cloudflare/browser problems): the `grabbers` skill, `.agents/skills/grabbers/SKILL.md`.
-- **Desktop app** (`gui/`: Go backend, React frontend, bindings, packaging, theme, options): the `gui` skill, `.agents/skills/gui/SKILL.md`.
+- **Desktop and mobile apps** (`gui/`: Go backend, React frontend, bindings, packaging, theme, options, the iOS and Android builds, store listings, the privacy page): the `gui` skill, `.agents/skills/gui/SKILL.md`.
 - **Release assets** (retaking the README and website screenshots and demo GIFs before a release; macOS only): the `pre-release` skill, `.agents/skills/pre-release/SKILL.md`.
 
 ## Commands
@@ -23,7 +23,11 @@ make build/all          # unix + windows binaries
 make build/demo         # the VHS tapes' binary, served from demo/series (demo tag, see demo/README.md)
 make test/demo          # the demo build's tests
 make build/gui/windows  # the release's GUI build (also /linux, /darwin; options in the makefile)
+make build/gui/ios      # the iOS app for the simulator (IOS_DEBUG=1 keeps the Web Inspector on)
+make build/gui/android  # the Android app (ANDROID_RELEASE=1 PRODUCT_VERSION=X.Y.Z for the release APKs, signed when the keystore variables are set)
+make package/gui/ios    # the iOS device .ipa, run on its own (IOS_PROFILE and CODESIGN_IDENTITY to sign)
 make test/gui           # the GUI's vet, race tests and frontend tests
+make check/store        # the store listings' length limits and banned third-party names
 make check/website      # the website's tests, then its build, as CI runs them
 make test/worker        # the update-check Worker's tests and typecheck, as worker-test.yaml runs them
 make verify-cbz         # checks the CBZs in the directory hold images (FILES="a.cbz" to pick)

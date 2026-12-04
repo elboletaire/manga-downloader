@@ -88,8 +88,8 @@ To turn the check off:
 When you choose to install an update from the desktop app, it downloads the release
 package and its checksums from GitHub. Nothing is downloaded without that choice.
 
-The mobile apps make no update check and no request to the update server. The app store
-updates them.
+The mobile apps make no update check and no request to the update server. You install a newer
+APK from the releases page, or update from the store once the app is listed there.
 
 ## Website
 
