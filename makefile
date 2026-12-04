@@ -100,7 +100,7 @@ ANDROID_ABI = $(if $(filter arm64,$(ANDROID_ARCH)),arm64-v8a,x86_64)
 ANDROID_TRIPLE = $(if $(filter arm64,$(ANDROID_ARCH)),aarch64,x86_64)-linux-android$(ANDROID_MIN_SDK)
 ANDROID_HOST = $(if $(filter Darwin,$(shell uname -s)),darwin,linux)-x86_64
 ANDROID_CC = $(ANDROID_NDK)/toolchains/llvm/prebuilt/$(ANDROID_HOST)/bin/$(ANDROID_TRIPLE)-clang
-# the versionCode Gradle gets: major*10000 + minor*100 + patch, so 9.9.9 is 99909
+# the versionCode Gradle gets: major*10000 + minor*100 + patch, so 9.9.9 is 90909
 ANDROID_VERSION_CODE = $(if $(PRODUCT_VERSION),$(shell echo $(PRODUCT_VERSION) | awk -F. '{print $$1*10000+$$2*100+$$3}'))
 ANDROID_APK = gui/build/bin/android/manga-downloader.apk
 ANDROID_PACKAGE = com.github.elboletaire.mangadownloader
@@ -113,6 +113,8 @@ AVD_API ?= $(if $(wildcard $(ANDROID_HOME)/system-images/android-36/google_apis/
 AVD_IMAGE = system-images;android-$(AVD_API);google_apis;arm64-v8a
 # ANDROID_HEADLESS=1 starts the emulator without a window (the CI-like run)
 ANDROID_HEADLESS ?=
+# ANDROID_LOG_STDIO=1 adds the native stdout and stderr to logs/gui/android
+ANDROID_LOG_STDIO ?=
 # without cgo: the CLI's cgo build wants GTK4 headers the runners don't have
 install/wails3:
 	CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@$(WAILS_VERSION)
@@ -212,18 +214,21 @@ run/gui/android:
 			echo no | $(AVDMANAGER) create avd -n '$(AVD)' -k '$(AVD_IMAGE)' -d pixel_8 || exit 1; \
 		fi; \
 		mkdir -p gui/build/bin/android && \
-		( nohup sh -c 'i=3; while [ $$i -lt 64 ]; do eval "exec $$i>&-" 2>/dev/null; i=$$((i+1)); done; exec "$$@"' sh '$(EMULATOR)' -avd '$(AVD)' -no-snapshot-save -no-boot-anim $(if $(ANDROID_HEADLESS),-no-window) </dev/null >'gui/build/bin/android/emulator.log' 2>&1 & ) ; \
-		$(ADB) wait-for-device; \
-		i=0; until [ "$$($(ADB) shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do \
-			i=$$((i+1)); [ $$i -lt 180 ] || { echo "the emulator didn't boot, see gui/build/bin/android/emulator.log" >&2; exit 1; }; sleep 1; \
+		( nohup bash -c 'i=3; while [ $$i -lt 64 ]; do eval "exec $$i>&-"; i=$$((i+1)); done; exec "$$@"' bash '$(EMULATOR)' -avd '$(AVD)' -no-snapshot-save -no-boot-anim $(if $(ANDROID_HEADLESS),-no-window) </dev/null >'gui/build/bin/android/emulator.log' 2>&1 & ) ; \
+		end=$$(( $$(date +%s) + 180 )); \
+		until [ "$$($(ADB) get-state 2>/dev/null)" = device ] && \
+			[ "$$($(ADB) shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do \
+			[ $$(date +%s) -lt $$end ] || { echo "the emulator didn't boot within 180 s, see gui/build/bin/android/emulator.log" >&2; exit 1; }; \
+			sleep 2; \
 		done; \
 	fi
 	$(ADB) install -r $(ANDROID_APK)
 	$(ADB) shell am start -n $(ANDROID_PACKAGE)/com.wails.app.MainActivity
 
-# the app's log: the Java and Go sides' tags, and the crashes Android reports
+# the app's log: the Java and Go sides' tags, and the crashes Android reports.
+# ANDROID_LOG_STDIO=1 adds GoStdio, the native stdout and stderr (mostly Chromium and GL noise)
 logs/gui/android:
-	$(ADB) logcat -v time WailsActivity:V WailsBridge:V WailsJSBridge:V WailsPathHandler:V GoLog:V AndroidRuntime:E *:S
+	$(ADB) logcat -v time WailsActivity:V WailsBridge:V WailsJSBridge:V WailsPathHandler:V GoLog:V Go:V $(if $(ANDROID_LOG_STDIO),GoStdio:V) AndroidRuntime:E *:S
 
 test:
 ifdef RICHGO
