@@ -43,7 +43,7 @@ següents el reutilitzen.
 - Els fitxers de biblioteca, `series.yaml` i `series.cache.json`, els fan servir el mode de biblioteca de la CLI i la pestanya Biblioteca de l'app d'escriptori. Per defecte, `series.yaml` és a la carpeta de configuració del teu usuari, i `series.cache.json` és al costat.
 - La CLI no desa cap altra configuració.
 - Les descàrregues van a la carpeta de sortida que triis. A escriptori, per defecte la teva carpeta de Descàrregues. A l'iPhone i a l'iPad, la carpeta Documents de l'app, visible a l'app Fitxers. A Android, la carpeta `Download/Manga Downloader` de l'emmagatzematge compartit, visible al gestor de fitxers.
-- Als mòbils, la configuració de l'app es queda al seu emmagatzematge privat. La còpia de seguretat d'Android està desactivada per a l'app. A l'iPhone i a l'iPad, les còpies de seguretat del dispositiu i d'iCloud poden incloure la carpeta Documents de l'app amb les teves descàrregues, tret que ho desactivis als ajustos del sistema.
+- Als mòbils, la configuració de l'app es queda al seu emmagatzematge privat. La còpia de seguretat d'Android està desactivada per a l'app. A l'iPhone i a l'iPad, les còpies de seguretat del dispositiu i d'iCloud poden incloure les dades de l'app, els seus ajustos i les teves descàrregues, tret que ho desactivis per a l'app als ajustos del sistema.
 - Les apps no pugen els teus fitxers a cap lloc.
 
 ## Comprovació d'actualitzacions
@@ -101,8 +101,8 @@ El web mangadownloader.cat és independent de les apps:
 
 - Està allotjat a GitHub Pages, que rep la teva adreça IP i les dades de la petició com qualsevol servidor web, segons la política de privacitat de GitHub.
 - El seu codi demana a l'API de GitHub la darrera versió, així que GitHub rep també la teva adreça IP en aquesta petició. La resposta es guarda una estona a l'emmagatzematge de sessió del teu navegador.
-- Guarda el teu idioma i el teu tema triats a l'emmagatzematge local del navegador. No fa servir cookies.
-- Fa servir PostHog per a analítiques sense cookies. Registra les visualitzacions de pàgina i les sortides de pàgina, amb l'adreça de la pàgina, el referent i les dades del navegador i del dispositiu. La captura automàtica, les gravacions de sessions i les enquestes estan desactivades, i no es creen perfils de persona. Els esdeveniments passen per `p.mangadownloader.cat` fins a la regió de PostHog a la UE, que veu la teva adreça IP i pot deduir-ne una ubicació aproximada. No hi ha cap avís de consentiment, perquè no s'emmagatzema res al teu dispositiu.
+- Guarda el teu idioma i el teu tema triats a l'emmagatzematge local del navegador, només perquè el lloc els recordi. No fa servir cookies.
+- Fa servir PostHog per a analítiques sense cookies. Registra les visualitzacions de pàgina i les sortides de pàgina, amb l'adreça de la pàgina, el referent i les dades del navegador i del dispositiu. La captura automàtica, les gravacions de sessions i les enquestes estan desactivades, i no es creen perfils de persona. Els esdeveniments passen per `p.mangadownloader.cat` fins a la regió de PostHog a la UE, que veu la teva adreça IP i pot deduir-ne una ubicació aproximada. No hi ha cap avís de consentiment, perquè les analítiques no emmagatzemen res al teu dispositiu.
 - Les pàgines del manual i de la política de privacitat no carreguen PostHog.
 
 ## Els teus drets

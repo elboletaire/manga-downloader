@@ -43,7 +43,7 @@ siguientes ejecuciones lo reutilizan.
 - Los archivos de biblioteca, `series.yaml` y `series.cache.json`, los usan el modo de biblioteca de la CLI y la pestaña Biblioteca de la app de escritorio. Por defecto, `series.yaml` está en la carpeta de configuración de tu usuario, y `series.cache.json` junto a él.
 - La CLI no guarda otros ajustes.
 - Las descargas van a la carpeta de salida que elijas. En escritorio, por defecto tu carpeta de Descargas. En iPhone y iPad, la carpeta Documents de la app, visible en la app Archivos. En Android, la carpeta `Download/Manga Downloader` del almacenamiento compartido, visible en el gestor de archivos.
-- En móviles, los ajustes de la app se quedan en su almacenamiento privado. La copia de seguridad de Android está desactivada para la app. En iPhone y iPad, las copias de seguridad del dispositivo y de iCloud pueden incluir la carpeta Documents de la app con tus descargas, salvo que lo desactives en los ajustes del sistema.
+- En móviles, los ajustes de la app se quedan en su almacenamiento privado. La copia de seguridad de Android está desactivada para la app. En iPhone y iPad, las copias de seguridad del dispositivo y de iCloud pueden incluir los datos de la app, sus ajustes y tus descargas, salvo que lo desactives para la app en los ajustes del sistema.
 - Las apps no suben tus archivos a ningún sitio.
 
 ## Comprobación de actualizaciones
@@ -100,8 +100,8 @@ La web mangadownloader.cat es independiente de las apps:
 
 - Está alojada en GitHub Pages, que recibe tu dirección IP y los datos de la petición como cualquier servidor web, según la política de privacidad de GitHub.
 - Su código pide a la API de GitHub la última versión, así que GitHub recibe también tu dirección IP en esa petición. La respuesta se guarda un rato en el almacenamiento de sesión de tu navegador.
-- Guarda tu idioma y tu tema elegidos en el almacenamiento local de tu navegador. No usa cookies.
-- Usa PostHog para analíticas sin cookies. Registra las vistas de página y las salidas de página, con la dirección de la página, el referente y los datos del navegador y del dispositivo. La captura automática, las grabaciones de sesiones y las encuestas están desactivadas, y no se crean perfiles de persona. Los eventos pasan por `p.mangadownloader.cat` hasta la región de PostHog en la UE, que ve tu dirección IP y puede deducir de ella una ubicación aproximada. No hay banner de consentimiento, porque no se guarda nada en tu dispositivo.
+- Guarda tu idioma y tu tema elegidos en el almacenamiento local de tu navegador, solo para que el sitio los recuerde. No usa cookies.
+- Usa PostHog para analíticas sin cookies. Registra las vistas de página y las salidas de página, con la dirección de la página, el referente y los datos del navegador y del dispositivo. La captura automática, las grabaciones de sesiones y las encuestas están desactivadas, y no se crean perfiles de persona. Los eventos pasan por `p.mangadownloader.cat` hasta la región de PostHog en la UE, que ve tu dirección IP y puede deducir de ella una ubicación aproximada. No hay banner de consentimiento, porque las analíticas no guardan nada en tu dispositivo.
 - Las páginas del manual y de la política de privacidad no cargan PostHog.
 
 ## Tus derechos
@@ -113,7 +113,7 @@ identificable que encontrar. Envía las solicitudes al contacto de abajo.
 
 ## Menores
 
-Las apps no recogen datos de nadie a sabiendas, también de menores. No piden datos personales.
+Las apps no recogen datos de nadie a sabiendas, incluidos los menores. No piden datos personales.
 
 ## Contacto
 

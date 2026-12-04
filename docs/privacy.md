@@ -42,7 +42,7 @@ user config folder, where later runs reuse it.
 - The library files, `series.yaml` and `series.cache.json`, are used by the CLI's library mode and by the desktop app's Library tab. By default `series.yaml` is in your user config folder, and `series.cache.json` sits next to it.
 - The CLI saves no other settings.
 - Downloads go to the output folder you choose. On desktop that's your Downloads folder by default. On iPhone and iPad it's the app's Documents folder, shown in the Files app. On Android it's the `Download/Manga Downloader` folder on shared storage, shown in the file manager.
-- On mobile, the app's own settings stay in its private storage. Android's backup is off for the app. On iPhone and iPad, device and iCloud backups can include the app's Documents folder with your downloads, unless you turn that off in the system settings.
+- On mobile, the app's own settings stay in its private storage. Android's backup is off for the app. On iPhone and iPad, device and iCloud backups can include the app's data, its settings and your downloads, unless you turn that off for the app in the system settings.
 - The apps don't upload your files anywhere.
 
 ## Update check
@@ -97,8 +97,8 @@ The website at mangadownloader.cat is separate from the apps:
 
 - It's hosted on GitHub Pages, which receives your IP address and request details as any web host does, under GitHub's privacy statement.
 - Its page code asks GitHub's API for the latest release, so GitHub receives your IP address for that request too. The answer is kept in your browser's session storage for a short time.
-- It keeps your chosen language and theme in your browser's local storage. It sets no cookies.
-- It uses PostHog for cookieless analytics. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. Events go through `p.mangadownloader.cat` to PostHog's EU region, which sees your IP address and may derive an approximate location from it. There is no consent banner, because nothing is stored on your device.
+- It keeps your chosen language and theme in your browser's local storage, only so the site remembers them. It sets no cookies.
+- It uses PostHog for cookieless analytics. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. Events go through `p.mangadownloader.cat` to PostHog's EU region, which sees your IP address and may derive an approximate location from it. There is no consent banner, because the analytics store nothing on your device.
 - The manual and privacy pages don't load PostHog.
 
 ## Your rights
