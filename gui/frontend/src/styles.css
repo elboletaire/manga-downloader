@@ -124,6 +124,11 @@ html {
   text-size-adjust: 100%;
 }
 
+/* without it iOS joins two quick taps on adjacent rows into a double-click on the first */
+:root {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
   overflow: hidden;

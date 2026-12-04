@@ -202,6 +202,8 @@ function ChapterList({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   // where Shift+click and Shift+Space extend from
   const anchor = useRef(-1);
+  // the last pointer's type, which the mousedown that follows a tap can't tell
+  const pointer = useRef('');
   const chosen = useMemo(() => new Set(selected), [selected]);
   const host = hostOf(state.url);
   const byVolume = state.options.packAs === 'volumes';
@@ -602,7 +604,10 @@ function ChapterList({
             const keepFocus = (e: MouseEvent) => {
               // keep the focus on the list and stop Shift from selecting text
               e.preventDefault();
-              list.ref.current?.focus({ preventScroll: true });
+              // WebKit shows the focus ring for a focus() from script, so a touch leaves it out
+              if (focusesList(pointer.current)) {
+                list.ref.current?.focus({ preventScroll: true });
+              }
             };
             if (row.kind === 'group') {
               const open = pickable(row.chapters);
@@ -630,8 +635,9 @@ function ChapterList({
                   }
                   className={`row group-row${on ? ' on' : ''}${pos === active ? ' active' : ''}`}
                   style={style}
+                  onPointerDown={(e) => (pointer.current = e.pointerType)}
                   onMouseDown={keepFocus}
-                  onClick={(e) => toggleRow(pos, e.shiftKey)}
+                  onClick={(e) => !isJoinedTap(pointer.current, e.detail) && toggleRow(pos, e.shiftKey)}
                 >
                   <span className={`box${on ? ' on' : n > 0 ? ' some' : ''}`} aria-hidden="true" />
                   <button
@@ -678,8 +684,9 @@ function ChapterList({
                 aria-disabled={ch.locked || undefined}
                 className={`row${row.inGroup ? ' in-group' : ''}${row.part ? ' part-row' : ''}${on ? ' on' : ''}${ch.locked ? ' locked' : ''}${pos === active ? ' active' : ''}`}
                 style={style}
+                onPointerDown={(e) => (pointer.current = e.pointerType)}
                 onMouseDown={keepFocus}
-                onClick={(e) => toggleRow(pos, e.shiftKey)}
+                onClick={(e) => !isJoinedTap(pointer.current, e.detail) && toggleRow(pos, e.shiftKey)}
               >
                 <ChapterBox on={on} locked={ch.locked} />
                 {!row.part && <span className="num">{formatNumber(ch.number)}</span>}
@@ -721,6 +728,19 @@ function ChapterList({
 /** A chapter's checkbox: greyed out for a locked chapter, which can't be picked */
 export function ChapterBox({ on, locked }: { on: boolean; locked: boolean }) {
   return <span className={`box${on ? ' on' : ''}${locked ? ' disabled' : ''}`} aria-hidden="true" />;
+}
+
+/**
+ * Whether a click on a row is WebKit's joined tap: a click with detail >= 2
+ * after a touch is two quick taps delivered at the first row's point.
+ */
+export function isJoinedTap(pointerType: string, detail: number): boolean {
+  return pointerType === 'touch' && detail >= 2;
+}
+
+/** Whether a press of this pointer type focuses the list; touch leaves it out, or WebKit draws the focus ring */
+export function focusesList(pointerType: string): boolean {
+  return pointerType !== 'touch';
 }
 
 /** A range box with only blanks in it has nothing to apply, so Enter does nothing there */
