@@ -71,8 +71,8 @@ line tool** for scripts, servers and Docker.
   images.
 - **Desktop app**: native folder picker, and a window that follows your system's
   light or dark theme.
-- **Phone and tablet app** (Android and iOS): the same series flow, sharing a
-  link from the browser, and no Library (see
+- **Phone and tablet app** (Android and iOS): the same series flow, Share to
+  other apps, opening links shared from the browser, and no Library (see
   [installing the mobile app](#installing-the-mobile-app)).
 
 ## Installation
@@ -148,23 +148,39 @@ there isn't ours.
 - **`manga-downloader-android-<tag>-x86_64.apk`** for Chromebooks and emulators.
 
 Not sure which one? Pick `arm64`. Open the APK and allow installs from that app
-when Android asks (*Install unknown apps*). Android may also warn that the app
-comes from an unknown source. To get updates with Obtainium, add
+when Android asks (*Install unknown apps*). Android may warn that the app comes
+from an unknown source. To get updates with Obtainium, add
 `https://github.com/elboletaire/manga-downloader` and filter the APKs with
 `arm64`.
 
-The releases are signed with a key whose SHA-256 fingerprint is
-`<android certificate SHA-256>`. Check it before you install an APK.
+The releases are signed with the key whose SHA-256 fingerprint is
+`<android certificate SHA-256>`. To check an APK, compare the digest that
+`apksigner verify --print-certs <apk>` prints (or the one the AppVerifier app
+shows) with that fingerprint, ignoring colons and case. Each release also ships
+`manga-downloader-android-<tag>-certificate.txt`, but trust the fingerprint in
+this README.
 
-**iOS** comes as `manga-downloader-ios-<tag>.ipa`, signed so that AltStore or
-SideStore can re-sign it on your device. Add `https://mangadownloader.cat/altstore.json`
-as a source in AltStore or SideStore and install the app from there, or open the
-IPA from the releases page with either app.
+**iOS** comes as `manga-downloader-ios-<tag>.ipa`, ad-hoc signed for AltStore or
+SideStore to re-sign on your device. Add
+`https://mangadownloader.cat/altstore.json` as a source in AltStore or SideStore
+and install the app from there, or open the IPA from the releases page with
+either app. With a free Apple ID, AltStore or SideStore re-signs the app every
+7 days; keep it refreshing or the app stops opening.
 
-To verify a download, check it against `manga-downloader-mobile-<tag>-SHA256SUMS.txt`
-from the same release: `sha256sum -c --ignore-missing manga-downloader-mobile-<tag>-SHA256SUMS.txt`.
+To verify a download, check it against
+`manga-downloader-mobile-<tag>-SHA256SUMS.txt` from the same release:
+
+~~~bash
+sha256sum -c --ignore-missing manga-downloader-mobile-<tag>-SHA256SUMS.txt
+# on macOS
+shasum -a 256 -c --ignore-missing manga-downloader-mobile-<tag>-SHA256SUMS.txt
+~~~
+
 Each APK and the IPA also has a build attestation:
-`gh attestation verify <file> -R elboletaire/manga-downloader`.
+
+~~~bash
+gh attestation verify <file> -R elboletaire/manga-downloader
+~~~
 
 For what the mobile app does differently from the desktop app, see the
 [app guide](docs/app.md#mobile-app-ios-and-android). The
