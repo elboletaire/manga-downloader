@@ -28,6 +28,7 @@ import { SettingsDialog } from './SettingsDialog';
 import { Sheet } from './Sheet';
 import { useBackClosesSheet } from './sheetHistory';
 import { SourceBar } from './SourceBar';
+import { phonePanelProps, useTablet } from './tablet';
 import { isMac, shouldToggleSettings } from './settingsShortcut';
 import { bootView, hasWork, nextView, type View } from './startView';
 import { isBusy, tally } from './run';
@@ -46,6 +47,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const { state, chapters, selected, log, failure } = useWindow(api, initial);
   // a phone has no Library and no side panel: Options opens as a sheet, and Activity takes the chapters' place
   const mobile = state !== null && isMobile(state);
+  const tablet = useTablet();
   const [tab, setTab] = useState<Tab>('options');
   const [logOpen, setLogOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -410,20 +412,16 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
               <div
                 className="mobile-panel"
                 id="panel-chapters"
-                role="tabpanel"
-                aria-labelledby="tab-chapters"
+                {...phonePanelProps(tablet, 'tab-chapters', tab !== 'options')}
                 tabIndex={0}
-                hidden={tab !== 'options'}
               >
                 {chapterPanel}
               </div>
               <section
                 className="mobile-panel"
                 id="panel-activity"
-                role="tabpanel"
-                aria-labelledby="tab-activity"
+                {...phonePanelProps(tablet, 'tab-activity', tab !== 'activity')}
                 tabIndex={0}
-                hidden={tab !== 'activity'}
               >
                 <ActivityPanel state={state} onOpenFolder={openFolder} />
               </section>

@@ -59,9 +59,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * MainActivity hosts the WebView and manages the Wails application lifecycle.
@@ -198,8 +199,10 @@ public class MainActivity extends AppCompatActivity {
         if (webView == null || insetsScript.isEmpty()) return;
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             if (insetsHandler != null) insetsHandler.remove();
-            insetsHandler = WebViewCompat.addDocumentStartJavaScript(webView, insetsScript,
-                    Collections.singleton("*"));
+            Set<String> origins = new HashSet<>();
+            origins.add(WAILS_SCHEME + "://" + WAILS_HOST);
+            if (devServer != null) origins.add(devServer.getScheme() + "://" + devServer.getAuthority());
+            insetsHandler = WebViewCompat.addDocumentStartJavaScript(webView, insetsScript, origins);
         }
         String reveal = "requestAnimationFrame(function(){var a=document.activeElement;"
                 + "if(a&&a!==document.body)a.scrollIntoView({block:'nearest'});});";
@@ -212,6 +215,8 @@ public class MainActivity extends AppCompatActivity {
         Window window = getWindow();
         boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
+        // setupWebView sets this once, so a light/dark switch would leave the old colour behind
+        if (webView != null) webView.setBackgroundColor(getColor(R.color.wails_background));
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             int background = getColor(R.color.wails_background);
             window.setStatusBarColor(background);

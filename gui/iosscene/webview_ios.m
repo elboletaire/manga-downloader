@@ -2,6 +2,7 @@
 
 #import <UIKit/UIKit.h>
 #import <WebKit/WebKit.h>
+#import <objc/runtime.h>
 
 // Wails 3.1.0 insets its web view by the safe area, which leaves bands of the window's colour
 // around the page. The page pads itself with env(safe-area-inset-*) (styles.css), so the web
@@ -11,13 +12,21 @@
 @end
 
 @interface WailsViewController (MangaDownloaderFullScreen)
+- (void)md_viewDidLayoutSubviews;
 @end
 
-// This replaces Wails 3.1.0's viewDidLayoutSubviews, which also lays out the native tab bar
-// the app doesn't use; version_test.go fails on a Wails upgrade until it's checked again.
+// Replaces Wails 3.1.0's viewDidLayoutSubviews, which also lays out the native tab bar the app
+// doesn't use. A category can't override a method its class defines, so +load swaps the
+// implementation in; version_test.go fails on a Wails upgrade until it's checked again.
 @implementation WailsViewController (MangaDownloaderFullScreen)
 
-- (void)viewDidLayoutSubviews {
++ (void)load {
+    Method original = class_getInstanceMethod(self, @selector(viewDidLayoutSubviews));
+    Method replacement = class_getInstanceMethod(self, @selector(md_viewDidLayoutSubviews));
+    method_setImplementation(original, method_getImplementation(replacement));
+}
+
+- (void)md_viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     self.webView.frame = self.view.bounds;
     // Wails colours these once, at startup. The launch screen's colour follows the appearance,

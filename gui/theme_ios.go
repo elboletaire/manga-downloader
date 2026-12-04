@@ -9,8 +9,18 @@ package main
 #cgo LDFLAGS: -framework UIKit
 #import <UIKit/UIKit.h>
 
+// Wails calls this off the main thread, and UIKit is read only on the main thread.
 static int mdPrefersDark(void) {
-    return UIScreen.mainScreen.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    __block int dark = 0;
+    void (^read)(void) = ^{
+        dark = UIScreen.mainScreen.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    };
+    if ([NSThread isMainThread]) {
+        read();
+    } else {
+        dispatch_sync(dispatch_get_main_queue(), read);
+    }
+    return dark;
 }
 */
 import "C"
