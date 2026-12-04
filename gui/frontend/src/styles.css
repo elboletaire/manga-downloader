@@ -3682,11 +3682,6 @@ a.version:hover {
   font-size: 13px;
 }
 
-.app.mobile .version-group .kofi {
-  padding: 13px;
-  margin: -13px -9px -13px -7px;
-}
-
 .app.mobile .settings-about a {
   display: inline-flex;
   align-items: center;

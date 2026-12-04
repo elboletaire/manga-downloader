@@ -160,10 +160,13 @@ export function SettingsDialog({
           <a href={ISSUES_URL} onClick={link(ISSUES_URL)}>
             {t('settings.about.issues')}
           </a>
-          <a className="kofi" href={KOFI_URL} onClick={link(KOFI_URL)}>
-            <KofiIcon size={16} />
-            {t('settings.about.kofi')}
-          </a>
+          {/* no donation link on a phone or tablet: the App Store takes none outside In-App Purchase */}
+          {!mobile && (
+            <a className="kofi" href={KOFI_URL} onClick={link(KOFI_URL)}>
+              <KofiIcon size={16} />
+              {t('settings.about.kofi')}
+            </a>
+          )}
           <p className="settings-author">
             <T
               k="settings.about.madeBy"
