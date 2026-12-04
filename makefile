@@ -102,7 +102,8 @@ IOS_DEBUG ?=
 # IOS_KEYCHAIN is the keychain codesign signs with, empty for the default search list
 IOS_PROFILE ?=
 IOS_KEYCHAIN ?=
-IOS_SUPPORTED = $(if $(filter device,$(IOS_PLATFORM)),iPhoneOS,iPhoneSimulator)
+# IOS_PROFILE made absolute (~/ expanded, relative to the makefile) before any cd
+IOS_PROFILE_PATH = $(if $(filter ~/%,$(IOS_PROFILE)),$(HOME)/$(patsubst ~/%,%,$(IOS_PROFILE)),$(if $(filter /%,$(IOS_PROFILE)),$(IOS_PROFILE),$(if $(IOS_PROFILE),$(CURDIR)/$(IOS_PROFILE))))
 IOS_SDK = $(if $(filter device,$(IOS_PLATFORM)),iphoneos,iphonesimulator)
 IOS_TARGET = arm64-apple-ios$(IOS_MIN)$(if $(filter device,$(IOS_PLATFORM)),,-simulator)
 IOS_VERSION_FLAG = $(if $(filter device,$(IOS_PLATFORM)),-miphoneos-version-min=$(IOS_MIN),-mios-simulator-version-min=$(IOS_MIN))
@@ -221,12 +222,16 @@ build/gui/darwin: build/gui/frontend gui/build/darwin/icons.icns
 		plutil -replace CFBundleVersion -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist"; }; } && \
 	xattr -cr "$$app" && codesign --force --deep --sign - "$$app" && codesign --verify --deep --strict "$$app"
 
+# fails before the frontend build when a device build can't be signed as asked
+check/gui/ios:
+	if [ "$(IOS_PLATFORM)" = device ] && [ "$(CODESIGN_IDENTITY)" != - ] && [ -z "$(IOS_PROFILE_PATH)" ]; then \
+		echo "a device build signed with $(CODESIGN_IDENTITY) needs IOS_PROFILE=<path to a .mobileprovision>" >&2; exit 1; fi && \
+	if [ -n "$(IOS_PROFILE_PATH)" ] && [ ! -f "$(IOS_PROFILE_PATH)" ]; then \
+		echo "IOS_PROFILE: no such file: $(IOS_PROFILE_PATH)" >&2; exit 1; fi
+
 # gui/build/bin/ios/Manga Downloader.app (macOS only). go build and clang, not
 # wails3 build: its overlay would declare WailsIOSMain again. xcode:gen gives main.m.
-build/gui/ios: build/gui/frontend
-	if [ "$(IOS_PLATFORM)" = device ] && [ "$(CODESIGN_IDENTITY)" != - ] && [ -z "$(IOS_PROFILE)" ]; then \
-		echo "a device build signed with $(CODESIGN_IDENTITY) needs IOS_PROFILE=<path to a .mobileprovision>" >&2; exit 1; fi && \
-	profile="$(IOS_PROFILE)" && case "$$profile" in /*|"") ;; *) profile="$$PWD/$$profile";; esac && \
+build/gui/ios: check/gui/ios build/gui/frontend
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
 	app="build/bin/ios/Manga Downloader.app" && rm -rf "$$app" && mkdir -p "$$app" && \
 	sdk=$$(xcrun --sdk $(IOS_SDK) --show-sdk-path) && \
@@ -249,44 +254,19 @@ build/gui/ios: build/gui/frontend
 	--minimum-deployment-target $(IOS_MIN) --product-type com.apple.product-type.application \
 	--target-device iphone --target-device ipad \
 	--output-partial-info-plist "$$tmp/partial.plist" "$$tmp/Assets.xcassets" >/dev/null && \
-	cp -R "$$tmp/compiled/." "$$app/" && cp build/ios/Info.plist build/ios/PrivacyInfo.xcprivacy "$$app/" && \
-	cp -R build/ios/*.lproj "$$app/" && \
+	cp -R "$$tmp/compiled/." "$$app/" && cp build/ios/Info.plist "$$app/" && \
 	/usr/libexec/PlistBuddy -c "Merge $$tmp/partial.plist" "$$app/Info.plist" && \
 	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$app/Info.plist" && \
 	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$app/Info.plist" && \
-	plutil -replace CFBundleSupportedPlatforms -json '["$(IOS_SUPPORTED)"]' "$$app/Info.plist" && \
-	sdkname=$$(xcrun --sdk $(IOS_SDK) --show-sdk-version) && \
-	platdir=$$(xcrun --sdk $(IOS_SDK) --show-sdk-platform-path) && \
-	xcodeline=$$(xcodebuild -version) && \
-	plutil -replace DTPlatformName -string "$(IOS_SDK)" "$$app/Info.plist" && \
-	plutil -replace DTPlatformVersion -string "$$sdkname" "$$app/Info.plist" && \
-	plutil -replace DTPlatformBuild -string "$$(plutil -extract ProductBuildVersion raw -o - "$$platdir/version.plist")" "$$app/Info.plist" && \
-	plutil -replace DTSDKName -string "$(IOS_SDK)$$sdkname" "$$app/Info.plist" && \
-	plutil -replace DTSDKBuild -string "$$(xcrun --sdk $(IOS_SDK) --show-sdk-build-version)" "$$app/Info.plist" && \
-	plutil -replace DTXcode -string "$$(echo "$$xcodeline" | awk 'NR==1{split($$2,v,"."); printf "%d%d%d", v[1], v[2], v[3]}')" "$$app/Info.plist" && \
-	plutil -replace DTXcodeBuild -string "$$(echo "$$xcodeline" | awk 'NR==2{print $$3}')" "$$app/Info.plist" && \
-	plutil -replace DTCompiler -string "com.apple.compilers.llvm.clang.1_0" "$$app/Info.plist" && \
-	plutil -replace BuildMachineOSBuild -string "$$(sw_vers -buildVersion)" "$$app/Info.plist" && \
-	xattr -cr "$$app" && \
-	if [ "$(IOS_PLATFORM)" = device ] && [ -n "$(IOS_PROFILE)" ]; then \
-		cp "$$profile" "$$app/embedded.mobileprovision" && \
-		security cms -D -i "$$profile" > "$$tmp/profile.plist" && \
-		plutil -create xml1 "$$tmp/entitlements.plist" && \
-		/usr/libexec/PlistBuddy \
-		-c "Add :application-identifier string $$(plutil -extract Entitlements.application-identifier raw -o - "$$tmp/profile.plist")" \
-		-c "Add :com.apple.developer.team-identifier string $$(plutil -extract TeamIdentifier.0 raw -o - "$$tmp/profile.plist")" \
-		-c "Add :get-task-allow bool false" -c "Add :beta-reports-active bool true" "$$tmp/entitlements.plist" && \
-		codesign --force --sign "$(CODESIGN_IDENTITY)" $(if $(IOS_KEYCHAIN),--keychain "$(IOS_KEYCHAIN)") \
-		--entitlements "$$tmp/entitlements.plist" "$$app"; \
-	else \
-		codesign --force --sign "$(CODESIGN_IDENTITY)" "$$app"; \
-	fi && \
+	IOS_KEYCHAIN="$(IOS_KEYCHAIN)" "$(CURDIR)/scripts/ios-bundle.sh" "$$app" $(IOS_SDK) "$(CODESIGN_IDENTITY)" "$(IOS_PROFILE_PATH)" && \
 	codesign --verify --strict "$$app"
 
 # the device build zipped as an .ipa for App Store Connect (macOS only). Signing is
 # the part that decides upload: see IOS_PROFILE and CODESIGN_IDENTITY above.
 package/gui/ios: override IOS_PLATFORM = device
 package/gui/ios: build/gui/ios
+	plat=$$(plutil -extract CFBundleSupportedPlatforms.0 raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
+	[ "$$plat" = iPhoneOS ] || { echo "gui/build/bin/ios/Manga Downloader.app is the simulator build: run make package/gui/ios on its own" >&2; exit 1; } && \
 	cd gui/build/bin/ios && rm -rf Payload manga-downloader.ipa && mkdir Payload && \
 	cp -R "Manga Downloader.app" Payload/ && zip -qry manga-downloader.ipa Payload && rm -rf Payload && \
 	echo "gui/build/bin/ios/manga-downloader.ipa"
