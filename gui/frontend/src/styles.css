@@ -3523,19 +3523,21 @@ a.version:hover {
   padding: 0 14px;
 }
 
-/* Open in Files, the phone's Open folder: tinted, so Download stays the one solid button */
-.app.mobile .files-btn {
+/* Open in Files, the phone's Open folder, and Add to Books: tinted, so Download stays the one solid button */
+.app.mobile .files-btn,
+.app.mobile .books-btn {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border-strong));
   background: var(--accent-soft);
   color: var(--accent-text);
 }
 
 .app.mobile .files-btn[aria-disabled='true'],
+.app.mobile .books-btn[aria-disabled='true'],
 .app.mobile .share-btn[aria-disabled='true'] {
   opacity: 0.7;
 }
 
-/* the summary's actions after a run: Open in Files first, Share beside it in the plain button style */
+/* the summary's actions after a run: Add to Books (iOS) or Open in Files first, the other beside it in the plain button style */
 .app.mobile .summary-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3548,6 +3550,12 @@ a.version:hover {
   margin-top: 4px;
   font-size: 14px;
   font-weight: 650;
+}
+
+.app.mobile .summary .files-btn.files-plain {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .app.mobile .dock-buttons .dock-files {

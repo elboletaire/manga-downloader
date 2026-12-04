@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createT } from './i18n';
 import { createMockApi } from './mock';
-import { canOpenFiles, canShare, openInFiles, runAction, shareLast, type ShareStatus } from './share';
+import { canAddToBooks, canOpenFiles, canShare, openInFiles, runAction, shareLast, type ShareStatus } from './share';
 
 const en = createT('en');
 
@@ -24,6 +24,23 @@ describe('canShare', () => {
     expect(canShare(await createMockApi({ scenario: 'done', platform: 'ios' }).state())).toBe(true);
     expect(canShare(await createMockApi('done').state())).toBe(false);
     expect(canShare(await createMockApi({ scenario: 'empty', platform: 'android' }).state())).toBe(false);
+  });
+});
+
+describe('canAddToBooks', () => {
+  const s = { platform: 'ios', canShare: true, canAddToBooks: true };
+
+  it('needs iOS, shareable files and the backend saying Books reads them', () => {
+    expect(canAddToBooks(s)).toBe(true);
+    expect(canAddToBooks({ ...s, canAddToBooks: false })).toBe(false);
+    expect(canAddToBooks({ ...s, canShare: false })).toBe(false);
+    expect(canAddToBooks({ ...s, platform: 'android' })).toBe(false);
+    expect(canAddToBooks({ ...s, platform: 'desktop' })).toBe(false);
+  });
+
+  it('follows the mock: an iOS EPUB run, not a CBZ one', async () => {
+    expect(canAddToBooks(await createMockApi({ scenario: 'done', platform: 'ios' }).state())).toBe(true);
+    expect(canAddToBooks(await createMockApi({ scenario: 'done', platform: 'ios', format: 'cbz' }).state())).toBe(false);
   });
 });
 

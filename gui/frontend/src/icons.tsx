@@ -51,6 +51,14 @@ export const ShareIcon = icon(
   </>,
 );
 
+// an open book: two pages meeting at the spine
+export const BookIcon = icon(
+  <>
+    <path d="M12 7c-1.5-1.5-4-2-7-2v12c3 0 5.5.5 7 2 1.5-1.5 4-2 7-2V5c-3 0-5.5.5-7 2z" />
+    <path d="M12 7v12" />
+  </>,
+);
+
 export const FolderIcon = icon(
   <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
 );
