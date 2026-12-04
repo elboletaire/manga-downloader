@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[595 supported sites](#supported-sites)**, from big aggregators to small
+- **[596 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 595 supported sites</b></summary>
+<summary><b>Show all 596 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -691,6 +691,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangaxhentai.com](https://mangaxhentai.com) | Arabic, mostly NSFW | 2026-11-23 |
 | [mangazin.org](https://mangazin.org) | MANGA ZIN | ❌ failing since 2026-11-29 (checked 2026-11-29) |
 | [mangtto.com](https://mangtto.com) | Mangitto | 2026-10-15 |
+| [manhua.zaimanhua.com](https://manhua.zaimanhua.com) | Chinese, Zaimanhua | 2026-12-04 |
 | [manhuabug.com](https://www.manhuabug.com) | Thai | 2026-11-23 |
 | [manhuahot.com](https://manhuahot.com) | English | 2026-11-23 |
 | [manhuanext.com](https://manhuanext.com) | English | 2026-11-23 |
