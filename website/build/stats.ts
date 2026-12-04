@@ -32,7 +32,7 @@ interface Release {
  * - Otherwise → null
  */
 export function assetOS(name: string): OSKey | null {
-  if (/\.(md5|sha256)$/.test(name) || name.includes('checksums')) {
+  if (/\.(md5|sha256)$/.test(name) || /checksums|sha256sums/i.test(name)) {
     return null
   }
   if (name.includes('-windows-')) {

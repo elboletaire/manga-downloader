@@ -14,6 +14,7 @@ describe('assetOS', () => {
 
   it('returns null for checksums files', () => {
     expect(assetOS('checksums.txt')).toBeNull()
+    expect(assetOS('manga-downloader-android-v1.14.0-SHA256SUMS.txt')).toBeNull()
   })
 
   it('returns windows for -windows- in name', () => {

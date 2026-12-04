@@ -203,6 +203,7 @@ describe('chooseDownload', () => {
       detail: 'Pick your system in the downloads below',
     }
     expect(chooseDownload(cliOnly, { os: 'android', arch: 'unknown' })).toEqual(generic)
+    expect(chooseDownload(null, { os: 'android', arch: 'unknown' })).toEqual(generic)
     expect(chooseDownload(withAllGUI, { os: 'android', arch: 'unknown' })).toEqual(generic)
   })
 

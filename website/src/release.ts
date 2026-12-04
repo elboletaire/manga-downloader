@@ -148,6 +148,8 @@ export function chooseDownload(release: Release | null, p: Platform, s: Download
   }
   if (p.os === 'unknown') return generic
   const osName = OS_NAMES[p.os]
+  // without release data the APK can't be known to exist, so Android gets the grid
+  if (!release && p.os === 'android') return generic
   if (!release) {
     return {
       kind: 'page',
