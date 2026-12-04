@@ -59,6 +59,9 @@ pnpm preview   # serve dist/
   them point to the pages, other repo files to GitHub, and the screenshots and demo GIFs
   are copied to `docs/media/` from the checkout, so they match the release built. Their
   titles and descriptions live in `MANUALS`; they're not translated and not in `hreflang`.
+  The privacy policy is the exception: `docs/privacy.md` (English) and `docs/privacy.{es,ca,ja}.md`
+  render at `/privacy/`, `/es/privacy/`, `/ca/privacy/` and `/ja/privacy/`, each with its own `lang`
+  (the page's chrome stays English). The footer links to the page of its language (`footer.privacy`).
 - **Social cards**: each language's `og:image`, `twitter:image` and JSON-LD image
   point to its own card (`%OG_IMAGE%`, from `ogImage` in `LANG_INFO`). English is
   `public/opengraph.png`; es, ca and ja are `public/opengraph-<lang>.png`. All four are
