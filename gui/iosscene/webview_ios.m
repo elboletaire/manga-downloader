@@ -20,18 +20,27 @@
 static char mdInsetsScriptKey;
 
 // Replaces Wails 3.1.0's viewDidLayoutSubviews, which also lays out the native tab bar the app
-// doesn't use, and adds to its viewSafeAreaInsetsDidChange. A category can't override a method
-// its class defines, so +load swaps the implementations in; version_test.go fails on a Wails
-// upgrade until both are checked again.
+// doesn't use, and wraps its viewSafeAreaInsetsDidChange. A category can't override a method
+// its class defines, so +load swaps them in; version_test.go pins the Wails version checked.
 @implementation WailsViewController (MangaDownloaderFullScreen)
 
 + (void)load {
-    Method original = class_getInstanceMethod(self, @selector(viewDidLayoutSubviews));
-    Method replacement = class_getInstanceMethod(self, @selector(md_viewDidLayoutSubviews));
-    method_setImplementation(original, method_getImplementation(replacement));
-    // exchanged, not replaced: Wails' own still runs (it emits common:safeArea)
-    method_exchangeImplementations(class_getInstanceMethod(self, @selector(viewSafeAreaInsetsDidChange)),
-                                   class_getInstanceMethod(self, @selector(md_viewSafeAreaInsetsDidChange)));
+    // Only this class's own method tables are written: were Wails to drop an override, swapping
+    // the inherited method would change UIViewController's, for every view controller.
+    Method layout = class_getInstanceMethod(self, @selector(md_viewDidLayoutSubviews));
+    class_replaceMethod(self, @selector(viewDidLayoutSubviews), method_getImplementation(layout),
+                        method_getTypeEncoding(layout));
+    SEL insets = @selector(viewSafeAreaInsetsDidChange);
+    SEL wrapper = @selector(md_viewSafeAreaInsetsDidChange);
+    Method original = class_getInstanceMethod(self, insets);
+    Method wrapped = class_getInstanceMethod(self, wrapper);
+    // the wrapper calls the original under its own name: Wails' (it emits common:safeArea), or
+    // UIViewController's when the class has none
+    if (class_addMethod(self, insets, method_getImplementation(wrapped), method_getTypeEncoding(wrapped))) {
+        class_replaceMethod(self, wrapper, method_getImplementation(original), method_getTypeEncoding(original));
+    } else {
+        method_exchangeImplementations(original, wrapped);
+    }
 }
 
 - (void)md_viewDidLayoutSubviews {
@@ -51,23 +60,25 @@ static char mdInsetsScriptKey;
 }
 
 - (void)md_viewSafeAreaInsetsDidChange {
-    [self md_viewSafeAreaInsetsDidChange]; // Wails' implementation, after the exchange
+    [self md_viewSafeAreaInsetsDidChange]; // the original, after +load
     [self md_applyInsets];
 }
 
-// env(safe-area-inset-*) now and then stays 0 for a document although the web view has the
-// safe area (seen at launch, when a second load follows the first closely), which left the page
-// under the status bar. So the safe area also reaches the page as the CSS variables Android's
-// MainActivity sets (--inset-*), on the page shown and on every later document before it paints.
+// Sets the safe area on the page as the CSS variables Android's MainActivity sets (--inset-*),
+// now and on every later document before it paints, since env() can stay 0 (see the gui skill).
 - (void)md_applyInsets {
     WKWebView *webView = self.webView;
     if (webView == nil) {
         return;
     }
     UIEdgeInsets safe = self.view.safeAreaInsets;
+    // WKUserScript takes no origin list, so the script itself leaves any page but the app's alone:
+    // wails://localhost, with the dev server's port in a dev build
     NSString *source = [NSString stringWithFormat:
-        @"(function(s){s.setProperty('--inset-top','%.2fpx');s.setProperty('--inset-right','%.2fpx');"
-         "s.setProperty('--inset-bottom','%.2fpx');s.setProperty('--inset-left','%.2fpx');})(document.documentElement.style);",
+        @"(function(){if(location.protocol!=='wails:'||location.hostname!=='localhost')return;"
+         "var s=document.documentElement.style;"
+         "s.setProperty('--inset-top','%.2fpx');s.setProperty('--inset-right','%.2fpx');"
+         "s.setProperty('--inset-bottom','%.2fpx');s.setProperty('--inset-left','%.2fpx');})();",
         safe.top, safe.right, safe.bottom, safe.left];
     WKUserScript *current = objc_getAssociatedObject(self, &mdInsetsScriptKey);
     if ([current.source isEqualToString:source]) {
