@@ -1,5 +1,5 @@
 diff --git a/gui/main.go b/gui/main.go
-index eedc7871..ebc680b2 100644
+index c8a9f9ba..ce44ae0d 100644
 --- a/gui/main.go
 +++ b/gui/main.go
 @@ -8,6 +8,8 @@ package main
@@ -11,8 +11,8 @@ index eedc7871..ebc680b2 100644
  
  	"github.com/elboletaire/manga-downloader/browser"
  	"github.com/elboletaire/manga-downloader/library"
-@@ -62,15 +64,23 @@ func main() {
- 		Linux: application.LinuxOptions{ProgramName: "manga-downloader-gui"},
+@@ -69,15 +71,23 @@ func main() {
+ 		},
  	})
  	installMenu(wapp)
 +	// v3 opens the content 1 pt smaller than asked, so +1 keeps SHOT_W/SHOT_H the content size
@@ -40,7 +40,7 @@ index eedc7871..ebc680b2 100644
  	})
  	// set before Run, so the page's first calls find them in place
  	app.quit = wapp.Quit
-@@ -124,3 +134,30 @@ func versionString() string {
+@@ -131,3 +141,30 @@ func versionString() string {
  
  	return Version
  }
