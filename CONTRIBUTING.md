@@ -4,6 +4,14 @@ Pull requests are welcome. The README says how they're reviewed, and
 [`AGENTS.md`](AGENTS.md) holds the project's conventions, for people and coding
 agents alike.
 
+## Adding a site
+
+Recognise the site by its markup, not its domain, and reuse `PlainHTML` or an
+existing platform grabber when they can read it: clones of a platform then work
+with no code. Domain matching is only for the cases listed in the
+[grabbers guide](.agents/skills/grabbers/SKILL.md), each with a reason on its
+`Test()`.
+
 ## Commits
 
 - **You are the author of every commit**, with your own `user.name` and
