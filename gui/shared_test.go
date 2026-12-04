@@ -45,6 +45,24 @@ func TestReceiveSharedTakesTheLinkOnce(t *testing.T) {
 	}
 }
 
+func TestReceiveSharedCountsEachLink(t *testing.T) {
+	a, _, _ := newTestApp(t, 1)
+	a.receiveShared("https://a.b/one")
+	if got := a.State().SharedSeq; got != 1 {
+		t.Fatalf("SharedSeq = %d after one link, want 1", got)
+	}
+	a.TakeSharedURL()
+	a.receiveShared("https://a.b/two")
+	// the window may not have taken the first before the second arrived: the count still moves
+	if st := a.State(); st.SharedSeq != 2 || !st.SharedPending {
+		t.Errorf("after a second link: SharedSeq = %d, SharedPending = %v; want 2 and true", st.SharedSeq, st.SharedPending)
+	}
+	a.receiveShared("no link here")
+	if got := a.State().SharedSeq; got != 2 {
+		t.Errorf("a share without a link moved SharedSeq to %d, want 2", got)
+	}
+}
+
 func TestReceiveSharedWithoutLinkKeepsThePending(t *testing.T) {
 	a, _, _ := newTestApp(t, 1)
 	a.receiveShared("https://a.b/c")

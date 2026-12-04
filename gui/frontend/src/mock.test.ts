@@ -540,6 +540,35 @@ describe('mock volumes', () => {
   });
 });
 
+describe('the mock shared link', () => {
+  const SHARED = 'https://example.com/manga/one-piece';
+
+  it('reports a shared link as pending until the window takes it, once', async () => {
+    const api = createMockApi({ shared: SHARED });
+    expect((await api.state()).sharedPending).toBe(true);
+    expect(await api.takeSharedURL()).toBe(SHARED);
+    expect((await api.state()).sharedPending).toBe(false);
+    expect(await api.takeSharedURL()).toBe('');
+  });
+
+  it('counts the shared links, which a take leaves alone', async () => {
+    const api = createMockApi({ shared: SHARED });
+    expect((await api.state()).sharedSeq).toBe(1);
+    await api.takeSharedURL();
+    expect((await api.state()).sharedSeq).toBe(1);
+    expect((await createMockApi('empty').state()).sharedSeq).toBe(0);
+  });
+
+  it('reads the link from ?shared=', () => {
+    expect(mockSetupFrom('?mock&platform=ios&shared=https%3A%2F%2Fexample.com%2Fmanga%2Fone-piece').shared).toBe(SHARED);
+    expect(mockSetupFrom('?mock').shared).toBe('');
+  });
+
+  it('shows no pending link when none was shared', async () => {
+    expect((await createMockApi('empty').state()).sharedPending).toBeFalsy();
+  });
+});
+
 describe('mockSetupFrom', () => {
   it('reads the flags and the chapter count', () => {
     expect(mockSetupFrom('?scenario=bundle&freeze&dupes&chapters=50')).toEqual({
@@ -562,6 +591,7 @@ describe('mockSetupFrom', () => {
       startOnLibrary: false,
       uiLanguage: 'en',
       platform: 'desktop',
+      shared: '',
     });
     expect(mockSetupFrom('?nosimple').simpleStart).toBe(false);
     expect(mockSetupFrom('?startlibrary').startOnLibrary).toBe(true);

@@ -63,8 +63,25 @@ export function SettingsButton({ open, shortcut = true, simple = false, buttonRe
   );
 }
 
+/** A link handed to the window from outside, such as a phone's share; n counts the hand-overs, so a link can come again */
+export interface SharedLink {
+  url: string;
+  n: number;
+}
+
+/** The incoming link after url is handed over: "" changes nothing, any other URL counts one more hand-over */
+export function nextShared(prev: SharedLink | undefined, url: string): SharedLink | undefined {
+  if (url === '') {
+    return prev;
+  }
+
+  return { url, n: (prev?.n ?? 0) + 1 };
+}
+
 interface Props {
   state: State;
+  /** A link shared into the window: it loads like a pasted one, and waits while a load runs */
+  incoming?: SharedLink;
   onLoad: (url: string) => void;
   /** The clipboard's text, read by the Paste button */
   readClipboard: () => Promise<string>;
@@ -93,6 +110,7 @@ interface Props {
 
 export function SourceBar({
   state,
+  incoming,
   onLoad,
   readClipboard,
   onClear,
@@ -135,6 +153,12 @@ export function SourceBar({
       }
     }, AUTO_LOAD_DELAY_MS);
   };
+  // the count, not the URL, marks a new hand-over, so the same link can load again later
+  useEffect(() => {
+    if (incoming !== undefined) {
+      changeUrl(incoming.url, true);
+    }
+  }, [incoming?.n]);
   const input = useRef<HTMLInputElement>(null);
   // the pasted text goes through changeUrl like typed text, marked as pasted; the
   // field keeps the focus whether or not there was anything to paste

@@ -28,7 +28,7 @@ import { SHARE_IDLE, shareLast, type ShareControl } from './share';
 import { SettingsDialog } from './SettingsDialog';
 import { Sheet } from './Sheet';
 import { useBackClosesSheet } from './sheetHistory';
-import { SourceBar } from './SourceBar';
+import { nextShared, SourceBar, type SharedLink } from './SourceBar';
 import { phonePanelProps, useTablet } from './tablet';
 import { isMac, shouldToggleSettings } from './settingsShortcut';
 import { bootView, hasWork, nextView, type View } from './startView';
@@ -86,6 +86,27 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const [updateStart, setUpdateStart] = useState<UpdateStart>('idle');
   // set while a start's call is in flight, so a second click returns before the lock has rendered
   const starting = useRef(false);
+  // a link a phone shared: the window takes it once, and the source bar loads it
+  const [incoming, setIncoming] = useState<SharedLink>();
+  // keyed on the share count, not on sharedPending: a second share can arrive before a push shows the first as taken
+  const sharedPending = state?.sharedPending ?? false;
+  const sharedSeq = state?.sharedSeq ?? 0;
+  useEffect(() => {
+    if (!sharedPending) return;
+    // no cleanup: the take is once-only, so a second run (StrictMode, a repeat push) gets "" and changes nothing
+    api.takeSharedURL().then(
+      (url) => {
+        if (url === '') return;
+        setIncoming((prev) => nextShared(prev, url));
+        setOptionsOpen(false);
+        setSettingsOpen(false);
+        setLogOpen(false);
+        setSection('series');
+        setTab('options');
+      },
+      () => undefined,
+    );
+  }, [sharedSeq, api]);
   // a push may show the run, which keeps the button locked on its own (see startLocked)
   useEffect(() => {
     if (state !== null) setUpdateStart((start) => pushedStart(start, state.library.running));
@@ -370,6 +391,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       <div className="view" hidden={section !== 'series'}>
       <SourceBar
         state={state}
+        incoming={incoming}
         onLoad={load}
         readClipboard={() => api.readClipboard()}
         onClear={clear}

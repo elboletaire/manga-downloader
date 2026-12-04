@@ -532,6 +532,12 @@ export interface State {
      * SharedPending is set while a link a phone shared waits for the window (TakeSharedURL)
      */
     "sharedPending": boolean;
+
+    /**
+     * SharedSeq counts the links a phone has shared; the window takes one each time it moves,
+     * so a second share is seen even when the push that carries it still shows the first
+     */
+    "sharedSeq": number;
 }
 
 /**

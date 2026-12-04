@@ -28,6 +28,7 @@ func (a *App) receiveShared(text string) {
 	if link != "" {
 		a.sharedMu.Lock()
 		a.shared = link
+		a.sharedSeq++
 		a.sharedMu.Unlock()
 		a.ctrl.addLog(LogInfo, "Opened a shared link: "+link)
 	} else {
@@ -36,12 +37,13 @@ func (a *App) receiveShared(text string) {
 	a.notify()
 }
 
-// sharedPending reports whether a shared link waits for the window
-func (a *App) sharedPending() bool {
+// sharedState reports whether a shared link waits for the window, and how many
+// links have been shared; the count moves with each link, even one not yet taken
+func (a *App) sharedState() (bool, int) {
 	a.sharedMu.Lock()
 	defer a.sharedMu.Unlock()
 
-	return a.shared != ""
+	return a.shared != "", a.sharedSeq
 }
 
 // TakeSharedURL returns the pending shared link and clears it, "" when there is
