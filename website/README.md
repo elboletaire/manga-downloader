@@ -37,7 +37,8 @@ pnpm preview   # serve dist/
 - **Download button**: `src/release.ts` (pure, tested) detects the OS and
   matches it against the assets of the latest GitHub release. If the API fails
   or the release has no matching desktop app file, it links to the releases
-  page. Without a detectable OS it offers the desktop app downloads section.
+  page. Without a detectable OS it offers the desktop app downloads section, as
+  it does on Android while the release has no APK.
 - **Download stats**: fetched at build time from the GitHub releases API (all
   releases, `.md5` checksums excluded) and Docker Hub by `build/stats.ts` (pure,
   tested). The stats appear in the hero and on each platform card. A failed fetch

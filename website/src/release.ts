@@ -7,7 +7,7 @@ export const REPO = 'elboletaire/manga-downloader'
 export const RELEASES_URL = `https://github.com/${REPO}/releases/latest`
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`
 
-export type OS = 'windows' | 'macos' | 'linux' | 'unknown'
+export type OS = 'windows' | 'macos' | 'linux' | 'android' | 'unknown'
 export type Arch = 'amd64' | 'arm64' | '386' | 'unknown'
 
 export interface Platform {
@@ -42,6 +42,7 @@ export const OS_NAMES: Record<Exclude<OS, 'unknown'>, string> = {
   windows: 'Windows',
   macos: 'macOS',
   linux: 'Linux',
+  android: 'Android',
 }
 
 export function detectPlatform(h: PlatformHints): Platform {
@@ -54,10 +55,12 @@ function detectOS(uaPlatform: string | undefined, ua: string): OS {
   if (p === 'windows') return 'windows'
   if (p === 'macos') return 'macos'
   if (p === 'linux') return 'linux'
-  // Android, Chrome OS, iOS: nothing we ship runs there.
+  if (p === 'android') return 'android'
+  // Chrome OS, iOS: nothing we ship runs there.
   if (p !== '') return 'unknown'
 
-  if (/android|iphone|ipad|ipod|cros/i.test(ua)) return 'unknown'
+  if (/android/i.test(ua)) return 'android'
+  if (/iphone|ipad|ipod|cros/i.test(ua)) return 'unknown'
   if (/windows/i.test(ua)) return 'windows'
   if (/macintosh|mac os x/i.test(ua)) return 'macos'
   if (/linux|x11/i.test(ua)) return 'linux'
@@ -123,8 +126,8 @@ export function formatSize(bytes: number | undefined): string {
 }
 
 export interface DownloadChoice {
-  /** `gui` links straight to the desktop app file; `page` to a releases page. */
-  kind: 'gui' | 'page'
+  /** `gui` and `apk` link straight to a file; `page` to a releases page. */
+  kind: 'gui' | 'apk' | 'page'
   href: string
   label: string
   detail: string
@@ -134,18 +137,19 @@ export interface DownloadChoice {
  * Picks what the hero's Download button offers: always the desktop app for
  * the visitor's OS. `release` is null when the GitHub API couldn't be reached.
  * When the release has no matching file (yet), the button keeps its label and
- * links to the releases page.
+ * links to the releases page, except on Android, which gets the generic button.
  */
 export function chooseDownload(release: Release | null, p: Platform, s: DownloadStrings = EN_RUNTIME.download): DownloadChoice {
-  if (p.os === 'unknown') {
-    return {
-      kind: 'page',
-      href: '#downloads',
-      label: s.generic,
-      detail: s.genericDetail,
-    }
+  const generic: DownloadChoice = {
+    kind: 'page',
+    href: '#downloads',
+    label: s.generic,
+    detail: s.genericDetail,
   }
+  if (p.os === 'unknown') return generic
   const osName = OS_NAMES[p.os]
+  // without release data the APK can't be known to exist, so Android gets the grid
+  if (!release && p.os === 'android') return generic
   if (!release) {
     return {
       kind: 'page',
@@ -156,6 +160,17 @@ export function chooseDownload(release: Release | null, p: Platform, s: Download
   }
 
   const tag = release.tag_name
+  if (p.os === 'android') {
+    const apk = findAsset(release, [assetNameForKey(tag, ANDROID_APK)])
+    // A release without the APK has nothing a phone can install.
+    if (!apk) return generic
+    return {
+      kind: 'apk',
+      href: apk.browser_download_url,
+      label: fill(s.forOS, { os: osName }),
+      detail: joinDetail([fill(s.androidApp, { tag }), archLabel(apk.name), formatSize(apk.size)]),
+    }
+  }
   const gui = findAsset(release, guiAssetNames(tag, p))
   if (gui) {
     return {
@@ -204,6 +219,8 @@ export const ASSET_KEYS = [
   'linux-amd64.tar.gz',
   'linux-arm64.tar.gz',
   'linux-386.tar.gz',
+  'android-arm64.apk',
+  'android-x86_64.apk',
 ] as const
 
 /** Older keys to try when a release lacks the key's file, e.g. before the DMG existed. */
@@ -211,10 +228,13 @@ const ASSET_FALLBACKS: Partial<Record<(typeof ASSET_KEYS)[number], string[]>> = 
   'gui-darwin-universal.dmg': ['gui-darwin-universal.zip'],
 }
 
+/** The Android app's file for phones and tablets; the other APK is for Chromebooks and emulators. */
+const ANDROID_APK = 'android-arm64.apk'
+
 export function assetNameForKey(tag: string, key: string): string {
-  return key.startsWith('gui-')
-    ? `manga-downloader-gui-${tag}-${key.slice(4)}`
-    : `manga-downloader-${tag}-${key}`
+  if (key.startsWith('gui-')) return `manga-downloader-gui-${tag}-${key.slice(4)}`
+  if (key.startsWith('android-')) return `manga-downloader-android-${tag}-${key.slice(8)}`
+  return `manga-downloader-${tag}-${key}`
 }
 
 /** Resolves every key against a release; missing ones point at the releases page. */
