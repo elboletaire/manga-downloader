@@ -16,6 +16,7 @@ const bound = vi.hoisted(() => ({
   State: vi.fn(),
   OpenURL: vi.fn(),
   ShareLast: vi.fn(),
+  AddToBooks: vi.fn(),
   OpenInFiles: vi.fn(),
   SetKeepAliveText: vi.fn(),
 }));
@@ -100,6 +101,13 @@ describe('createWailsApi', () => {
 
     await expect(createWailsApi().shareLast()).resolves.toBeUndefined();
     expect(bound.ShareLast).toHaveBeenCalledOnce();
+  });
+
+  it('hands one file to Books through the backend', async () => {
+    bound.AddToBooks.mockResolvedValue(undefined);
+
+    await expect(createWailsApi().addToBooks('Ch 1.epub')).resolves.toBeUndefined();
+    expect(bound.AddToBooks).toHaveBeenCalledWith('Ch 1.epub');
   });
 
   it('opens the downloads folder in Files through the backend', async () => {

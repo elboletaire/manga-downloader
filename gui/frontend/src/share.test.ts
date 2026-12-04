@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createT } from './i18n';
 import { createMockApi } from './mock';
-import { canAddToBooks, canOpenFiles, canShare, openInFiles, runAction, shareLast, type ShareStatus } from './share';
+import {
+  addToBooks,
+  canAddRowToBooks,
+  canOpenFiles,
+  canShare,
+  openInFiles, runAction,
+  shareLast,
+  type BooksStatus,
+  type ShareStatus,
+} from './share';
 
 const en = createT('en');
 
@@ -27,20 +36,38 @@ describe('canShare', () => {
   });
 });
 
-describe('canAddToBooks', () => {
-  const s = { platform: 'ios', canShare: true, canAddToBooks: true };
+describe('canAddRowToBooks', () => {
+  const ios = { platform: 'ios' };
+  const ready = { file: 'Ch 1.epub', books: 'ready' as const };
 
-  it('needs iOS, shareable files and the backend saying Books reads them', () => {
-    expect(canAddToBooks(s)).toBe(true);
-    expect(canAddToBooks({ ...s, canAddToBooks: false })).toBe(false);
-    expect(canAddToBooks({ ...s, canShare: false })).toBe(false);
-    expect(canAddToBooks({ ...s, platform: 'android' })).toBe(false);
-    expect(canAddToBooks({ ...s, platform: 'desktop' })).toBe(false);
+  it('needs iOS and a row the backend marks ready, with its file', () => {
+    expect(canAddRowToBooks(ios, ready)).toBe(true);
+    expect(canAddRowToBooks(ios, { ...ready, books: 'added' })).toBe(false);
+    expect(canAddRowToBooks(ios, { books: 'ready' })).toBe(false);
+    expect(canAddRowToBooks(ios, {})).toBe(false);
+    expect(canAddRowToBooks({ platform: 'android' }, ready)).toBe(false);
+    expect(canAddRowToBooks({ platform: 'desktop' }, ready)).toBe(false);
+  });
+});
+
+describe('addToBooks', () => {
+  it('is busy while the sheet opens, then idle, always naming the file', async () => {
+    const api = { addToBooks: vi.fn(async () => {}) };
+    const seen: BooksStatus[] = [];
+    await addToBooks(api, 'Ch 1.epub', en, (s) => seen.push(s), { current: false });
+    expect(seen).toEqual([
+      { busy: true, error: '', file: 'Ch 1.epub' },
+      { busy: false, error: '', file: 'Ch 1.epub' },
+    ]);
+    expect(api.addToBooks).toHaveBeenCalledWith('Ch 1.epub');
   });
 
-  it('follows the mock: an iOS EPUB run, not a CBZ one', async () => {
-    expect(canAddToBooks(await createMockApi({ scenario: 'done', platform: 'ios' }).state())).toBe(true);
-    expect(canAddToBooks(await createMockApi({ scenario: 'done', platform: 'ios', format: 'cbz' }).state())).toBe(false);
+  it('keeps the refusal with its file', async () => {
+    const api = { addToBooks: vi.fn(() => Promise.reject(new Error('boom'))) };
+    const seen: BooksStatus[] = [];
+    await addToBooks(api, 'Ch 1.epub', en, (s) => seen.push(s), { current: false });
+    expect(seen[1]).toMatchObject({ busy: false, file: 'Ch 1.epub' });
+    expect(seen[1].error).not.toBe('');
   });
 });
 
