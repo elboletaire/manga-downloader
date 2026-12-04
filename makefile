@@ -113,6 +113,9 @@ AVD_API ?= $(if $(wildcard $(ANDROID_HOME)/system-images/android-36/google_apis/
 AVD_IMAGE = system-images;android-$(AVD_API);google_apis;arm64-v8a
 # ANDROID_HEADLESS=1 starts the emulator without a window (the CI-like run)
 ANDROID_HEADLESS ?=
+# the emulator's GPU: the host's with a window, since software GL leaves a stale copy of the
+# page on screen (SwiftShader, as headless runs get). ANDROID_GPU=swiftshader_indirect overrides it
+ANDROID_GPU ?= $(if $(ANDROID_HEADLESS),,host)
 # ANDROID_LOG_STDIO=1 adds the native stdout and stderr to logs/gui/android
 ANDROID_LOG_STDIO ?=
 # without cgo: the CLI's cgo build wants GTK4 headers the runners don't have
@@ -214,7 +217,7 @@ run/gui/android:
 			echo no | $(AVDMANAGER) create avd -n '$(AVD)' -k '$(AVD_IMAGE)' -d pixel_8 || exit 1; \
 		fi; \
 		mkdir -p gui/build/bin/android && \
-		( nohup bash -c 'i=3; while [ $$i -lt 64 ]; do eval "exec $$i>&-"; i=$$((i+1)); done; exec "$$@"' bash '$(EMULATOR)' -avd '$(AVD)' -no-snapshot-save -no-boot-anim $(if $(ANDROID_HEADLESS),-no-window) </dev/null >'gui/build/bin/android/emulator.log' 2>&1 & ) ; \
+		( nohup bash -c 'i=3; while [ $$i -lt 64 ]; do eval "exec $$i>&-"; i=$$((i+1)); done; exec "$$@"' bash '$(EMULATOR)' -avd '$(AVD)' -no-snapshot-save -no-boot-anim $(if $(ANDROID_HEADLESS),-no-window) $(if $(ANDROID_GPU),-gpu $(ANDROID_GPU)) </dev/null >'gui/build/bin/android/emulator.log' 2>&1 & ) ; \
 		end=$$(( $$(date +%s) + 180 )); \
 		until [ "$$($(ADB) get-state 2>/dev/null)" = device ] && \
 			[ "$$($(ADB) shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do \
