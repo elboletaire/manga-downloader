@@ -122,11 +122,15 @@ ANDROID_GRADLE = cd build/android && JAVA_HOME="$(JAVA_HOME)" ANDROID_HOME="$(AN
 	-PversionName=$(GUI_VERSION)$(if $(ANDROID_VERSION_CODE), -PversionCode=$(ANDROID_VERSION_CODE))
 ANDROID_APK = gui/build/bin/android/manga-downloader.apk
 # the release outputs: an APK per ARCHS entry (Gradle also splits the unused ABI, so only
-# the listed ones are copied) and the unsplit AAB. Run from the root, after build/gui/android's cd ..
+# the listed ones are copied), the unsplit AAB and the R8 mapping. The first APK also becomes
+# ANDROID_APK, so run/gui/android installs the release. Run from the root, after build/gui/android's cd ..
+ANDROID_FIRST_ABI = $(if $(filter arm64,$(firstword $(ANDROID_ARCHS))),arm64-v8a,x86_64)
 ANDROID_RELEASE_COPY = for arch in $(ANDROID_ARCHS); do \
 	case $$arch in arm64) abi=arm64-v8a;; x86_64) abi=x86_64;; esac && \
 	cp gui/build/android/app/build/outputs/apk/release/app-$$abi-release.apk gui/build/bin/android/manga-downloader-$$abi.apk || exit 1; \
-	done && cp gui/build/android/app/build/outputs/bundle/release/app-release.aab gui/build/bin/android/manga-downloader.aab
+	done && cp gui/build/android/app/build/outputs/bundle/release/app-release.aab gui/build/bin/android/manga-downloader.aab && \
+	cp gui/build/android/app/build/outputs/mapping/release/mapping.txt gui/build/bin/android/manga-downloader-mapping.txt && \
+	cp gui/build/bin/android/manga-downloader-$(ANDROID_FIRST_ABI).apk $(ANDROID_APK)
 ANDROID_PACKAGE = com.github.elboletaire.mangadownloader
 ADB = $(ANDROID_HOME)/platform-tools/adb
 EMULATOR = $(ANDROID_HOME)/emulator/emulator
@@ -275,17 +279,24 @@ logs/gui/ios:
 	bundle=$$(plutil -extract CFBundleIdentifier raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
 	xcrun simctl launch --console-pty --terminate-running-process "$$udid" "$$bundle"
 
-# PRODUCT_VERSION becomes the versionCode, so minor and patch must fit its 100s
-# place; checked before the frontend and the Go build, which take minutes
-check/android/version:
-	@if [ -n '$(PRODUCT_VERSION)' ] && ! echo '$(PRODUCT_VERSION)' | grep -qE '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$$'; then \
-		echo "PRODUCT_VERSION must be X.Y.Z with numbers (minor and patch up to 99), got '$(PRODUCT_VERSION)'" >&2; exit 1; \
-	fi
+# checked before the frontend and the Go build, which take minutes. PRODUCT_VERSION
+# becomes the versionCode (minor and patch up to 99); a release needs major >= 1
+check/android:
+	@v='$(PRODUCT_VERSION)'; \
+	if [ -n "$$v" ] && ! echo "$$v" | grep -qE '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$$'; then \
+		echo "PRODUCT_VERSION must be X.Y.Z with numbers (minor and patch up to 99), got '$$v'" >&2; exit 1; \
+	fi; \
+	if [ -n '$(ANDROID_RELEASE)' ] && { [ -z "$$v" ] || [ "$${v%%.*}" = 0 ]; }; then \
+		echo "a release needs PRODUCT_VERSION=X.Y.Z with X >= 1, got '$$v'" >&2; exit 1; \
+	fi; \
+	for a in $(ANDROID_ARCHS); do \
+		case $$a in arm64|x86_64) ;; *) echo "ANDROID_ARCHS: $$a isn't arm64 or x86_64" >&2; exit 1;; esac; \
+	done
 
 # the Go code is a c-shared libwails.so for the Gradle project in gui/build/android,
 # built with the NDK's clang, not wails3 build (see the gui skill). jniLibs is cleared
 # so an earlier arch's .so isn't packed; the frontend is a sub-make so the check runs first under -j
-build/gui/android: check/android/version
+build/gui/android: check/android
 	$(MAKE) build/gui/frontend
 	cd gui && rm -rf build/android/app/src/main/jniLibs && mkdir -p build/bin/android && \
 	for arch in $(ANDROID_ARCHS); do \
