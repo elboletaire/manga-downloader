@@ -1,7 +1,6 @@
-// The store-safe mock series: every name here is invented, so the app-store screenshots
-// (tools/store-shots) show no real site, title, character or group (App Store guideline
-// 5.2.3, Google Play's IP policy; see packaging/store/README.md). Keep it that way: never
-// add a real series, publisher, site or scanlation group to this file.
+// The store-safe mock series for the app-store screenshots (tools/store-shots). Every name
+// is invented, and no real series, publisher, site or scanlation group may be added: the
+// stores refuse them (see packaging/store/README.md).
 import type { Chapter, Platform } from './types';
 import type { Lang } from './i18n';
 

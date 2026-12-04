@@ -9,8 +9,8 @@ import (
 )
 
 // scene_ios.m works around Wails 3.1.0's window creation, and webview_ios.m
-// replaces its viewDidLayoutSubviews and wraps its viewSafeAreaInsetsDidChange. A Wails upgrade must re-check both, so
-// this test fails until the version they were checked against is confirmed.
+// replaces its viewDidLayoutSubviews and wraps its viewSafeAreaInsetsDidChange.
+// This test fails on a Wails upgrade until both are checked against it.
 func TestWailsVersionCheckedForSceneDelegate(t *testing.T) {
 	mod, err := os.ReadFile("../go.mod")
 	if err != nil {
