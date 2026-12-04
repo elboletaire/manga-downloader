@@ -25,5 +25,10 @@
     "issues": "問題を報告",
     "kofi": "Ko-fiで応援する",
     "madeBy": "作者: <author>{{author}}</author> · © {{years}} · <license>{{license}}</license>"
+  },
+  "books": {
+    "heading": "ブック",
+    "remove": "ブックに追加後、アプリから削除",
+    "removeHint": "ブックは独自のコピーを保持します。削除したファイルは「既存のファイルをスキップ」では見つからないため、再度ダウンロードすると取得し直されます。"
   }
 }
