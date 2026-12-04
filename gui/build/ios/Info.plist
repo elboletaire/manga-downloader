@@ -29,15 +29,17 @@
     <key>LSSupportsOpeningDocumentsInPlace</key>
     <true/>
     <key>NSCameraUsageDescription</key>
-    <string>Manga Downloader doesn't use the camera.</string>
+    <string>Manga Downloader never asks for camera access. iOS requires this text because a system component it includes can use the camera.</string>
     <key>NSFaceIDUsageDescription</key>
-    <string>Manga Downloader doesn't use Face ID.</string>
+    <string>Manga Downloader never asks to use Face ID. iOS requires this text because a system component it includes can use Face ID.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Manga Downloader doesn't use your location.</string>
+    <string>Manga Downloader never asks for your location. iOS requires this text because a system component it includes can use location services.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Manga Downloader doesn't use the microphone.</string>
+    <string>Manga Downloader never asks for microphone access. iOS requires this text because a system component it includes can record audio.</string>
     <key>NSMotionUsageDescription</key>
-    <string>Manga Downloader doesn't use motion data.</string>
+    <string>Manga Downloader never asks for motion data. iOS requires this text because a system component it includes can read the motion sensors.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Manga Downloader never asks for access to your photos. iOS requires this text because a system component it includes can open the photo library.</string>
     <key>MinimumOSVersion</key>
     <string>16.0</string>
     <key>UIDeviceFamily</key>

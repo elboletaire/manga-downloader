@@ -1,5 +1,6 @@
-"NSCameraUsageDescription" = "Manga Downloader no utilitza la càmera.";
-"NSFaceIDUsageDescription" = "Manga Downloader no utilitza Face ID.";
-"NSLocationWhenInUseUsageDescription" = "Manga Downloader no utilitza la teva ubicació.";
-"NSMicrophoneUsageDescription" = "Manga Downloader no utilitza el micròfon.";
-"NSMotionUsageDescription" = "Manga Downloader no utilitza dades de moviment.";
+"NSCameraUsageDescription" = "Manga Downloader mai no demana accés a la càmera. iOS exigeix aquest text perquè un component del sistema que inclou l'app pot utilitzar la càmera.";
+"NSFaceIDUsageDescription" = "Manga Downloader mai no demana utilitzar Face ID. iOS exigeix aquest text perquè un component del sistema que inclou l'app pot utilitzar Face ID.";
+"NSLocationWhenInUseUsageDescription" = "Manga Downloader mai no demana la teva ubicació. iOS exigeix aquest text perquè un component del sistema que inclou l'app pot utilitzar els serveis de localització.";
+"NSMicrophoneUsageDescription" = "Manga Downloader mai no demana accés al micròfon. iOS exigeix aquest text perquè un component del sistema que inclou l'app pot gravar àudio.";
+"NSMotionUsageDescription" = "Manga Downloader mai no demana dades de moviment. iOS exigeix aquest text perquè un component del sistema que inclou l'app pot llegir els sensors de moviment.";
+"NSPhotoLibraryUsageDescription" = "Manga Downloader mai no demana accés a les teves fotos. iOS exigeix aquest text perquè un component del sistema que inclou l'app pot obrir la biblioteca de fotos.";
