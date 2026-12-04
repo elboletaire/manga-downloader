@@ -97,6 +97,12 @@ func (a *App) booksShareFinished(id uint64, activity string, completed bool) {
 		a.booksMu.Unlock()
 		return
 	}
+	// the phone's console isn't readable, so the outcome goes to the window's log
+	shown := activity
+	if shown == "" {
+		shown = "none"
+	}
+	a.ctrl.addLog(LogInfo, fmt.Sprintf("Share sheet finished: activity=%s, completed=%t", shown, completed))
 	if !completed && activity != "" {
 		a.booksMu.Unlock()
 		return

@@ -390,6 +390,19 @@ func TestBooksCallbackActsOnlyOnBooks(t *testing.T) {
 	}
 }
 
+func TestBooksCallbackLogsTheOutcome(t *testing.T) {
+	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
+	id := addForBooks(t, a, sink, a.ctrl.Summary().Files[0])
+	a.booksShareFinished(id+99, booksActivity, true)
+	if hasLog(a, "Share sheet finished") {
+		t.Errorf("an unknown id was logged")
+	}
+	a.booksShareFinished(id, "", false)
+	if !hasLog(a, "Share sheet finished: activity=none, completed=false") {
+		t.Errorf("log = %v", a.ctrl.Log())
+	}
+}
+
 func TestBooksCancelledExtensionKeepsTheHandoff(t *testing.T) {
 	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
 	id := addForBooks(t, a, sink, a.ctrl.Summary().Files[0])
