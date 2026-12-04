@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -492,7 +491,7 @@ public class WailsBridge {
         try {
             activity.startActivity(view);
             return true;
-        } catch (ActivityNotFoundException e) {
+        } catch (Exception e) {
             Intent root = new Intent(Intent.ACTION_VIEW);
             root.setDataAndType(
                     DocumentsContract.buildRootUri("com.android.externalstorage.documents", "primary"),
@@ -501,7 +500,7 @@ public class WailsBridge {
             try {
                 activity.startActivity(root);
                 return true;
-            } catch (ActivityNotFoundException rootError) {
+            } catch (Exception rootError) {
                 Log.w(TAG, "openFolder: no app opens " + uri, rootError);
                 return false;
             }
