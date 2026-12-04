@@ -93,7 +93,8 @@ el paquet de la versió i el seu fitxer de sumes de verificació. No es descarre
 aquesta decisió.
 
 Les apps mòbils no comproven actualitzacions ni envien peticions al servidor d'actualitzacions.
-La botiga d'aplicacions les actualitza.
+Instal·les un APK més nou des de la pàgina de versions, o n'actualitzes des de la botiga quan
+l'aplicació hi estigui publicada.
 
 ## Web
 

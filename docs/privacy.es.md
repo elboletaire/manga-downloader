@@ -92,7 +92,8 @@ Cuando decides instalar una actualización desde la app de escritorio, se descar
 paquete de la versión y su archivo de sumas de comprobación. Nada se descarga sin esa decisión.
 
 Las apps móviles no comprueban actualizaciones ni envían peticiones al servidor de actualizaciones.
-La tienda de aplicaciones las actualiza.
+Instalas un APK más nuevo desde la página de versiones, o actualizas desde la tienda cuando la
+aplicación esté publicada allí.
 
 ## Web
 
