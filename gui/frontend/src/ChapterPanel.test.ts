@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CATALOG, createT } from './i18n';
 import { I18nProvider } from './i18n/react';
-import { AddFailure, AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, partsCount } from './ChapterPanel';
+import { AddFailure, AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, isJoinedTap, partsCount } from './ChapterPanel';
 import { createMockApi } from './mock';
 import type { Library, State } from './types';
 
@@ -275,5 +275,17 @@ describe('the add refusal line', () => {
     const html = renderToStaticMarkup(createElement(AddFailure, { text: 'library is busy' }));
     expect(html).toBe('<p class="error-text add-error" role="alert">library is busy</p>');
     expect(html).not.toContain("Can't download");
+  });
+});
+
+describe('isJoinedTap', () => {
+  it('ignores a click with detail 2 or more on a phone, so a joined tap never toggles the first row back', () => {
+    expect(isJoinedTap(true, 2)).toBe(true);
+    expect(isJoinedTap(true, 3)).toBe(true);
+  });
+
+  it('keeps a single tap, and a fast double click on desktop, toggling', () => {
+    expect(isJoinedTap(true, 1)).toBe(false);
+    expect(isJoinedTap(false, 2)).toBe(false);
   });
 });

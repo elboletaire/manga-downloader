@@ -631,7 +631,7 @@ function ChapterList({
                   className={`row group-row${on ? ' on' : ''}${pos === active ? ' active' : ''}`}
                   style={style}
                   onMouseDown={keepFocus}
-                  onClick={(e) => toggleRow(pos, e.shiftKey)}
+                  onClick={(e) => !isJoinedTap(mobile, e.detail) && toggleRow(pos, e.shiftKey)}
                 >
                   <span className={`box${on ? ' on' : n > 0 ? ' some' : ''}`} aria-hidden="true" />
                   <button
@@ -679,7 +679,7 @@ function ChapterList({
                 className={`row${row.inGroup ? ' in-group' : ''}${row.part ? ' part-row' : ''}${on ? ' on' : ''}${ch.locked ? ' locked' : ''}${pos === active ? ' active' : ''}`}
                 style={style}
                 onMouseDown={keepFocus}
-                onClick={(e) => toggleRow(pos, e.shiftKey)}
+                onClick={(e) => !isJoinedTap(mobile, e.detail) && toggleRow(pos, e.shiftKey)}
               >
                 <ChapterBox on={on} locked={ch.locked} />
                 {!row.part && <span className="num">{formatNumber(ch.number)}</span>}
@@ -724,6 +724,14 @@ export function ChapterBox({ on, locked }: { on: boolean; locked: boolean }) {
 }
 
 /** A range box with only blanks in it has nothing to apply, so Enter does nothing there */
+/**
+ * Whether a click on a row is WebKit's joined tap: on a phone, a click with
+ * detail >= 2 is two quick taps delivered at the first row's point.
+ */
+export function isJoinedTap(mobile: boolean, detail: number): boolean {
+  return mobile && detail >= 2;
+}
+
 export function canApplyRange(text: string): boolean {
   return text.trim() !== '';
 }
