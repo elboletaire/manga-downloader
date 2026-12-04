@@ -279,14 +279,15 @@ describe('the add refusal line', () => {
 });
 
 describe('isJoinedTap', () => {
-  it('ignores a click with detail 2 or more on a phone, so a joined tap never toggles the first row back', () => {
-    expect(isJoinedTap(true, 2)).toBe(true);
-    expect(isJoinedTap(true, 3)).toBe(true);
+  it('ignores a click with detail 2 or more after a touch, so a joined tap never toggles the first row back', () => {
+    expect(isJoinedTap('touch', 2)).toBe(true);
+    expect(isJoinedTap('touch', 3)).toBe(true);
   });
 
-  it('keeps a single tap, and a fast double click on desktop, toggling', () => {
-    expect(isJoinedTap(true, 1)).toBe(false);
-    expect(isJoinedTap(false, 2)).toBe(false);
+  it('keeps a single tap, and a fast double click with a mouse or trackpad, toggling', () => {
+    expect(isJoinedTap('touch', 1)).toBe(false);
+    expect(isJoinedTap('mouse', 2)).toBe(false);
+    expect(isJoinedTap('', 2)).toBe(false);
   });
 });
 
@@ -295,8 +296,9 @@ describe('focusesList', () => {
     expect(focusesList('touch')).toBe(false);
   });
 
-  it('focuses the list after a mouse or a pen, so the arrow keys work', () => {
+  it('focuses the list for anything else, a synthetic mousedown included', () => {
     expect(focusesList('mouse')).toBe(true);
     expect(focusesList('pen')).toBe(true);
+    expect(focusesList('')).toBe(true);
   });
 });

@@ -637,7 +637,7 @@ function ChapterList({
                   style={style}
                   onPointerDown={(e) => (pointer.current = e.pointerType)}
                   onMouseDown={keepFocus}
-                  onClick={(e) => !isJoinedTap(mobile, e.detail) && toggleRow(pos, e.shiftKey)}
+                  onClick={(e) => !isJoinedTap(pointer.current, e.detail) && toggleRow(pos, e.shiftKey)}
                 >
                   <span className={`box${on ? ' on' : n > 0 ? ' some' : ''}`} aria-hidden="true" />
                   <button
@@ -686,7 +686,7 @@ function ChapterList({
                 style={style}
                 onPointerDown={(e) => (pointer.current = e.pointerType)}
                 onMouseDown={keepFocus}
-                onClick={(e) => !isJoinedTap(mobile, e.detail) && toggleRow(pos, e.shiftKey)}
+                onClick={(e) => !isJoinedTap(pointer.current, e.detail) && toggleRow(pos, e.shiftKey)}
               >
                 <ChapterBox on={on} locked={ch.locked} />
                 {!row.part && <span className="num">{formatNumber(ch.number)}</span>}
@@ -730,20 +730,20 @@ export function ChapterBox({ on, locked }: { on: boolean; locked: boolean }) {
   return <span className={`box${on ? ' on' : ''}${locked ? ' disabled' : ''}`} aria-hidden="true" />;
 }
 
-/** A range box with only blanks in it has nothing to apply, so Enter does nothing there */
 /**
- * Whether a click on a row is WebKit's joined tap: on a phone, a click with
- * detail >= 2 is two quick taps delivered at the first row's point.
+ * Whether a click on a row is WebKit's joined tap: a click with detail >= 2
+ * after a touch is two quick taps delivered at the first row's point.
  */
-export function isJoinedTap(mobile: boolean, detail: number): boolean {
-  return mobile && detail >= 2;
+export function isJoinedTap(pointerType: string, detail: number): boolean {
+  return pointerType === 'touch' && detail >= 2;
 }
 
 /** Whether a press of this pointer type focuses the list; touch leaves it out, or WebKit draws the focus ring */
 export function focusesList(pointerType: string): boolean {
-  return pointerType === 'mouse' || pointerType === 'pen';
+  return pointerType !== 'touch';
 }
 
+/** A range box with only blanks in it has nothing to apply, so Enter does nothing there */
 export function canApplyRange(text: string): boolean {
   return text.trim() !== '';
 }
