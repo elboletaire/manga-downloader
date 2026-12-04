@@ -97,16 +97,17 @@ static NSURL *MDWebLinkInText(id item) {
             [self.extensionContext cancelRequestWithError:[NSError errorWithDomain:NSCocoaErrorDomain code:NSUserCancelledError userInfo:nil]];
             return;
         }
-        [self openInApp:link];
-        [self.extensionContext completeRequestReturningItems:@[] completionHandler:nil];
+        // the extension ends once the app has been asked to open, not before
+        [self openInApp:link completion:^{
+            [self.extensionContext completeRequestReturningItems:@[] completionHandler:nil];
+        }];
     });
 }
 
 // Extensions can't call -[UIApplication openURL:options:completionHandler:] by name,
 // so it's reached through the responder chain, where the application object sits.
-- (void)openInApp:(NSURL *)link {
-    // only unreserved characters pass unescaped: NSURLComponents leaves '+' and '&'
-    // alone, and the app's query parser would read '+' as a space
+- (void)openInApp:(NSURL *)link completion:(void (^)(void))completion {
+    // only unreserved characters pass unescaped, so the link survives any query parser whole ('+' included)
     NSCharacterSet *unreserved = [NSCharacterSet characterSetWithCharactersInString:@"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"];
     NSString *query = [link.absoluteString stringByAddingPercentEncodingWithAllowedCharacters:unreserved];
     NSURL *target = [NSURL URLWithString:[@"mangadownloader://open?url=" stringByAppendingString:query]];
@@ -116,10 +117,14 @@ static NSURL *MDWebLinkInText(id item) {
         responder = responder.nextResponder;
     }
     if (responder == nil || target == nil) {
+        completion();
         return;
     }
+    void (^done)(BOOL) = ^(BOOL __unused opened) {
+        dispatch_async(dispatch_get_main_queue(), completion);
+    };
     void (*send)(id, SEL, NSURL *, NSDictionary<NSString *, id> *, void (^)(BOOL)) = (void (*)(id, SEL, NSURL *, NSDictionary<NSString *, id> *, void (^)(BOOL)))objc_msgSend;
-    send(responder, NSSelectorFromString(@"openURL:options:completionHandler:"), target, @{}, nil);
+    send(responder, NSSelectorFromString(@"openURL:options:completionHandler:"), target, @{}, done);
 }
 
 @end

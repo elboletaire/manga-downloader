@@ -99,8 +99,7 @@ CODESIGN_IDENTITY ?= -
 IOS_DEBUG ?=
 # a device build with a real CODESIGN_IDENTITY needs IOS_PROFILE (a .mobileprovision);
 # IOS_KEYCHAIN is the keychain codesign signs with, empty for the default search list.
-# IOS_SHARE_PROFILE signs the share extension (PlugIns/*.appex) instead of IOS_PROFILE;
-# an extension no profile covers is left out of the build with a warning
+# IOS_SHARE_PROFILE signs the share extension in place of IOS_PROFILE (it must cover it)
 IOS_PROFILE ?=
 IOS_SHARE_PROFILE ?=
 IOS_KEYCHAIN ?=
