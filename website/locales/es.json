@@ -1,11 +1,11 @@
 {
   "meta": {
     "title": "manga downloader: descargar manga en CBZ o EPUB",
-    "description_one": "Apps de escritorio y Android, y CLI gratis para descargar manga de MangaDex y {{count}} sitio más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS, Linux y Android.",
-    "description_other": "Apps de escritorio y Android, y CLI gratis para descargar manga de MangaDex y {{count}} sitios más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS, Linux y Android.",
+    "description_one": "Apps de escritorio, Android e iOS, y CLI gratis para descargar manga de MangaDex y {{count}} sitio más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS, Linux, Android e iOS.",
+    "description_other": "Apps de escritorio, Android e iOS, y CLI gratis para descargar manga de MangaDex y {{count}} sitios más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS, Linux, Android e iOS.",
     "socialTitle": "manga downloader: capítulos de manga → CBZ y EPUB listos para leer",
-    "socialDescription_one": "Descarga manga de MangaDex y {{count}} sitio más en CBZ, CBR, EPUB o PDF para tu e-reader y ten al día tu biblioteca de series. Apps de escritorio y Android, y CLI, gratis y de código abierto.",
-    "socialDescription_other": "Descarga manga de MangaDex y {{count}} sitios más en CBZ, CBR, EPUB o PDF para tu e-reader y ten al día tu biblioteca de series. Apps de escritorio y Android, y CLI, gratis y de código abierto.",
+    "socialDescription_one": "Descarga manga de MangaDex y {{count}} sitio más en CBZ, CBR, EPUB o PDF para tu e-reader y ten al día tu biblioteca de series. Apps de escritorio, Android e iOS, y CLI, gratis y de código abierto.",
+    "socialDescription_other": "Descarga manga de MangaDex y {{count}} sitios más en CBZ, CBR, EPUB o PDF para tu e-reader y ten al día tu biblioteca de series. Apps de escritorio, Android e iOS, y CLI, gratis y de código abierto.",
     "imageAlt": "La mascota de manga downloader, un libro abierto con forma de gato, junto al lema «Capítulos de manga → CBZ y EPUB listos para leer».",
     "jsonLdDescription_one": "Aplicación de escritorio y herramienta de línea de comandos que descarga capítulos de manga de MangaDex y {{count}} sitio más y los empaqueta en archivos CBZ, CBR, EPUB o PDF para e-readers y apps de cómics. Su biblioteca mantiene al día las series que sigues y descarga solo los capítulos nuevos.",
     "jsonLdDescription_other": "Aplicación de escritorio y herramienta de línea de comandos que descarga capítulos de manga de MangaDex y {{count}} sitios más y los empaqueta en archivos CBZ, CBR, EPUB o PDF para e-readers y apps de cómics. Su biblioteca mantiene al día las series que sigues y descarga solo los capítulos nuevos.",
@@ -91,7 +91,11 @@
     "appleSilicon": "Chip de Apple",
     "androidKind": "App para móvil y tableta",
     "androidX64Kind": "Chromebook y emuladores",
-    "foot": "Los ejecutables de Windows no están firmados, así que Windows te avisará la primera vez. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>."
+    "foot": "Los ejecutables de Windows no están firmados, así que Windows te avisará la primera vez. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>.",
+    "iosKind": "App para móvil y tableta",
+    "iosSourceKind": "Instálala desde el origen en AltStore o SideStore",
+    "iosSource": "O pega esta URL de origen en cualquiera de las dos apps: <code>{{altstoreSource}}</code>",
+    "obtainium": "Actualizaciones con Obtainium: añade <code>{{repo}}</code> y filtra los APK con <code>arm64</code>."
   },
   "library": {
     "kicker": "Biblioteca",
@@ -253,7 +257,13 @@
     "libraryQ": "¿Puede descargar los capítulos nuevos automáticamente?",
     "libraryA": "Sí. Añade las series que sigues a la <a href=\"#library\">biblioteca</a> y cada actualización descarga solo los capítulos que aún no tienes. Para que sea automático, ejecuta <code>manga-downloader library</code> desde cron, una tarea programada o Docker.",
     "dataQ": "¿La app envía algo?",
-    "dataA": "Solo la comprobación de actualizaciones. Pide a nuestro servidor la última versión y envía la app (de escritorio o de línea de comandos), su versión, tu sistema operativo y tu arquitectura. La línea de comandos envía también el idioma de tu sistema. La app de escritorio envía su idioma y, si usa el idioma del sistema, el de tu sistema. Si nuestro servidor no responde, la app pregunta directamente a GitHub. El servidor funciona en Cloudflare, que ve tu IP como cualquier alojamiento web. No la almacenamos: solo guardamos un hash, con una clave que se borra cada mes, para contar los usuarios mensuales. Una vez borrada la clave, ya no podemos relacionar el hash con tu IP, salvo restaurando una copia de seguridad que Cloudflare guarda durante 30 días. La línea de comandos solo comprueba al ejecutar <code>version</code> o <code>--version</code>. Para dejar de comprobarlo, desactiva <em>Buscar actualizaciones al abrir la app</em> en los ajustes de la app, o define <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> para la línea de comandos."
+    "dataA": "Solo la comprobación de actualizaciones. Pide a nuestro servidor la última versión y envía la app (de escritorio o de línea de comandos), su versión, tu sistema operativo y tu arquitectura. La línea de comandos envía también el idioma de tu sistema. La app de escritorio envía su idioma y, si usa el idioma del sistema, el de tu sistema. Si nuestro servidor no responde, la app pregunta directamente a GitHub. El servidor funciona en Cloudflare, que ve tu IP como cualquier alojamiento web. No la almacenamos: solo guardamos un hash, con una clave que se borra cada mes, para contar los usuarios mensuales. Una vez borrada la clave, ya no podemos relacionar el hash con tu IP, salvo restaurando una copia de seguridad que Cloudflare guarda durante 30 días. La línea de comandos solo comprueba al ejecutar <code>version</code> o <code>--version</code>. Para dejar de comprobarlo, desactiva <em>Buscar actualizaciones al abrir la app</em> en los ajustes de la app, o define <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> para la línea de comandos.",
+    "officialQ": "¿Está en la App Store o en Google Play?",
+    "officialA": "No. Las apps para móvil solo se publican en las <a href=\"{{repo}}/releases\">versiones de GitHub</a> y en esta web. No están en la App Store ni en Google Play, así que cualquier ficha que aparezca allí no es nuestra.",
+    "iosQ": "¿Cómo instalo la app para iPhone y iPad?",
+    "iosA": "Usa AltStore Classic o SideStore: las dos firman de nuevo la app con tu propio Apple ID. Añade <code>{{altstoreSource}}</code> como origen e instala Manga Downloader desde él, o usa los enlaces de <a href=\"#downloads\">Todas las descargas</a>. AltStore PAL solo instala apps que Apple ha notarizado, y esta no lo está, así que usa AltStore Classic o SideStore. Con un Apple ID gratuito la app caduca a los 7 días, así que mantenla renovada o dejará de abrirse. Si el instalador pregunta por las extensiones de la app, déjalas activadas: la extensión de Compartir es la que hace que la app aparezca en la hoja de compartir. Cualquier herramienta que firme de nuevo archivos IPA también sirve. Los detalles están en la <a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">guía de la app</a> (en inglés).",
+    "verifyQ": "¿Cómo compruebo que una descarga es auténtica?",
+    "verifyA": "Compara el archivo con <code>manga-downloader-mobile-&lt;tag&gt;-SHA256SUMS.txt</code> de la misma versión con <code>sha256sum -c --ignore-missing</code> (en macOS, <code>shasum -a 256 -c --ignore-missing</code>). Cada APK y el IPA también tienen una atestación de procedencia: <code>gh attestation verify &lt;archivo&gt; -R elboletaire/manga-downloader</code>. Los APK de Android están firmados con una clave cuya huella SHA-256 es <code>{{androidCert}}</code>. <code>apksigner verify --print-certs</code> la muestra en hexadecimal en minúsculas y sin dos puntos, así que compara ignorando los dos puntos y las mayúsculas. Fíate de la huella de esta web o del README, no del archivo de certificado que acompaña a cada versión. Los detalles están en la <a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">guía de la app</a> (en inglés)."
   },
   "theme": {
     "label": "Tema",

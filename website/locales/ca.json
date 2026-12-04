@@ -1,11 +1,11 @@
 {
   "meta": {
     "title": "manga downloader: descarregar manga en CBZ o EPUB",
-    "description_one": "Apps d'escriptori i d'Android, i CLI gratuïta per descarregar manga de MangaDex i {{count}} lloc més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS, Linux i Android.",
-    "description_other": "Apps d'escriptori i d'Android, i CLI gratuïta per descarregar manga de MangaDex i {{count}} llocs més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS, Linux i Android.",
+    "description_one": "Apps d'escriptori, d'Android i d'iOS, i CLI gratuïta per descarregar manga de MangaDex i {{count}} lloc més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS, Linux, Android i iOS.",
+    "description_other": "Apps d'escriptori, d'Android i d'iOS, i CLI gratuïta per descarregar manga de MangaDex i {{count}} llocs més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS, Linux, Android i iOS.",
     "socialTitle": "manga downloader: capítols de manga → CBZ i EPUB a punt per llegir",
-    "socialDescription_one": "Descarrega manga de MangaDex i {{count}} lloc més en CBZ, CBR, EPUB o PDF per al teu lector electrònic i tingues al dia la biblioteca de sèries. Apps d'escriptori i d'Android, i CLI, gratuïtes i de codi obert.",
-    "socialDescription_other": "Descarrega manga de MangaDex i {{count}} llocs més en CBZ, CBR, EPUB o PDF per al teu lector electrònic i tingues al dia la biblioteca de sèries. Apps d'escriptori i d'Android, i CLI, gratuïtes i de codi obert.",
+    "socialDescription_one": "Descarrega manga de MangaDex i {{count}} lloc més en CBZ, CBR, EPUB o PDF per al teu lector electrònic i tingues al dia la biblioteca de sèries. Apps d'escriptori, d'Android i d'iOS, i CLI, gratuïtes i de codi obert.",
+    "socialDescription_other": "Descarrega manga de MangaDex i {{count}} llocs més en CBZ, CBR, EPUB o PDF per al teu lector electrònic i tingues al dia la biblioteca de sèries. Apps d'escriptori, d'Android i d'iOS, i CLI, gratuïtes i de codi obert.",
     "imageAlt": "La mascota de manga downloader, un llibre obert en forma de gat, al costat del lema «Capítols de manga → CBZ i EPUB a punt per llegir».",
     "jsonLdDescription_one": "Aplicació d'escriptori i eina de línia d'ordres que descarrega capítols de manga de MangaDex i {{count}} lloc més i els empaqueta en fitxers CBZ, CBR, EPUB o PDF per a lectors electrònics i aplicacions de còmics. La biblioteca manté al dia les sèries que segueixes i només en descarrega els capítols nous.",
     "jsonLdDescription_other": "Aplicació d'escriptori i eina de línia d'ordres que descarrega capítols de manga de MangaDex i {{count}} llocs més i els empaqueta en fitxers CBZ, CBR, EPUB o PDF per a lectors electrònics i aplicacions de còmics. La biblioteca manté al dia les sèries que segueixes i només en descarrega els capítols nous.",
@@ -91,7 +91,11 @@
     "appleSilicon": "Xip d'Apple",
     "androidKind": "Aplicació per al mòbil i la tauleta",
     "androidX64Kind": "Chromebook i emuladors",
-    "foot": "Els executables del Windows no estan signats, així que el Windows t'avisarà la primera vegada. <a href=\"#faq-smartscreen\">Així pots saltar-te l'avís</a>."
+    "foot": "Els executables del Windows no estan signats, així que el Windows t'avisarà la primera vegada. <a href=\"#faq-smartscreen\">Així pots saltar-te l'avís</a>.",
+    "iosKind": "Aplicació per al mòbil i la tauleta",
+    "iosSourceKind": "Instal·la-la amb AltStore o SideStore",
+    "iosSource": "O enganxa aquesta URL d'origen a qualsevol de les dues apps: <code>{{altstoreSource}}</code>",
+    "obtainium": "Actualitzacions amb Obtainium: afegeix <code>{{repo}}</code> i filtra els APK amb <code>arm64</code>."
   },
   "library": {
     "kicker": "Biblioteca",
@@ -253,7 +257,13 @@
     "libraryQ": "Pot descarregar els capítols nous automàticament?",
     "libraryA": "Sí. Afegeix les sèries que segueixes a la <a href=\"#library\">biblioteca</a> i cada actualització descarrega només els capítols que encara no tens. Perquè sigui automàtic, executa <code>manga-downloader library</code> des de cron, una tasca programada o Docker.",
     "dataQ": "L'app envia alguna cosa?",
-    "dataA": "Només la comprovació d'actualitzacions. Demana al nostre servidor l'última versió i envia l'app (d'escriptori o de línia d'ordres), la seva versió, el sistema operatiu i l'arquitectura. La línia d'ordres també envia l'idioma del sistema. L'app d'escriptori hi envia el seu idioma i, si fa servir el del sistema, l'idioma del sistema. Si el nostre servidor no respon, l'app ho pregunta directament a GitHub. El servidor funciona a Cloudflare, que veu la IP com qualsevol allotjament web. No la desem: només en guardem un hash, amb una clau que s'esborra cada mes, per comptar les persones usuàries mensuals. Un cop esborrada la clau, ja no podem relacionar el hash amb la teva IP, tret de restaurar una còpia de seguretat que Cloudflare guarda durant 30 dies. La línia d'ordres només comprova en executar <code>version</code> o <code>--version</code>. Per aturar-ho, desactiva <em>Cerca actualitzacions en obrir l'app</em> als ajustos de l'app, o defineix <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> per a la línia d'ordres."
+    "dataA": "Només la comprovació d'actualitzacions. Demana al nostre servidor l'última versió i envia l'app (d'escriptori o de línia d'ordres), la seva versió, el sistema operatiu i l'arquitectura. La línia d'ordres també envia l'idioma del sistema. L'app d'escriptori hi envia el seu idioma i, si fa servir el del sistema, l'idioma del sistema. Si el nostre servidor no respon, l'app ho pregunta directament a GitHub. El servidor funciona a Cloudflare, que veu la IP com qualsevol allotjament web. No la desem: només en guardem un hash, amb una clau que s'esborra cada mes, per comptar les persones usuàries mensuals. Un cop esborrada la clau, ja no podem relacionar el hash amb la teva IP, tret de restaurar una còpia de seguretat que Cloudflare guarda durant 30 dies. La línia d'ordres només comprova en executar <code>version</code> o <code>--version</code>. Per aturar-ho, desactiva <em>Cerca actualitzacions en obrir l'app</em> als ajustos de l'app, o defineix <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> per a la línia d'ordres.",
+    "officialQ": "Hi és a l'App Store o a Google Play?",
+    "officialA": "No. Les apps mòbils només es publiquen a les <a href=\"{{repo}}/releases\">versions de GitHub</a> i en aquest lloc. No són a l'App Store ni a Google Play, així que qualsevol fitxa que hi aparegui no és la nostra.",
+    "iosQ": "Com instal·lo l'aplicació per a iPhone i iPad?",
+    "iosA": "Fes servir AltStore Classic o SideStore: totes dues tornen a signar l'app amb el teu Apple ID. Afegeix <code>{{altstoreSource}}</code> com a origen i instal·la Manga Downloader des d'allà, o fes servir els enllaços de <a href=\"#downloads\">Totes les descàrregues</a>. AltStore PAL només instal·la apps que Apple ha notaritzat, i aquesta no ho és, així que fes servir AltStore Classic o SideStore. Amb un Apple ID gratuït, l'app caduca als 7 dies, així que mantén-la renovada o deixarà d'obrir-se. Si l'instal·lador pregunta per les extensions de l'app, deixa-les activades: l'extensió de Compartir és la que fa que l'app aparegui al full de compartir. Qualsevol eina que torni a signar fitxers IPA també serveix. Els detalls són a la <a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">guia de l'aplicació</a> (en anglès).",
+    "verifyQ": "Com comprovo que una descàrrega és autèntica?",
+    "verifyA": "Compara el fitxer amb <code>manga-downloader-mobile-&lt;tag&gt;-SHA256SUMS.txt</code> de la mateixa versió amb <code>sha256sum -c --ignore-missing</code> (al macOS, <code>shasum -a 256 -c --ignore-missing</code>). Cada APK i l'IPA també tenen una atestació de procedència: <code>gh attestation verify &lt;fitxer&gt; -R elboletaire/manga-downloader</code>. Els APK d'Android estan signats amb una clau amb l'empremta SHA-256 <code>{{androidCert}}</code>. <code>apksigner verify --print-certs</code> la mostra en hexadecimal en minúscules i sense dos punts, així que compara-la ignorant els dos punts i les majúscules. Fia't de l'empremta d'aquest lloc o del README, no del fitxer de certificat que acompanya cada versió. Els detalls són a la <a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">guia de l'aplicació</a> (en anglès)."
   },
   "theme": {
     "label": "Tema",
