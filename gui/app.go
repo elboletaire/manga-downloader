@@ -456,6 +456,8 @@ type LogDTO struct {
 // State returns the window's state
 func (a *App) State() State {
 	c := a.ctrl
+	// one snapshot: a run ending between reads must not mix two summaries
+	sum := c.Summary()
 	st := State{
 		URL:                c.URL(),
 		Loading:            c.Loading(),
@@ -470,7 +472,7 @@ func (a *App) State() State {
 		Cancelling:         c.Cancelling(),
 		Run:                runDTO(c.Run()),
 		Jobs:               []JobDTO{},
-		Summary:            summaryDTO(c.Summary()),
+		Summary:            summaryDTO(sum),
 		Options:            optionsOf(c.Settings()),
 		Prefs:              c.Prefs(),
 		Version:            a.version,
@@ -488,7 +490,7 @@ func (a *App) State() State {
 	if st.Options.PackAs == PackChapters || st.Options.PackAs == PackParts {
 		st.FilenameTemplateWarning = packer.TemplateWarning(st.Options.FilenameTemplate)
 	}
-	if sum := c.Summary(); sum != nil && isMobile() {
+	if sum != nil && isMobile() {
 		st.CanOpenFiles = true
 		st.CanShare = len(sum.Files) > 0
 	}
@@ -504,7 +506,7 @@ func (a *App) State() State {
 		st.BrowserAlert, st.BrowserAlertMsg = alert.Text, alert
 	}
 	var inApp, inBooks map[string]bool
-	if sum := c.Summary(); sum != nil && isMobile() {
+	if sum != nil && isMobile() {
 		inApp, inBooks = setOf(sum.Files), setOf(sum.InBooks)
 	}
 	ios := platformName() == "ios"
