@@ -8,7 +8,8 @@ import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentenc
 import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
 import { isMobile } from './platform';
 import { savePlace } from './savePlace';
-import { canShare, type ShareControl } from './share';
+import { canOpenFiles, canShare, type ShareControl } from './share';
+import { FilesButton } from './FilesButton';
 import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
 import type { Job, State, Summary } from './types';
@@ -19,11 +20,13 @@ const JOB_HEIGHT = 50;
 interface Props {
   state: State;
   onOpenFolder: () => void;
-  /** Share on a phone or tablet, shown in Open folder's place once the last run saved files */
+  /** Open in Files on a phone or tablet, shown in Open folder's place after a run */
+  files?: ShareControl;
+  /** Share, beside it, once the last run saved files */
   share?: ShareControl;
 }
 
-export function ActivityPanel({ state, onOpenFolder, share }: Props) {
+export function ActivityPanel({ state, onOpenFolder, files, share }: Props) {
   const { t } = useI18n();
   const summary = state.running ? null : state.summary;
   const place = isMobile(state)
@@ -45,6 +48,7 @@ export function ActivityPanel({ state, onOpenFolder, share }: Props) {
         <SummaryCard
           summary={summary}
           onOpenFolder={isMobile(state) ? undefined : onOpenFolder}
+          files={canOpenFiles(state) ? files : undefined}
           share={canShare(state) ? share : undefined}
           place={place}
         />
@@ -59,15 +63,17 @@ export function ActivityPanel({ state, onOpenFolder, share }: Props) {
   );
 }
 
-/** onOpenFolder is left out on a phone, which has no folder window to open: share takes its place */
+/** onOpenFolder is left out on a phone, which has no folder window to open: Open in Files and Share take its place */
 function SummaryCard({
   summary,
   onOpenFolder,
+  files,
   share,
   place,
 }: {
   summary: Summary;
   onOpenFolder?: () => void;
+  files?: ShareControl;
   share?: ShareControl;
   place?: (dir: string) => string;
 }) {
@@ -111,7 +117,17 @@ function SummaryCard({
           <FolderIcon size={14} /> {t('activity.openFolder')}
         </button>
       )}
-      {share && <ShareButton share={share} className="block" />}
+      {(files || share) && (
+        <div className="summary-actions">
+          {files && <FilesButton files={files} />}
+          {share && <ShareButton share={share} />}
+        </div>
+      )}
+      {files && files.error !== '' && (
+        <p className="error-text small" role="alert">
+          {files.error}
+        </p>
+      )}
       {share && share.error !== '' && (
         <p className="error-text small" role="alert">
           {share.error}

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createT } from './i18n';
 import { createMockApi } from './mock';
-import { canShare, shareLast, type ShareStatus } from './share';
+import { canOpenFiles, canShare, openInFiles, runAction, shareLast, type ShareStatus } from './share';
 
 const en = createT('en');
 
@@ -57,6 +57,50 @@ describe('shareLast', () => {
       { busy: true, error: '' },
       { busy: false, error: en('errors.nothingToShare') },
     ]);
+    expect(lock.current).toBe(false);
+  });
+});
+
+describe('canOpenFiles', () => {
+  it('needs a phone or tablet and a finished run', async () => {
+    expect(canOpenFiles({ platform: 'ios', canOpenFiles: true })).toBe(true);
+    expect(canOpenFiles({ platform: 'ios', canOpenFiles: false })).toBe(false);
+    expect(canOpenFiles({ platform: 'desktop', canOpenFiles: true })).toBe(false);
+    expect(canOpenFiles(await createMockApi({ scenario: 'done', platform: 'android' }).state())).toBe(true);
+  });
+});
+
+describe('openInFiles', () => {
+  it('calls the API once per tap, busy while Files opens', async () => {
+    const api = createMockApi({ scenario: 'done', platform: 'ios' });
+    const spy = vi.spyOn(api, 'openInFiles');
+    const seen: ShareStatus[] = [];
+    await openInFiles(api, en, (s) => seen.push(s), { current: false });
+    expect(seen).toEqual([
+      { busy: true, error: '' },
+      { busy: false, error: '' },
+    ]);
+    expect(spy).toHaveBeenCalledOnce();
+  });
+
+  it('reports the desktop refusal translated', async () => {
+    const api = createMockApi('done');
+    const seen: ShareStatus[] = [];
+    await openInFiles(api, en, (s) => seen.push(s), { current: false });
+    expect(seen[1]).toEqual({ busy: false, error: en('errors.filesDesktop') });
+  });
+});
+
+describe('runAction', () => {
+  it('drops a second tap while the first runs, whichever action it is', async () => {
+    let done = () => {};
+    const call = vi.fn(() => new Promise<void>((resolve) => (done = resolve)));
+    const lock = { current: false };
+    const first = runAction(call, en, () => {}, lock);
+    await runAction(call, en, () => {}, lock);
+    done();
+    await first;
+    expect(call).toHaveBeenCalledOnce();
     expect(lock.current).toBe(false);
   });
 });

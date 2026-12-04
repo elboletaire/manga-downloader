@@ -9,8 +9,8 @@ import { DownloadIcon, SlidersIcon, Spinner, XIcon } from './icons';
 import { isMobile, packAsOf } from './platform';
 import { savePlace } from './savePlace';
 import { downloadBlocker, downloadLabel, overallProgress } from './run';
-import { canShare, type ShareControl } from './share';
-import { ShareButton } from './ShareButton';
+import { canOpenFiles, type ShareControl } from './share';
+import { FilesButton } from './FilesButton';
 import type { Chapter, Options, PackAs, State } from './types';
 
 interface Props {
@@ -24,11 +24,11 @@ interface Props {
   onCancel: () => void;
   /** Opens the Options sheet; given on a phone, where the dock carries the button */
   onOptions?: () => void;
-  /** The phone's Share, kept in the thumb's reach whichever tab shows; shown once a run saved files and none is going */
-  share?: ShareControl;
+  /** The phone's Open in Files, kept in the thumb's reach whichever tab shows; shown after a run, while none is going */
+  files?: ShareControl;
 }
 
-export function DownloadDock({ state, error, chapters, selected, onStart, onCancel, onOptions, share }: Props) {
+export function DownloadDock({ state, error, chapters, selected, onStart, onCancel, onOptions, files }: Props) {
   const { t } = useI18n();
   // Download and Cancel are different buttons, so the focus moves to the other
   // one when the run starts or ends, rather than falling to the body
@@ -136,13 +136,13 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
             <SlidersIcon size={15} /> {t('app.tabs.options')}
           </button>
         )}
-        {share && canShare(state) && <ShareButton share={share} className="big dock-share" compact />}
+        {files && canOpenFiles(state) && <FilesButton files={files} className="big dock-files" compact />}
         <button
           type="button"
           ref={startButton}
           className="btn primary block big"
           disabled={blocker !== ''}
-          aria-describedby={blocker !== '' && error === '' && !(share && share.error !== '') ? 'dock-blocker' : undefined}
+          aria-describedby={blocker !== '' && error === '' && !(files && files.error !== '') ? 'dock-blocker' : undefined}
           onFocus={() => (focused.current = 'start')}
           onBlur={() => (focused.current = null)}
           onClick={onStart}
@@ -154,9 +154,9 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
         <p className="error-text small" role="alert">
           {t('download.failed', { error })}
         </p>
-      ) : share && share.error !== '' ? (
+      ) : files && files.error !== '' ? (
         <p className="error-text small" role="alert">
-          {share.error}
+          {files.error}
         </p>
       ) : (
         blocker !== '' && (

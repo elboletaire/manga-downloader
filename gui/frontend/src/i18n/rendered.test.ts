@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Api } from '../api';
 import { ActivityPanel } from '../ActivityPanel';
+import { FilesButton } from '../FilesButton';
 import { ShareButton } from '../ShareButton';
 import { App } from '../App';
 import { BrowserAlert } from '../BrowserAlert';
@@ -354,6 +355,11 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       file: 'ShareButton.tsx',
       name: 'ShareButton',
       element: createElement(ShareButton, { share: { busy: false, error: '', run: noop }, className: 'block' }),
+    },
+    {
+      file: 'FilesButton.tsx',
+      name: 'FilesButton',
+      element: createElement(FilesButton, { files: { busy: false, error: '', run: noop }, className: 'block' }),
     },
     {
       file: 'DownloadDock.tsx',
