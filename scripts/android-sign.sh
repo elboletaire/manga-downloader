@@ -7,9 +7,8 @@
 #   scripts/android-sign.sh <setup|cleanup>
 #
 # Env: ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
-# ANDROID_KEY_PASSWORD, GITHUB_ENV (setup), RUNNER_TEMP (setup falls back to
-# TMPDIR or /tmp; cleanup requires it), REQUIRE_SIGNING (true fails instead of
-# shipping a debug-signed release).
+# ANDROID_KEY_PASSWORD, GITHUB_ENV (setup), RUNNER_TEMP (both commands require
+# it), REQUIRE_SIGNING (true fails instead of shipping a debug-signed release).
 set -euo pipefail
 
 usage() {
@@ -21,7 +20,7 @@ usage() {
 # wrong key password is caught for JKS stores only (see below).
 setup() {
 	: "${GITHUB_ENV:?setup needs GITHUB_ENV}"
-	local name missing="" keystore="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/upload.jks"
+	local name missing="" keystore="${RUNNER_TEMP:?setup runs in CI only}/upload.jks"
 	for name in ANDROID_KEYSTORE_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
 		[ -n "${!name:-}" ] || missing="$missing $name"
 	done
@@ -65,8 +64,7 @@ setup() {
 	} >> "$GITHUB_ENV"
 }
 
-# Removes the decoded keystore. It requires RUNNER_TEMP, so a manual run never
-# deletes a file at the /tmp fallback that this script didn't create.
+# Removes the decoded keystore; CI only.
 cleanup() {
 	rm -f "${RUNNER_TEMP:?cleanup runs in CI only}/upload.jks"
 }
