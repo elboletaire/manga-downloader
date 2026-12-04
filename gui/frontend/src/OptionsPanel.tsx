@@ -207,6 +207,10 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
           <p className="hint">
             {packAs === 'volumes' && !state.loaded ? t('options.packHint.volumesNotLoaded') : hints[packAs]}
           </p>
+          {/* Books opens each file as a book, so a per-chapter pack fills the shelf; a phone has no One file, so volumes is the way to fewer */}
+          {state.platform === 'ios' && o.format === 'epub' && (packAs === 'chapters' || packAs === 'parts') && (
+            <p className="hint">{t('options.packHint.booksPerChapter')}</p>
+          )}
         </div>
       </section>
 

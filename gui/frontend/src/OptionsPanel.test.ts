@@ -6,7 +6,7 @@ import { avifEpubHint, convertPdfHint } from './convertImages';
 import { createT } from './i18n';
 import { I18nProvider } from './i18n/react';
 import { OptionsPanel, packHints } from './OptionsPanel';
-import type { State } from './types';
+import type { Options, PackAs, Platform, State } from './types';
 
 const en = createT('en');
 const PACK_HINTS = packHints(en);
@@ -65,6 +65,27 @@ describe('Pack as volumes hint', () => {
     const markup = options(state);
     expect(markup).toContain(PACK_HINTS.bundle);
     expect(markup).not.toContain('(when loaded)');
+  });
+});
+
+describe('Books hint', () => {
+  const BOOKS_HINT = en('options.packHint.booksPerChapter');
+
+  async function epubState(platform: Platform, packAs: PackAs, format: Options['format'] = 'epub'): Promise<State> {
+    const base = await createMockApi({ scenario: 'empty', freeze: true }).state();
+    return { ...base, platform, options: { ...base.options, format, packAs } };
+  }
+
+  it('shows on iOS for EPUB packed per chapter or merged', async () => {
+    expect(options(await epubState('ios', 'chapters'))).toContain(BOOKS_HINT);
+    expect(options(await epubState('ios', 'parts'))).toContain(BOOKS_HINT);
+  });
+
+  it('stays away from volumes, other formats, Android and the desktop', async () => {
+    expect(options(await epubState('ios', 'volumes'))).not.toContain(BOOKS_HINT);
+    expect(options(await epubState('ios', 'chapters', 'cbz'))).not.toContain(BOOKS_HINT);
+    expect(options(await epubState('android', 'chapters'))).not.toContain(BOOKS_HINT);
+    expect(options(await epubState('desktop', 'chapters'))).not.toContain(BOOKS_HINT);
   });
 });
 
