@@ -169,7 +169,61 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 	// reusing the already-fetched doc and avoiding extra requests for URLs
 	// that a later, domain-matched grabber (tcb, jestful, …) would serve.
 	plainHTML := NewPlainHTML(g)
-	sites := []Site{
+	sites := registeredSites(g, plainHTML)
+	var early []Site
+	for _, newSite := range earlySites {
+		early = append(early, newSite(g))
+	}
+	sites = append(early, sites...)
+	var errs []error
+
+	for _, s := range sites {
+		ok, err := s.Test()
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		if ok {
+			return s, errs
+		}
+	}
+
+	// Last resort: if PlainHTML fetched the page but found no rows (e.g. a
+	// chapter URL whose series page a later grabber would serve), try its
+	// chapter-URL resolution now that every grabber has declined.
+	if plainHTML.doc != nil && plainHTML.resolveSeriesURL() {
+		return plainHTML, errs
+	}
+
+	// Matched by markup, so they run after the fallback: themesia chapter pages
+	// are WordPress posts too, and the fallback resolves those to their series.
+	// Their errors surface only when nothing matches.
+	var markupErrs []error
+	for _, s := range lastResortSites(g) {
+		ok, err := s.Test()
+		if err != nil {
+			markupErrs = append(markupErrs, err)
+			continue
+		}
+		// a match makes the errors of the grabbers that declined noise
+		if ok {
+			return s, nil
+		}
+	}
+
+	// the markup testers share PlainHTML's cached fetch error, so each message once
+	for _, err := range markupErrs {
+		if !slices.ContainsFunc(errs, func(e error) bool { return e.Error() == err.Error() }) {
+			errs = append(errs, err)
+		}
+	}
+	return nil, errs
+}
+
+// registeredSites returns the grabbers IdentifySite tries ahead of the last
+// resort, in order. The order is load-bearing: see IdentifySite.
+func registeredSites(g *Grabber, plainHTML *PlainHTML) []Site {
+	return []Site{
 		// Sites matching by domain/URL (no fetch) go before PlainHTML: their
 		// Test() is precise and free, and it keeps PlainHTML's generic
 		// selectors from shadowing a page that happens to share markup
@@ -260,54 +314,12 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		NewComiciByMarkup(g),
 		NewCoffeemanga(g),
 	}
-	var early []Site
-	for _, newSite := range earlySites {
-		early = append(early, newSite(g))
-	}
-	sites = append(early, sites...)
-	var errs []error
+}
 
-	for _, s := range sites {
-		ok, err := s.Test()
-		if err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		if ok {
-			return s, errs
-		}
-	}
-
-	// Last resort: if PlainHTML fetched the page but found no rows (e.g. a
-	// chapter URL whose series page a later grabber would serve), try its
-	// chapter-URL resolution now that every grabber has declined.
-	if plainHTML.doc != nil && plainHTML.resolveSeriesURL() {
-		return plainHTML, errs
-	}
-
-	// Matched by markup, so they run after the fallback: themesia chapter pages
-	// are WordPress posts too, and the fallback resolves those to their series.
-	// Their errors surface only when nothing matches.
-	var markupErrs []error
-	for _, s := range []Site{NewWordPressCategory(g), NewBlogger(g)} {
-		ok, err := s.Test()
-		if err != nil {
-			markupErrs = append(markupErrs, err)
-			continue
-		}
-		// a match makes the errors of the grabbers that declined noise
-		if ok {
-			return s, nil
-		}
-	}
-
-	// the markup testers share PlainHTML's cached fetch error, so each message once
-	for _, err := range markupErrs {
-		if !slices.ContainsFunc(errs, func(e error) bool { return e.Error() == err.Error() }) {
-			errs = append(errs, err)
-		}
-	}
-	return nil, errs
+// lastResortSites returns the grabbers matched by markup once PlainHTML's
+// chapter-URL fallback has declined, since themesia pages are WordPress posts too.
+func lastResortSites(g *Grabber) []Site {
+	return []Site{NewWordPressCategory(g), NewBlogger(g)}
 }
 
 // pageLanguage returns the primary subtag of the page's <html lang>, lowercased
