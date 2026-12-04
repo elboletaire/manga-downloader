@@ -209,6 +209,15 @@ export function OpenFolder(): $CancellablePromise<void> {
 }
 
 /**
+ * OpenInFiles opens the Files app at the folder the downloads went to, or the
+ * output folder before a run. Only a phone has the app; the window gets the
+ * http-only OpenURL otherwise.
+ */
+export function OpenInFiles(): $CancellablePromise<void> {
+    return $Call.ByID(1743573669);
+}
+
+/**
  * OpenLibraryFile opens the series.yaml in the system's handler for it
  */
 export function OpenLibraryFile(): $CancellablePromise<void> {
