@@ -413,9 +413,11 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   *Manga Downloader* on iPhone and iPad, or *Download/Manga Downloader* in Android's
   Files), or at the series folder with *Series folders* on. It's offered after any
   run, raw output included, in the run summary and, on a phone, in the dock between
-  *Options* and *Download* while no run is going. If Files can't open the folder, it
-  opens the phone's storage root on Android, and if that fails too, the share sheet
-  with the saved files. The phone's dock shows it as a folder button, icon only.
+  *Options* and *Download* while no run is going. If Files can't open the folder, on
+  iPhone and iPad the share sheet opens instead: with the saved files, or with the
+  folder itself when nothing was saved. On Android, the phone's storage root opens
+  first, and only if that fails too, the share sheet with the saved files. The phone's
+  dock shows it as a folder button, icon only.
 - **Share** sends the last run's files to another app through the system share
   sheet, such as an EPUB to Books or a CBZ to a reader. It's in the run summary,
   after *Open in Files*. Raw folder output can't be shared, since its files are

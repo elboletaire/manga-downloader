@@ -4,7 +4,6 @@
   "lastDownload": "前回のダウンロード",
   "openFolder": "フォルダーを開く",
   "share": "共有",
-  "shareLast": "前回のダウンロードのファイルを共有",
   "openInFiles": "ファイルで開く",
   "openInFilesLast": "ダウンロードフォルダーをファイルで開く",
   "existingNote_one": "{{count}}話はフォルダーにすでにあったため、対象から外しました。",

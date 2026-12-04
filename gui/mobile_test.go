@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/browser"
@@ -160,6 +161,18 @@ func TestMobileOutputDirAndroid(t *testing.T) {
 	t.Setenv("EXTERNAL_STORAGE", "")
 	if got := defaultOutputDir(); got != filepath.Join("/storage/emulated/0", "Download", "Manga Downloader") {
 		t.Errorf("without EXTERNAL_STORAGE: %q", got)
+	}
+}
+
+func TestAndroidStorageRootsAreDeduped(t *testing.T) {
+	t.Setenv("EXTERNAL_STORAGE", "")
+	if got, want := androidStorageRoots(), []string{"/storage/emulated/0", "/sdcard"}; !slices.Equal(got, want) {
+		t.Errorf("without EXTERNAL_STORAGE: %q, want %q", got, want)
+	}
+
+	t.Setenv("EXTERNAL_STORAGE", "/storage/emulated/0")
+	if got, want := androidStorageRoots(), []string{"/storage/emulated/0", "/sdcard"}; !slices.Equal(got, want) {
+		t.Errorf("EXTERNAL_STORAGE equal to the default: %q, want %q", got, want)
 	}
 }
 
