@@ -529,6 +529,12 @@ export interface State {
     "canShare": boolean;
 
     /**
+     * CanOpenFiles is set on a phone once a run has finished, raw output included,
+     * as OpenInFiles opens the folder either way
+     */
+    "canOpenFiles": boolean;
+
+    /**
      * SharedPending is set while a link a phone shared waits for the window (TakeSharedURL)
      */
     "sharedPending": boolean;
