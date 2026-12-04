@@ -732,6 +732,25 @@ describe('mockSetupFrom', () => {
     expect(row.file).toBe(first.file);
   });
 
+  it('keeps two groups\' releases of one chapter apart when adding one to Books', async () => {
+    const api = createMockApi({ scenario: 'done', platform: 'ios', site: 'groups', books: true });
+    const done = (await api.state()).jobs.filter((j) => j.state === 'done');
+    const first = done.find((j) => j.number === 600 && j.tags === ' [Alpha]')!;
+    const twin = done.find((j) => j.number === 600 && j.tags === ' [Delta]')!;
+    expect(twin.file).not.toBe(first.file);
+    await api.addToBooks(first.file!);
+    const jobs = (await api.state()).jobs;
+    const other = jobs.find((j) => j.number === twin.number && j.tags === twin.tags)!;
+    expect(other.books).toBe('ready');
+    expect(other.file).toBe(twin.file);
+  });
+
+  it('keeps no file of a raw run', async () => {
+    const state = await createMockApi({ scenario: 'done', platform: 'android', format: 'raw' }).state();
+    expect(state.canShare).toBe(false);
+    expect(state.jobs.some((j) => !!j.file)).toBe(false);
+  });
+
   it('only logs addToBooks without &books', async () => {
     const api = createMockApi({ scenario: 'done', platform: 'ios' });
     const before = await api.state();

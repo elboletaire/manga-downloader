@@ -474,6 +474,8 @@ const LOCKED_REASON = msgOf('job.reason.locked');
 
 /** A chapter's job label: its title, or its number where the list has none */
 const labelOf = (c: Chapter) => (c.title === '' ? `Chapter ${c.number}` : c.title);
+// a release's group as the backend's row tags carry it, so two groups' files never share a name
+const groupTag = (c: Chapter): string => (c.group === '' ? '' : ` [${c.group}]`);
 
 /** Every 50th chapter is locked (a listing's coin lock), so a few show in dev. */
 function isMockLocked(number: number): boolean {
@@ -799,7 +801,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     if (runBundle) {
       return summary?.bundle ?? '';
     }
-    return j.volume ? `${j.title}${EXTENSIONS[runFormat]}` : `${title} ${j.number} - ${j.title}${EXTENSIONS[runFormat]}`;
+    return j.volume ? `${j.title}${EXTENSIONS[runFormat]}` : `${title} ${j.number} - ${j.title}${j.tags}${EXTENSIONS[runFormat]}`;
   }
   // the row as a phone shows it: its file while still in the app, and iOS's Books state
   function jobOf(j: Job): Job {
@@ -952,7 +954,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       booksRemoved: 0,
       error: '',
     };
-    kept = new Set(jobs.filter((j) => j.state === 'done').map(fileOf).filter((f) => f !== ''));
+    // as the backend, a raw run's output is a folder with nothing to hand over
+    kept =
+      runFormat === 'raw' ? new Set() : new Set(jobs.filter((j) => j.state === 'done').map(fileOf).filter((f) => f !== ''));
     inBooks = new Set();
     pushLog('info', cancelling ? `Cancelled: ${saved} saved` : `Finished: ${saved} saved`);
     if (failures.length > 0) {
@@ -1065,7 +1069,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
             ...jobs,
             {
               title: labelOf(c),
-              tags: '',
+              tags: groupTag(c),
               number: c.number,
               total: 0,
               done: 0,
@@ -1086,7 +1090,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
           ...jobs,
           {
             title: labelOf(c),
-            tags: '',
+            tags: groupTag(c),
             number: c.number,
             total: 0,
             done: 0,
@@ -1107,7 +1111,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         ...jobs,
         {
           title: labelOf(c),
-          tags: '',
+          tags: groupTag(c),
           number: c.number,
           total: fetching ? 0 : PAGES * STEPS_PER_PAGE,
           done: 0,
@@ -1132,14 +1136,14 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       if (c === undefined) {
         continue;
       }
-      const name = `${title} ${c.number} - ${labelOf(c)}${EXTENSIONS[options.format]}`;
+      const name = `${title} ${c.number} - ${labelOf(c)}${groupTag(c)}${EXTENSIONS[options.format]}`;
       const reasonMsg = msgOf('job.reason.exists', { name });
       pending = pending.filter((p) => p !== c);
       jobs = [
         ...jobs,
         {
           title: labelOf(c),
-          tags: '',
+          tags: groupTag(c),
           number: c.number,
           total: 0,
           done: 0,
@@ -1356,8 +1360,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     }
     if (scenario === 'done') {
       // a conversion warning on a chapter of the run (the second, 599 by default), one that is saved
-      const kept = picked.filter((_, i) => !exists || !EXISTS_AT.includes(i));
-      const warned = kept[1] ?? kept[0];
+      const notExisting = picked.filter((_, i) => !exists || !EXISTS_AT.includes(i));
+      const warned = notExisting[1] ?? notExisting[0];
       if (warned !== undefined) {
         pushLog('warn', `Chapter ${warned.number}: page 7 is AVIF but could not be converted; kept as is`);
       }
