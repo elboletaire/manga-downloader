@@ -212,7 +212,7 @@ run/gui/android:
 			echo no | $(AVDMANAGER) create avd -n '$(AVD)' -k '$(AVD_IMAGE)' -d pixel_8 || exit 1; \
 		fi; \
 		mkdir -p gui/build/bin/android && \
-		nohup sh -c "'$(EMULATOR)' -avd '$(AVD)' -no-snapshot-save -no-boot-anim $(if $(ANDROID_HEADLESS),-no-window) </dev/null >'gui/build/bin/android/emulator.log' 2>&1 &" >/dev/null 2>&1; \
+		( nohup sh -c 'i=3; while [ $$i -lt 64 ]; do eval "exec $$i>&-" 2>/dev/null; i=$$((i+1)); done; exec "$$@"' sh '$(EMULATOR)' -avd '$(AVD)' -no-snapshot-save -no-boot-anim $(if $(ANDROID_HEADLESS),-no-window) </dev/null >'gui/build/bin/android/emulator.log' 2>&1 & ) ; \
 		$(ADB) wait-for-device; \
 		i=0; until [ "$$($(ADB) shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do \
 			i=$$((i+1)); [ $$i -lt 180 ] || { echo "the emulator didn't boot, see gui/build/bin/android/emulator.log" >&2; exit 1; }; sleep 1; \
