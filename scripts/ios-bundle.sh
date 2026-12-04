@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Finishes a linked iOS app bundle and its PlugIns/*.appex (resources, DT* keys, signatures); a
-# profile for another app id fails here, not at upload. IOS_SHARE_PROFILE signs the extensions.
+# profile for another app id fails at build time. IOS_SHARE_PROFILE signs the extensions.
 #   scripts/ios-bundle.sh <app> <iphoneos|iphonesimulator> <identity> [profile]
 set -euo pipefail
 

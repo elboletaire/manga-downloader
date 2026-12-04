@@ -93,7 +93,7 @@
     "androidX64Kind": "Chromebook i emuladors",
     "foot": "Els executables del Windows no estan signats, així que el Windows t'avisarà la primera vegada. <a href=\"#faq-smartscreen\">Així pots saltar-te l'avís</a>.",
     "iosKind": "Aplicació per al mòbil i la tauleta",
-    "iosSourceKind": "Instal·la-la amb AltStore o SideStore",
+    "iosSourceKind": "Instal·la-la amb AltStore Classic o SideStore",
     "iosSource": "O enganxa aquesta URL d'origen a qualsevol de les dues apps: <code>{{altstoreSource}}</code>",
     "obtainium": "Actualitzacions amb Obtainium: afegeix <code>{{repo}}</code> i filtra els APK amb <code>arm64</code>."
   },
