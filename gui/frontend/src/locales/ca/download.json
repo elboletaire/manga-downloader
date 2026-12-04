@@ -34,6 +34,11 @@
     "files": "Fitxers"
   },
   "where": "{{what}} a <dir>{{dir}}</dir>",
+  "place": {
+    "iphone": "Fitxers › Al meu iPhone › Manga Downloader",
+    "ipad": "Fitxers › Al meu iPad › Manga Downloader",
+    "android": "Download › Manga Downloader"
+  },
   "progress": {
     "label": "Progrés general",
     "chapters": "{{done}} de {{total}} capítols acabats",

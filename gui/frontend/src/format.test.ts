@@ -142,6 +142,15 @@ describe('summarySentence', () => {
   });
 });
 
+describe('summarySentence with a place', () => {
+  it('names the folder the place gives instead of the path', () => {
+    const place = (dir: string) => `Files › On My iPhone › Manga Downloader${dir.replace('/out', '')}`;
+    expect(summarySentence({ ...base, saved: 3, dir: '/out/One Piece' }, en, place)).toBe(
+      'Saved 3 chapters to Files › On My iPhone › Manga Downloader/One Piece.',
+    );
+  });
+});
+
 describe('summary headline with existing files', () => {
   it('counts the chapters already in the folder', () => {
     expect(summaryHeadline({ ...base, saved: 2, existing: 3 }, en)).toBe('2 saved, 3 already downloaded');
