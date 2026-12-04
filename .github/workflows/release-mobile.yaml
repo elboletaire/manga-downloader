@@ -10,12 +10,11 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 # The iOS and Android apps, released by their own workflow so a failure here never
-# blocks release-gui.yaml. Only a numeric X.Y.Z tag with X >= 1 is uploaded; any other
-# tag is built and kept in the run's artifacts. Each job's signing is optional, see
-# REQUIRE_SIGNING below.
+# blocks release-gui.yaml. Only a numeric X.Y.Z tag with X >= 1 is released; any other
+# tag is only built, as a compile check. Signing is optional, see REQUIRE_SIGNING below.
 #
 # Signing secrets missing: the Android release is debug-signed and the iOS app is
 # unsigned, and neither is attached to the release.
@@ -48,7 +47,7 @@ jobs:
           echo "release=true" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
         else
-          echo "::notice::$TAG isn't a release version (X.Y.Z with X >= 1), so the mobile apps are built but not uploaded"
+          echo "::warning::$TAG isn't a release version (X.Y.Z with X >= 1, Y and Z up to 99), so the mobile apps are built but not released"
           echo "release=false" >> "$GITHUB_OUTPUT"
           echo "version=" >> "$GITHUB_OUTPUT"
         fi
@@ -57,6 +56,9 @@ jobs:
     name: Android
     needs: version
     runs-on: ubuntu-latest
+    # the only job that writes to the release
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
@@ -104,6 +106,11 @@ jobs:
     # a release build needs a release version, so any other tag gets a debug build
     # that only checks the apps compile; the ANDROID_* paths come from the runner
     - name: Build the Android apps
+      env:
+        # read by build.gradle only once ANDROID_KEYSTORE_FILE (set by setup) is there
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       run: |
         set -euo pipefail
         if [ "$RELEASE" = true ]; then
@@ -122,22 +129,12 @@ jobs:
         mv "$out/manga-downloader-x86_64.apk" "$out/manga-downloader-android-$TAG-x86_64.apk"
         mv "$out/manga-downloader.aab" "$out/manga-downloader-android-$TAG.aab"
         mv "$out/manga-downloader-mapping.txt" "$out/manga-downloader-android-$TAG-mapping.txt"
+        # only the APKs are attached, so the sums cover those
         (cd "$out" && sha256sum -- \
           "manga-downloader-android-$TAG-arm64.apk" \
-          "manga-downloader-android-$TAG-x86_64.apk" \
-          "manga-downloader-android-$TAG.aab" > "manga-downloader-android-$TAG-SHA256SUMS.txt")
+          "manga-downloader-android-$TAG-x86_64.apk" > "manga-downloader-android-$TAG-SHA256SUMS.txt")
         cat "$out/manga-downloader-android-$TAG-SHA256SUMS.txt"
-    # a debug-signed APK never goes on the release: each runner's debug key differs,
-    # so an installed copy couldn't be updated
-    - name: Attach the signed APKs to the release
-      if: env.RELEASE == 'true' && env.ANDROID_SIGNED == '1'
-      run: |
-        set -euo pipefail
-        out=gui/build/bin/android
-        gh release upload "$TAG" \
-          "$out/manga-downloader-android-$TAG-arm64.apk" \
-          "$out/manga-downloader-android-$TAG-x86_64.apk" \
-          "$out/manga-downloader-android-$TAG-SHA256SUMS.txt" --clobber
+    # kept before the attach, so a failed attach doesn't lose the build
     - uses: actions/upload-artifact@v7
       if: env.RELEASE == 'true'
       with:
@@ -149,6 +146,24 @@ jobs:
           gui/build/bin/android/manga-downloader-android-${{ env.TAG }}-mapping.txt
         retention-days: 30
         if-no-files-found: error
+    # a debug-signed APK never goes on the release: each runner's debug key differs,
+    # so an installed copy couldn't be updated
+    - name: Attach the signed APKs to the release
+      if: env.RELEASE == 'true' && env.ANDROID_SIGNED == '1'
+      run: |
+        set -euo pipefail
+        # a dispatch on a tag without a release has nowhere to attach to
+        if ! gh release view "$TAG" > /dev/null 2>&1; then
+          echo "::notice::there's no GitHub release for $TAG, so the APKs weren't attached"
+          exit 0
+        fi
+        out=gui/build/bin/android
+        gh release upload "$TAG" \
+          "$out/manga-downloader-android-$TAG-arm64.apk" \
+          "$out/manga-downloader-android-$TAG-x86_64.apk" \
+          "$out/manga-downloader-android-$TAG-SHA256SUMS.txt" --clobber
+    # the first AAB is uploaded by hand in Play Console, before PLAY_SERVICE_ACCOUNT_JSON
+    # is set; a re-run of the same tag fails here, as Play refuses a versionCode it has seen
     - name: Upload the AAB to Google Play
       if: env.HAS_PLAY_KEY == 'true' && env.RELEASE == 'true' && env.ANDROID_SIGNED == '1'
       uses: r0adkll/upload-google-play@v1.1.5
