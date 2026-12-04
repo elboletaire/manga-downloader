@@ -116,10 +116,9 @@ public class MainActivity extends AppCompatActivity {
         loadApplication();
     }
 
-    // Wails' onBackPressed() override is skipped when predictive back reaches the system's
-    // OnBackInvokedCallback, so Back is an OnBackPressedCallback here instead. With no history
-    // Back sends the task to the background: Wails' storeBridgeRef never frees the old
-    // global ref, so a finished Activity would leak and a new one would add a second WebView.
+    // Predictive back skips an onBackPressed() override, hence the callback. With no history Back
+    // sends the task to the background, since Wails' storeBridgeRef never frees the old global
+    // ref and a finished Activity would leak.
     private void registerBackNavigation() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

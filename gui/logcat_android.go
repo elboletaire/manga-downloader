@@ -83,6 +83,9 @@ func logcat(tag, line string) {
 		for n < len(line) && !utf8.RuneStart(line[n]) {
 			n--
 		}
+		if n == 0 { // no rune start in the chunk (binary output): cut it whole
+			n = min(len(line), logcatChunk)
+		}
 		cs := C.CString(line[:n])
 		C.logcatLine(ctag, cs)
 		C.free(unsafe.Pointer(cs))
