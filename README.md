@@ -21,7 +21,8 @@
 Manga Downloader downloads manga chapters from MangaDex and more than 500 other sites and
 packs them into CBZ, CBR, EPUB or PDF files, ready to read on your e-reader or in
 your favorite comic app. It comes as a **desktop app** for Windows, macOS and
-Linux, and as a **command line tool** for scripts, servers and Docker.
+Linux, as a **phone and tablet app** for Android (an iOS app is on its way), and
+as a **command line tool** for scripts, servers and Docker.
 
 <div align="center">
 
@@ -70,6 +71,8 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
   images.
 - **Desktop app**: native folder picker, and a window that follows your system's
   light or dark theme.
+- **Phone and tablet app** for Android, with the same series flow and no Library
+  (see [installing the mobile app](#installing-the-mobile-app)).
 
 ## Installation
 
@@ -130,6 +133,27 @@ The app checks for a newer release when it starts and offers to update itself.
 Settings (the gear icon, or Ctrl+, / ⌘,) turns that off and sets the app's
 language; the [app guide](docs/app.md#settings-and-the-update-check) says what
 the check sends.
+
+### Installing the mobile app
+
+The Android app runs on phones and tablets with Android 11 or newer. Download
+the APK for your device from the [releases page][releases]:
+
+- **`manga-downloader-android-<tag>-arm64.apk`** for nearly every phone and
+  tablet.
+- **`manga-downloader-android-<tag>-x86_64.apk`** for Chromebooks and emulators.
+
+Not sure which one? Pick `arm64`. `manga-downloader-android-<tag>-SHA256SUMS.txt`
+lists the checksums of both files. To install, open the APK in your browser's
+downloads or in a file manager, and allow installs from that app when Android
+asks (*Install unknown apps*). The app isn't on the Play Store, so Android may
+also warn that it comes from outside it.
+
+The iOS app is on its way to TestFlight and the App Store. It isn't on the
+releases page, so there's no link yet.
+
+For what the mobile app does differently from the desktop app, see the
+[app guide](docs/app.md#mobile-app-ios-and-android).
 
 ### Installing the command line tool
 
