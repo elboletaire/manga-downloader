@@ -1321,17 +1321,25 @@ public class WailsBridge {
 
     /**
      * Start a foreground service that keeps the process alive for long-running
-     * background work (with an ongoing notification). json: {"title","text"}.
+     * background work (with an ongoing notification). json: {"title","text"}, and
+     * "update": true to change the text of a running service (see
+     * updateForegroundNotification), which the Go side can only reach through here.
      */
     public void startForegroundService(final String json) {
         mainHandler.post(() -> {
             try {
                 String title = "Wails", text = "Running in the background";
+                boolean update = false;
                 try {
                     JSONObject o = new JSONObject(json);
                     title = o.optString("title", title);
                     text = o.optString("text", text);
+                    update = o.optBoolean("update", false);
                 } catch (Exception ignored) {
+                }
+                if (update) {
+                    updateForegroundNotification(title, text);
+                    return;
                 }
                 if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
                         "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
@@ -1350,16 +1358,33 @@ public class WailsBridge {
         });
     }
 
-    /** Stop the foreground service. */
+    /**
+     * Stop the foreground service. It's sent as a start, not stopService, so the
+     * service still gets its startForeground when the start before it is pending.
+     */
     public void stopForegroundService() {
         mainHandler.post(() -> {
             try {
-                activity.stopService(new Intent(activity, WailsForegroundService.class));
+                Intent i = new Intent(activity, WailsForegroundService.class);
+                i.setAction(WailsForegroundService.ACTION_STOP);
+                activity.startService(i);
                 emitEvent("android:foregroundService", "{\"running\":false}");
             } catch (Exception e) {
                 Log.e(TAG, "stopForegroundService failed", e);
             }
         });
+    }
+
+    /**
+     * Change the text of the running service's notification in place. It asks for no
+     * permission and does nothing once the service is down, so it can't leave a
+     * notification behind.
+     */
+    private void updateForegroundNotification(String title, String text) {
+        if (!WailsForegroundService.running) return;
+        NotificationManager nm = (NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.notify(WailsForegroundService.NOTIFICATION_ID,
+                WailsForegroundService.buildNotification(activity, title, text));
     }
 
     /**
