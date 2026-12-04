@@ -176,6 +176,7 @@ func (g *Grabber) IdentifySite() (Site, []error) {
 		// (e.g. mangahere's #chapterlist wrapper vs the themesia theme's).
 		NewPlainHTMLBrowser(g),
 		NewBaozimh(g),
+		NewZaimanhua(g),
 		NewWeebCentral(g),
 		NewLeerCapitulo(g),
 		NewMangak(g),
