@@ -42,7 +42,9 @@ from the real apps, so the safe areas and the system bars are the devices' own:
 - **iOS**: `capture.patch` (applied for the build only) makes the app read the mock query
   and a script from its environment, which `simctl launch` passes as `SIMCTL_CHILD_SHOT_Q`
   and `SIMCTL_CHILD_SHOT_JS`. One launch per shot, then `simctl io screenshot`. The
-  simulator's language follows the shot's (the iPad's status bar shows the date) and is put
+  simulator's language follows the shot's (the iPad's status bar shows the date), and the
+  iPad runs full-screen apps (`SBMedusaMultitaskingEnabled` off in SpringBoard's defaults:
+  a windowing mode adds the app's name to the status bar and a resize handle). Both are put
   back afterwards.
 - **Android**: the debug build's WebView has devtools on, so `cdp.mjs` moves the page to
   the mock query and runs the script through a port adb forwards. `adb exec-out screencap`

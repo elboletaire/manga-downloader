@@ -6,7 +6,7 @@
 #
 # usage: [SHOT_LANG=en|es|ca|ja|all] tools/store-shots/capture.sh [ios] [android] [--no-build]
 #   no platform means both; SHOT_LANG (default all) is the window's language;
-#   ANDROID_ONLY=phone|tablet takes only that emulator's sets;
+#   ANDROID_ONLY=phone|tablet takes only that emulator's sets, IOS_ONLY=iphone|ipad that simulator's;
 #   SHOTS="03-downloading 04-done" retakes only the shots named, keeping the others;
 #   --no-build reuses the apps in gui/build/bin (they must be VITE_MOCK=1 builds,
 #   the iOS one with capture.patch applied)
@@ -127,6 +127,12 @@ ios_device() { # simulator name, output folder, shots
   local was_langs was_region
   was_langs=$(xcrun simctl spawn "$udid" defaults read -g AppleLanguages | sed -n 's/^ *"\{0,1\}\([A-Za-z-]*\)"\{0,1\},\{0,1\}$/\1/p' | tr '\n' ' ')
   was_region=$(xcrun simctl spawn "$udid" defaults read -g AppleLocale)
+  # An iPad in a windowing mode (Windowed Apps, Stage Manager) names the app in its status bar
+  # and draws a resize handle on it. This is Settings' Full-Screen Apps, put back at the end;
+  # SpringBoard reads it at boot, which ios_language's restart gives it.
+  local was_windowing
+  was_windowing=$(xcrun simctl spawn "$udid" defaults read com.apple.springboard SBMedusaMultitaskingEnabled 2>/dev/null || true)
+  xcrun simctl spawn "$udid" defaults write com.apple.springboard SBMedusaMultitaskingEnabled -bool false
   xcrun simctl install "$udid" "$ROOT/gui/build/bin/ios/Manga Downloader.app"
   for lang in $LANGS; do
     # the iPad's status bar shows the date, so the system speaks the shot's language too
@@ -154,6 +160,11 @@ ios_device() { # simulator name, output folder, shots
   xcrun simctl ui "$udid" appearance light
   xcrun simctl terminate "$udid" $BUNDLE 2>/dev/null || true
   xcrun simctl uninstall "$udid" $BUNDLE
+  if [ -n "$was_windowing" ]; then
+    xcrun simctl spawn "$udid" defaults write com.apple.springboard SBMedusaMultitaskingEnabled -bool "$was_windowing"
+  else
+    xcrun simctl spawn "$udid" defaults delete com.apple.springboard SBMedusaMultitaskingEnabled
+  fi
   # shellcheck disable=SC2086
   ios_language "$udid" "${was_region:-en_US}" ${was_langs:-en}
   xcrun simctl status_bar "$udid" clear
@@ -257,8 +268,10 @@ android_shots() { # output folder, expected size, shots
   done
 }
 
-if [ $ios = 1 ]; then
+if [ $ios = 1 ] && [ "${IOS_ONLY:-iphone}" = iphone ]; then
   ios_device "$IPHONE" iphone-6.9 "$PHONE_SHOTS"
+fi
+if [ $ios = 1 ] && [ "${IOS_ONLY:-ipad}" = ipad ]; then
   ios_device "$IPAD" ipad-13 "$TABLET_SHOTS"
 fi
 
