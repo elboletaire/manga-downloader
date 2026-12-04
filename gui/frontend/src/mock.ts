@@ -41,9 +41,10 @@
 // ?platform=android|ios reports that phone platform (State.platform: the touch layout, without
 // the Library, the folder picker or the browser window); any other value, or none, is the
 // desktop. With done, a phone shows Open in Files and Share where the desktop has Open folder (scenario=done&platform=android).
-// An iPhone starts on EPUB unless &format or &epub says otherwise. On an iOS done run whose files are EPUB or PDF, the
-// summary offers Add to Books first; &books makes that share act as if Books took the files: they go, and are counted
-// as removed, unless the Remove from the app after adding to Books setting is off (on by default).
+// An iPhone starts on EPUB unless &format or &epub says otherwise. On an iOS done run whose files are EPUB or PDF, each
+// done row carries its file and a book button; &books makes addToBooks act as if Books took that row's file: the row
+// shows as in Books and, unless the Remove from the app after adding to Books setting is off (on by default), its file
+// goes and is counted as removed. Without &books the call only logs.
 // ?shared=<url> starts with a link a phone shared (State.sharedPending) until takeSharedURL takes it, as the
 // share extension hands it over; the window loads it once.
 //
@@ -473,6 +474,8 @@ const LOCKED_REASON = msgOf('job.reason.locked');
 
 /** A chapter's job label: its title, or its number where the list has none */
 const labelOf = (c: Chapter) => (c.title === '' ? `Chapter ${c.number}` : c.title);
+// a release's group as the backend's row tags carry it, so two groups' files never share a name
+const groupTag = (c: Chapter): string => (c.group === '' ? '' : ` [${c.group}]`);
 
 /** Every 50th chapter is locked (a listing's coin lock), so a few show in dev. */
 function isMockLocked(number: number): boolean {
@@ -654,9 +657,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   let runRows = 0;
   let jobs: Job[] = [];
   let summary: Summary | null = null;
-  // the output format the last run packed, and how many of its files are still in the folder (Books takes them away)
+  // the output format the last run packed, the files of it still in the folder (Books takes them away) and the ones Books has
   let runFormat: Options['format'] = options.format;
-  let filesKept = 0;
+  let kept = new Set<string>();
+  let inBooks = new Set<string>();
   // the chapters of the run that &exists left out as already in the folder
   let existing = 0;
   let log: LogLine[] = [];
@@ -747,7 +751,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     running,
     cancelling,
     run: { chapters: runChapters, bundle: runBundle, volumes: runVolumes, rows: runRows },
-    jobs: jobs.map((j) => ({ ...j })),
+    jobs: jobs.map(jobOf),
     summary: summary ? { ...summary, failures: [...summary.failures] } : null,
     options: { ...options },
     volumes: { text: volumesText, site: volumesSite, listed: volumesListed },
@@ -771,7 +775,6 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
     canShare: sharable(),
-    canAddToBooks: canAddToBooks(),
     canOpenFiles: platform !== 'desktop' && summary !== null,
     sharedPending: sharedLink !== '',
     sharedSeq,
@@ -788,12 +791,33 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         : { ...prefs },
   });
   const push = () => stateBus.emit(snapshot());
-  // a phone can share the last run's files while some are kept; Books takes an iOS EPUB or PDF run's (State.canAddToBooks)
+  // a phone can share the last run's files while some are kept
   function sharable(): boolean {
-    return platform !== 'desktop' && summary !== null && filesKept > 0;
+    return platform !== 'desktop' && summary !== null && kept.size > 0;
   }
-  function canAddToBooks(): boolean {
-    return platform === 'ios' && sharable() && (runFormat === 'epub' || runFormat === 'pdf');
+  const booksFormat = () => runFormat === 'epub' || runFormat === 'pdf';
+  // a done row's file: a bundle's, a volume's or a chapter's, as the run named it
+  function fileOf(j: Job): string {
+    if (runBundle) {
+      return summary?.bundle ?? '';
+    }
+    return j.volume ? `${j.title}${EXTENSIONS[runFormat]}` : `${title} ${j.number} - ${j.title}${j.tags}${EXTENSIONS[runFormat]}`;
+  }
+  // the row as a phone shows it: its file while still in the app, and iOS's Books state
+  function jobOf(j: Job): Job {
+    const out = { ...j };
+    const file = summary !== null && platform !== 'desktop' && j.state === 'done' ? fileOf(j) : '';
+    if (file !== '' && kept.has(file)) {
+      out.file = file;
+    }
+    if (platform === 'ios' && file !== '') {
+      if (inBooks.has(file)) {
+        out.books = 'added';
+      } else if (out.file !== undefined && booksFormat()) {
+        out.books = 'ready';
+      }
+    }
+    return out;
   }
 
   // what the state's library part says of the update: whether one runs, and how the last one ended
@@ -878,6 +902,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     selected = new Set<number>();
     jobs = [];
     summary = null;
+    kept = new Set();
+    inBooks = new Set();
     pushLog('info', `Loaded ${title}: ${chaptersText(chapters.length)}`);
     chaptersBus.emit(chapters);
     selectionBus.emit([]);
@@ -914,7 +940,6 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     const skipped = jobs.filter((j) => j.state === 'skipped' && j.reasonMsg?.key !== 'job.reason.exists').length;
     const bundled = runBundle;
     // each finished row is one file: a chapter, a volume or the bundle
-    filesKept = jobs.filter((j) => j.state === 'done').length;
     summary = {
       dir: options.outputDir,
       cancelled: cancelling,
@@ -929,6 +954,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       booksRemoved: 0,
       error: '',
     };
+    // as the backend, a raw run's output is a folder with nothing to hand over
+    kept =
+      runFormat === 'raw' ? new Set() : new Set(jobs.filter((j) => j.state === 'done').map(fileOf).filter((f) => f !== ''));
+    inBooks = new Set();
     pushLog('info', cancelling ? `Cancelled: ${saved} saved` : `Finished: ${saved} saved`);
     if (failures.length > 0) {
       pushLog('warn', `${failures.length} chapter(s) failed`);
@@ -1040,7 +1069,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
             ...jobs,
             {
               title: labelOf(c),
-              tags: '',
+              tags: groupTag(c),
               number: c.number,
               total: 0,
               done: 0,
@@ -1061,7 +1090,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
           ...jobs,
           {
             title: labelOf(c),
-            tags: '',
+            tags: groupTag(c),
             number: c.number,
             total: 0,
             done: 0,
@@ -1082,7 +1111,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         ...jobs,
         {
           title: labelOf(c),
-          tags: '',
+          tags: groupTag(c),
           number: c.number,
           total: fetching ? 0 : PAGES * STEPS_PER_PAGE,
           done: 0,
@@ -1107,14 +1136,14 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       if (c === undefined) {
         continue;
       }
-      const name = `${title} ${c.number} - ${labelOf(c)}${EXTENSIONS[options.format]}`;
+      const name = `${title} ${c.number} - ${labelOf(c)}${groupTag(c)}${EXTENSIONS[options.format]}`;
       const reasonMsg = msgOf('job.reason.exists', { name });
       pending = pending.filter((p) => p !== c);
       jobs = [
         ...jobs,
         {
           title: labelOf(c),
-          tags: '',
+          tags: groupTag(c),
           number: c.number,
           total: 0,
           done: 0,
@@ -1134,6 +1163,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     running = true;
     cancelling = false;
     runFormat = options.format;
+    kept = new Set();
+    inBooks = new Set();
     runChapters = list.length;
     runBundle = options.packAs === 'bundle';
     runVolumes = options.packAs === 'volumes' || options.packAs === 'parts';
@@ -1329,8 +1360,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     }
     if (scenario === 'done') {
       // a conversion warning on a chapter of the run (the second, 599 by default), one that is saved
-      const kept = picked.filter((_, i) => !exists || !EXISTS_AT.includes(i));
-      const warned = kept[1] ?? kept[0];
+      const notExisting = picked.filter((_, i) => !exists || !EXISTS_AT.includes(i));
+      const warned = notExisting[1] ?? notExisting[0];
       if (warned !== undefined) {
         pushLog('warn', `Chapter ${warned.number}: page 7 is AVIF but could not be converted; kept as is`);
       }
@@ -1412,6 +1443,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       volumesListed = 0;
       jobs = [];
       summary = null;
+      kept = new Set();
+      inBooks = new Set();
       chaptersBus.emit([]);
       selectionBus.emit([]);
       push();
@@ -1530,19 +1563,30 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       if (summary === null || !sharable()) {
         throw reject('errors.nothingToShare');
       }
-      if (books && canAddToBooks()) {
-        // as the backend logs it, whether or not the setting removes the files
-        const n = filesKept;
-        pushLog('info', `Added ${n} file(s) to Books (mock)`);
-        if (prefs.removeAfterBooks) {
-          filesKept = 0;
-          summary = { ...summary, booksRemoved: summary.booksRemoved + n };
-          pushLog('info', `Removed ${n} file(s) from the app: they're in Books now (mock)`);
-          push();
-        }
+      pushLog('info', `would share the last run's files (mock)`);
+    },
+    async addToBooks(name) {
+      if (platform !== 'ios') {
+        throw reject('errors.booksUnavailable');
+      }
+      if (summary === null || !kept.has(name)) {
+        throw reject('errors.nothingToShare');
+      }
+      if (!booksFormat()) {
+        throw reject('errors.booksUnavailable');
+      }
+      if (!books) {
+        pushLog('info', `would offer ${name} to Books (mock)`);
         return;
       }
-      pushLog('info', `would share the last run's files (mock)`);
+      pushLog('info', `Added ${name} to Books (mock)`);
+      inBooks.add(name);
+      if (prefs.removeAfterBooks) {
+        kept.delete(name);
+        summary = { ...summary, booksRemoved: summary.booksRemoved + 1 };
+        pushLog('info', `Removed ${name} from the app: it's in Books now (mock)`);
+      }
+      push();
     },
     async openInFiles() {
       if (platform === 'desktop') {
