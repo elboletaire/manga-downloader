@@ -3357,14 +3357,23 @@ a.version:hover {
 .app.mobile {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+
+  /* the bars, the cutout and the keyboard: env() on iOS, MainActivity's variables on Android,
+     whose WebView leaves the system bars out of env(). The page is edge to edge, so each
+     bar pads itself and its own background reaches the screen's edge */
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--inset-top, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--inset-right, 0px));
+  --safe-bars-bottom: max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px));
+  --safe-bottom: max(var(--safe-bars-bottom), var(--keyboard, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--inset-left, 0px));
 }
 
 .app.mobile input,
 .app.mobile select,
 .app.mobile textarea {
   font-size: 16px;
+  /* room over the keyboard when a focused field is scrolled into view */
+  scroll-margin-block: 16px;
 }
 
 .app.mobile > .view:not([hidden]) {
@@ -3375,7 +3384,12 @@ a.version:hover {
 }
 
 .app.mobile .source {
-  padding: 10px 12px 8px;
+  padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) 8px calc(12px + var(--safe-left));
+}
+
+.app.mobile .statusbar {
+  height: calc(30px + var(--safe-bottom));
+  padding: 0 calc(10px + var(--safe-right)) var(--safe-bottom) calc(8px + var(--safe-left));
 }
 
 /* the logo takes the room the URL needs; the simple view keeps it */
@@ -3422,7 +3436,7 @@ a.version:hover {
   flex-direction: column;
   flex: 1;
   gap: 0;
-  padding: 0;
+  padding: 0 var(--safe-right) 0 var(--safe-left);
   min-height: 0;
 }
 
@@ -3489,7 +3503,8 @@ a.version:hover {
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  padding-top: env(safe-area-inset-top);
+  /* the keyboard shortens the sheet, so its body scrolls a field above it */
+  padding: var(--safe-top) var(--safe-right) var(--keyboard, 0px) var(--safe-left);
   animation: slide-up 0.22s var(--ease);
 }
 
@@ -3512,7 +3527,7 @@ a.version:hover {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-bars-bottom);
 }
 
 .app.mobile .settings-dialog.sheet {
@@ -3521,7 +3536,7 @@ a.version:hover {
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   border: 0;
   border-radius: 0;
   animation: none;
@@ -3533,7 +3548,7 @@ a.version:hover {
   bottom: 0;
   left: 0;
   height: auto;
-  padding-top: env(safe-area-inset-top);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   border: 0;
   border-radius: 0;
 }
@@ -3567,7 +3582,8 @@ a.version:hover {
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding-block: 6px;
+    padding-top: calc(6px + var(--safe-top));
+    padding-bottom: 6px;
   }
 
   /* a zero basis: the URL box's own width would push the filters onto a line of their own */

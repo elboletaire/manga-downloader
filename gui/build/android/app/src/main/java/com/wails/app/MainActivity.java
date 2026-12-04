@@ -38,9 +38,15 @@ import androidx.annotation.Nullable;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.webkit.ScriptHandler;
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import org.json.JSONObject;
 
@@ -50,7 +56,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * MainActivity hosts the WebView and manages the Wails application lifecycle.
@@ -72,6 +80,10 @@ public class MainActivity extends AppCompatActivity {
     // network/screen broadcasts don't wake the app.
     private boolean systemReceiversRegistered = false;
     private WebViewAssetLoader assetLoader;
+
+    // The script that sets the window insets on the page, and its registration for new documents
+    private String insetsScript = "";
+    private ScriptHandler insetsHandler;
 
     // The Go-side dialog ID of the in-flight file picker (-1 when idle)
     private int pendingFilePickerCallbackID = -1;
@@ -110,6 +122,7 @@ public class MainActivity extends AppCompatActivity {
         // Set up WebView
         setupWebView();
         registerBackNavigation();
+        registerInsets();
         applySystemBars();
 
         // Load the application
@@ -130,6 +143,43 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
+    }
+
+    // From API 35 the page draws under the system bars, and WebView's env(safe-area-inset-*) only
+    // counts them on newer WebViews. So the bars, the cutout and the keyboard reach the page as
+    // CSS variables in CSS px (--inset-*, --keyboard), which styles.css pads with.
+    private void registerInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_container), (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            int keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            float density = getResources().getDisplayMetrics().density;
+            String script = String.format(Locale.ROOT,
+                    "(function(s){s.setProperty('--inset-top','%.2fpx');s.setProperty('--inset-right','%.2fpx');"
+                            + "s.setProperty('--inset-bottom','%.2fpx');s.setProperty('--inset-left','%.2fpx');"
+                            + "s.setProperty('--keyboard','%.2fpx');})(document.documentElement.style);",
+                    bars.top / density, bars.right / density, bars.bottom / density, bars.left / density,
+                    keyboard / density);
+            if (!script.equals(insetsScript)) {
+                insetsScript = script;
+                applyInsets(keyboard > 0);
+            }
+            return insets;
+        });
+    }
+
+    // Sets the insets on the page shown and on every later document before it paints. With the
+    // keyboard up the focused field is scrolled into what is left of the window.
+    private void applyInsets(boolean keyboardUp) {
+        if (webView == null || insetsScript.isEmpty()) return;
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            if (insetsHandler != null) insetsHandler.remove();
+            insetsHandler = WebViewCompat.addDocumentStartJavaScript(webView, insetsScript,
+                    Collections.singleton("*"));
+        }
+        String reveal = "requestAnimationFrame(function(){var a=document.activeElement;"
+                + "if(a&&a!==document.body)a.scrollIntoView({block:'nearest'});});";
+        webView.evaluateJavascript(keyboardUp ? insetsScript + reveal : insetsScript, null);
     }
 
     // The bar colours follow the theme. From API 35 the activity is edge-to-edge and ignores
@@ -293,6 +343,8 @@ public class MainActivity extends AppCompatActivity {
                 super.onPageFinished(view, url);
                 if (DEBUG) Log.d(TAG, "Page loaded: " + url);
                 bridge.onPageFinished(url);
+                // for a WebView without document-start scripts, which got no insets yet
+                applyInsets(false);
                 // Now that JS listeners are mounted, push a snapshot of the
                 // current battery / network / theme so the UI starts populated.
                 emitSystemSnapshot();
