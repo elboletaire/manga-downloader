@@ -24,8 +24,9 @@
 // out as already in the folder, at the top and counted apart in the summary, and
 // &fetching has each chapter's row spend its
 // first few ticks fetching its page list (frozen, the newest rows are still
-// fetching), &format=cbz|cbr|raw|epub|pdf starts the output in that format (&epub is &format=epub), &prompt
-// (with update) makes the update one-click and opens its prompt on load, &shot
+// fetching), &format=cbz|cbr|raw|epub|pdf starts the output in that format
+// (&epub is &format=epub), &prompt (with update) makes the update one-click
+// and opens its prompt on load, &shot
 // uses production release versions and a macOS output path (for screenshots),
 // &nosimple turns the simpleStart pref off (an empty window opens on the full view),
 // &startlibrary turns the startOnLibrary pref on (a fresh launch opens on the Library),
@@ -787,7 +788,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         : { ...prefs },
   });
   const push = () => stateBus.emit(snapshot());
-  // the files of the last run a phone can share, and the ones Books takes an EPUB or PDF run's files as
+  // a phone can share the last run's files while some are kept; Books takes an iOS EPUB or PDF run's (State.canAddToBooks)
   function sharable(): boolean {
     return platform !== 'desktop' && summary !== null && filesKept > 0;
   }
