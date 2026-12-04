@@ -1767,6 +1767,29 @@ fieldset[aria-disabled='true'] .check {
   padding: 0 16px;
 }
 
+.jobs.with-books .job {
+  grid-template-columns: 18px minmax(0, 1fr) 44px;
+}
+
+.job-books {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+.job-books[aria-disabled='true'] {
+  opacity: 0.7;
+}
+
+.job-books.in-books {
+  color: var(--success);
+}
+
 .job-icon {
   display: grid;
   place-items: center;
