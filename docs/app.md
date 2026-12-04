@@ -421,23 +421,23 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   folder itself when nothing was saved. On Android, the phone's storage root opens
   first, and only if that fails too, the share sheet with the saved files. The phone's
   dock shows it as a folder button, icon only.
-- **Add to Books** is on iPhone and iPad, for EPUB and PDF runs. It's the run
-  summary's first button, tinted, with *Open in Files* after it. It opens the share
-  sheet with the run's files, and choosing Books adds a copy of each to the Books app.
-  The Log bar says how many were added. Cancelling the sheet, or sending the files to
-  another app, leaves them where they are.
+- **Add to Books** is on iPhone and iPad, for EPUB and PDF files. Each finished
+  chapter or volume in *Activity* has a book button at the end of its row. Tapping
+  it opens the share sheet with that one file. Choosing Books adds a copy to the
+  Books app, the Log bar says so, and the button turns into a book mark reading
+  *in Books*. Cancelling the sheet, or sending the file to another app, leaves the
+  file where it is and the button ready. Rows can be added one after another, each
+  with its own sheet.
 - **Removing the files after Books.** With *Remove from the app after adding to Books*
-  on, the default under *Settings*, the app then deletes the files Books took from its
-  own folder. It removes the series folder too, when *Series folders* is on and that
-  leaves it empty. Only the files of that run are removed, and only once Books has
-  them. The summary's note says how many went. Removed files aren't seen by *Skip
-  existing files*, so downloading them again fetches them again. Turn the switch off
-  to keep the app's copies.
+  on, the default under *Settings*, the app then deletes each file Books took from
+  its own folder, once Books has it. It removes the series folder too, when *Series
+  folders* is on and that leaves it empty. The summary's note says how many went.
+  Removed files aren't seen by *Skip existing files*, so downloading them again
+  fetches them again. Turn the switch off to keep the app's copies.
 - **Share** sends the last run's files to another app through the system share
   sheet, such as a CBZ to a reader. It's in the run summary, after *Open in Files*,
-  for CBZ and CBR and on Android; EPUB and PDF on iPhone and iPad use *Add to Books*
-  instead. Raw folder output can't be shared, since its files are folders, so the
-  button isn't offered after one.
+  for every format. Raw folder output can't be shared, since its files are folders,
+  so the button isn't offered after one.
 - **Open a link from another app.** On Android, share a series' link from your
   browser to Manga Downloader. On iPhone and iPad, choose Manga Downloader in the
   share sheet of Safari or another app. The first link in the shared text loads
