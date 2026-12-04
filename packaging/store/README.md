@@ -26,7 +26,7 @@ The text never names a third-party site or brand (App Store guideline 5.2.3, Goo
 
 Banned names are `mangadex`, `cloudflare`, every hostname in the README's supported-sites table (matched as substrings), each host's second-level label (a suffix part of three characters or fewer, like `my` in `maid.my.id`, is skipped) and the platform and publisher names in `BRANDS` in the script (`naver`, `webtoon`, `comici`, `shueisha`, ...), matched as whole words. The Notes column isn't scanned, since series titles there are plain words. Add a brand to `BRANDS` when a note starts naming a new platform. The table is read at run time, so the list follows it. Its row count must equal its own "Show all N" line, so a partial read fails. A few labels that are real words are allowed in `ALLOWED_LABELS` in the script.
 
-The listings' privacy URLs (`/privacy/` and its `es`, `ca` and `ja` versions) point at a page added on `feat/mobile-privacy`. That page has to be published before release, or the stores' privacy links 404.
+The listings' privacy URLs (`/privacy/` and its `es`, `ca` and `ja` versions) point at the website's privacy page (`docs/privacy*.md`). It has to be published before release, or the stores' privacy links 404.
 
 ## Console answers
 
