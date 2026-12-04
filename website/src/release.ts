@@ -221,6 +221,7 @@ export const ASSET_KEYS = [
   'linux-386.tar.gz',
   'android-arm64.apk',
   'android-x86_64.apk',
+  'ios.ipa',
 ] as const
 
 /** Older keys to try when a release lacks the key's file, e.g. before the DMG existed. */
@@ -234,6 +235,7 @@ const ANDROID_APK = 'android-arm64.apk'
 export function assetNameForKey(tag: string, key: string): string {
   if (key.startsWith('gui-')) return `manga-downloader-gui-${tag}-${key.slice(4)}`
   if (key.startsWith('android-')) return `manga-downloader-android-${tag}-${key.slice(8)}`
+  if (key === 'ios.ipa') return `manga-downloader-ios-${tag}.ipa`
   return `manga-downloader-${tag}-${key}`
 }
 

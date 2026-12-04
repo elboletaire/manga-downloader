@@ -1,12 +1,14 @@
 import type { Release as PageRelease } from '../src/release.ts'
 
-export type OSKey = 'windows' | 'macos' | 'linux' | 'android'
+export type OSKey = 'windows' | 'macos' | 'linux' | 'android' | 'ios'
 
 export interface Stats {
   total: number
   byOS: Record<OSKey, number>
   dockerPulls: number | null
   latest: PageRelease | null
+  /** The published releases (no drafts or pre-releases), newest first, for the AltStore source. */
+  releases: Release[]
 }
 
 interface Asset {
@@ -14,9 +16,11 @@ interface Asset {
   download_count: number
 }
 
-interface Release {
+export interface Release {
   tag_name: string
   html_url?: string
+  published_at?: string
+  body?: string | null
   draft?: boolean
   prerelease?: boolean
   assets: (Asset & { browser_download_url?: string; size?: number })[]
@@ -24,15 +28,17 @@ interface Release {
 
 /**
  * Determine the OS from an asset name.
- * - Names containing `.md5`, `.sha256`, `checksums` → null
+ * - Names ending in `.md5`, `.sha256`, `.txt`, or containing `checksums`, `sha256sums` → null
  * - Names containing `-windows-` → windows
  * - Names containing `-darwin-` or `-macos-` → macos
  * - Names containing `-linux-` → linux
  * - Names containing `-android-` → android
+ * - Names containing `-ios-` → ios
  * - Otherwise → null
  */
 export function assetOS(name: string): OSKey | null {
-  if (/\.(md5|sha256)$/.test(name) || /checksums|sha256sums/i.test(name)) {
+  // The Android certificate fingerprint is a .txt, and would otherwise count as an android download.
+  if (/\.(md5|sha256|txt)$/.test(name) || /checksums|sha256sums/i.test(name)) {
     return null
   }
   if (name.includes('-windows-')) {
@@ -46,6 +52,9 @@ export function assetOS(name: string): OSKey | null {
   }
   if (name.includes('-android-')) {
     return 'android'
+  }
+  if (name.includes('-ios-')) {
+    return 'ios'
   }
   return null
 }
@@ -76,10 +85,10 @@ export function latestRelease(releases: Release[]): PageRelease | null {
 /**
  * Sum downloads from releases, grouping by OS.
  * Only assets whose assetOS() isn't null are counted.
- * total is the sum of the four OSes.
+ * total is the sum of the five OSes.
  */
 export function sumDownloads(releases: Release[]): { total: number; byOS: Record<OSKey, number> } {
-  const byOS: Record<OSKey, number> = { windows: 0, macos: 0, linux: 0, android: 0 }
+  const byOS: Record<OSKey, number> = { windows: 0, macos: 0, linux: 0, android: 0, ios: 0 }
   let total = 0
 
   for (const release of releases) {
@@ -154,8 +163,9 @@ export async function fetchStats(fetchFn: typeof fetch = fetch): Promise<Stats |
     const { total, byOS } = sumDownloads(releases)
     const dockerPulls = await fetchDockerPulls(fetchFn)
     const latest = latestRelease(releases)
+    const published = releases.filter((release) => !release.draft && !release.prerelease)
 
-    return { total, byOS, dockerPulls, latest }
+    return { total, byOS, dockerPulls, latest, releases: published }
   } catch (error) {
     console.warn(`Failed to fetch stats: ${error instanceof Error ? error.message : String(error)}`)
     return null
@@ -243,6 +253,7 @@ export function renderStats(stats: Stats | null, labels: StatsLabels = EN_LABELS
     result['stats:macos'] = ''
     result['stats:linux'] = ''
     result['stats:android'] = ''
+    result['stats:ios'] = ''
     return result
   }
 
@@ -258,7 +269,7 @@ export function renderStats(stats: Stats | null, labels: StatsLabels = EN_LABELS
   result['stats:hero'] = heroHtml
 
   // Platform stats
-  const platforms: OSKey[] = ['windows', 'macos', 'linux', 'android']
+  const platforms: OSKey[] = ['windows', 'macos', 'linux', 'android', 'ios']
   for (const os of platforms) {
     const count = stats.byOS[os]
     if (count > 0) {
