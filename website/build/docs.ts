@@ -4,6 +4,7 @@
 
 import path from 'node:path'
 import { Marked, type Token } from 'marked'
+import { LANG_INFO, type Lang } from '../src/lang.ts'
 import { forcedTheme, schemeMedia, THEME_KEY, themeScript } from '../src/theme.ts'
 
 export const REPO = 'https://github.com/elboletaire/manga-downloader'
@@ -13,6 +14,8 @@ export interface Manual {
   source: string
   /** The page's path under the site root, with a trailing slash. */
   path: string
+  /** The page's language, English when unset. */
+  lang?: Lang
   title: string
   description: string
 }
@@ -29,6 +32,34 @@ export const MANUALS: Manual[] = [
     path: 'docs/app/',
     title: 'manga downloader desktop app manual: step by step',
     description: "How to load a series, pick chapters, pack them and set the app's options, from the first launch to the update check.",
+  },
+  // The privacy policy in each language, at the same paths as the home pages' languages.
+  {
+    source: 'docs/privacy.md',
+    path: 'privacy/',
+    title: 'manga downloader privacy policy',
+    description: 'What the manga downloader apps send, store and never do: no accounts, ads or analytics, and how to turn off the update check.',
+  },
+  {
+    source: 'docs/privacy.es.md',
+    path: 'es/privacy/',
+    lang: 'es',
+    title: 'Política de privacidad de manga downloader',
+    description: 'Qué envían y guardan las apps de manga downloader, qué no hacen y cómo desactivar la comprobación de actualizaciones.',
+  },
+  {
+    source: 'docs/privacy.ca.md',
+    path: 'ca/privacy/',
+    lang: 'ca',
+    title: 'Política de privacitat de manga downloader',
+    description: "Què envien i desen les apps de manga downloader, què no fan i com desactivar la comprovació d'actualitzacions.",
+  },
+  {
+    source: 'docs/privacy.ja.md',
+    path: 'ja/privacy/',
+    lang: 'ja',
+    title: 'manga downloaderのプライバシーポリシー',
+    description: 'manga downloaderのアプリが送るもの、保存するもの、しないこと。アップデート確認をオフにする方法。',
   },
 ]
 
@@ -151,14 +182,15 @@ function schemeScript(): string {
 /** Renders one manual to its full page. `assets` are the repo files its pages reference. */
 export function buildManual(manual: Manual, markdown: string, options: PageOptions): { html: string; assets: string[] } {
   const { base, siteURL, stylesheet, brand, media } = options
+  const lang = manual.lang ?? 'en'
   const { html: body, assets } = rewriteLinks(renderMarkdown(markdown), manual.source, base, media)
   const url = siteURL + manual.path
   const image = siteURL + 'opengraph.png'
   const html = `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="content-language" content="en" />
+    <meta http-equiv="content-language" content="${lang}" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${manual.title}</title>
     <meta name="description" content="${manual.description}" />
@@ -173,7 +205,7 @@ export function buildManual(manual: Manual, markdown: string, options: PageOptio
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="manga downloader" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content="${LANG_INFO[lang].ogLocale}" />
     <meta property="og:title" content="${manual.title}" />
     <meta property="og:description" content="${manual.description}" />
     <meta property="og:url" content="${url}" />

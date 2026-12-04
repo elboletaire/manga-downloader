@@ -85,7 +85,7 @@ function sitemap(): string {
     .map(([l, href]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${href}" />`)
     .join('\n')
   const urls = LANGS.map((l) => `  <url>\n    <loc>${pageURL(l)}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alts}\n  </url>`).join('\n')
-  // English only, so no hreflang alternates.
+  // No hreflang alternates: the manuals are English, and the privacy pages aren't linked to each other as translations.
   const manuals = MANUALS.map((m) => `  <url>\n    <loc>${siteURL}${m.path}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`).join('\n')
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -162,6 +162,7 @@ async function renderPage(html: string, lang: Lang): Promise<string> {
     .replaceAll('%OG_IMAGE%', siteURL + LANG_INFO[lang].ogImage)
     .replace('%SOFTWARE_VERSION%', () => softwareLine)
     .replaceAll('%SITE_URL%', siteURL)
+    .replaceAll('%PRIVACY%', base + LANG_INFO[lang].path + 'privacy/')
     .replaceAll('%BASE%', base)
 }
 

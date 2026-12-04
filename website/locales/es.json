@@ -266,7 +266,8 @@
     "releases": "Versiones",
     "cliManual": "Manual de la CLI",
     "appManual": "Manual de la aplicación",
-    "issue": "Informar de un problema"
+    "issue": "Informar de un problema",
+    "privacy": "Política de privacidad"
   },
   "languageBanner": {
     "en": {

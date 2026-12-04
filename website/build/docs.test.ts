@@ -87,6 +87,26 @@ describe('rewriteTarget with a media resolver', () => {
   })
 })
 
+describe('the privacy policy pages', () => {
+  it('has one page per language at the home pages\' paths', () => {
+    const paths = MANUALS.filter((m) => m.source.startsWith('docs/privacy')).map((m) => [m.path, m.lang ?? 'en'])
+    expect(paths).toEqual([
+      ['privacy/', 'en'],
+      ['es/privacy/', 'es'],
+      ['ca/privacy/', 'ca'],
+      ['ja/privacy/', 'ja'],
+    ])
+  })
+
+  it('renders in its own language, with the matching locale', () => {
+    const es = MANUALS.find((m) => m.path === 'es/privacy/')!
+    const { html } = buildManual(es, '# Política de privacidad\n', options)
+    expect(html).toContain('<html lang="es">')
+    expect(html).toContain('<meta http-equiv="content-language" content="es" />')
+    expect(html).toContain('<meta property="og:locale" content="es_ES" />')
+  })
+})
+
 describe('buildManual', () => {
   it('applies the stored theme to the light/dark sources at the end of the body', () => {
     const cli = MANUALS.find((m) => m.source === 'docs/cli.md')!
