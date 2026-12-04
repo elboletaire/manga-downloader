@@ -60,3 +60,18 @@ describe('the phone layout', () => {
     expect(rules.filter((sel) => !sel.startsWith('.app.mobile'))).toEqual([]);
   });
 });
+
+describe('touch-action', () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('sets manipulation on the root so iOS never joins quick taps into a double-click', () => {
+    const rule = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+      (m) => m[1].split(',').map((s) => s.trim()).includes(':root') && m[2].includes('touch-action'),
+    );
+    expect(rule?.[2]).toMatch(/touch-action:\s*manipulation/);
+  });
+
+  it('never sets touch-action: auto', () => {
+    expect(bare).not.toMatch(/touch-action:\s*auto/);
+  });
+});
