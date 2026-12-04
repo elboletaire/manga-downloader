@@ -1100,6 +1100,11 @@ body:has(.lang-banner:not([hidden])) {
   border: 1px solid var(--border);
 }
 
+/* the Android card has no desktop sibling, so it takes the grid's bottom row */
+.platform-wide {
+  grid-column: 1 / -1;
+}
+
 .platform h4 {
   font-size: 1.15rem;
   font-weight: 650;

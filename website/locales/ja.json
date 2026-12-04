@@ -4,8 +4,8 @@
     "description_one": "無料のデスクトップアプリ・Androidアプリ、そしてCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux、Android対応。",
     "description_other": "無料のデスクトップアプリ・Androidアプリ、そしてCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux、Android対応。",
     "socialTitle": "manga downloader：漫画のチャプター → 電子書籍リーダー対応のCBZ・EPUB",
-    "socialDescription_one": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリとCLI。無料でオープンソースです。",
-    "socialDescription_other": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリとCLI。無料でオープンソースです。",
+    "socialDescription_one": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリ・Androidアプリ、そしてCLI。無料でオープンソースです。",
+    "socialDescription_other": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリ・Androidアプリ、そしてCLI。無料でオープンソースです。",
     "imageAlt": "manga downloaderのマスコット、猫の形をした開いた本。キャッチコピー「漫画のチャプター → 電子書籍リーダー対応のCBZ・EPUB」と並んでいる。",
     "jsonLdDescription_one": "MangaDexほか{{count}}サイトの漫画の話をダウンロードし、電子書籍リーダーや漫画アプリ向けのCBZ、CBR、EPUB、PDFファイルにまとめる、デスクトップアプリとコマンドラインツール。ライブラリに登録した作品は、新しい話だけをダウンロードして最新の状態に保ちます。",
     "jsonLdDescription_other": "MangaDexほか{{count}}サイトの漫画の話をダウンロードし、電子書籍リーダーや漫画アプリ向けのCBZ、CBR、EPUB、PDFファイルにまとめる、デスクトップアプリとコマンドラインツール。ライブラリに登録した作品は、新しい話だけをダウンロードして最新の状態に保ちます。",
@@ -83,12 +83,14 @@
   },
   "downloads": {
     "title": "すべてのダウンロード",
-    "intro": "最新リリース：<a href=\"{{repo}}/releases/latest\" data-release-tag>GitHub</a>。迷ったら、PCならたいていx64、Macならユニバーサル版です。Android版のAPKは同じリリースページにあります。",
+    "intro": "最新リリース：<a href=\"{{repo}}/releases/latest\" data-release-tag>GitHub</a>。迷ったら、PCならたいていx64、Macならユニバーサル版です。",
     "legacy32": "32ビット（旧版）",
     "windowsInstaller": "デスクトップアプリ：インストーラー",
     "windowsPortable": "デスクトップアプリ：ポータブル版（zip）",
     "bit32": "32ビット",
     "appleSilicon": "Appleシリコン",
+    "androidKind": "スマホ・タブレットアプリ",
+    "androidX64": "x64（Chromebook・エミュレーター用）",
     "foot": "Windows版のビルドには署名がないため、Windowsでは初回に警告が表示されます。<a href=\"#faq-smartscreen\">回避する方法はこちら</a>。"
   },
   "library": {
@@ -297,7 +299,8 @@
       "genericDetail": "下のダウンロード一覧から、お使いのシステムを選んでください",
       "forOS": "{{os}}版をダウンロード",
       "latest": "GitHubの最新リリース",
-      "desktopApp": "デスクトップアプリ {{tag}}"
+      "desktopApp": "デスクトップアプリ {{tag}}",
+      "androidApp": "Androidアプリ {{tag}}"
     },
     "copy": {
       "label": "コマンドをコピー",
