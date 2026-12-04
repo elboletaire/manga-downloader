@@ -13,9 +13,10 @@ import (
 
 func TestIOSFilesURL(t *testing.T) {
 	for dir, want := range map[string]string{
-		"/var/mobile/Containers/Data/Application/ABC/Documents":           "shareddocuments:///var/mobile/Containers/Data/Application/ABC/Documents",
-		"/var/mobile/Containers/Data/Application/ABC/Documents/One Piece": "shareddocuments:///var/mobile/Containers/Data/Application/ABC/Documents/One%20Piece",
-		"/var/mobile/Documents/Café #1?":                                  "shareddocuments:///var/mobile/Documents/Caf%C3%A9%20%231%3F",
+		"/var/mobile/Containers/Data/Application/ABC/Documents":                   "shareddocuments:///var/mobile/Containers/Data/Application/ABC/Documents",
+		"/var/mobile/Containers/Data/Application/ABC/Documents/One Piece":         "shareddocuments:///var/mobile/Containers/Data/Application/ABC/Documents/One%20Piece",
+		"/var/mobile/Documents/Café #1?":                                          "shareddocuments:///var/mobile/Documents/Caf%C3%A9%20%231%3F",
+		"/private/var/mobile/Containers/Data/Application/ABC/Documents/One Piece": "shareddocuments:///var/mobile/Containers/Data/Application/ABC/Documents/One%20Piece",
 	} {
 		if got := iosFilesURL(dir); got != want {
 			t.Errorf("iosFilesURL(%q) = %q, want %q", dir, got, want)

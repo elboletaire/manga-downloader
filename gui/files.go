@@ -66,6 +66,11 @@ func (a *App) filesFolder() (string, error) {
 
 // iosFilesURL is the shareddocuments link that opens the Files app at abs
 func iosFilesURL(abs string) string {
+	// Files only recognises the /var form of the container that FileManager reports
+	if rest, ok := strings.CutPrefix(abs, "/private/var/"); ok {
+		abs = "/var/" + rest
+	}
+
 	return "shareddocuments://" + (&url.URL{Path: abs}).EscapedPath()
 }
 

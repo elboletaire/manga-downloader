@@ -65,8 +65,7 @@ func (r *wailsRuntime) Share(paths []string) error {
 	return shareFiles(paths)
 }
 
-// OpenFiles implements sink. It opens the Files app through the platform's own
-// call (openFilesNative), which is per platform, and is refused on desktop.
+// OpenFiles implements sink through openFilesNative, per platform; refused on desktop.
 func (r *wailsRuntime) OpenFiles(folderURL string, fallback []string) error {
 	if !isMobile() {
 		return uiErr("errors.filesDesktop", nil, nil)

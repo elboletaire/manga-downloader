@@ -234,6 +234,7 @@ func mobileOutputDir() string {
 
 		return filepath.Join(home, "Documents")
 	}
+
 	return filepath.Join(androidStorageRoots()[0], "Download", "Manga Downloader")
 }
 
