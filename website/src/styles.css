@@ -1087,11 +1087,19 @@ body:has(.lang-banner:not([hidden])) {
   font-size: 0.95rem;
 }
 
-/* four platforms: two rows of two, as four in a row would wrap the kind lines */
+/* desktop platforms three across, the two mobile ones below */
 .downloads-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
+}
+
+.downloads-grid > .platform {
+  grid-column: span 2;
+}
+
+.downloads-grid > .platform:nth-child(n + 4) {
+  grid-column: span 3;
 }
 
 .platform {
@@ -1158,6 +1166,12 @@ body:has(.lang-banner:not([hidden])) {
   overflow-wrap: anywhere;
 }
 
+.platform-note {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 .platform-stats {
   margin-top: 8px;
   margin-bottom: 6px;
@@ -1178,6 +1192,10 @@ body:has(.lang-banner:not([hidden])) {
 @media (max-width: 860px) {
   .downloads-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .downloads-grid > .platform {
+    grid-column: auto;
   }
 }
 
