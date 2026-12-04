@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/elboletaire/manga-downloader/core"
@@ -247,7 +248,14 @@ func androidStorageRoots() []string {
 		root = "/storage/emulated/0"
 	}
 
-	return []string{root, "/storage/emulated/0", "/sdcard"}
+	roots := []string{root}
+	for _, alias := range []string{"/storage/emulated/0", "/sdcard"} {
+		if !slices.Contains(roots, alias) {
+			roots = append(roots, alias)
+		}
+	}
+
+	return roots
 }
 
 // optionsOf returns the options the window shows for s
