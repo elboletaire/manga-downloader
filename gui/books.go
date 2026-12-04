@@ -19,6 +19,9 @@ const booksActivity = "com.apple.UIKit.activity.OpenInIBooks"
 type booksHandoff struct {
 	id    uint64
 	paths []string
+	// out and dir are the output folder and the run's folder when the sheet opened,
+	// so a later change of either can't widen what gets removed
+	out, dir string
 }
 
 // bookApp is the app the native share callback reaches, set in main before the window runs
@@ -55,22 +58,31 @@ func shareFinished(id uint64, activity string, completed bool) {
 
 // startBooksShare records the handoff and opens the share sheet for it
 func (a *App) startBooksShare(paths []string) error {
+	out, err := filepath.Abs(optionsOf(a.ctrl.Settings()).OutputDir)
+	if err != nil {
+		return err
+	}
+	dir := ""
+	if s := a.ctrl.Summary(); s != nil {
+		dir = s.Dir
+	}
 	a.booksMu.Lock()
 	a.booksSeq++
 	id := a.booksSeq
-	a.books = &booksHandoff{id: id, paths: append([]string(nil), paths...)}
+	a.books = &booksHandoff{id: id, paths: append([]string(nil), paths...), out: out, dir: dir}
 	a.booksMu.Unlock()
 
-	err := a.sink.ShareForBooks(paths, id)
-	if err != nil {
+	if err := a.sink.ShareForBooks(paths, id); err != nil {
 		a.booksMu.Lock()
 		if a.books != nil && a.books.id == id {
 			a.books = nil
 		}
 		a.booksMu.Unlock()
+
+		return err
 	}
 
-	return err
+	return nil
 }
 
 // booksShareFinished runs when the share sheet closes. A handoff is used once,
@@ -117,16 +129,13 @@ func strictlyInside(root, path string) bool {
 // handed over, is still among the saved ones, and is a regular file strictly
 // inside the output folder, symlinks resolved; nothing else is touched.
 func (a *App) removeHandedOver(h *booksHandoff) {
-	out, err := filepath.Abs(optionsOf(a.ctrl.Settings()).OutputDir)
-	if err != nil {
-		return
-	}
+	out := h.out
 	outReal, err := filepath.EvalSymlinks(out)
 	if err != nil {
 		return
 	}
 	sum := a.ctrl.Summary()
-	if sum == nil {
+	if sum == nil || sum.Dir != h.dir {
 		return
 	}
 	saved := map[string]string{}
@@ -165,7 +174,9 @@ func (a *App) removeHandedOver(h *booksHandoff) {
 	if len(removed) == 0 {
 		return
 	}
-	a.removeEmptySeriesFolder(sum.Dir, out, outReal)
+	if abs, err := filepath.Abs(sum.Dir); err == nil && abs != out {
+		a.removeEmptySeriesFolder(sum.Dir, out, outReal)
+	}
 	a.ctrl.ForgetSavedFiles(sum.Dir, removed)
 }
 

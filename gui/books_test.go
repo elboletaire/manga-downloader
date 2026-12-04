@@ -289,6 +289,9 @@ func TestBooksRemovesTheEmptySeriesFolder(t *testing.T) {
 		id := shareForBooks(t, a, sink)
 		a.booksShareFinished(id, booksActivity, true)
 		_, err := os.Stat(dir)
+		if hasLog(a, "Removed the empty folder") != (tc.series && !tc.leftover) {
+			t.Errorf("%s: the empty-folder log line doesn't match", tc.name)
+		}
 		if (err == nil) != tc.wantDir {
 			t.Errorf("%s: folder %s exists = %v, want %v", tc.name, dir, err == nil, tc.wantDir)
 		}
@@ -310,6 +313,10 @@ func TestStrictlyInside(t *testing.T) {
 		{"/a", "/b", false},
 		{"/a", "/a/../b", false},
 		{"/a", "/ab/c", false},
+		{"/a/", "/a/b", true},
+		{"/a", "/a/b/", true},
+		{"/a", "b/c", false},
+		{"/a", "/a/..foo", true},
 	} {
 		if got := strictlyInside(tc.root, tc.path); got != tc.want {
 			t.Errorf("strictlyInside(%q, %q) = %v", tc.root, tc.path, got)
@@ -332,5 +339,43 @@ func TestRemoveAfterBooksDefaultsAndPlatform(t *testing.T) {
 	}
 	if !a.State().Prefs.RemoveAfterBooks {
 		t.Errorf("SetRemoveAfterBooks changed the setting on Android")
+	}
+}
+
+func TestBooksKeepsTheOldOutputFolderWhenItMovesUp(t *testing.T) {
+	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
+	old := a.ctrl.Summary().Dir
+	id := shareForBooks(t, a, sink)
+	parent := filepath.Dir(old)
+	if err := a.ctrl.Configure(func(s *grabber.Settings) { s.OutputDir = parent }); err != nil {
+		t.Fatal(err)
+	}
+
+	a.booksShareFinished(id, booksActivity, true)
+
+	if _, err := os.Stat(old); err != nil {
+		t.Errorf("the old output folder was removed: %v", err)
+	}
+	if hasLog(a, "Removed the empty folder") {
+		t.Errorf("logged an empty-folder removal")
+	}
+}
+
+func TestBooksDoesNothingWhenAnotherRunReplacedTheSummary(t *testing.T) {
+	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
+	files := a.ctrl.Summary().Files
+	dir := a.ctrl.Summary().Dir
+	id := shareForBooks(t, a, sink)
+	a.ctrl.mu.Lock()
+	a.ctrl.cur.summary.Dir = filepath.Join(dir, "other")
+	a.ctrl.mu.Unlock()
+
+	a.booksShareFinished(id, booksActivity, true)
+
+	if _, err := os.Stat(filepath.Join(dir, files[0])); err != nil {
+		t.Errorf("a file was removed after the summary changed: %v", err)
+	}
+	if hasLog(a, "Removed") {
+		t.Errorf("log = %v", a.ctrl.Log())
 	}
 }
