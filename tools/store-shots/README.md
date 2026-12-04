@@ -9,8 +9,8 @@ No image shows a real site, brand, series, character or scanlation group (App St
 guideline 5.2.3, Google Play's IP policy). The screenshots show the frontend's store
 scenarios (`?mock&scenario=store-start|store-loaded|store-running|store-done`, data in
 `gui/frontend/src/mock-store.ts`): an invented series on `example.com`, with invented
-chapter titles in the four languages and two invented groups. The status bar's Ko-fi cup
-is a third party's mark, so `capture.sh` hides it in every shot; the app still shows it.
+chapter titles in the four languages and two invented groups. The phone and tablet
+apps show no Ko-fi cup (a third party's mark, and a donation link), so no shot has one.
 
 ## Sizes
 
@@ -50,9 +50,6 @@ from the real apps, so the safe areas and the system bars are the devices' own:
   (`manga-downloader-tablet`, a Pixel Tablet on the android-36 image) is created when missing.
 
 Both leave the simulators shut down and the emulators stopped, with the app uninstalled.
-
-The iPhone set has no Options shot: on the iPhone the sheet's header comes out under the
-status bar. Add `05-options` back to `IPHONE_SHOTS` once that is fixed.
 
 Needs macOS, Xcode with those simulators, the Android SDK, node, ImageMagick, pngquant
 and rsvg-convert.

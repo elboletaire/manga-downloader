@@ -64,17 +64,12 @@ locale() { # platform lang
 }
 
 # The shots: name, scenario, theme and the script run on the loaded page.
-# The status bar's Ko-fi cup is a third party's mark, which a store image can't show, so
-# every shot hides it. The app itself still shows it.
-HIDE='const s=document.createElement("style");s.textContent=".kofi{display:none!important}";document.head.append(s);'
 OPTIONS='document.querySelector(".dock-options")?.click();'
 PHONE_SHOTS="01-start:store-start:light: 02-chapters:store-loaded:light: 03-downloading:store-running:light: 04-done:store-done:light: 05-options:store-loaded:light:options 06-dark:store-running:dark:"
-# the iPhone has no Options shot: its sheet's header comes out under the status bar there
-IPHONE_SHOTS="01-start:store-start:light: 02-chapters:store-loaded:light: 03-downloading:store-running:light: 04-done:store-done:light: 05-dark:store-running:dark:"
 TABLET_SHOTS="01-chapters:store-loaded:light: 02-downloading:store-running:light: 03-done:store-done:light: 04-options:store-loaded:light:options"
 
 query() { echo "?mock&platform=$1&scenario=$2&freeze&shot&lang=$3"; } # platform scenario lang
-script() { [ "$1" = options ] && echo "$HIDE$OPTIONS" || echo "$HIDE"; }
+script() { [ "$1" != options ] || echo "$OPTIONS"; }
 
 # 24-bit PNG with no alpha, as both stores ask. The colours are reduced first (pngquant),
 # which the flat UI doesn't show and which halves the files.
@@ -263,7 +258,7 @@ android_shots() { # output folder, expected size, shots
 }
 
 if [ $ios = 1 ]; then
-  ios_device "$IPHONE" iphone-6.9 "$IPHONE_SHOTS"
+  ios_device "$IPHONE" iphone-6.9 "$PHONE_SHOTS"
   ios_device "$IPAD" ipad-13 "$TABLET_SHOTS"
 fi
 
