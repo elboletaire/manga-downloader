@@ -437,6 +437,14 @@ export function State(): $CancellablePromise<$models.State> {
 }
 
 /**
+ * TakeSharedURL returns the pending shared link and clears it, "" when there is
+ * none, so the window loads it once.
+ */
+export function TakeSharedURL(): $CancellablePromise<string> {
+    return $Call.ByID(2579024564);
+}
+
+/**
  * Update downloads the newer release's package, checks it against the release's
  * checksums, runs its installer (which relaunches the app) and quits. Any
  * failure is logged and returned; the release link stays the fallback.

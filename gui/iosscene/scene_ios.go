@@ -9,3 +9,11 @@ package iosscene
 #cgo LDFLAGS: -framework UIKit -framework WebKit
 */
 import "C"
+
+// mdSharedText is called from native code with the text of a share, which
+// deliver hands to the app or keeps until it's registered.
+//
+//export mdSharedText
+func mdSharedText(text *C.char) {
+	deliver(C.GoString(text))
+}

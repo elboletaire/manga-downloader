@@ -7,7 +7,12 @@ package main
 import "C"
 
 // Attaches Wails' window to the UIScene lifecycle the iOS 27 SDK requires.
-import _ "github.com/elboletaire/manga-downloader/gui/iosscene"
+import "github.com/elboletaire/manga-downloader/gui/iosscene"
+
+// init routes text shared through the iOS scene (iosscene) to the app.
+func init() {
+	nativeShared = iosscene.OnShared
+}
 
 // WailsIOSMain is called on a background thread once UIKit has launched, so the Go
 // runtime doesn't race UIApplicationMain. Committed here: plain go build gets none

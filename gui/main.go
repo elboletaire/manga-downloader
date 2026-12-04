@@ -69,6 +69,10 @@ func main() {
 		},
 	})
 	installMenu(wapp)
+	listenShared(wapp, app)
+	if nativeShared != nil {
+		nativeShared(app.receiveShared)
+	}
 	window := wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Manga Downloader",
 		Width:            1100,
@@ -95,6 +99,10 @@ func main() {
 		log.Fatal(err)
 	}
 }
+
+// nativeShared is set by the platforms that take shared text from native code
+// (iOS, main_ios.go): it's given the app's receiver, which may be called at once
+var nativeShared func(func(string))
 
 // newSession returns the controller with the saved options applied, and the
 // path they're saved at (empty when there is none). The controller is created
