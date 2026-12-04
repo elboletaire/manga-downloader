@@ -11,6 +11,7 @@ on:
       - 'go.sum'
       - 'gui/**'
       - 'makefile'
+      - 'scripts/ios-bundle.sh'
       - '.github/workflows/gui-mobile.yaml'
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - 'go.sum'
       - 'gui/**'
       - 'makefile'
+      - 'scripts/ios-bundle.sh'
       - '.github/workflows/gui-mobile.yaml'
 
 permissions:
