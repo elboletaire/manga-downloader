@@ -28,8 +28,24 @@ type fakeSink struct {
 	titles []string
 	opened []string
 	shared [][]string
+	// filesOpened are the OpenFiles calls, in order
+	filesOpened []openFilesCall
 	// keeps are the KeepAlive calls, in order
 	keeps []keepAliveCall
+}
+
+// openFilesCall is one OpenFiles call the fake sink got
+type openFilesCall struct {
+	folderURL string
+	fallback  []string
+}
+
+// OpenFiles records the call
+func (f *fakeSink) OpenFiles(folderURL string, fallback []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.filesOpened = append(f.filesOpened, openFilesCall{folderURL, fallback})
+	return nil
 }
 
 // keepAliveCall is one KeepAlive call the fake sink got

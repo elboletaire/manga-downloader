@@ -39,5 +39,6 @@
   "mobileBrowser": "este sitio necesita un navegador de escritorio, que la app móvil no puede ejecutar",
   "badURL": "solo se pueden abrir enlaces http y https",
   "nothingToShare": "no queda ningún archivo guardado para compartir: la última descarga no guardó ninguno, o se han movido",
+  "filesDesktop": "abrir la app Archivos solo está disponible en la app móvil",
   "shareDesktop": "compartir archivos solo está disponible en la app móvil"
 }

@@ -43,6 +43,9 @@ type sink interface {
 	OpenURL(link string) error
 	// Share opens the system's share sheet with the files at paths (phones only)
 	Share(paths []string) error
+	// OpenFiles opens the Files app at folderURL, or shares fallback when it can't
+	// (phones only). An empty folderURL goes straight to the share sheet.
+	OpenFiles(folderURL string, fallback []string) error
 	// KeepAlive keeps a phone running while a download goes: the screen stays on,
 	// and on Android a foreground service with the notification text holds the
 	// process. on=false ends both. The text is ignored when on is false.
@@ -305,6 +308,9 @@ type State struct {
 	FilenameTemplateWarning string `json:"filenameTemplateWarning"`
 	// CanShare is set on a phone once the last run saved files, which ShareLast shares
 	CanShare bool `json:"canShare"`
+	// CanOpenFiles is set on a phone once a run has finished, raw output included,
+	// as OpenInFiles opens the folder either way
+	CanOpenFiles bool `json:"canOpenFiles"`
 	// SharedPending is set while a link a phone shared waits for the window (TakeSharedURL)
 	SharedPending bool `json:"sharedPending"`
 	// SharedSeq counts the links a phone has shared; the window takes one each time it moves,
@@ -464,8 +470,9 @@ func (a *App) State() State {
 	if st.Options.PackAs == PackChapters || st.Options.PackAs == PackParts {
 		st.FilenameTemplateWarning = packer.TemplateWarning(st.Options.FilenameTemplate)
 	}
-	if sum := c.Summary(); sum != nil && isMobile() && len(sum.Files) > 0 {
-		st.CanShare = true
+	if sum := c.Summary(); sum != nil && isMobile() {
+		st.CanOpenFiles = true
+		st.CanShare = len(sum.Files) > 0
 	}
 	st.SharedPending, st.SharedSeq = a.sharedState()
 	st.LoadedLanguage, st.LoadedScanlator = c.LoadedFilters()
@@ -815,6 +822,16 @@ func (a *App) ShareLast() error {
 	if !isMobile() {
 		return uiErr("errors.shareDesktop", nil, nil)
 	}
+	paths := a.savedPaths()
+	if len(paths) == 0 {
+		return uiErr("errors.nothingToShare", nil, nil)
+	}
+
+	return a.sink.Share(paths)
+}
+
+// savedPaths returns the last run's saved files that are still on disk
+func (a *App) savedPaths() []string {
 	var paths []string
 	if s := a.ctrl.Summary(); s != nil {
 		for _, name := range s.Files {
@@ -824,11 +841,8 @@ func (a *App) ShareLast() error {
 			}
 		}
 	}
-	if len(paths) == 0 {
-		return uiErr("errors.nothingToShare", nil, nil)
-	}
 
-	return a.sink.Share(paths)
+	return paths
 }
 
 // openPath opens a folder in the system's file manager, or a file in its
