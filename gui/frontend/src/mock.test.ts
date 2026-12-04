@@ -586,6 +586,8 @@ describe('mockSetupFrom', () => {
       shot: false,
       fetching: false,
       epub: false,
+      format: null,
+      books: false,
       prompt: false,
       simpleStart: true,
       startOnLibrary: false,
@@ -648,6 +650,85 @@ describe('mockSetupFrom', () => {
   it('starts with EPUB as the format when epub is set', async () => {
     expect((await createMockApi({ scenario: 'loaded', epub: true }).state()).options.format).toBe('epub');
     expect((await createMockApi('loaded').state()).options.format).toBe('cbz');
+  });
+
+  it('reads the output format from ?format=, and leaves it to the platform otherwise', () => {
+    expect(mockSetupFrom('?format=pdf').format).toBe('pdf');
+    expect(mockSetupFrom('?format=cbr').format).toBe('cbr');
+    expect(mockSetupFrom('?format=bogus').format).toBeNull();
+    expect(mockSetupFrom('?mock').format).toBeNull();
+  });
+
+  it('starts an iPhone on EPUB, unless the format says otherwise', async () => {
+    expect((await createMockApi({ scenario: 'loaded', platform: 'ios' }).state()).options.format).toBe('epub');
+    expect((await createMockApi({ scenario: 'loaded', platform: 'ios', format: 'cbz' }).state()).options.format).toBe('cbz');
+    expect((await createMockApi({ scenario: 'loaded', platform: 'android' }).state()).options.format).toBe('cbz');
+    expect((await createMockApi({ scenario: 'loaded', platform: 'ios', epub: false, format: 'pdf' }).state()).options.format).toBe('pdf');
+  });
+
+  it('offers Add to Books on an iPhone with an EPUB or PDF run, and not for other formats or platforms', async () => {
+    const epub = await createMockApi({ scenario: 'done', platform: 'ios' }).state();
+    expect(epub.canShare).toBe(true);
+    expect(epub.canAddToBooks).toBe(true);
+
+    const pdf = await createMockApi({ scenario: 'done', platform: 'ios', format: 'pdf' }).state();
+    expect(pdf.canAddToBooks).toBe(true);
+
+    const cbz = await createMockApi({ scenario: 'done', platform: 'ios', format: 'cbz' }).state();
+    expect(cbz.canShare).toBe(true);
+    expect(cbz.canAddToBooks).toBe(false);
+
+    expect((await createMockApi({ scenario: 'done', platform: 'android' }).state()).canAddToBooks).toBe(false);
+    expect((await createMockApi('done').state()).canAddToBooks).toBe(false);
+    expect((await createMockApi({ scenario: 'empty', platform: 'ios' }).state()).canAddToBooks).toBe(false);
+  });
+
+  it('keeps the format of the run, not the one set after it', async () => {
+    const api = createMockApi({ scenario: 'done', platform: 'ios' });
+    await api.setOptions({ ...(await api.state()).options, format: 'cbz' });
+    expect((await api.state()).canAddToBooks).toBe(true);
+  });
+
+  it('removes the files Books took, and counts them, with &books and the setting on', async () => {
+    const api = createMockApi({ scenario: 'done', platform: 'ios', books: true });
+    const before = await api.state();
+    await api.shareLast();
+    const after = await api.state();
+    expect(after.summary!.booksRemoved).toBeGreaterThan(0);
+    expect(after.canShare).toBe(false);
+    expect(after.canAddToBooks).toBe(false);
+    expect(after.canOpenFiles).toBe(true);
+    expect(after.summary!.saved).toBe(before.summary!.saved);
+    expect((await api.log()).some((l) => /^Added \d+ file\(s\) to Books/.test(l.text))).toBe(true);
+  });
+
+  it('leaves the files in place when the setting is off, and logs the Books share anyway', async () => {
+    const api = createMockApi({ scenario: 'done', platform: 'ios', books: true });
+    await api.setRemoveAfterBooks(false);
+    expect((await api.state()).prefs.removeAfterBooks).toBe(false);
+    await api.shareLast();
+    const state = await api.state();
+    expect(state.summary!.booksRemoved).toBe(0);
+    expect(state.canShare).toBe(true);
+    expect((await api.log()).some((l) => /^Added \d+ file\(s\) to Books/.test(l.text))).toBe(true);
+  });
+
+  it('shares an iPhone run normally when its files are not EPUB or PDF', async () => {
+    const api = createMockApi({ scenario: 'done', platform: 'ios', format: 'cbz', books: true });
+    await api.shareLast();
+    const state = await api.state();
+    expect(state.summary!.booksRemoved).toBe(0);
+    expect(state.canShare).toBe(true);
+    expect((await api.log()).map((l) => l.text)).toContain("would share the last run's files (mock)");
+  });
+
+  it('turns the Books setting on by default, and saves it', async () => {
+    const api = createMockApi({ scenario: 'empty', platform: 'ios' });
+    expect((await api.state()).prefs.removeAfterBooks).toBe(true);
+    await api.setRemoveAfterBooks(false);
+    expect((await api.state()).prefs.removeAfterBooks).toBe(false);
+    await api.setRemoveAfterBooks(true);
+    expect((await api.state()).prefs.removeAfterBooks).toBe(true);
   });
 
   it('reads the site, defaulting to multi', () => {
@@ -869,6 +950,7 @@ describe('mock app preferences', () => {
       checkUpdates: true,
       simpleStart: true,
       startOnLibrary: false,
+      removeAfterBooks: true,
     });
     expect((await createMockApi({ uiLanguage: 'es' }).state()).prefs.uiLanguage).toBe('es');
   });

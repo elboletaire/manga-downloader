@@ -65,6 +65,8 @@ export interface Api {
   setSimpleStart(on: boolean): Promise<void>;
   /** Saves whether a fresh launch opens on the Library; on, it turns the simple view off */
   setStartOnLibrary(on: boolean): Promise<void>;
+  /** Saves whether the files Books took are removed from the app; iOS only, a no-op elsewhere */
+  setRemoveAfterBooks(on: boolean): Promise<void>;
 
   // The library, read side: the file and its entries, as the backend reads them
   library(): Promise<Library>;
@@ -231,6 +233,7 @@ export function createWailsApi(): Api {
     setCheckUpdates: (on) => call(app.SetCheckUpdates(on)),
     setSimpleStart: (on) => call(app.SetSimpleStart(on)),
     setStartOnLibrary: (on) => call(app.SetStartOnLibrary(on)),
+    setRemoveAfterBooks: (on) => call(app.SetRemoveAfterBooks(on)),
 
     library: () => call(app.Library() as unknown as Promise<Library>),
     libraryRun: () => call(app.LibraryRun() as unknown as Promise<LibraryRun>),
