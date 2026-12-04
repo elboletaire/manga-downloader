@@ -20,6 +20,16 @@
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     self.webView.frame = self.view.bounds;
+    // Wails colours these once, at startup. The launch screen's colour follows the appearance,
+    // so what shows behind the page (the edge under the status bar) is never the other scheme's.
+    UIColor *background = [UIColor colorNamed:@"LaunchBackground"];
+    if (background != nil) {
+        self.view.backgroundColor = background;
+        self.webView.backgroundColor = background;
+        self.webView.scrollView.backgroundColor = background;
+        self.webView.underPageBackgroundColor = background;
+        self.view.window.backgroundColor = background;
+    }
 }
 
 @end

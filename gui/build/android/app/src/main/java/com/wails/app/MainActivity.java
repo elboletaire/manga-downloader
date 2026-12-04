@@ -16,6 +16,7 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -23,6 +24,8 @@ import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.webkit.ConsoleMessage;
 import android.webkit.ValueCallback;
@@ -82,6 +85,8 @@ public class MainActivity extends AppCompatActivity {
     private WebViewAssetLoader assetLoader;
 
     // The script that sets the window insets on the page, and its registration for new documents
+    // Set by the first page load, which lets the splash screen go
+    private boolean pageLoaded = false;
     private String insetsScript = "";
     private ScriptHandler insetsHandler;
 
@@ -127,6 +132,25 @@ public class MainActivity extends AppCompatActivity {
 
         // Load the application
         loadApplication();
+        holdSplashUntilLoaded();
+    }
+
+    // Holding back the first frame keeps the splash screen up until the page has loaded (or 2 s
+    // passed), so the launch goes from the splash to the page with no empty window between.
+    private void holdSplashUntilLoaded() {
+        final View content = findViewById(android.R.id.content);
+        final long deadline = SystemClock.uptimeMillis() + 2000;
+        content.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (!pageLoaded && SystemClock.uptimeMillis() < deadline) {
+                    content.postInvalidateDelayed(50);
+                    return false;
+                }
+                content.getViewTreeObserver().removeOnPreDrawListener(this);
+                return true;
+            }
+        });
     }
 
     // Predictive back skips an onBackPressed() override, hence the callback. With no history Back
@@ -210,6 +234,8 @@ public class MainActivity extends AppCompatActivity {
     @SuppressLint("SetJavaScriptEnabled")
     private void setupWebView() {
         webView = findViewById(R.id.webview);
+        // the page's background, so the WebView isn't white before the page paints
+        webView.setBackgroundColor(getColor(R.color.wails_background));
         bridge.setWebView(webView);
 
         // Configure WebView settings
@@ -343,6 +369,7 @@ public class MainActivity extends AppCompatActivity {
                 super.onPageFinished(view, url);
                 if (DEBUG) Log.d(TAG, "Page loaded: " + url);
                 bridge.onPageFinished(url);
+                pageLoaded = true;
                 // for a WebView without document-start scripts, which got no insets yet
                 applyInsets(false);
                 // Now that JS listeners are mounted, push a snapshot of the
