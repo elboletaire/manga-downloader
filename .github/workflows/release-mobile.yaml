@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 # The iOS and Android apps, released by their own workflow so a failure here never
-# blocks release-gui.yaml. Only a numeric X.Y.Z tag with X >= 1 is released; any other
-# tag is only built, as a compile check. Signing is optional, see REQUIRE_SIGNING below.
+# blocks release-gui.yaml. Only an X.Y.Z tag (X >= 1, Y and Z up to 99) is released;
+# any other tag is only built, as a compile check. Signing: see REQUIRE_SIGNING below.
 #
 # Signing secrets missing: the Android release is debug-signed and the iOS app is
 # unsigned, and neither is attached to the release.
@@ -153,9 +153,14 @@ jobs:
       run: |
         set -euo pipefail
         # a dispatch on a tag without a release has nowhere to attach to
-        if ! gh release view "$TAG" > /dev/null 2>&1; then
-          echo "::notice::there's no GitHub release for $TAG, so the APKs weren't attached"
-          exit 0
+        if ! err=$(gh release view "$TAG" 2>&1 > /dev/null); then
+          # only a missing release is skipped: an auth or network error must fail the job
+          case "$err" in
+            *"release not found"*)
+              echo "::notice::there's no GitHub release for $TAG, so the APKs weren't attached"
+              exit 0 ;;
+            *) echo "$err" >&2; exit 1 ;;
+          esac
         fi
         out=gui/build/bin/android
         gh release upload "$TAG" \
