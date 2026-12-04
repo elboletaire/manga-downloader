@@ -522,6 +522,11 @@ export interface State {
      */
     "filenameTemplateDefault": string;
     "filenameTemplateWarning": string;
+
+    /**
+     * CanShare is set on a phone once the last run saved files, which ShareLast shares
+     */
+    "canShare": boolean;
 }
 
 /**

@@ -41,6 +41,12 @@ type sink interface {
 	ChooseDirectory(title, defaultDir string) (string, error)
 	// OpenURL opens link in the system's browser, or the phone's
 	OpenURL(link string) error
+	// Share opens the system's share sheet with the files at paths (phones only)
+	Share(paths []string) error
+	// KeepAlive keeps a phone running while a download goes: the screen stays on,
+	// and on Android a foreground service with the notification text holds the
+	// process. on=false ends both. The text is ignored when on is false.
+	KeepAlive(on bool, text string)
 	// Close makes every later Emit a no-op; the window is going away
 	Close()
 }
@@ -81,6 +87,8 @@ type App struct {
 	// libraryNamed is set once the library's output-dir is named, so a later read
 	// doesn't write it back after the user removed it by hand
 	libraryNamed atomic.Bool
+	// keep is the keep-alive of the run in progress on a phone (see keepalive.go)
+	keep keepAlive
 
 	// saveMu serialises writes to gui.json, so two saves can't race a rename
 	saveMu sync.Mutex
@@ -101,7 +109,7 @@ func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 	if !isMobile() {
 		_, _ = ctrl.lib.refresh(false)
 	}
-	return &App{
+	app := &App{
 		ctrl:         ctrl,
 		sink:         s,
 		prefsPath:    prefsPath,
@@ -124,6 +132,9 @@ func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 		dirty:    make(chan struct{}, 1),
 		stop:     make(chan struct{}),
 	}
+	ctrl.keepRun = app.keepRunning
+
+	return app
 }
 
 // notify is the controller's change signal. It's called from any goroutine.
@@ -154,6 +165,7 @@ func (a *App) pump() {
 		}
 
 		a.sink.Emit("state", a.State())
+		a.refreshKeepAlive()
 		// read each generation before its content, so a change that lands in
 		// between is sent again on the next push rather than lost
 		if g := a.ctrl.SelectionGen(); g != sentSel {
@@ -282,6 +294,8 @@ type State struct {
 	// FilenameTemplateWarning what is wrong with the current one, "" when nothing
 	FilenameTemplateDefault string `json:"filenameTemplateDefault"`
 	FilenameTemplateWarning string `json:"filenameTemplateWarning"`
+	// CanShare is set on a phone once the last run saved files, which ShareLast shares
+	CanShare bool `json:"canShare"`
 }
 
 // VolumesDTO is the Volumes box ("" for the site's own volumes), the site's
@@ -435,6 +449,9 @@ func (a *App) State() State {
 	// a parts run names its files as chapters
 	if st.Options.PackAs == PackChapters || st.Options.PackAs == PackParts {
 		st.FilenameTemplateWarning = packer.TemplateWarning(st.Options.FilenameTemplate)
+	}
+	if sum := c.Summary(); sum != nil && isMobile() && len(sum.Files) > 0 {
+		st.CanShare = true
 	}
 	st.LoadedLanguage, st.LoadedScanlator = c.LoadedFilters()
 	st.Volumes.Text, st.Volumes.Site, st.Volumes.Listed = c.Volumes()
@@ -774,6 +791,29 @@ func (a *App) OpenFolder() error {
 	}
 
 	return openPath(abs)
+}
+
+// ShareLast opens the share sheet with the files the last run saved, the phone's
+// stand-in for OpenFolder. It's refused on desktop, and fails when no saved file
+// is still on disk.
+func (a *App) ShareLast() error {
+	if !isMobile() {
+		return uiErr("errors.shareDesktop", nil, nil)
+	}
+	var paths []string
+	if s := a.ctrl.Summary(); s != nil {
+		for _, name := range s.Files {
+			path := filepath.Join(s.Dir, name)
+			if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+				paths = append(paths, path)
+			}
+		}
+	}
+	if len(paths) == 0 {
+		return uiErr("errors.nothingToShare", nil, nil)
+	}
+
+	return a.sink.Share(paths)
 }
 
 // openPath opens a folder in the system's file manager, or a file in its

@@ -62,8 +62,16 @@ public class WailsForegroundService extends android.app.Service {
         } else {
             startForeground(NOTIFICATION_ID, n);
         }
-        // Restart if the OS kills us while still wanted.
-        return START_STICKY;
+        // Not restarted if the OS kills the process: the download went with it, and
+        // a restart would leave a "running" notification with nothing behind it.
+        return START_NOT_STICKY;
+    }
+
+    // Android 15 stops a dataSync service after six hours in a day, calling this
+    // first: stop it. The Go side isn't told, so its keep-alive ends with the run.
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        stopSelf();
     }
 
     @Nullable

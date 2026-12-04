@@ -3,4 +3,6 @@
     <!-- Camera captures are written here and shared with the camera app via the
          FileProvider. -->
     <cache-path name="captures" path="captures/" />
+    <!-- The downloads, shared from the Share button (WailsBridge.shareFiles). -->
+    <external-path name="downloads" path="Download/Manga Downloader/" />
 </paths>

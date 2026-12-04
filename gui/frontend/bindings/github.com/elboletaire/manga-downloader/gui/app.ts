@@ -398,6 +398,15 @@ export function SetVolumes(text: string): $CancellablePromise<void> {
 }
 
 /**
+ * ShareLast opens the share sheet with the files the last run saved, the phone's
+ * stand-in for OpenFolder. It's refused on desktop, and fails when no saved file
+ * is still on disk.
+ */
+export function ShareLast(): $CancellablePromise<void> {
+    return $Call.ByID(2732508496);
+}
+
+/**
  * ShowBrowser brings the browser window to the front again
  */
 export function ShowBrowser(): $CancellablePromise<void> {

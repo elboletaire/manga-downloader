@@ -168,6 +168,8 @@ export interface State {
   filenameTemplateDefault: string;
   /** What is wrong with options.filenameTemplate; "" when nothing */
   filenameTemplateWarning: string;
+  /** A phone whose last run saved files: shareLast can share them */
+  canShare: boolean;
   prefs: Prefs;
   library: LibraryState;
 }

@@ -139,6 +139,9 @@ type Summary struct {
 	// (empty when none was written)
 	Bundled bool
 	Bundle  string
+	// Files are the names of the files the run saved, in Dir: each chapter's
+	// or volume's file, or the bundle's (what ShareLast shares)
+	Files   []string
 	Skipped int
 	// Existing counts the chapters left out because their file was already in
 	// the output folder (--skip-existing), kept apart from Skipped; a bundle
@@ -174,6 +177,7 @@ type runStats struct {
 	volumes  int
 	skipped  int
 	existing int
+	files    []string
 	failures []Failure
 }
 
@@ -317,6 +321,9 @@ type Controller struct {
 	// closingBrowser counts the Clears whose browser is still closing: no probe
 	// starts meanwhile (see nextProbe)
 	closingBrowser int
+	// keepRun is called with true when a run starts and false when it ends; the
+	// App sets it on mobile (see keepRunning), nil elsewhere
+	keepRun func(on bool)
 }
 
 // busyLocked reports whether a load, a download or a library update is going:
@@ -1412,6 +1419,7 @@ func (c *Controller) Summary() *Summary {
 	}
 	s := *c.cur.summary
 	s.Failures = append([]Failure(nil), c.cur.summary.Failures...)
+	s.Files = append([]string(nil), c.cur.summary.Files...)
 	return &s
 }
 
@@ -1531,6 +1539,9 @@ func (c *Controller) Start() error {
 		// Hold keeps the browser open; releasing closes it when the download is done
 		release := browser.Hold()
 		defer release()
+		// the keep-alive ends with the run, however it ends, a panic included
+		c.keepRunning(true)
+		defer c.keepRunning(false)
 		c.run(ctx, r, series, settings, chapters, skip, rng)
 	}()
 	return nil
@@ -1560,6 +1571,7 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 		Parts:    r.runinfo.Parts,
 		Skipped:  r.stats.skipped,
 		Existing: r.stats.existing,
+		Files:    r.stats.files,
 		Failures: r.stats.failures,
 	}
 	switch {
@@ -1606,6 +1618,9 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 		c.appendLogLocked(LogError, m.Text)
 	default:
 		s.Bundle = file
+		if file != "" {
+			s.Files = []string{file}
+		}
 	}
 	if r.bundle != nil {
 		switch {
@@ -1627,6 +1642,27 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 		c.cancel()
 		c.cancel = nil
 	}
+}
+
+// keepRunning calls the keep-alive hook, which keeps a phone running while a
+// run goes (see App.keepRunning). A no-op when no hook is set, as on desktop.
+func (c *Controller) keepRunning(on bool) {
+	if c.keepRun != nil {
+		c.keepRun(on)
+	}
+}
+
+// RunProgress counts the rows of the current or last run that have ended (done,
+// failed or skipped) out of the run's rows
+func (c *Controller) RunProgress() (ended, total int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, j := range c.cur.jobs {
+		if j.State == JobDone || j.State == JobFailed || j.State == JobSkipped {
+			ended++
+		}
+	}
+	return ended, c.cur.runinfo.Rows
 }
 
 // Cancel stops the run from starting new chapters. Chapters already in
@@ -1932,6 +1968,7 @@ func (e events) Packed(ch *grabber.Chapter, name string, err error) {
 		c.appendLogLocked(LogError, fmt.Sprintf("%s: packing: %s", r.releaseLabel(ch), err))
 	} else {
 		r.stats.saved++
+		r.stats.files = append(r.stats.files, name)
 		if j != nil {
 			j.State = JobDone
 			// the skipped pages were never counted, so the bar is exact only now
@@ -2080,6 +2117,7 @@ func (e events) VolumePacked(v *core.Volume, name string, err error) {
 		c.appendLogLocked(LogError, fmt.Sprintf("error packing %s: %s", label, err))
 	default:
 		r.stats.volumes++
+		r.stats.files = append(r.stats.files, name)
 		if j != nil {
 			j.State = JobDone
 			j.Done = j.Total
