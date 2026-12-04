@@ -25,5 +25,10 @@
     "issues": "Informar de un problema",
     "kofi": "Apóyame en Ko-fi",
     "madeBy": "Hecho con amor por <author>{{author}}</author> · © {{years}} · <license>{{license}}</license>"
+  },
+  "books": {
+    "heading": "Libros",
+    "remove": "Quitar de la app al añadir a Libros",
+    "removeHint": "Libros guarda su propia copia. Los archivos quitados no los ve Omitir archivos existentes, así que al descargarlos de nuevo se vuelven a bajar."
   }
 }

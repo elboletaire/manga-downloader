@@ -253,7 +253,7 @@ describe('the settings on a phone', () => {
   it('leaves out the start settings, and is a full sheet', async () => {
     const phone = await stateOf({ scenario: 'empty', freeze: true }, 'android');
     const markup = renderToStaticMarkup(
-      wrap(createElement(SettingsDialog, { state: phone, onClose: noop, onCheckUpdates: noop, onSimpleStart: noop, onStartOnLibrary: noop, onOpenURL: noop, onError: noop })),
+      wrap(createElement(SettingsDialog, { state: phone, onClose: noop, onCheckUpdates: noop, onSimpleStart: noop, onStartOnLibrary: noop, onRemoveAfterBooks: noop, onOpenURL: noop, onError: noop })),
     );
     expect(markup).not.toContain(en('settings.start.heading'));
     expect(markup).toContain('sheet');
@@ -262,7 +262,7 @@ describe('the settings on a phone', () => {
   it('keeps the start settings on the desktop', async () => {
     const desktop = await stateOf({ scenario: 'empty', freeze: true }, 'desktop');
     const markup = renderToStaticMarkup(
-      wrap(createElement(SettingsDialog, { state: desktop, onClose: noop, onCheckUpdates: noop, onSimpleStart: noop, onStartOnLibrary: noop, onOpenURL: noop, onError: noop })),
+      wrap(createElement(SettingsDialog, { state: desktop, onClose: noop, onCheckUpdates: noop, onSimpleStart: noop, onStartOnLibrary: noop, onRemoveAfterBooks: noop, onOpenURL: noop, onError: noop })),
     );
     expect(markup).toContain(en('settings.start.heading'));
     expect(markup).not.toContain('settings-dialog sheet');
