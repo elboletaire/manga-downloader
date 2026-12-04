@@ -31,6 +31,8 @@ public class WailsForegroundService extends android.app.Service {
     static final int NOTIFICATION_ID = 0x57A1; // "WAI"
     /** Whether the service is up, so an update never posts a notification that outlives it */
     static volatile boolean running;
+    // an update that came between the start and this onStartCommand, used by the start
+    static volatile String pendingTitle, pendingText;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -41,6 +43,12 @@ public class WailsForegroundService extends android.app.Service {
             if (intent.getStringExtra("text") != null) text = intent.getStringExtra("text");
         }
         boolean stop = intent != null && ACTION_STOP.equals(intent.getAction());
+        if (!stop && pendingText != null) {
+            title = pendingTitle;
+            text = pendingText;
+        }
+        pendingTitle = null;
+        pendingText = null;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(
@@ -66,7 +74,8 @@ public class WailsForegroundService extends android.app.Service {
         running = !stop;
         if (stop) {
             stopForeground(STOP_FOREGROUND_REMOVE);
-            stopSelf();
+            // only the latest start may stop it, so a start queued behind this stop survives
+            stopSelf(startId);
         }
         // Not restarted if the OS kills the process: the download went with it, and
         // a restart would leave a "running" notification with nothing behind it.

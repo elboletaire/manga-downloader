@@ -1320,10 +1320,8 @@ public class WailsBridge {
     }
 
     /**
-     * Start a foreground service that keeps the process alive for long-running
-     * background work (with an ongoing notification). json: {"title","text"}, and
-     * "update": true to change the text of a running service (see
-     * updateForegroundNotification), which the Go side can only reach through here.
+     * Starts the service with {"title","text"}; with "update": true it only changes the
+     * running service's text (the only path Go can reach).
      */
     public void startForegroundService(final String json) {
         mainHandler.post(() -> {
@@ -1376,12 +1374,15 @@ public class WailsBridge {
     }
 
     /**
-     * Change the text of the running service's notification in place. It asks for no
-     * permission and does nothing once the service is down, so it can't leave a
-     * notification behind.
+     * Change the text of the running service's notification in place, asking for no
+     * permission. Before the service is up the text waits for its start, so it's not lost.
      */
     private void updateForegroundNotification(String title, String text) {
-        if (!WailsForegroundService.running) return;
+        if (!WailsForegroundService.running) {
+            WailsForegroundService.pendingTitle = title;
+            WailsForegroundService.pendingText = text;
+            return;
+        }
         NotificationManager nm = (NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
         nm.notify(WailsForegroundService.NOTIFICATION_ID,
                 WailsForegroundService.buildNotification(activity, title, text));
