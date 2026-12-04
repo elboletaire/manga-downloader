@@ -3472,6 +3472,19 @@ a.version:hover {
   min-height: 0;
 }
 
+/* the chapter list runs edge to edge on a phone; the tablet keeps its card */
+@media not all and (min-width: 700px) and (min-height: 501px) {
+  .app.mobile .workspace.mobile #panel-chapters {
+    padding: 0;
+  }
+
+  .app.mobile .workspace.mobile #panel-chapters > .panel {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
 .app.mobile .workspace.mobile .dock {
   flex: none;
 }
