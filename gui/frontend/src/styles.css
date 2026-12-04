@@ -118,6 +118,12 @@ body,
   height: 100%;
 }
 
+/* iOS enlarges the text of an iPhone in landscape otherwise */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   overflow: hidden;
