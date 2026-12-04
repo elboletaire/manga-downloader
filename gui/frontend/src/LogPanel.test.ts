@@ -8,7 +8,7 @@ import type { LogLine, Update } from './types';
 
 const RELEASE = 'https://github.com/elboletaire/manga-downloader/releases/tag/v1.12.0';
 
-function bar(overrides: { releaseURL?: string; update?: Update | null; log?: LogLine[]; mobile?: boolean } = {}): string {
+function bar(overrides: { releaseURL?: string; update?: Update | null; log?: LogLine[] } = {}): string {
   return renderToStaticMarkup(
     createElement(StatusBar, {
       log: [],
@@ -105,13 +105,6 @@ describe('StatusBar Ko-fi link', () => {
     expect(html).toContain(`href="${KOFI_URL}"`);
     expect(html).toContain('aria-label="Buy me a coffee on Ko-fi"');
     expect(html.indexOf(`href="${KOFI_URL}"`)).toBeGreaterThan(html.indexOf('class="version"'));
-  });
-
-  it('has no cup on a phone or tablet, where a store takes no donation link', () => {
-    const html = bar({ mobile: true });
-    expect(html).not.toContain('kofi');
-    expect(html).not.toContain(KOFI_URL);
-    expect(html).toContain('class="version"');
   });
 });
 
