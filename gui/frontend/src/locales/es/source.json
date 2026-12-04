@@ -2,6 +2,7 @@
   "url": {
     "label": "URL de la serie",
     "placeholder": "Pega el enlace de una serie o de uno de sus capítulos",
+    "placeholderShort": "Enlace de la serie",
     "clear": "Borrar",
     "clearLabel": "Borrar la URL",
     "paste": "Pegar",
