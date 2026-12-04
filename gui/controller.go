@@ -1540,7 +1540,7 @@ func (c *Controller) Start() error {
 		// Hold keeps the browser open; releasing closes it when the download is done
 		release := browser.Hold()
 		defer release()
-		// the keep-alive ends with the run, however it ends, a panic included
+		// the keep-alive ends with the run, whether it saves, fails or is cancelled
 		c.keepRunning(true)
 		defer c.keepRunning(false)
 		c.run(ctx, r, series, settings, chapters, skip, rng)
