@@ -92,14 +92,15 @@ Cuando decides instalar una actualización desde la app de escritorio, se descar
 paquete de la versión y su archivo de sumas de comprobación. Nada se descarga sin esa decisión.
 
 Las apps móviles no comprueban actualizaciones ni envían peticiones al servidor de actualizaciones.
-Instalas un APK más nuevo desde la página de versiones, o actualizas desde la tienda cuando la
-aplicación esté publicada allí.
+Instalas un APK más nuevo desde la página de versiones (o dejas que lo haga Obtainium), o actualizas la
+app de iOS con AltStore o SideStore.
 
 ## Web
 
 La web mangadownloader.cat es independiente de las apps:
 
 - Está alojada en GitHub Pages, que recibe tu dirección IP y los datos de la petición como cualquier servidor web, según la política de privacidad de GitHub.
+- AltStore y SideStore, si los usas para instalar la app de iOS, descargan de mangadownloader.cat el archivo de fuente de la app, `altstore.json`. GitHub Pages recibe tu dirección IP en esa petición, y esas apps tienen sus propias políticas de privacidad.
 - Su código pide a la API de GitHub la última versión, así que GitHub recibe también tu dirección IP en esa petición. La respuesta se guarda un rato en el almacenamiento de sesión de tu navegador.
 - Guarda tu idioma y tu tema elegidos en el almacenamiento local de tu navegador, solo para que el sitio los recuerde. No usa cookies.
 - Usa PostHog para analíticas sin cookies. Registra las vistas de página y las salidas de página, con la dirección de la página, el referente y los datos del navegador y del dispositivo. La captura automática, las grabaciones de sesiones y las encuestas están desactivadas, y no se crean perfiles de persona. Los eventos pasan por `p.mangadownloader.cat` hasta la región de PostHog en la UE, que ve tu dirección IP y puede deducir de ella una ubicación aproximada. No hay banner de consentimiento, porque las analíticas no guardan nada en tu dispositivo.
