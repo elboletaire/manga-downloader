@@ -16,6 +16,7 @@ const bound = vi.hoisted(() => ({
   State: vi.fn(),
   OpenURL: vi.fn(),
   ShareLast: vi.fn(),
+  SetKeepAliveText: vi.fn(),
 }));
 
 vi.mock('../bindings/github.com/elboletaire/manga-downloader/gui/app', () => bound);
@@ -98,6 +99,13 @@ describe('createWailsApi', () => {
 
     await expect(createWailsApi().shareLast()).resolves.toBeUndefined();
     expect(bound.ShareLast).toHaveBeenCalledOnce();
+  });
+
+  it('sends the keep-alive text through the backend', async () => {
+    bound.SetKeepAliveText.mockResolvedValue(undefined);
+
+    await expect(createWailsApi().setKeepAliveText('Downloading', 'Downloading: {{done}} of {{total}} done')).resolves.toBeUndefined();
+    expect(bound.SetKeepAliveText).toHaveBeenCalledWith('Downloading', 'Downloading: {{done}} of {{total}} done');
   });
 
   it('rejects a share with nothing left to share with the Message JSON', async () => {

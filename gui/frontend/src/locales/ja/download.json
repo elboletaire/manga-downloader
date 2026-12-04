@@ -43,5 +43,9 @@
     "cancelHint": "ダウンロード中の話は完了させ、新しい話は開始しません。"
   },
   "cancelling": "キャンセル中…",
-  "failed": "ダウンロードできません: {{error}}"
+  "failed": "ダウンロードできません: {{error}}",
+  "keepAlive": {
+    "running": "ダウンロード中",
+    "progress": "ダウンロード中: 全{{total}}話中{{done}}話が完了"
+  }
 }

@@ -1458,6 +1458,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async openFolder() {
       pushLog('info', `would open ${options.outputDir} (mock)`);
     },
+    async setKeepAliveText() {
+      // the notification is the phone's; the mock has none
+    },
     async shareLast() {
       if (platform === 'desktop') {
         throw reject('errors.shareDesktop');
