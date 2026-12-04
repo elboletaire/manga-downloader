@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { T as Translator } from './i18n';
 import { T, useI18n } from './i18n/react';
 import { DownloadIcon, SlidersIcon, Spinner, XIcon } from './icons';
-import { packAsOf } from './platform';
+import { isMobile, packAsOf } from './platform';
+import { savePlace } from './savePlace';
 import { downloadBlocker, downloadLabel, overallProgress } from './run';
 import { canShare, type ShareControl } from './share';
 import { ShareButton } from './ShareButton';
@@ -112,12 +113,14 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
 
   const blocker = downloadBlocker(state, t);
   const o = { ...state.options, packAs };
+  const mobile = isMobile(state);
+  const place = mobile ? savePlace(state.platform, o.outputDir, o.outputDir, t) : null;
   return (
     <div className="dock">
-      <p className="dock-dest" title={o.outputDir}>
+      <p className="dock-dest" title={mobile ? undefined : o.outputDir}>
         <T
           k="download.where"
-          values={{ what: destination(o, t), dir: o.outputDir || '…' }}
+          values={{ what: destination(o, t), dir: place ?? (o.outputDir || '…') }}
           components={{
             dir: (children) => (
               <span className="mono">

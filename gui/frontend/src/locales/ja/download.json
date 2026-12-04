@@ -34,6 +34,11 @@
     "files": "ファイル"
   },
   "where": "{{what}}を<dir>{{dir}}</dir>に保存",
+  "place": {
+    "iphone": "ファイル › このiPhone内 › Manga Downloader",
+    "ipad": "ファイル › このiPad内 › Manga Downloader",
+    "android": "Download › Manga Downloader"
+  },
   "progress": {
     "label": "全体の進行状況",
     "chapters": "全{{total}}話中{{done}}話が完了",

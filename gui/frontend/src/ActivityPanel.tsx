@@ -7,6 +7,7 @@ import { useI18n } from './i18n/react';
 import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentence } from './format';
 import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
 import { isMobile } from './platform';
+import { savePlace } from './savePlace';
 import { canShare, type ShareControl } from './share';
 import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
@@ -25,6 +26,9 @@ interface Props {
 export function ActivityPanel({ state, onOpenFolder, share }: Props) {
   const { t } = useI18n();
   const summary = state.running ? null : state.summary;
+  const place = isMobile(state)
+    ? (dir: string) => savePlace(state.platform, state.options.outputDir, dir, t) ?? dir
+    : undefined;
 
   if (state.jobs.length === 0 && summary === null) {
     return (
@@ -42,6 +46,7 @@ export function ActivityPanel({ state, onOpenFolder, share }: Props) {
           summary={summary}
           onOpenFolder={isMobile(state) ? undefined : onOpenFolder}
           share={canShare(state) ? share : undefined}
+          place={place}
         />
       )}
       {state.jobs.length > 0 &&
@@ -59,10 +64,12 @@ function SummaryCard({
   summary,
   onOpenFolder,
   share,
+  place,
 }: {
   summary: Summary;
   onOpenFolder?: () => void;
   share?: ShareControl;
+  place?: (dir: string) => string;
 }) {
   const { t } = useI18n();
   const tone = summaryTone(summary);
@@ -77,7 +84,7 @@ function SummaryCard({
         </span>
         <h3>{summaryHeadline(summary, t)}</h3>
       </div>
-      <p className="summary-text">{summarySentence(summary, t)}</p>
+      <p className="summary-text">{summarySentence(summary, t, place)}</p>
       {summary.error !== '' && <p className="error-text small">{say(t, summary.errorMsg, summary.error)}</p>}
       {summary.skipped > 0 && (
         <p className="muted small">

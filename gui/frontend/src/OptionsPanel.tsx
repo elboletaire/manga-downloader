@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { browserSwitchOf } from './browserVisible';
 import { isBusy } from './run';
 import { isMobile, packAsOf } from './platform';
+import { savePlace } from './savePlace';
 import { countWriteOf } from './libraryOptions';
 import { avifEpubHint, avifSwitchOf, convertFlagsOf, convertPdfHint, convertValueOf, webpSwitchOf } from './convertImages';
 import { Check, Segmented, Switch, TextField } from './fields';
@@ -92,6 +93,7 @@ export function CountField({ label, hint, value, min, max, disabled, locked, pla
 export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Props) {
   const { t } = useI18n();
   const o = state.options;
+  const folder = savePlace(state.platform, o.outputDir, o.outputDir, t) ?? o.outputDir;
   const locked = isBusy(state);
   const flags = convertFlagsOf(o.convertImages);
   const avif = avifSwitchOf(flags, o.format);
@@ -123,11 +125,11 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
             {t('options.save.folder')}
           </span>
           <div className="folder">
-            <span className="folder-path mono" title={o.outputDir} aria-labelledby="folder-label">
+            <span className="folder-path mono" title={mobile ? undefined : o.outputDir} aria-labelledby="folder-label">
               <FolderIcon size={14} />
               {/* bdi + rtl keeps the end of a long path, the part that tells folders apart */}
               <span className="folder-text">
-                <bdi>{o.outputDir || t('options.save.notSet')}</bdi>
+                <bdi>{folder || t('options.save.notSet')}</bdi>
               </span>
             </span>
             {!mobile && (

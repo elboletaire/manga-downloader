@@ -39,8 +39,8 @@ describe('the options on a phone', () => {
     expect(markup).not.toContain(en('options.browser.label'));
     // the one-file choice is an input with its value; its hint would match the label's words
     expect(markup).not.toContain('value="bundle"');
-    // the destination is still shown, as text
-    expect(markup).toContain(phone.options.outputDir);
+    // the destination is still shown, as the phone's Files place
+    expect(markup).toContain(en('download.place.android'));
   });
 
   it('keeps all three on the desktop', async () => {
@@ -85,7 +85,7 @@ describe('the download dock on a phone', () => {
     const phone = await stateOf({ scenario: 'loaded', freeze: true }, 'android');
     const markup = dock(phone, noop);
     expect(markup).toContain(en('app.tabs.options'));
-    expect(markup).toContain(phone.options.outputDir);
+    expect(markup).toContain(en('download.place.android'));
   });
 
   it('has no Options button on the desktop, where the side panel holds it', async () => {

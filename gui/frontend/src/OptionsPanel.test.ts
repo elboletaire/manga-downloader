@@ -68,6 +68,18 @@ describe('Pack as volumes hint', () => {
   });
 });
 
+describe('Save folder', () => {
+  it('shows the Files place of the folder on a phone', async () => {
+    const phone = options({ ...(await createMockApi('loaded').state()), platform: 'android' });
+    expect(phone).toContain('Download › Manga Downloader');
+    expect(phone).not.toContain('/home/reader/Downloads');
+  });
+
+  it('keeps the path on the desktop', async () => {
+    expect(options(await createMockApi('loaded').state())).toContain('/home/reader/Downloads');
+  });
+});
+
 describe('Format', () => {
   it('offers CBR next to CBZ and PDF after EPUB', async () => {
     const base = await createMockApi({ scenario: 'empty', freeze: true }).state();
