@@ -11,16 +11,70 @@ set -euo pipefail
 
 TEAM=QDT879WR9Q
 APP_ID=com.github.elboletaire.mangadownloader
-# altool's error for a build number that's already uploaded for this version
-DUPLICATE_BUILD="ITMS-90189"
+WWDR_URL=https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer
+# altool's messages for a build that's already uploaded for this version
+DUPLICATE_BUILD='ITMS-90189|Redundant Binary Upload|(build number|bundle version).*already'
 
 usage() {
 	echo "usage: $0 <setup|upload <ipa>|cleanup>" >&2
 	exit 2
 }
 
-# Imports the distribution certificate into a throwaway keychain, checks the
-# profile is an App Store profile for the app, and writes the signing variables.
+# Checks the profile before any keychain exists, so a bad one never touches the
+# search list. Writes the decoded profile to $1 and returns 1 with ::error:: when refused.
+check_profile() {
+	local profile="$1" plist="$RUNNER_TEMP/profile.plist" allowed devices all_devices beta get_task_allow expires now team
+	if ! printf '%s' "$IOS_PROVISIONING_PROFILE" | tr -d ' \r\n' | base64 --decode > "$profile"; then
+		echo "::error::IOS_PROVISIONING_PROFILE is not valid base64" >&2
+		return 1
+	fi
+	if ! security cms -D -i "$profile" > "$plist" 2>/dev/null; then
+		echo "::error::IOS_PROVISIONING_PROFILE is not a provisioning profile" >&2
+		return 1
+	fi
+	team="$(plutil -extract TeamIdentifier.0 raw -o - "$plist" 2>/dev/null || true)"
+	allowed="$(plutil -extract Entitlements.application-identifier raw -o - "$plist" 2>/dev/null || true)"
+	devices="$(plutil -extract ProvisionedDevices raw -o - "$plist" 2>/dev/null || true)"
+	all_devices="$(plutil -extract ProvisionsAllDevices raw -o - "$plist" 2>/dev/null || true)"
+	beta="$(plutil -extract Entitlements.beta-reports-active raw -o - "$plist" 2>/dev/null || true)"
+	get_task_allow="$(plutil -extract Entitlements.get-task-allow raw -o - "$plist" 2>/dev/null || true)"
+	expires="$(plutil -extract ExpirationDate raw -o - "$plist" 2>/dev/null || true)"
+	rm -f "$plist"
+
+	if [ "$team" != "$TEAM" ]; then
+		echo "::error::the profile is for team '${team:-none}', not $TEAM" >&2
+		return 1
+	fi
+	# the profile's value is a glob, so a wildcard profile (TEAM.*) covers this app
+	# shellcheck disable=SC2254
+	case "$TEAM.$APP_ID" in
+	$allowed) ;;
+	*)
+		echo "::error::the profile allows application-identifier '$allowed', not $TEAM.$APP_ID" >&2
+		return 1
+		;;
+	esac
+	if [ -n "$devices" ] || [ "$all_devices" = true ] || [ "$get_task_allow" = true ]; then
+		echo "::error::the profile is not an App Store profile (it lists devices, is enterprise or allows debugging)" >&2
+		return 1
+	fi
+	if [ "$beta" != true ]; then
+		echo "::error::the profile lacks beta-reports-active, which TestFlight needs: use an App Store profile" >&2
+		return 1
+	fi
+	if [ -z "$expires" ]; then
+		echo "::error::the profile has no ExpirationDate" >&2
+		return 1
+	fi
+	now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	if [[ "$expires" < "$now" ]]; then
+		echo "::error::the profile expired on $expires" >&2
+		return 1
+	fi
+}
+
+# Imports the distribution certificate into a throwaway keychain and writes the
+# signing variables. The profile is checked first, so a refusal leaves no keychain.
 setup() {
 	: "${GITHUB_ENV:?setup needs GITHUB_ENV}"
 	: "${RUNNER_TEMP:?setup needs RUNNER_TEMP}"
@@ -41,16 +95,27 @@ setup() {
 	umask 077
 	echo "::add-mask::$IOS_DIST_CERT_PASSWORD"
 	local p12="$RUNNER_TEMP/dist-cert.p12" profile="$RUNNER_TEMP/app.mobileprovision"
-	local plist="$RUNNER_TEMP/profile.plist" kc="$RUNNER_TEMP/ios-signing.keychain-db"
-	local pw keychains=() k identities identity allowed devices get_task_allow
+	local wwdr="$RUNNER_TEMP/AppleWWDRCAG3.cer" kc="$RUNNER_TEMP/ios-signing.keychain-db"
+	local pw keychains=() k identities identity
+	if ! check_profile "$profile"; then
+		rm -f "$profile"
+		exit 1
+	fi
 	# the certificate must not outlive a failed setup
-	trap 'rm -f "$RUNNER_TEMP/dist-cert.p12"' EXIT
+	trap 'rm -f "$RUNNER_TEMP/dist-cert.p12" "$RUNNER_TEMP/AppleWWDRCAG3.cer"' EXIT
 	pw="$(openssl rand -base64 24)"
 	# saved first, so cleanup can restore the search list whatever setup did to it
 	security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//' > "$RUNNER_TEMP/ios-keychains.txt"
 	security create-keychain -p "$pw" "$kc"
 	security set-keychain-settings -lut 21600 "$kc"
 	security unlock-keychain -p "$pw" "$kc"
+	# without the intermediate, the identity doesn't validate; a self-hosted runner may not have it
+	if curl -fsSL -o "$wwdr" "$WWDR_URL"; then
+		security import "$wwdr" -k "$kc"
+	else
+		echo "::warning::could not fetch the Apple WWDR certificate from $WWDR_URL; the identity may not validate"
+	fi
+	rm -f "$wwdr"
 	printf '%s' "$IOS_DIST_CERT_P12" | tr -d ' \r\n' | base64 --decode > "$p12"
 	security import "$p12" -k "$kc" -f pkcs12 -P "$IOS_DIST_CERT_PASSWORD" -T /usr/bin/codesign
 	rm -f "$p12"
@@ -62,36 +127,11 @@ setup() {
 	done < "$RUNNER_TEMP/ios-keychains.txt"
 	security list-keychains -d user -s "${keychains[@]}"
 
-	identities="$(security find-identity -p codesigning "$kc")"
+	# -v leaves out expired, revoked and untrusted certificates
+	identities="$(security find-identity -v -p codesigning "$kc")"
 	identity="$(printf '%s\n' "$identities" | sed -n "s/.*\"\(Apple Distribution: .* ($TEAM)\)\".*/\1/p" | sed -n '1p')"
 	if [ -z "$identity" ]; then
-		echo "::error::no Apple Distribution identity for team $TEAM in the certificate" >&2
-		exit 1
-	fi
-
-	printf '%s' "$IOS_PROVISIONING_PROFILE" | tr -d ' \r\n' | base64 --decode > "$profile"
-	if ! security cms -D -i "$profile" > "$plist" 2>/dev/null; then
-		rm -f "$profile"
-		echo "::error::IOS_PROVISIONING_PROFILE is not a provisioning profile" >&2
-		exit 1
-	fi
-	allowed="$(plutil -extract Entitlements.application-identifier raw -o - "$plist" 2>/dev/null || true)"
-	devices="$(plutil -extract ProvisionedDevices raw -o - "$plist" 2>/dev/null || true)"
-	get_task_allow="$(plutil -extract Entitlements.get-task-allow raw -o - "$plist" 2>/dev/null || true)"
-	rm -f "$plist"
-	# the profile's value is a glob, so a wildcard profile (TEAM.*) covers this app
-	# shellcheck disable=SC2254
-	case "$TEAM.$APP_ID" in
-	$allowed) ;;
-	*)
-		rm -f "$profile"
-		echo "::error::the profile allows application-identifier '$allowed', not $TEAM.$APP_ID" >&2
-		exit 1
-		;;
-	esac
-	if [ -n "$devices" ] || [ "$get_task_allow" = true ]; then
-		rm -f "$profile"
-		echo "::error::the profile is not an App Store profile (it lists devices or allows debugging)" >&2
+		echo "::error::no valid Apple Distribution identity for team $TEAM: it may be expired, revoked or missing its Apple WWDR chain" >&2
 		exit 1
 	fi
 
@@ -104,7 +144,7 @@ setup() {
 }
 
 # Validates, then uploads the .ipa to App Store Connect (TestFlight). A build
-# that's already there counts as success, so a re-run of the job doesn't fail.
+# that's already there is a warning, so a re-run of the job doesn't fail.
 upload() {
 	[ $# -eq 1 ] || usage
 	local ipa="$1" name missing="" action out
@@ -126,14 +166,16 @@ upload() {
 	printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/private_keys/AuthKey_$ASC_KEY_ID.p8"
 	out="$RUNNER_TEMP/altool.log"
 	export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/private_keys"
-	for action in --validate-app --upload-app; do
-		if xcrun altool "$action" -f "$ipa" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" > "$out" 2>&1; then
+	# the new altool accepts unknown flags without an error, so check these against
+	# `xcrun altool --help` when changing them
+	for action in --validate-app --upload-package; do
+		if xcrun altool "$action" "$ipa" --platform ios --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" > "$out" 2>&1; then
 			cat "$out"
 			continue
 		fi
 		cat "$out" >&2
-		if grep -q "$DUPLICATE_BUILD" "$out"; then
-			echo "::notice::$ipa was already uploaded: this build number exists for this version"
+		if grep -Eiq "$DUPLICATE_BUILD" "$out"; then
+			echo "::warning::$ipa was not uploaded: this build number already exists for this version"
 			return 0
 		fi
 		echo "::error::altool $action failed for $ipa" >&2
