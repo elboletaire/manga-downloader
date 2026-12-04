@@ -52,6 +52,7 @@ import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -91,6 +92,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean pageLoaded = false;
     private String insetsScript = "";
     private ScriptHandler insetsHandler;
+    // A text shared before the page loaded, sent by onPageFinished
+    private String pendingShare;
 
     // The Go-side dialog ID of the in-flight file picker (-1 when idle)
     private int pendingFilePickerCallbackID = -1;
@@ -125,6 +128,11 @@ public class MainActivity extends AppCompatActivity {
         }
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        // A recreate gets the same intent again, and a launch from history is a stale share
+        if (savedInstanceState == null
+                && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            pendingShare = sharedText(getIntent());
+        }
 
         String devURL = WailsBridge.devServerURL(this);
         if (devURL != null) devServer = Uri.parse(devURL);
@@ -142,6 +150,36 @@ public class MainActivity extends AppCompatActivity {
         // Load the application
         loadApplication();
         holdSplashUntilLoaded();
+    }
+
+    // singleTask reuses a running activity for a new share, so it arrives here
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String text = sharedText(intent);
+        if (text == null) return;
+        if (pageLoaded) {
+            sendShared(text);
+        } else {
+            pendingShare = text;
+        }
+    }
+
+    // The text of a plain-text ACTION_SEND, or null for any other intent
+    @Nullable
+    private static String sharedText(Intent intent) {
+        if (!Intent.ACTION_SEND.equals(intent.getAction()) || !"text/plain".equals(intent.getType())) return null;
+        CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        return text == null ? null : text.toString();
+    }
+
+    private void sendShared(String text) {
+        try {
+            bridge.emitEvent("md:sharedText", new JSONObject().put("text", text).toString());
+        } catch (JSONException e) {
+            Log.e(TAG, "sendShared failed", e);
+        }
     }
 
     // Holding back the first frame keeps the splash screen up until the page has loaded (or 2 s
@@ -383,6 +421,10 @@ public class MainActivity extends AppCompatActivity {
                 if (DEBUG) Log.d(TAG, "Page loaded: " + url);
                 bridge.onPageFinished(url);
                 pageLoaded = true;
+                if (pendingShare != null) {
+                    sendShared(pendingShare);
+                    pendingShare = null;
+                }
                 // for a WebView without document-start scripts, which got no insets yet
                 applyInsets(false);
                 // Now that JS listeners are mounted, push a snapshot of the
