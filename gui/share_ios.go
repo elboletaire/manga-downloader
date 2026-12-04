@@ -28,6 +28,12 @@ func shareFiles(paths []string) error {
 	return nil
 }
 
+// shareFilesForBooks is a stand-in until the native callback lands: it shares
+// without reporting back
+func shareFilesForBooks(paths []string, _ uint64) error {
+	return shareFiles(paths)
+}
+
 // openFilesNative opens the Files app at folderURL, or the share sheet with the
 // files when the link can't be opened (share_ios.m)
 func openFilesNative(folderURL string, files []string) error {

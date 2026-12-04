@@ -356,6 +356,14 @@ export function SetOptionsAndLoad(o: $models.OptionsDTO, url: string): $Cancella
 }
 
 /**
+ * SetRemoveAfterBooks sets whether the files Books took are removed from the app.
+ * It's iOS-only, never refused while busy, and a no-op elsewhere.
+ */
+export function SetRemoveAfterBooks(on: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1162822779, on);
+}
+
+/**
  * SetSelected selects or deselects the chapter at index. It's refused while a
  * series loads or a download runs.
  */

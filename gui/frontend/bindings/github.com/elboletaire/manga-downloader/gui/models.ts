@@ -410,6 +410,12 @@ export interface PrefsDTO {
      * SimpleStart off, as the simple view hides the Series | Library switch
      */
     "startOnLibrary": boolean;
+
+    /**
+     * RemoveAfterBooks is whether the files iOS's Books took are removed from the
+     * app. It's iOS-only and has no CLI flag on purpose.
+     */
+    "removeAfterBooks": boolean;
 }
 
 /**
@@ -529,6 +535,12 @@ export interface State {
     "canShare": boolean;
 
     /**
+     * CanAddToBooks is set on iOS when the saved files are all EPUB or PDF, which
+     * ShareLast then offers to Books
+     */
+    "canAddToBooks": boolean;
+
+    /**
      * CanOpenFiles is set on a phone once a run has finished, raw output included,
      * as OpenInFiles opens the folder either way
      */
@@ -563,6 +575,11 @@ export interface SummaryDTO {
     "bundle": string;
     "skipped": number;
     "existing": number;
+
+    /**
+     * BooksRemoved counts the files removed from the app after Books took them
+     */
+    "booksRemoved": number;
     "failures": FailureDTO[] | null;
 
     /**
