@@ -65,6 +65,10 @@ endif
 GUI_LDFLAGS = -X 'main.Version=$(VERSION)' -X 'main.Tag=$(TAG)'
 GUI_GO_TAGS = $(GUI_TAGS)
 GUI_GO_LDFLAGS = -s -w $(GUI_LDFLAGS)
+comma = ,
+# mobile builds never take GUI_TAGS, which adds gtk3 on Linux
+GUI_MOBILE_TAGS = production,$(BUILD_TAGS)
+GUI_EXTRA_TAGS ?=
 # the binary declares macOS 12, the oldest Wails 3 runs on, and links
 # UniformTypeIdentifiers, which Wails' macOS code needs
 ifeq ($(shell uname -s),Darwin)
@@ -85,11 +89,10 @@ GOARCH ?= $(shell go env GOARCH)
 PRODUCT_VERSION ?=
 GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
 # the iOS app: the simulator and ad-hoc signing by default. IOS_PLATFORM=device
-# only picks the device SDK and target (not verified). IOS_DEBUG drops production
-# so Safari's Web Inspector attaches; GUI_EXTRA_TAGS adds tags (mobilee2e).
-COMMA := ,
-GUI_EXTRA_TAGS ?=
-GUI_MOBILE_TAGS = $(if $(IOS_DEBUG),,production$(COMMA))$(BUILD_TAGS)$(if $(GUI_EXTRA_TAGS),$(COMMA)$(GUI_EXTRA_TAGS))
+# only picks the device SDK and target (not verified). IOS_DEBUG drops production,
+# which turns on Wails' verbose iOS logging and dev logger (the Web Inspector is on
+# either way). GUI_EXTRA_TAGS adds tags (mobilee2e).
+IOS_TAGS = $(if $(IOS_DEBUG),$(BUILD_TAGS),$(GUI_MOBILE_TAGS))
 IOS_MIN ?= 16.0
 IOS_PLATFORM ?= simulator
 IOS_SIM ?= iPhone 18 Pro
@@ -186,13 +189,13 @@ build/gui/darwin: build/gui/frontend gui/build/darwin/icons.icns
 # wails3 build: its overlay would declare WailsIOSMain again. xcode:gen gives main.m.
 build/gui/ios: build/gui/frontend
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
-	app="build/bin/ios/Manga Downloader.app" && mkdir -p "$$app" && \
+	app="build/bin/ios/Manga Downloader.app" && rm -rf "$$app" && mkdir -p "$$app" && \
 	sdk=$$(xcrun --sdk $(IOS_SDK) --show-sdk-path) && \
 	$(WAILS) ios xcode:gen -outdir "$$tmp/xcode" -config build/config.yml -icon build/ios/appicon.png >/dev/null && \
 	GOOS=ios GOARCH=arm64 CGO_ENABLED=1 \
 	CGO_CFLAGS="-isysroot $$sdk -target $(IOS_TARGET) $(IOS_VERSION_FLAG)" \
 	CGO_LDFLAGS="-isysroot $$sdk -target $(IOS_TARGET)" \
-	go build -buildmode=c-archive -trimpath -tags $(GUI_MOBILE_TAGS) -ldflags="$(GUI_GO_LDFLAGS)" \
+	go build -buildmode=c-archive -trimpath -tags $(IOS_TAGS)$(if $(GUI_EXTRA_TAGS),$(comma)$(GUI_EXTRA_TAGS)) -ldflags="$(GUI_GO_LDFLAGS)" \
 	-o "$$tmp/manga-downloader-gui.a" . && \
 	xcrun -sdk $(IOS_SDK) clang -target $(IOS_TARGET) -isysroot "$$sdk" \
 	-framework Foundation -framework UIKit -framework WebKit -framework Security \
@@ -206,8 +209,8 @@ build/gui/ios: build/gui/frontend
 	xcrun actool --compile "$$tmp/compiled" --app-icon AppIcon --platform $(IOS_SDK) \
 	--minimum-deployment-target $(IOS_MIN) --product-type com.apple.product-type.application \
 	--target-device iphone --target-device ipad \
-	--output-partial-info-plist "$$tmp/partial.plist" "$$tmp/Assets.xcassets" && \
-	cp "$$tmp/compiled/Assets.car" build/ios/Info.plist "$$app/" && \
+	--output-partial-info-plist "$$tmp/partial.plist" "$$tmp/Assets.xcassets" >/dev/null && \
+	cp -R "$$tmp/compiled/." "$$app/" && cp build/ios/Info.plist "$$app/" && \
 	/usr/libexec/PlistBuddy -c "Merge $$tmp/partial.plist" "$$app/Info.plist" && \
 	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$app/Info.plist" && \
 	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$app/Info.plist" && \
@@ -229,7 +232,8 @@ run/gui/ios: build/gui/ios
 
 # the app's console (what the Go log writes to stderr), relaunching it
 logs/gui/ios:
-	udid=$$($(IOS_UDID)) && bundle=$$(plutil -extract CFBundleIdentifier raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
+	udid=$$($(IOS_UDID)) && [ -n "$$udid" ] || { echo "no simulator named $(IOS_SIM): see xcrun simctl list devices available" >&2; exit 1; } && \
+	bundle=$$(plutil -extract CFBundleIdentifier raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
 	xcrun simctl launch --console-pty --terminate-running-process "$$udid" "$$bundle"
 
 test:
