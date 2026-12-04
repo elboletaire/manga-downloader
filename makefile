@@ -65,6 +65,10 @@ endif
 GUI_LDFLAGS = -X 'main.Version=$(VERSION)' -X 'main.Tag=$(TAG)'
 GUI_GO_TAGS = $(GUI_TAGS)
 GUI_GO_LDFLAGS = -s -w $(GUI_LDFLAGS)
+comma = ,
+# mobile builds never take GUI_TAGS, which adds gtk3 on Linux
+GUI_MOBILE_TAGS = production,$(BUILD_TAGS)
+GUI_EXTRA_TAGS ?=
 # the binary declares macOS 12, the oldest Wails 3 runs on, and links
 # UniformTypeIdentifiers, which Wails' macOS code needs
 ifeq ($(shell uname -s),Darwin)
@@ -84,6 +88,31 @@ GOARCH ?= $(shell go env GOARCH)
 # Info.plist. Empty builds 0.0.0, the version in gui/build/config.yml
 PRODUCT_VERSION ?=
 GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
+# the Android SDK, NDK and JDK the mobile targets use (macOS paths by default).
+# ANDROID_NDK defaults to the newest NDK installed; ANDROID_ARCH is arm64 or x86_64
+ANDROID_HOME ?= $(HOME)/Library/Android/sdk
+JAVA_HOME ?= /opt/homebrew/opt/openjdk@21
+ANDROID_NDK ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/ndk/*)))
+ANDROID_ARCH ?= arm64
+ANDROID_MIN_SDK ?= 30
+ANDROID_RELEASE ?=
+ANDROID_ABI = $(if $(filter arm64,$(ANDROID_ARCH)),arm64-v8a,x86_64)
+ANDROID_TRIPLE = $(if $(filter arm64,$(ANDROID_ARCH)),aarch64,x86_64)-linux-android$(ANDROID_MIN_SDK)
+ANDROID_HOST = $(if $(filter Darwin,$(shell uname -s)),darwin,linux)-x86_64
+ANDROID_CC = $(ANDROID_NDK)/toolchains/llvm/prebuilt/$(ANDROID_HOST)/bin/$(ANDROID_TRIPLE)-clang
+# the versionCode Gradle gets: major*10000 + minor*100 + patch, so 9.9.9 is 99909
+ANDROID_VERSION_CODE = $(if $(PRODUCT_VERSION),$(shell echo $(PRODUCT_VERSION) | awk -F. '{print $$1*10000+$$2*100+$$3}'))
+ANDROID_APK = gui/build/bin/android/manga-downloader.apk
+ANDROID_PACKAGE = com.github.elboletaire.mangadownloader
+ADB = $(ANDROID_HOME)/platform-tools/adb
+EMULATOR = $(ANDROID_HOME)/emulator/emulator
+AVDMANAGER ?= $(ANDROID_HOME)/cmdline-tools/latest/bin/avdmanager
+# the emulator's AVD, created from an android-36 image or, when that's missing, 35
+AVD ?= manga-downloader-api36
+AVD_API ?= $(if $(wildcard $(ANDROID_HOME)/system-images/android-36/google_apis/arm64-v8a),36,35)
+AVD_IMAGE = system-images;android-$(AVD_API);google_apis;arm64-v8a
+# ANDROID_HEADLESS=1 starts the emulator without a window (the CI-like run)
+ANDROID_HEADLESS ?=
 # without cgo: the CLI's cgo build wants GTK4 headers the runners don't have
 install/wails3:
 	CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@$(WAILS_VERSION)
@@ -160,6 +189,41 @@ build/gui/darwin: build/gui/frontend gui/build/darwin/icons.icns
 		plutil -replace CFBundleShortVersionString -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist" && \
 		plutil -replace CFBundleVersion -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist"; }; } && \
 	xattr -cr "$$app" && codesign --force --deep --sign - "$$app" && codesign --verify --deep --strict "$$app"
+
+# the Go code is a c-shared library, libwails.so, that the Gradle project in
+# gui/build/android loads from jniLibs. It's go build with the NDK's clang, not
+# wails3 build, which would overlay its own main (see the gui skill)
+build/gui/android: build/gui/frontend
+	cd gui && mkdir -p build/android/app/src/main/jniLibs/$(ANDROID_ABI) build/bin/android && \
+	CGO_ENABLED=1 GOOS=android GOARCH=$(ANDROID_ARCH) CC="$(ANDROID_CC)" \
+		go build -buildmode=c-shared -trimpath -tags $(GUI_MOBILE_TAGS)$(if $(GUI_EXTRA_TAGS),$(comma)$(GUI_EXTRA_TAGS)),android \
+		-ldflags="$(GUI_GO_LDFLAGS)" -o build/android/app/src/main/jniLibs/$(ANDROID_ABI)/libwails.so . && \
+	(cd build/android && JAVA_HOME="$(JAVA_HOME)" ANDROID_HOME="$(ANDROID_HOME)" ./gradlew \
+		$(if $(ANDROID_RELEASE),assembleRelease,assembleDebug) -PversionName=$(GUI_VERSION)$(if $(ANDROID_VERSION_CODE), -PversionCode=$(ANDROID_VERSION_CODE))) && \
+	cd .. && cp gui/build/android/app/build/outputs/apk/$(if $(ANDROID_RELEASE),release/app-release.apk,debug/app-debug.apk) $(ANDROID_APK)
+
+# starts the AVD (creating it when it's missing) unless a device is attached,
+# then installs the APK and launches the app. The emulator's output goes to
+# gui/build/bin/android/emulator.log
+run/gui/android:
+	test -f $(ANDROID_APK) || { echo "$(ANDROID_APK) is missing: run make build/gui/android first" >&2; exit 1; }
+	if ! $(ADB) devices | awk 'NR>1 && $$2=="device"{found=1} END{exit !found}'; then \
+		if ! $(EMULATOR) -list-avds | grep -qx '$(AVD)'; then \
+			echo no | $(AVDMANAGER) create avd -n '$(AVD)' -k '$(AVD_IMAGE)' -d pixel_8 || exit 1; \
+		fi; \
+		mkdir -p gui/build/bin/android && \
+		nohup sh -c "'$(EMULATOR)' -avd '$(AVD)' -no-snapshot-save -no-boot-anim $(if $(ANDROID_HEADLESS),-no-window) </dev/null >'gui/build/bin/android/emulator.log' 2>&1 &" >/dev/null 2>&1; \
+		$(ADB) wait-for-device; \
+		i=0; until [ "$$($(ADB) shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do \
+			i=$$((i+1)); [ $$i -lt 180 ] || { echo "the emulator didn't boot, see gui/build/bin/android/emulator.log" >&2; exit 1; }; sleep 1; \
+		done; \
+	fi
+	$(ADB) install -r $(ANDROID_APK)
+	$(ADB) shell am start -n $(ANDROID_PACKAGE)/com.wails.app.MainActivity
+
+# the app's log: the Java and Go sides' tags, and the crashes Android reports
+logs/gui/android:
+	$(ADB) logcat -v time WailsActivity:V WailsBridge:V WailsJSBridge:V WailsPathHandler:V GoLog:V AndroidRuntime:E *:S
 
 test:
 ifdef RICHGO
