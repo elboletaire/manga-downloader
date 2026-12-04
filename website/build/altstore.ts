@@ -95,10 +95,10 @@ function unescapeXML(s: string): string {
 }
 
 /**
- * The AltStore source for the releases that ship an IPA, newest first. Null when
- * none does, so no source is published before the first iOS release.
+ * The AltStore source for the releases that ship an IPA, newest first. With none
+ * yet, the source has no apps, so altstore.json still exists and never 404s.
  */
-export function altstoreSource(releases: Release[], options: AltStoreOptions): AltStoreSource | null {
+export function altstoreSource(releases: Release[], options: AltStoreOptions): AltStoreSource {
   const versions = releases
     .map((release) => ({
       release,
@@ -119,8 +119,6 @@ export function altstoreSource(releases: Release[], options: AltStoreOptions): A
         ...(options.minOSVersion ? { minOSVersion: options.minOSVersion } : {}),
       }
     })
-  if (versions.length === 0) return null
-
   const newest = versions[0]
   return {
     name: 'Manga Downloader',
@@ -133,7 +131,8 @@ export function altstoreSource(releases: Release[], options: AltStoreOptions): A
     website: options.siteURL,
     tintColor: TINT,
     news: [],
-    apps: [
+    apps: newest
+      ? [
       {
         name: 'Manga Downloader',
         bundleIdentifier: APP_IDENTIFIER,
@@ -152,7 +151,8 @@ export function altstoreSource(releases: Release[], options: AltStoreOptions): A
         size: newest.size,
         appPermissions: { entitlements: [], privacy: options.privacy },
       },
-    ],
+    ]
+      : [],
   }
 }
 

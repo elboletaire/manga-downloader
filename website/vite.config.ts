@@ -33,8 +33,8 @@ const GLOBALS = {
   author: 'https://github.com/elboletaire',
   filenameTemplate: '{{.Series}} {{.Number}}',
   altstoreSource: siteURL + 'altstore.json',
-  // Placeholder until the Android signing certificate's fingerprint is filled in.
-  androidCert: '<android certificate SHA-256>',
+  // Escaped because i18n inserts it raw; a real hex fingerprint needs no escaping.
+  androidCert: '&lt;android certificate SHA-256&gt;',
 }
 
 type Tree = { [key: string]: string | Tree }
@@ -277,7 +277,7 @@ function siteData(): Plugin[] {
         const plist = readFileSync(path.join(iosDir, 'Info.plist'), 'utf8')
         const privacy = { ...usageDescriptions(plist), ...usageDescriptions(readFileSync(path.join(iosDir, 'share/Info.plist'), 'utf8')) }
         const source = altstoreSource(stats?.releases ?? [], { siteURL, iconURL: siteURL + 'altstore-icon.png', privacy, minOSVersion: minimumOSVersion(plist) })
-        if (source) this.emitFile({ type: 'asset', fileName: 'altstore.json', source: JSON.stringify(source, null, 2) + '\n' })
+        this.emitFile({ type: 'asset', fileName: 'altstore.json', source: JSON.stringify(source, null, 2) + '\n' })
         this.emitFile({ type: 'asset', fileName: 'altstore-icon.png', source: readFileSync(path.join(iosDir, 'appicon.png')) })
       },
       // "pre": runs before Vite parses the page for scripts and assets, in dev and build.

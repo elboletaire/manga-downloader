@@ -40,18 +40,19 @@ pnpm preview   # serve dist/
   page. Without a detectable OS it offers the desktop app downloads section, as
   it does on Android while the release has no APK.
 - **Download stats**: fetched at build time from the GitHub releases API (all
-  releases, checksums and the Android certificate excluded) and Docker Hub by `build/stats.ts` (pure,
-  tested). The stats appear in the hero and on each platform card. A failed fetch
-  hides them instead of breaking the build. A daily schedule in
-  `.github/workflows/pages.yaml` refreshes them. Skip the fetch offline with
-  `STATS=off pnpm dev`.
+  releases, checksums and the Android certificate excluded) and Docker Hub by
+  `build/stats.ts` (pure, tested). The stats appear in the hero and on each
+  platform card. A failed fetch hides them instead of breaking the build. A
+  daily schedule in `.github/workflows/pages.yaml` refreshes them. Skip the
+  fetch offline with `STATS=off pnpm dev`.
 - **AltStore source**: `build/altstore.ts` (pure, tested) turns the published releases
   that ship an IPA (`manga-downloader-ios-<tag>.ipa`) into `altstore.json`, served at
   `/altstore.json` for AltStore and SideStore, with the app icon as `altstore-icon.png`.
-  It uses the releases the stats fetched, so no IPA means no file. Its privacy strings
-  come from `gui/build/ios/Info.plist`, which has to match the IPA, or AltStore refuses it.
-  `REQUIRE_RELEASES=1` fails the build when the releases can't be fetched; `pages.yaml`
-  sets it, so the site never goes out without its source.
+  It uses the releases the stats fetched; with no IPA yet the source lists no apps, so
+  the file still exists. Its privacy strings come from `gui/build/ios/Info.plist`, which
+  has to match the IPA, or AltStore refuses it. `REQUIRE_RELEASES=1` fails the build when
+  the releases can't be fetched; `pages.yaml` sets it, so the site never goes out without
+  its source.
 - **Latest release**: the build also embeds the latest GitHub release (skipping
   drafts and pre-releases) so the download button works even when the browser's
   API request hits the rate limit. The browser fetches it again to show a newer

@@ -28,18 +28,18 @@ const releases: Release[] = [
     assets: [ipa('v1.0.0', 111)],
   },
   {
-    // Published after v1.0.0 but listed first by the API's order below; no IPA, so it is left out.
-    tag_name: 'v1.1.0',
-    published_at: '2026-02-01T10:00:00Z',
-    body: null,
-    assets: [{ name: 'manga-downloader-android-v1.1.0-arm64.apk', download_count: 0, size: 5 }],
-  },
-  {
     tag_name: 'v1.2.0',
     html_url: 'https://github.com/elboletaire/manga-downloader/releases/tag/v1.2.0',
     published_at: '2026-03-01T10:00:00Z',
     body: '  Faster page loads.\n',
     assets: [ipa('v1.2.0', 222)],
+  },
+  {
+    // Listed last although published before v1.2.0, and with no IPA, so it is left out.
+    tag_name: 'v1.1.0',
+    published_at: '2026-02-01T10:00:00Z',
+    body: null,
+    assets: [{ name: 'manga-downloader-android-v1.1.0-arm64.apk', download_count: 0, size: 5 }],
   },
 ]
 
@@ -74,9 +74,11 @@ describe('minimumOSVersion', () => {
 })
 
 describe('altstoreSource', () => {
-  it('is null when no release ships an IPA', () => {
-    expect(altstoreSource([releases[1]], OPTIONS)).toBeNull()
-    expect(altstoreSource([], OPTIONS)).toBeNull()
+  it('has no apps when no release ships an IPA, so the file still exists', () => {
+    const source = altstoreSource([releases[2]], OPTIONS)
+    expect(source.apps).toEqual([])
+    expect(source.name).toBe('Manga Downloader')
+    expect(altstoreSource([], OPTIONS).apps).toEqual([])
   })
 
   it('lists the IPA releases newest first, with the tag without its v', () => {
