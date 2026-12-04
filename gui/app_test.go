@@ -53,6 +53,13 @@ func (f *fakeSink) KeepAlive(on bool, text string) {
 	f.keeps = append(f.keeps, keepAliveCall{on, text})
 }
 
+// KeepAliveText records an update as a call that's on
+func (f *fakeSink) KeepAliveText(text string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.keeps = append(f.keeps, keepAliveCall{true, text})
+}
+
 // keepAliveCalls returns the KeepAlive calls so far
 func (f *fakeSink) keepAliveCalls() []keepAliveCall {
 	f.mu.Lock()

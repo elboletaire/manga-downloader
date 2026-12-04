@@ -47,6 +47,8 @@ type sink interface {
 	// and on Android a foreground service with the notification text holds the
 	// process. on=false ends both. The text is ignored when on is false.
 	KeepAlive(on bool, text string)
+	// KeepAliveText changes the text of the keep-alive that is on
+	KeepAliveText(text string)
 	// Close makes every later Emit a no-op; the window is going away
 	Close()
 }
@@ -131,6 +133,7 @@ func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 		interval: refreshInterval,
 		dirty:    make(chan struct{}, 1),
 		stop:     make(chan struct{}),
+		keep:     keepAlive{running: keepAliveRunning, progress: keepAliveProgress},
 	}
 	ctrl.keepRun = app.keepRunning
 
