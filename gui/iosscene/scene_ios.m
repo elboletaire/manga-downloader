@@ -7,7 +7,7 @@
 // to the app as text. Anything else is ignored.
 static void MDHandleOpenURL(NSURL *url) {
     if ([url.scheme caseInsensitiveCompare:@"mangadownloader"] != NSOrderedSame ||
-        [url.host caseInsensitiveCompare:@"open"] != NSOrderedSame) {
+        url.host == nil || [url.host caseInsensitiveCompare:@"open"] != NSOrderedSame) {
         return;
     }
     NSURLComponents *parts = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
