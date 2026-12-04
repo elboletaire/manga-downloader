@@ -896,7 +896,7 @@ func (a *App) AddToBooks(name string) error {
 		return uiErr("errors.booksUnavailable", nil, nil)
 	}
 
-	return a.startBooksShare(name, path)
+	return a.startBooksShare(sum.Dir, name, path)
 }
 
 // setOf returns the set of names

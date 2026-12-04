@@ -337,6 +337,24 @@ func TestBooksCallbackRefusesAHandoffThatNoLongerMatches(t *testing.T) {
 	}
 }
 
+func TestBooksCallbackRefusesAHandoffPointingAtASibling(t *testing.T) {
+	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 2)
+	sum := a.ctrl.Summary()
+	id := addForBooks(t, a, sink, sum.Files[0])
+	a.booksMu.Lock()
+	a.books.path = filepath.Join(sum.Dir, sum.Files[1])
+	a.booksMu.Unlock()
+
+	a.booksShareFinished(id, booksActivity, true)
+
+	if len(a.savedPaths()) != 2 {
+		t.Errorf("saved = %v, want both files kept", a.savedPaths())
+	}
+	if got := a.State().Summary.BooksRemoved; got != 0 {
+		t.Errorf("BooksRemoved = %d, want 0", got)
+	}
+}
+
 func TestBooksCallbackLeavesSymlinksAlone(t *testing.T) {
 	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
 	dir := a.ctrl.Summary().Dir

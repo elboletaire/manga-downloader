@@ -59,14 +59,10 @@ func shareFinished(id uint64, activity string, completed bool) {
 }
 
 // startBooksShare records the handoff and opens the share sheet for the file
-func (a *App) startBooksShare(name, path string) error {
+func (a *App) startBooksShare(dir, name, path string) error {
 	out, err := filepath.Abs(optionsOf(a.ctrl.Settings()).OutputDir)
 	if err != nil {
 		return err
-	}
-	dir := ""
-	if s := a.ctrl.Summary(); s != nil {
-		dir = s.Dir
 	}
 	a.booksMu.Lock()
 	a.booksSeq++
@@ -97,20 +93,19 @@ func (a *App) booksShareFinished(id uint64, activity string, completed bool) {
 		a.booksMu.Unlock()
 		return
 	}
+	keep := !completed && activity != ""
+	if !keep {
+		a.books = nil
+	}
+	a.booksMu.Unlock()
+
 	// the phone's console isn't readable, so the outcome goes to the window's log
 	shown := activity
 	if shown == "" {
 		shown = "none"
 	}
 	a.ctrl.addLog(LogInfo, fmt.Sprintf("Share sheet finished: activity=%s, completed=%t", shown, completed))
-	if !completed && activity != "" {
-		a.booksMu.Unlock()
-		return
-	}
-	a.books = nil
-	a.booksMu.Unlock()
-
-	if !completed || !isBooksActivity(activity) {
+	if keep || !completed || !isBooksActivity(activity) {
 		return
 	}
 	a.ctrl.addLog(LogInfo, fmt.Sprintf("Added %s to Books", h.name))
