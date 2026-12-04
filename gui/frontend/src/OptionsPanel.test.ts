@@ -76,9 +76,11 @@ describe('Books hint', () => {
     return { ...base, platform, options: { ...base.options, format, packAs } };
   }
 
-  it('shows on iOS for EPUB packed per chapter or merged', async () => {
+  it('shows on iOS for EPUB packed per chapter, merged or a saved One file', async () => {
     expect(options(await epubState('ios', 'chapters'))).toContain(BOOKS_HINT);
     expect(options(await epubState('ios', 'parts'))).toContain(BOOKS_HINT);
+    // a saved bundle packs as chapters on a phone, so it gets the hint too
+    expect(options(await epubState('ios', 'bundle'))).toContain(BOOKS_HINT);
   });
 
   it('stays away from volumes, other formats, Android and the desktop', async () => {
