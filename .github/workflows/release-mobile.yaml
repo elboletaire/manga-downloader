@@ -258,7 +258,7 @@ jobs:
     name: Publish
     needs: [version, android, ios]
     # runs even when android failed, so the IPA is still published; the run ends red anyway
-    if: always() && needs.version.outputs.release == 'true' && needs.ios.result == 'success'
+    if: ${{ !cancelled() && needs.version.outputs.release == 'true' && needs.ios.result == 'success' }}
     runs-on: ubuntu-latest
     # the only job that writes to the release
     permissions:
