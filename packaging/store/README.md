@@ -22,16 +22,16 @@ The text never names a third-party site or brand (App Store guideline 5.2.3, Goo
 
 ## Check
 
-`make check/store` runs `node packaging/store/check.mjs`: it has no dependencies and no install step. It fails on any field over its limit, on a missing file or locale, on an empty or padded value, on a non-HTTPS URL, on spaces after the keyword commas, and on any banned name. Banned names are `mangadex` plus every hostname in the README's supported-sites table, matched case-insensitively. The table is read at run time, so the list follows it; brands that aren't sites are added by hand in the script.
+`make check/store` runs `node packaging/store/check.mjs`: it has no dependencies and no install step, and `website-test.yaml` runs it on every change to this folder. It fails on any field over its limit, on a missing file or locale, on an empty or padded value, on a non-HTTPS URL, on spaces after the keyword commas, and on any banned name.
 
-The check doesn't run in CI yet.
+Banned names are `mangadex`, `cloudflare`, every hostname in the README's supported-sites table (matched as substrings), each host's second-level label and the brand-like names in the table's Notes column (matched as whole words). The table is read at run time, so the list follows it. Its row count must equal its own "Show all N" line, so a partial read fails. A few labels that are real words are allowed in `ALLOWED_LABELS` in the script.
 
 ## Console answers
 
 ### Google Play data safety
 
 - Data collected: **none**. Data shared: **none**.
-- Data encrypted in transit: **yes**. This assumes the app only contacts sites over HTTPS; the Android manifest doesn't allow cleartext traffic, but confirm that no supported site is reached over plain HTTP.
+- Data encrypted in transit: not asked. Play only asks this once some data is declared as collected; with "none" the question doesn't come up. Go's `net/http` ignores Android's cleartext policy, so the manifest doesn't stop plain HTTP either.
 - Deletion request: **not needed**, since the app collects no data and has no account.
 
 ### App Store App Privacy
@@ -40,7 +40,7 @@ The check doesn't run in CI yet.
 
 ### Export compliance
 
-- Exempt: the app uses only HTTPS. `ITSAppUsesNonExemptEncryption` is `false` in `gui/build/ios/Info.plist`, so App Store Connect won't ask again.
+- Exempt: the app uses encryption only for standard TLS (HTTPS, from Go's standard library). `ITSAppUsesNonExemptEncryption` is `false` in `gui/build/ios/Info.plist`, so App Store Connect won't ask again.
 
 ### Google Play foreground service (dataSync)
 
@@ -50,11 +50,11 @@ The declaration asks for a screen recording of the service running, which is a u
 
 ### App Review notes
 
-> Manga Downloader downloads chapters from web pages whose links the user pastes. It doesn't host, index or recommend any content.
+> Manga Downloader downloads chapters from web pages whose links the user pastes. It doesn't host, index or recommend any content, and it's meant for content the user is entitled to save.
 >
-> To test: open the app, paste the link to a series page from a public site that needs no account (test link: `<TEST LINK, to fill in>`), wait for the title and chapter list, select one or two chapters, and tap Download. The files are saved on the device and open in any reader app that supports CBZ, EPUB or PDF.
+> To test: open the app, paste the link to a series page from a site that clearly allows downloads and needs no account (test link: `<TEST LINK, to fill in: a site that allows downloads>`), wait for the title and chapter list, select one or two chapters, and tap Download. The files are saved on the device and open in any reader app that supports CBZ, EPUB or PDF.
 >
-> The Library of followed series is a desktop feature and isn't in this app. Sites that need a browser (for JavaScript or a Cloudflare check) aren't available on mobile, so please test with a site that works without one.
+> The Library of followed series is a desktop feature and isn't in this app. Some sites only open in a full web browser; those aren't available on mobile, so please test with a site that works without one.
 
 ### Content rating
 
@@ -63,4 +63,4 @@ The declaration asks for a screen recording of the service running, which is a u
 
 ## User-only steps
 
-The steps only the account holder can take (store accounts and submissions, the privacy page, the screenshots, the foreground-service video and the rating questionnaires) are listed in the pull request description.
+The steps only the account holder can take (store accounts and submissions, the screenshots, the foreground-service video and the rating questionnaires) are listed in the pull request description.

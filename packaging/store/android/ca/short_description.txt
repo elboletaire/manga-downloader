@@ -1,1 +1,1 @@
-Descarrega manga des d'enllaços i llegeix-lo sense connexió en CBZ, EPUB o PDF.
+Desa capítols d'enllaços en CBZ, EPUB o PDF i llegeix-los sense connexió.

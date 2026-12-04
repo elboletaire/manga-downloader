@@ -1,1 +1,1 @@
-manga,comic,cbz,epub,pdf,offline,ebook,e-reader,chapters,archive,reading,download,comics
+comic,comics,cbz,epub,pdf,offline,ebook,e-reader,chapters,archive,reading,reader,volumes

@@ -1,21 +1,22 @@
 Manga Downloader desa capítols de manga al teu dispositiu perquè els puguis llegir sense connexió, al teu lector electrònic o a la teva aplicació de còmics preferida.
 
-Enganxa l'enllaç d'una sèrie del lloc que llegeixes. L'aplicació troba el títol i els capítols. Tria els que vulguis, amb un interval com 1-10,12,15-20 o un a un, i toca Descarrega.
+Enganxa l'enllaç d'una sèrie del lloc on llegeixes. L'aplicació troba el títol i els capítols. Tria els que vulguis, amb un interval com 1-10,12,15-20 o un a un, i toca Descarrega.
 
 QUÈ FA
-• Empaqueta cada capítol en un fitxer CBZ, EPUB o PDF. També pot empaquetar cada volum en el seu propi fitxer, o tot en un de sol.
+• Empaqueta cada capítol en un fitxer CBZ, EPUB o PDF. També pot empaquetar cada volum en el seu propi fitxer, o unir les parts d'un capítol en un de sol.
 • Converteix les pàgines AVIF a JPEG, perquè no surtin en blanc a les aplicacions de lectura.
-• Et deixa triar l'idioma o el grup de scanlation quan un lloc té diverses versions d'un capítol.
-• Salta les pàgines de crèdits o de publicitat que no vulguis.
+• Et deixa triar l'idioma o el grup de traducció quan un lloc té diverses versions d'un capítol.
+• Salta les pàgines de crèdits o d'anuncis que no vulguis.
 • Posa nom als fitxers amb una plantilla que tu defineixes. Si dos fitxers coincideixen, s'hi afegeix un sufix de versió; mai no se sobreescriu res.
-• Omet els capítols que ja tens, així que tornar a descarregar només porta el que és nou.
+• Omet els capítols que ja tens, així que tornar a descarregar només baixa el que és nou.
 • Mostra el progrés en directe de cada capítol.
 • Segueix el tema clar o fosc del sistema.
 
-PRIVADA
+PRIVADESA
 Manga Downloader no té compte i no recopila dades. Els capítols van directament del lloc al teu dispositiu, i no es puja res.
 
 CAL TENIR-HO EN COMPTE
-• Els llocs que necessiten un navegador, per JavaScript o per una comprovació de Cloudflare, no estan disponibles a l'aplicació mòbil.
+• Mantén l'aplicació oberta mentre descarrega; la pantalla es manté encesa fins que acabi.
+• Alguns llocs només s'obren en un navegador complet; aquests no estan disponibles a l'aplicació mòbil.
 • La biblioteca de sèries que segueixes és a l'aplicació d'escriptori i a la línia d'ordres.
 • Descarrega només contingut que tinguis dret a conservar.
