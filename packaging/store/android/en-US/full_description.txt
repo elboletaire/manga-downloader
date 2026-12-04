@@ -4,7 +4,7 @@ Paste the link to a series from the site you read on, and the app finds its titl
 
 WHAT IT DOES
 • Packs each chapter into a CBZ, EPUB or PDF file. You can also pack each volume into its own file, or merge a chapter's parts into one.
-• Converts AVIF pages to JPEG, so they don't show up blank in reader apps.
+• Can convert AVIF pages to JPEG (always for EPUB and PDF), so they don't show up blank in reader apps.
 • Lets you choose the language or translation group when a site has several versions of a chapter.
 • Skips credit or ad pages you don't want.
 • Names files with a template you set. Two files with the same name get a version suffix, and nothing is overwritten.
