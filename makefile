@@ -1533,6 +1533,7 @@ grabber/html: \
 	grabber/writerscans \
 	grabber/sodsaime \
 	grabber/yakshacomics \
+	grabber/webtoonoku \
 	grabber/yaoiflix \
 	grabber/yaoiscanme \
 	grabber/zenithscans \
@@ -1705,6 +1706,9 @@ grabber/webtoons:
 	go run . 'https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95' 2
 # former diamondfansub.com (which redirects here): Madara under /seri/, matched by
 # the generic Tcb grabber
+grabber/webtoonoku:
+	go run . https://webtoonoku.org/manhwa/martial-peak/ 1
+
 grabber/webtoonia:
 	go run . https://webtoonia.fun/seri/ask-bagimlisi/ 5
 # witchscans.com rebranded to witchtoons.net: new platform (Next.js, chapters
