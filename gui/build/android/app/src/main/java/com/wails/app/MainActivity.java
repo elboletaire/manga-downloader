@@ -65,7 +65,6 @@ public class MainActivity extends AppCompatActivity {
     private static final int FILE_PICKER_REQUEST = 7001;
 
     private WebView webView;
-    private OnBackPressedCallback backCallback;
     private Uri devServer;
     private WailsBridge bridge;
     // Battery: system-event receivers are registered only while the activity is
@@ -118,28 +117,20 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // Wails' onBackPressed() override is skipped when predictive back reaches the system's
-    // OnBackInvokedCallback, so Back is an OnBackPressedCallback here instead.
+    // OnBackInvokedCallback, so Back is an OnBackPressedCallback here instead. With no history
+    // Back sends the task to the background: Wails' storeBridgeRef never frees the old
+    // global ref, so a finished Activity would leak and a new one would add a second WebView.
     private void registerBackNavigation() {
-        backCallback = new OnBackPressedCallback(true) {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (webView != null && webView.canGoBack()) {
                     webView.goBack();
                 } else {
-                    setEnabled(false);
-                    getOnBackPressedDispatcher().onBackPressed();
+                    moveTaskToBack(true);
                 }
             }
-        };
-        getOnBackPressedDispatcher().addCallback(this, backCallback);
-    }
-
-    // Enabled only while the webview has history: otherwise the system handles Back itself,
-    // with its predictive back-to-home animation.
-    private void syncBackCallback() {
-        if (backCallback != null) {
-            backCallback.setEnabled(webView != null && webView.canGoBack());
-        }
+        });
     }
 
     // The bar colours follow the theme. From API 35 the activity is edge-to-edge and ignores
@@ -274,13 +265,6 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 return super.shouldInterceptRequest(view, request);
-            }
-
-            // Chromium reports pushState and history navigation here, which moves the Back callback.
-            @Override
-            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
-                super.doUpdateVisitedHistory(view, url, isReload);
-                syncBackCallback();
             }
 
             // Only the app's own pages stay in the webview, which has the bridge attached.
@@ -978,7 +962,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        syncBackCallback();
         if (bridge != null) {
             bridge.onResume();
         }

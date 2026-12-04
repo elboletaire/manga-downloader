@@ -9,8 +9,8 @@ package main
 #include <stdlib.h>
 #include <android/log.h>
 
-static void logcatLine(const char *line) {
-	__android_log_write(ANDROID_LOG_INFO, "GoLog", line);
+static void logcatLine(const char *tag, const char *line) {
+	__android_log_write(ANDROID_LOG_INFO, tag, line);
 }
 */
 import "C"
@@ -22,12 +22,17 @@ import (
 	"os"
 	"strings"
 	"syscall"
+	"unicode/utf8"
 	"unsafe"
 )
 
+// logcatChunk stays under the ~4 KB that __android_log_write keeps of a message.
+const logcatChunk = 4000
+
 // Android discards a process's stdout and stderr, so log.Printf never reaches
-// logcat. log writes to logcat synchronously, because log.Fatal exits before a
-// reader goroutine could run. The fds catch runtime panics and native output.
+// logcat. log writes synchronously, since log.Fatal exits before a reader
+// goroutine could run. The fds carry native output only (tag GoStdio): Go's
+// panics already reach logcat under the tag Go.
 func init() {
 	log.SetOutput(logcatWriter{})
 	for _, fd := range []int{1, 2} {
@@ -45,30 +50,42 @@ func init() {
 	}
 }
 
-// logcatWriter sends each write to logcat as one line.
+// logcatWriter sends each write to logcat under GoLog, as one line.
 type logcatWriter struct{}
 
 func (logcatWriter) Write(p []byte) (int, error) {
-	cs := C.CString(strings.TrimRight(string(p), "\n"))
-	defer C.free(unsafe.Pointer(cs))
-	C.logcatLine(cs)
+	logcat("GoLog", strings.TrimRight(string(p), "\n"))
 
 	return len(p), nil
 }
 
-// copyToLogcat sends each line of r to logcat until the pipe closes. It reads
-// with no line limit, so a long line can't stop the reader and block the writer.
+// copyToLogcat sends each line of r to logcat under GoStdio until the pipe
+// closes. It reads with no line limit, so a long line can't stop the reader
+// and block the writer.
 func copyToLogcat(r io.Reader) {
 	rd := bufio.NewReader(r)
 	for {
 		line, err := rd.ReadString('\n')
-		if len(line) > 0 {
-			cs := C.CString(line)
-			C.logcatLine(cs)
-			C.free(unsafe.Pointer(cs))
-		}
+		logcat("GoStdio", strings.TrimSuffix(line, "\n"))
 		if err != nil {
 			return
 		}
+	}
+}
+
+// logcat writes line under tag in chunks of at most logcatChunk bytes, each
+// cut at a rune boundary so no character is split between two entries.
+func logcat(tag, line string) {
+	ctag := C.CString(tag)
+	defer C.free(unsafe.Pointer(ctag))
+	for len(line) > 0 {
+		n := min(len(line), logcatChunk)
+		for n < len(line) && !utf8.RuneStart(line[n]) {
+			n--
+		}
+		cs := C.CString(line[:n])
+		C.logcatLine(ctag, cs)
+		C.free(unsafe.Pointer(cs))
+		line = line[n:]
 	}
 }
