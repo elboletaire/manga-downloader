@@ -5,7 +5,7 @@
 import { say } from './i18n';
 import { useI18n } from './i18n/react';
 import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentence } from './format';
-import { AlertIcon, BookIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
+import { AlertIcon, BookCheckIcon, BookIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
 import { isMobile } from './platform';
 import { savePlace } from './savePlace';
 import { canAddRowToBooks, canOpenFiles, canShare, type BooksControl, type ShareControl } from './share';
@@ -294,7 +294,7 @@ function BooksCell({ job, state, books, title }: { job: Job; state: State; books
   if (job.books === 'added') {
     return (
       <span className="job-books in-books" role="img" aria-label={t('activity.rowInBooks', { name: title })}>
-        <BookIcon size={18} />
+        <BookCheckIcon size={18} />
       </span>
     );
   }
