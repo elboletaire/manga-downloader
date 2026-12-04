@@ -54,6 +54,12 @@
 // &locked lists every 50th chapter as locked: the list shows its lock
 // and never selects it, as the backend does.
 //
+// The store-* scenarios (store-start, store-loaded, store-running, store-done; data in
+// mock-store.ts) are empty, loaded, running and done with an invented series on
+// example.com, two invented groups and the phone's own download folder: what the
+// app-store screenshots show (tools/store-shots), since a store listing can't show a real
+// site, series or group. Every other modifier works with them.
+//
 // The library-* scenarios (data in mock-library.ts) open on the series screen: the
 // start view's Library button (#start-library), or the Library tab, shows them.
 // library-changed and library-broken show the file's strips; &yaml (with a library
@@ -91,6 +97,16 @@ import type {
 import { addLanguageOf } from './library';
 import { groupChapters, groupParts, listedVolumes, parseVolumes, siteVolumes } from './volumes';
 import { OP_TITLES, OP_TITLES_JA } from './mock-onepiece';
+import {
+  isStoreScenario,
+  STORE_BASE,
+  STORE_GROUPS,
+  STORE_SCENARIOS,
+  STORE_SERIES,
+  STORE_URL,
+  storeChapters,
+  storeOutputDir,
+} from './mock-store';
 import {
   cancelRun,
   endedResult,
@@ -166,6 +182,7 @@ const SCENARIOS = [
   'volumes',
   'volumes-running',
   'parts',
+  ...STORE_SCENARIOS,
   ...LIBRARY_SCENARIOS,
 ] as const;
 
@@ -234,9 +251,18 @@ const OFFERS: Record<MockSite, MockOffers> = {
   none: { language: null, scanlator: null },
 };
 
-/** A site's offers; multi shows the window's language, which its list is in */
-function offersFor(site: MockSite, lang: Lang): MockOffers {
-  const offers = OFFERS[site];
+/** The store series' offers: the window's languages, and its two groups with All */
+const STORE_OFFERS: MockOffers = {
+  language: { values: ['ca', 'en', 'es', 'ja'], all: true, current: 'en' },
+  scanlator: { values: STORE_GROUPS, all: true, current: '' },
+};
+
+/** A site's offers; multi and the store series show the window's language, which their list is in */
+function offersFor(site: MockSite, lang: Lang, store = false): MockOffers {
+  const offers = store ? STORE_OFFERS : OFFERS[site];
+  if (store && offers.language !== null) {
+    return { ...offers, language: { ...offers.language, current: lang } };
+  }
   if (site !== 'multi' || offers.language === null) {
     return offers;
   }
@@ -489,7 +515,7 @@ class Bus<T> {
 
 export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): Api {
   const {
-    scenario,
+    scenario: asked,
     freeze,
     dupes,
     chapters: chapterCount,
@@ -532,8 +558,15 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   };
   // the window's language: the one a multi site shows and lists in
   const uiLang = resolveLanguage(uiLanguage, typeof navigator === 'undefined' ? [] : navigator.languages);
-  const offers = offersFor(site, uiLang);
+  // a store scenario is its base scenario with the invented series (mock-store.ts)
+  const store = isStoreScenario(asked);
+  const scenario: Scenario = store ? STORE_BASE[asked] : asked;
+  const seriesURL = store ? STORE_URL : 'https://example.com/manga/one-piece';
+  const offers = offersFor(site, uiLang, store);
   const options = defaultOptions(shot, epub);
+  if (store) {
+    options.outputDir = storeOutputDir(platform) ?? options.outputDir;
+  }
   // the app preferences, kept as the backend keeps them in gui.json
   const prefs: Prefs = { uiLanguage, checkUpdates: true, simpleStart: simpleStart && !startOnLibrary, startOnLibrary };
   // the library's file: a library scenario starts with one, the others with a first run's none
@@ -798,9 +831,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     const lang = listedLanguage();
     // a ja list is titled in Japanese where OP_TITLES_JA has it, and its series is named in Latin letters
     const japanese = lang === 'ja';
-    title = japanese ? 'ONE PIECE' : 'One Piece';
-    chapters =
-      withParts || scenario === 'parts'
+    title = store ? STORE_SERIES[lang] : japanese ? 'ONE PIECE' : 'One Piece';
+    chapters = store
+      ? storeChapters(lang)
+      : withParts || scenario === 'parts'
         ? partsChapters(lang, japanese)
         : mockChapters(
             chapterCount,
@@ -811,7 +845,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
             locked,
             japanese,
           );
-    if (offers.scanlator !== null) {
+    if (offers.scanlator !== null && !store) {
       chapters = groupedChapters(chapters);
     }
     volumesSite = siteVolumes(chapters);
@@ -1187,7 +1221,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       }, 4000);
     }
   } else if (scenario === 'loading') {
-    url = 'https://example.com/manga/one-piece';
+    url = seriesURL;
     loading = true;
     if (!freeze) {
       setTimeout(finishLoad, 2500);
@@ -1199,7 +1233,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     pushLog('info', `Loading ${url}`);
     if (loadError !== undefined) pushLog('error', loadError.text);
   } else if (scenario !== 'empty' && !isLibraryScenario(scenario)) {
-    url = 'https://example.com/manga/one-piece';
+    url = seriesURL;
     finishLoad();
     for (const c of [...chapters.slice(0, 12), ...chapters.slice(40, 52)]) {
       if (!c.locked) {
@@ -1270,7 +1304,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       // a conversion warning on a chapter of the run (the second, 599 by default), one that is saved
       const kept = picked.filter((_, i) => !exists || !EXISTS_AT.includes(i));
       const warned = kept[1] ?? kept[0];
-      if (warned !== undefined) {
+      // the store series' run is a clean one: its screenshots show no warning
+      if (warned !== undefined && !store) {
         pushLog('warn', `Chapter ${warned.number}: page 7 is AVIF but could not be converted; kept as is`);
       }
       finishRun();
