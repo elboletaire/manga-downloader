@@ -12,13 +12,9 @@ on:
 permissions:
   contents: read
 
-# The iOS and Android apps, released by their own workflow so a failure here never
-# blocks release-gui.yaml. GitHub releases are the only channel: there's no store
-# listing. Only an X.Y.Z tag (X >= 1, Y and Z up to 99) is released; any other tag
-# is only built, as a compile check.
-#
-# Android is signed with the upload keystore when its secrets are set. Without them
-# the APKs are debug-signed and not attached; the IPA is attached either way.
+# The iOS and Android apps, released by their own workflow so a failure here never blocks
+# release-gui.yaml. GitHub releases are the only channel; only an X.Y.Z tag is released,
+# and any other tag is only built. REQUIRE_SIGNING covers Android only.
 env:
   # secrets can't gate a whole job, so signing is mandatory only once the repository
   # variable is set, after the secrets are in: a missing secret then fails the job.
@@ -162,8 +158,8 @@ jobs:
           fi
           fingerprint=$digest
         done
-        if [ -n "$ANDROID_CERT_SHA256" ]; then
-          expected=$(printf '%s' "$ANDROID_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')
+        expected=$(printf '%s' "$ANDROID_CERT_SHA256" | tr -d ': \t\r\n' | tr 'A-F' 'a-f')
+        if [ -n "$expected" ]; then
           actual=$(printf '%s' "$fingerprint" | tr -d ':' | tr 'A-F' 'a-f')
           if [ "$actual" != "$expected" ]; then
             echo "::error::the APKs are signed with $fingerprint, not the ANDROID_CERT_SHA256 variable's key" >&2
@@ -171,9 +167,9 @@ jobs:
           fi
         fi
         printf '%s\n' "$fingerprint" > "$out/manga-downloader-android-$TAG-certificate.txt"
-        printf 'Android signing certificate SHA-256: `%s`\n' "$fingerprint" >> "$GITHUB_STEP_SUMMARY"
+        printf "Android signing certificate SHA-256: \`%s\`\n" "$fingerprint" >> "$GITHUB_STEP_SUMMARY"
         echo "signed=1" >> "$GITHUB_OUTPUT"
-    # kept before the publish job, so a failed attach doesn't lose the build
+    # the publish job attaches what this uploads
     - uses: actions/upload-artifact@v7
       if: env.RELEASE == 'true' && steps.signing.outputs.signed == '1'
       with:
@@ -261,7 +257,8 @@ jobs:
   publish:
     name: Publish
     needs: [version, android, ios]
-    if: needs.version.outputs.release == 'true'
+    # runs even when android failed, so the IPA is still published; the run ends red anyway
+    if: always() && needs.version.outputs.release == 'true' && needs.ios.result == 'success'
     runs-on: ubuntu-latest
     # the only job that writes to the release
     permissions:
@@ -270,6 +267,8 @@ jobs:
       attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
+      # there's no checkout here, so gh needs the repository named
+      GH_REPO: ${{ github.repository }}
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
     - name: Check the GitHub release exists
