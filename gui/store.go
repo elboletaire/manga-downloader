@@ -234,12 +234,20 @@ func mobileOutputDir() string {
 
 		return filepath.Join(home, "Documents")
 	}
+
+	return filepath.Join(androidStorageRoots()[0], "Download", "Manga Downloader")
+}
+
+// androidStorageRoots are the paths the shared storage is reachable at, the
+// first being $EXTERNAL_STORAGE when set. The others are the same storage under
+// the paths Android also mounts it at.
+func androidStorageRoots() []string {
 	root := os.Getenv("EXTERNAL_STORAGE")
 	if root == "" {
 		root = "/storage/emulated/0"
 	}
 
-	return filepath.Join(root, "Download", "Manga Downloader")
+	return []string{root, "/storage/emulated/0", "/sdcard"}
 }
 
 // optionsOf returns the options the window shows for s

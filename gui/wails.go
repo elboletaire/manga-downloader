@@ -65,6 +65,15 @@ func (r *wailsRuntime) Share(paths []string) error {
 	return shareFiles(paths)
 }
 
+// OpenFiles implements sink through openFilesNative, per platform; refused on desktop.
+func (r *wailsRuntime) OpenFiles(folderURL string, fallback []string) error {
+	if !isMobile() {
+		return uiErr("errors.filesDesktop", nil, nil)
+	}
+
+	return openFilesNative(folderURL, fallback)
+}
+
 // KeepAlive implements sink: the screen stays awake on both phones, and Android
 // also runs its foreground service. Desktop does nothing.
 func (r *wailsRuntime) KeepAlive(on bool, text string) {
