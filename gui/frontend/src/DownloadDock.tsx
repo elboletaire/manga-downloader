@@ -23,7 +23,7 @@ interface Props {
   onCancel: () => void;
   /** Opens the Options sheet; given on a phone, where the dock carries the button */
   onOptions?: () => void;
-  /** The phone's Share, kept in the thumb's reach whichever tab shows; shown once a run saved files */
+  /** The phone's Share, kept in the thumb's reach whichever tab shows; shown once a run saved files and none is going */
   share?: ShareControl;
 }
 
@@ -139,7 +139,7 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
           ref={startButton}
           className="btn primary block big"
           disabled={blocker !== ''}
-          aria-describedby={blocker !== '' ? 'dock-blocker' : undefined}
+          aria-describedby={blocker !== '' && error === '' && !(share && share.error !== '') ? 'dock-blocker' : undefined}
           onFocus={() => (focused.current = 'start')}
           onBlur={() => (focused.current = null)}
           onClick={onStart}

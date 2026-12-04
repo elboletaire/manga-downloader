@@ -1,4 +1,4 @@
-// The phone's Share button, in the summary (labelled) and in the dock (compact).
+// Share on a phone or tablet: in the summary (labelled) and in a phone's dock (compact).
 // aria-disabled while the sheet opens, so the button keeps its focus.
 
 import { useI18n } from './i18n/react';

@@ -18,7 +18,7 @@ const JOB_HEIGHT = 50;
 interface Props {
   state: State;
   onOpenFolder: () => void;
-  /** The phone's Share, shown in Open folder's place once the last run saved files */
+  /** Share on a phone or tablet, shown in Open folder's place once the last run saved files */
   share?: ShareControl;
 }
 

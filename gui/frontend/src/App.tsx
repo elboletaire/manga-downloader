@@ -232,10 +232,12 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const load = (target: string) => {
     setLoadRefusal('');
     setActionError('');
+    setShareStatus(SHARE_IDLE);
     api.load(target).catch((e) => setLoadRefusal(errorMessage(e, t)));
   };
   const clear = () => {
     setLoadRefusal('');
+    setShareStatus(SHARE_IDLE);
     api.clear().catch((e) => setLoadRefusal(errorMessage(e, t)));
   };
   const setOptions = (patch: Partial<Options>) => {
