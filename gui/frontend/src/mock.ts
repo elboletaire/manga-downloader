@@ -39,7 +39,7 @@
 //
 // ?platform=android|ios reports that phone platform (State.platform: the touch layout, without
 // the Library, the folder picker or the browser window); any other value, or none, is the
-// desktop. With done, a phone shows Share where the desktop has Open folder (scenario=done&platform=android).
+// desktop. With done, a phone shows Open in Files and Share where the desktop has Open folder (scenario=done&platform=android).
 // ?shared=<url> starts with a link a phone shared (State.sharedPending) until takeSharedURL takes it, as the
 // share extension hands it over; the window loads it once.
 //
@@ -739,6 +739,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
     canShare: platform !== 'desktop' && summary !== null && (summary.saved > 0 || summary.bundle !== ''),
+    canOpenFiles: platform !== 'desktop' && summary !== null,
     sharedPending: sharedLink !== '',
     sharedSeq,
     library: libraryStateOf(),
@@ -1481,6 +1482,12 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         throw reject('errors.nothingToShare');
       }
       pushLog('info', `would share the last run's files (mock)`);
+    },
+    async openInFiles() {
+      if (platform === 'desktop') {
+        throw reject('errors.filesDesktop');
+      }
+      pushLog('info', `would open ${summary?.dir ?? 'the downloads folder'} in Files (mock)`);
     },
     async takeSharedURL() {
       const link = sharedLink;

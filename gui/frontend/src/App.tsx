@@ -24,7 +24,7 @@ import { YamlDrawer } from './YamlDrawer';
 import { createOptionsWriter } from './optionsWriter';
 import { OptionsPanel } from './OptionsPanel';
 import { isMobile } from './platform';
-import { SHARE_IDLE, shareLast, type ShareControl } from './share';
+import { openInFiles, SHARE_IDLE, shareLast, type ShareControl } from './share';
 import { SettingsDialog } from './SettingsDialog';
 import { Sheet } from './Sheet';
 import { useBackClosesSheet } from './sheetHistory';
@@ -65,6 +65,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const [actionError, setActionError] = useState('');
   const [shareStatus, setShareStatus] = useState(SHARE_IDLE);
   const sharing = useRef(false);
+  const [filesStatus, setFilesStatus] = useState(SHARE_IDLE);
+  const opening = useRef(false);
   const [optionError, setOptionError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   // each view has its own gear; the dialog hands focus back to the one showing
@@ -254,11 +256,13 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     setLoadRefusal('');
     setActionError('');
     setShareStatus(SHARE_IDLE);
+    setFilesStatus(SHARE_IDLE);
     api.load(target).catch((e) => setLoadRefusal(errorMessage(e, t)));
   };
   const clear = () => {
     setLoadRefusal('');
     setShareStatus(SHARE_IDLE);
+    setFilesStatus(SHARE_IDLE);
     api.clear().catch((e) => setLoadRefusal(errorMessage(e, t)));
   };
   const setOptions = (patch: Partial<Options>) => {
@@ -326,9 +330,10 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     api.openFolder().catch((e) => setActionError(errorMessage(e, t)));
   };
   const share: ShareControl = { ...shareStatus, run: () => void shareLast(api, t, setShareStatus, sharing) };
-  // a phone's dock is in view under both tabs, so it carries Share and its refusal;
-  // a tablet shows the summary beside the list, whose button is enough
-  const dockShare = mobile && !tablet;
+  const files: ShareControl = { ...filesStatus, run: () => void openInFiles(api, t, setFilesStatus, opening) };
+  // a phone's dock is in view under both tabs, so it carries Open in Files and its refusal;
+  // a tablet shows the summary beside the list, whose buttons are enough
+  const dockFiles = mobile && !tablet;
   const chooseFolder = async () => {
     setOptionError('');
     await api.chooseFolder(t('options.folder.dialogTitle'));
@@ -359,13 +364,15 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       onStart={() => {
         setActionError('');
         setShareStatus(SHARE_IDLE);
+        setFilesStatus(SHARE_IDLE);
+    setFilesStatus(SHARE_IDLE);
         api.start().catch((e) => setActionError(errorMessage(e, t)));
       }}
       onCancel={() => {
         api.cancel().catch((e) => setActionError(errorMessage(e, t)));
       }}
       onOptions={mobile ? () => setOptionsOpen(true) : undefined}
-      share={dockShare ? share : undefined}
+      files={dockFiles ? files : undefined}
     />
   );
   // the activity tab's badge: a spinner while running, else the failures or the outcome
@@ -459,7 +466,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
                 <ActivityPanel
                   state={state}
                   onOpenFolder={openFolder}
-                  share={dockShare ? { ...share, error: '' } : share}
+                  files={dockFiles ? { ...files, error: '' } : files}
+                  share={share}
                 />
               </section>
               {dock}

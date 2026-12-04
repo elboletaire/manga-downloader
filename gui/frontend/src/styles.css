@@ -3523,32 +3523,41 @@ a.version:hover {
   padding: 0 14px;
 }
 
-/* Share, the phone's Open folder: tinted, so Download stays the one solid button */
-.app.mobile .share-btn {
+/* Open in Files, the phone's Open folder: tinted, so Download stays the one solid button */
+.app.mobile .files-btn {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border-strong));
   background: var(--accent-soft);
   color: var(--accent-text);
 }
 
+.app.mobile .files-btn[aria-disabled='true'],
 .app.mobile .share-btn[aria-disabled='true'] {
   opacity: 0.7;
 }
 
-/* the summary's one action after a run: the card's full width */
-.app.mobile .summary .share-btn {
+/* the summary's actions after a run: Open in Files first, Share beside it in the plain button style */
+.app.mobile .summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.app.mobile .summary .summary-actions .btn {
+  flex: 1 1 auto;
   margin-top: 4px;
   font-size: 14px;
   font-weight: 650;
 }
 
-.app.mobile .dock-buttons .dock-share {
+.app.mobile .dock-buttons .dock-files {
   flex: none;
   width: 44px;
   padding: 0;
 }
 
 /* beside Options and Download there's room for the icon only; the name is the aria-label */
-.app.mobile .dock-buttons .dock-share .share-label {
+.app.mobile .dock-buttons .dock-files .files-label {
   display: none;
 }
 
@@ -4006,7 +4015,7 @@ a.version:hover {
   }
 
   /* stacked, Share is as wide as the others, so it shows its label */
-  .app.mobile .dock-buttons .dock-share .share-label {
+  .app.mobile .dock-buttons .dock-files .files-label {
     display: inline;
   }
 }

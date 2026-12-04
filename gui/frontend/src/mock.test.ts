@@ -621,6 +621,18 @@ describe('mockSetupFrom', () => {
     expect(JSON.parse(String(await none.shareLast().catch((e: string) => e))).key).toBe('errors.nothingToShare');
   });
 
+  it('opens a finished run in Files on a phone, and refuses on desktop', async () => {
+    const phone = createMockApi({ scenario: 'done', platform: 'ios' });
+    expect((await phone.state()).canOpenFiles).toBe(true);
+    await expect(phone.openInFiles()).resolves.toBeUndefined();
+
+    const desktop = createMockApi('done');
+    expect((await desktop.state()).canOpenFiles).toBe(false);
+    expect(JSON.parse(String(await desktop.openInFiles().catch((e: string) => e))).key).toBe('errors.filesDesktop');
+
+    expect((await createMockApi({ scenario: 'empty', platform: 'ios' }).state()).canOpenFiles).toBe(false);
+  });
+
   it('reports a phone platform for ?platform=android or ios, and the desktop otherwise', () => {
     expect(mockSetupFrom('?platform=android').platform).toBe('android');
     expect(mockSetupFrom('?mock&platform=ios').platform).toBe('ios');

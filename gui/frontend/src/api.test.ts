@@ -16,6 +16,7 @@ const bound = vi.hoisted(() => ({
   State: vi.fn(),
   OpenURL: vi.fn(),
   ShareLast: vi.fn(),
+  OpenInFiles: vi.fn(),
   SetKeepAliveText: vi.fn(),
 }));
 
@@ -99,6 +100,13 @@ describe('createWailsApi', () => {
 
     await expect(createWailsApi().shareLast()).resolves.toBeUndefined();
     expect(bound.ShareLast).toHaveBeenCalledOnce();
+  });
+
+  it('opens the downloads folder in Files through the backend', async () => {
+    bound.OpenInFiles.mockResolvedValue(undefined);
+
+    await expect(createWailsApi().openInFiles()).resolves.toBeUndefined();
+    expect(bound.OpenInFiles).toHaveBeenCalledOnce();
   });
 
   it('sends the keep-alive text through the backend', async () => {
