@@ -120,6 +120,24 @@ export function altstoreSource(releases: Release[], options: AltStoreOptions): A
       }
     })
   const newest = versions[0]
+  const app = newest && {
+    name: 'Manga Downloader',
+    bundleIdentifier: APP_IDENTIFIER,
+    developerName: 'elboletaire',
+    subtitle: 'Download manga chapters to CBZ, EPUB or PDF',
+    localizedDescription:
+      'Download manga chapters and pack them into CBZ, EPUB or PDF files. ' +
+      `Source and releases: https://github.com/${REPO}. Website: ${options.siteURL}`,
+    iconURL: options.iconURL,
+    tintColor: TINT,
+    category: 'utilities',
+    versions,
+    version: newest.version,
+    versionDate: newest.date,
+    downloadURL: newest.downloadURL,
+    size: newest.size,
+    appPermissions: { entitlements: [], privacy: options.privacy },
+  }
   return {
     name: 'Manga Downloader',
     identifier: SOURCE_IDENTIFIER,
@@ -131,28 +149,7 @@ export function altstoreSource(releases: Release[], options: AltStoreOptions): A
     website: options.siteURL,
     tintColor: TINT,
     news: [],
-    apps: newest
-      ? [
-      {
-        name: 'Manga Downloader',
-        bundleIdentifier: APP_IDENTIFIER,
-        developerName: 'elboletaire',
-        subtitle: 'Download manga chapters to CBZ, EPUB or PDF',
-        localizedDescription:
-          'Download manga chapters and pack them into CBZ, EPUB or PDF files. ' +
-          `Source and releases: https://github.com/${REPO}. Website: ${options.siteURL}`,
-        iconURL: options.iconURL,
-        tintColor: TINT,
-        category: 'utilities',
-        versions,
-        version: newest.version,
-        versionDate: newest.date,
-        downloadURL: newest.downloadURL,
-        size: newest.size,
-        appPermissions: { entitlements: [], privacy: options.privacy },
-      },
-    ]
-      : [],
+    apps: app ? [app] : [],
   }
 }
 

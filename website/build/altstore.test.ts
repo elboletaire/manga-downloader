@@ -75,7 +75,7 @@ describe('minimumOSVersion', () => {
 
 describe('altstoreSource', () => {
   it('has no apps when no release ships an IPA, so the file still exists', () => {
-    const source = altstoreSource([releases[2]], OPTIONS)
+    const source = altstoreSource([releases.find((r) => r.tag_name === 'v1.1.0')!], OPTIONS)
     expect(source.apps).toEqual([])
     expect(source.name).toBe('Manga Downloader')
     expect(altstoreSource([], OPTIONS).apps).toEqual([])
