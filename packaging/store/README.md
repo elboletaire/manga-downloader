@@ -24,7 +24,9 @@ The text never names a third-party site or brand (App Store guideline 5.2.3, Goo
 
 `make check/store` runs `node packaging/store/check.mjs`: it has no dependencies and no install step, and `website-test.yaml` runs it on every change to this folder. It fails on any field over its limit, on a missing file or locale, on an empty or padded value, on a non-HTTPS URL, on spaces after the keyword commas, and on any banned name.
 
-Banned names are `mangadex`, `cloudflare`, every hostname in the README's supported-sites table (matched as substrings), each host's second-level label and the brand-like names in the table's Notes column (matched as whole words). The table is read at run time, so the list follows it. Its row count must equal its own "Show all N" line, so a partial read fails. A few labels that are real words are allowed in `ALLOWED_LABELS` in the script.
+Banned names are `mangadex`, `cloudflare`, every hostname in the README's supported-sites table (matched as substrings), each host's second-level label (a suffix part of three characters or fewer, like `my` in `maid.my.id`, is skipped) and the platform and publisher names in `BRANDS` in the script (`naver`, `webtoon`, `comici`, `shueisha`, ...), matched as whole words. The Notes column isn't scanned, since series titles there are plain words. Add a brand to `BRANDS` when a note starts naming a new platform. The table is read at run time, so the list follows it. Its row count must equal its own "Show all N" line, so a partial read fails. A few labels that are real words are allowed in `ALLOWED_LABELS` in the script.
+
+The listings' privacy URLs (`/privacy/` and its `es`, `ca` and `ja` versions) point at a page added on `feat/mobile-privacy`. That page has to be published before release, or the stores' privacy links 404.
 
 ## Console answers
 

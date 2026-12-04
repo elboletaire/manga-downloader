@@ -38,9 +38,8 @@ const fail = (file, message) => problems.push(`${path.relative(here, file)}: ${m
 // The site table is read from the README, so the banned names follow it. Its
 // row count must match the table's own "Show all N" line, or a partial read
 // would quietly shrink the list.
-const rows = [...readme.matchAll(/^\| \[([^\]]+)\]\([^)]*\)(?: \\\*)? \| ([^|]*)\|/gm)].map((m) => ({
+const rows = [...readme.matchAll(/^\| \[([^\]]+)\]\([^)]*\)(?: \\\*)? \|/gm)].map((m) => ({
   host: m[1].toLowerCase(),
-  notes: m[2],
 }))
 const declared = Number(/Show all (\d+) supported sites/.exec(readme)?.[1])
 if (rows.length === 0 || rows.length !== declared) {
@@ -55,38 +54,21 @@ const BANNED_TERMS = ['mangadex', 'cloudflare', ...rows.map((r) => r.host)]
 
 // The second-level label of each host (ngomik for 02.ngomik.cc) is a brand
 // word; these few are real words in the copy, so they're left out.
-const ALLOWED_LABELS = new Set(['maid', 'desu', 'atsu', 'guya', 'onma', '3asq'])
-const SECOND_LEVEL = new Set(['co', 'com', 'net', 'org'])
+const ALLOWED_LABELS = new Set(['maid', 'desu', 'atsu', 'guya', 'onma', '3asq', 'grabber', 'samurai'])
+// A part of three characters or fewer before the TLD (co, com, my, us) is a
+// second-level suffix, not the label, so maid.my.id gives maid and not my.
 const labels = rows.map((r) => {
   const parts = r.host.split('.')
-  const i = parts.length >= 3 && SECOND_LEVEL.has(parts.at(-2)) ? -3 : -2
-  return parts.at(i)
+  return parts.length >= 3 && parts.at(-2).length <= 3 ? parts.at(-3) : parts.at(-2)
 })
 
-// The Notes column names platforms and groups ("MangaDex", "Comici", "Naver
-// Webtoon"). A name is a word with a digit or an inner capital, or a capitalised
-// word of five letters or more, unless it's a generic word the notes also use.
-const NOTE_GENERIC = new Set([
-  'action', 'against', 'also', 'about', 'americans', 'arabic', 'bulgarian', 'browser', 'catalan', 'chapter',
-  'chapters', 'click', 'comic', 'comics', 'danke', 'doujinshi', 'downloaders', 'edition', 'editions', 'english',
-  'former', 'free', 'french', 'greek', 'group', 'groups', 'hebrew', 'host', 'image', 'indonesian', 'instance',
-  'italian', 'japanese', 'korean', 'locked', 'manga', 'manhua', 'manhwa', 'mirror', 'mostly', 'multilingual',
-  'novels', 'official', 'paid', 'portal', 'puzzle', 'reader', 'redirects', 'scan', 'scanlation', 'scans',
-  'section', 'series', 'single', 'skipped', 'slow', 'solve', 'spanish', 'specials', 'several', 'thai',
-  'translation', 'translations', 'turkish', 'unrelated', 'vietnamese', 'warning', 'western', 'window',
-  'bl', 'nsfw', 'portuguese', 'russian', 'tv', 'ui', 'url',
-])
-const noteNames = rows.flatMap((r) =>
-  [...r.notes.matchAll(/[\p{L}\p{N}]+/gu)]
-    .map(([word]) => word)
-    .filter((word) => {
-      const brandLike = /\p{N}/u.test(word) || /\p{Lu}/u.test(word.slice(1)) || (/^\p{Lu}/u.test(word) && word.length >= 5)
-      return brandLike && !NOTE_GENERIC.has(word.toLowerCase())
-    })
-    .map((word) => word.toLowerCase()),
-)
+// Platform and publisher names the table's Notes column mentions. Series titles
+// there are plain words, so the notes are not scanned for names.
+const BRANDS = [
+  'naver', 'webtoon', 'comici', 'gigaviewer', 'kadokawa', 'shueisha', 'asura', 'atsumaru', 'manga plus',
+]
 
-const wordTerms = [...new Set([...labels, ...noteNames])].filter((term) => !ALLOWED_LABELS.has(term))
+const wordTerms = [...new Set([...labels, ...BRANDS])].filter((term) => !ALLOWED_LABELS.has(term))
 const escape = (term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const wordPatterns = wordTerms.map((term) => ({
   term,
@@ -94,10 +76,6 @@ const wordPatterns = wordTerms.map((term) => ({
 }))
 const banned = [...new Set(BANNED_TERMS)]
 const BANNED_COUNT = banned.length + wordTerms.length
-
-if (rows.length !== declared || rows.length === 0) {
-  // already reported above
-}
 
 let checked = 0
 
