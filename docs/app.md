@@ -407,7 +407,8 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
 
   *Series folders* still works inside that folder. The *Options* folder line, the
   dock and the activity summary show that place as the Files app names it, such as
-  `Files › On My iPhone › Manga Downloader`, with a series folder after it.
+  `Files › On My iPhone › Manga Downloader` on iPhone and iPad, or
+  `Download › Manga Downloader` on Android, with a series folder after it.
 - **Share** sends the last run's files to another app through the system share
   sheet. Once a run saves files, a *Share* button takes the place of desktop's
   *Open folder* in the run summary. On a phone it also sits in the dock, between
@@ -417,7 +418,8 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   browser to Manga Downloader. On iPhone and iPad, choose Manga Downloader in the
   share sheet of Safari or another app. The first link in the shared text loads
   the series. Any open *Options*, *Settings* or *Log* sheet closes, and the phone
-  shows the chapter list.
+  shows the chapter list. A link that arrives while a series loads or a download
+  runs waits in the URL box, and a link already loaded isn't loaded again.
 - **Sites that need a browser** aren't available: the app says so when you load one.
 - **Convert to JPEG** starts with *AVIF* off in the mobile app, since its AVIF
   decoder is too slow there. EPUB and PDF always convert AVIF pages, and PDF
@@ -441,7 +443,7 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
 ### Installing and verifying the mobile app
 
 Get the mobile apps only from the [GitHub releases](https://github.com/elboletaire/manga-downloader/releases)
-and from the AltStore source on this site. They aren't on the App Store or Google
+and from the AltStore source on [mangadownloader.cat](https://mangadownloader.cat). They aren't on the App Store or Google
 Play, and any listing there isn't ours.
 
 Each release has a tag such as `v28.0.1`, and the file names below carry it as
@@ -453,23 +455,24 @@ Each release has a tag such as `v28.0.1`, and the file names below carry it as
 the APK from your browser or file manager to install it; Android asks once for
 permission to install from that app.
 
-To update, install the newer APK over the old one. Both are signed with the same
-key, so the app keeps its files and settings. [Obtainium](https://github.com/ImranR98/Obtainium)
+To update, install the newer APK over the old one. Every APK is signed with the
+same key, so the app keeps its files and settings. [Obtainium](https://github.com/ImranR98/Obtainium)
 does this for you: add `https://github.com/elboletaire/manga-downloader` and set
 its APK filter to `arm64`, so it picks the phone's build.
 
-Every APK is signed with one key, whose SHA-256 fingerprint is
-`<android certificate SHA-256>`. To check an APK, print its certificate with
-`apksigner verify --print-certs` (from the Android SDK's build-tools) or with an
-APK verifier app that shows the signing certificate's SHA-256, and compare the
-fingerprint with the one on this page. The release also attaches it as
-`manga-downloader-android-<tag>-certificate.txt`, but that file comes from the same
-release as the APK, so the copy on this page is the one to trust.
+That key's SHA-256 fingerprint is `<android certificate SHA-256>`. To check an APK,
+print its certificate with `apksigner verify --print-certs` (from the Android SDK's
+build-tools) or with an APK verifier app that shows the signing certificate's
+SHA-256. `apksigner` prints lowercase hex without colons, so compare ignoring colons
+and case. Compare with the fingerprint in this guide and the README, outside the
+release: the release's `manga-downloader-android-<tag>-certificate.txt` is only a copy
+for convenience, since it comes from the same release as the APK.
 
-**iPhone and iPad.** The IPA isn't signed for your device: AltStore or SideStore
-(free apps that install it with your own Apple ID) sign it when they install it.
+**iPhone and iPad.** The IPA isn't signed for your device: AltStore Classic or
+SideStore (free apps that install it with your own Apple ID) sign it when they
+install it. AltStore PAL can't add this source, so use AltStore Classic.
 Add the source in AltStore or SideStore with `https://mangadownloader.cat/altstore.json`,
-then install Manga Downloader from it. The source lists each release, newest first.
+then install Manga Downloader from it. The source lists the recent releases, newest first.
 You can also download `manga-downloader-ios-<tag>.ipa` from the release and open it
 in AltStore or SideStore.
 
