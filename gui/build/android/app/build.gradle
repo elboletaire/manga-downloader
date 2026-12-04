@@ -18,9 +18,12 @@ android {
         versionCode = (project.findProperty('versionCode') ?: '1').toInteger()
         versionName = project.findProperty('versionName') ?: '0.0.0'
 
-        // Configure supported ABIs
-        ndk {
-            abiFilters 'arm64-v8a', 'x86_64'
+        // Without ABI splits, the debug APK and the AAB ship only these ABIs, so a
+        // dependency's 32-bit libraries can't end up in them. Splits set their own list.
+        if (!project.hasProperty('abiSplits')) {
+            ndk {
+                abiFilters 'arm64-v8a', 'x86_64'
+            }
         }
     }
 
@@ -43,12 +46,24 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled = false
+            minifyEnabled = true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig = hasKeystore ? signingConfigs.release : signingConfigs.debug
         }
         debug {
             debuggable = true
+        }
+    }
+
+    // One APK per ABI, only when the makefile passes -PabiSplits (the APKs). The
+    // AAB is built without it so Play splits it itself.
+    splits {
+        abi {
+            enable project.hasProperty('abiSplits')
+            reset()
+            include 'arm64-v8a', 'x86_64'
+            universalApk false
         }
     }
 
