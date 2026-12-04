@@ -5,7 +5,6 @@
   "openFolder": "Abrir carpeta",
   "share": "Compartir",
   "openInFiles": "Abrir en Archivos",
-  "addToBooks": "Añadir a Libros",
   "openInFilesLast": "Abrir la carpeta de descargas en Archivos",
   "existingNote_one": "{{count}} capítulo ya estaba en la carpeta, así que se ha dejado fuera.",
   "existingNote_other": "{{count}} capítulos ya estaban en la carpeta, así que se han dejado fuera.",

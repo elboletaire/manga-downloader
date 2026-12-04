@@ -139,33 +139,22 @@ describe('ActivityPanel', () => {
   describe('summary buttons', () => {
     const ios = { platform: 'ios' as const, canShare: true, canOpenFiles: true, running: false, jobs: [], options: { outputDir: '' } as State['options'] };
 
-    it('leads with a tinted Add to Books, then a plain Open in Files, on iOS with Books', () => {
-      const html = render({ ...ios, canAddToBooks: true, summary });
-      expect(html).toContain('books-btn');
-      expect(html.indexOf('Open in Files')).toBeGreaterThan(html.indexOf('Add to Books'));
-      expect(html).not.toContain('>Share<');
-      expect(html).toContain('files-plain');
-    });
-
-    it('keeps Open in Files first and Share second on iOS without Books', () => {
-      const html = render({ ...ios, canAddToBooks: false, summary });
+    it('shows Open in Files first and Share second on iOS', () => {
+      const html = render({ ...ios, summary });
       expect(html.indexOf('>Share<')).toBeGreaterThan(html.indexOf('Open in Files'));
       expect(html).not.toContain('books-btn');
-      expect(html).not.toContain('files-plain');
+      expect(html).not.toContain('Add to Books');
     });
 
-    it('never offers Add to Books on Android, whatever the state says', () => {
-      const html = render({ ...ios, platform: 'android', canAddToBooks: true, summary });
+    it('shows Open in Files first and Share second on Android', () => {
+      const html = render({ ...ios, platform: 'android', summary });
+      expect(html.indexOf('>Share<')).toBeGreaterThan(html.indexOf('Open in Files'));
       expect(html).not.toContain('books-btn');
-      expect(html).not.toContain('Add to Books');
-      expect(html).toContain('>Share<');
     });
 
     it('shows only a tinted Open in Files after Books took every file', () => {
-      const html = render({ ...ios, canShare: false, canAddToBooks: false, summary: { ...summary, booksRemoved: 3 } });
+      const html = render({ ...ios, canShare: false, summary: { ...summary, booksRemoved: 3 } });
       expect(html).toContain('files-btn');
-      expect(html).not.toContain('files-plain');
-      expect(html).not.toContain('books-btn');
       expect(html).not.toContain('share-btn');
     });
 

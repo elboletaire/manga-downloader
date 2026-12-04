@@ -8,7 +8,7 @@ import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentenc
 import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
 import { isMobile } from './platform';
 import { savePlace } from './savePlace';
-import { canAddToBooks, canOpenFiles, canShare, type ShareControl } from './share';
+import { canOpenFiles, canShare, type ShareControl } from './share';
 import { FilesButton } from './FilesButton';
 import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
@@ -22,7 +22,7 @@ interface Props {
   onOpenFolder: () => void;
   /** Open in Files on a phone or tablet, shown in Open folder's place after a run */
   files?: ShareControl;
-  /** Share, beside it, once the last run saved files (Add to Books on iOS when Books reads them) */
+  /** Share, beside it, once the last run saved files */
   share?: ShareControl;
 }
 
@@ -50,7 +50,6 @@ export function ActivityPanel({ state, onOpenFolder, files, share }: Props) {
           onOpenFolder={isMobile(state) ? undefined : onOpenFolder}
           files={canOpenFiles(state) ? files : undefined}
           share={canShare(state) ? share : undefined}
-          books={canAddToBooks(state)}
           place={place}
         />
       )}
@@ -66,21 +65,19 @@ export function ActivityPanel({ state, onOpenFolder, files, share }: Props) {
 
 /**
  * onOpenFolder is left out on a phone, which has no folder window to open: Open in Files and Share take
- * its place, with Add to Books leading them on iOS when Books reads the files.
+ * its place.
  */
 function SummaryCard({
   summary,
   onOpenFolder,
   files,
   share,
-  books,
   place,
 }: {
   summary: Summary;
   onOpenFolder?: () => void;
   files?: ShareControl;
   share?: ShareControl;
-  books?: boolean;
   place?: (dir: string) => string;
 }) {
   const { t } = useI18n();
@@ -128,12 +125,11 @@ function SummaryCard({
       )}
       {(files || share) && (
         <div className="summary-actions">
-          {share && books && <ShareButton share={share} books />}
-          {files && <FilesButton files={files} plain={share !== undefined && books} />}
-          {share && !books && <ShareButton share={share} />}
+          {files && <FilesButton files={files} />}
+          {share && <ShareButton share={share} />}
         </div>
       )}
-      {[books ? share : files, books ? files : share].map(
+      {[files, share].map(
         (c, i) =>
           c &&
           c.error !== '' && (

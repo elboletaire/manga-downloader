@@ -1,12 +1,13 @@
 // Open in Files and Share are the phone's stand-ins for Open folder: the Files app at the
 // downloads folder, and the system's share sheet with the files the last run saved.
-// Add to Books is that same sheet, labelled for an iPhone or iPad's EPUB and PDF runs.
+// Add to Books hands one row's EPUB or PDF to Books, on an iPhone or iPad.
 // Their state lives in App, so the summary and the dock agree.
 
 import type { Api } from './api';
 import { errorMessage } from './format';
 import type { T } from './i18n';
 import { isMobile } from './platform';
+import type { Job } from './types';
 
 /** The action is opening (busy), or the backend's refusal of the last try */
 export interface ShareStatus {
@@ -21,14 +22,26 @@ export interface ShareControl extends ShareStatus {
 
 export const SHARE_IDLE: ShareStatus = { busy: false, error: '' };
 
+/** The row Add to Books is working on or last failed for, with the status */
+export interface BooksStatus extends ShareStatus {
+  file: string;
+}
+
+export const BOOKS_IDLE: BooksStatus = { busy: false, error: '', file: '' };
+
+/** What a row's Add to Books button needs: the status and the tap with the row's file */
+export interface BooksControl extends BooksStatus {
+  run: (file: string) => void;
+}
+
 /** Whether Share is offered: a phone or tablet whose last run saved files it can share */
 export function canShare(s: { platform: string; canShare: boolean }): boolean {
   return isMobile(s) && s.canShare;
 }
 
-/** Whether Add to Books leads the summary: an iOS run whose files Books reads (State.canAddToBooks) */
-export function canAddToBooks(s: { platform: string; canShare: boolean; canAddToBooks: boolean }): boolean {
-  return s.platform === 'ios' && s.canShare && s.canAddToBooks;
+/** Whether a row offers Add to Books: iOS, and the backend says its file is ready for Books */
+export function canAddRowToBooks(s: { platform: string }, job: Pick<Job, 'file' | 'books'>): boolean {
+  return s.platform === 'ios' && job.books === 'ready' && !!job.file;
 }
 
 /** Whether Open in Files is offered: a phone or tablet after any run, raw output included */
@@ -79,4 +92,15 @@ export function openInFiles(
   lock: { current: boolean },
 ): Promise<void> {
   return runAction(() => api.openInFiles(), t, set, lock);
+}
+
+/** Hands one saved file to Books; the status carries the file so only its row shows a refusal */
+export function addToBooks(
+  api: Pick<Api, 'addToBooks'>,
+  file: string,
+  t: T,
+  set: (status: BooksStatus) => void,
+  lock: { current: boolean },
+): Promise<void> {
+  return runAction(() => api.addToBooks(file), t, (st) => set({ ...st, file }), lock);
 }

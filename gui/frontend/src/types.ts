@@ -76,6 +76,10 @@ export interface Job {
   statusMsg?: Message;
   /** The row of a volume rather than a chapter */
   volume: boolean;
+  /** The row's saved file, relative to summary.dir, while it is still in the app (phone only) */
+  file?: string;
+  /** iOS: "ready" when addToBooks can hand the row's file to Books, "added" once Books has it */
+  books?: 'ready' | 'added';
 }
 
 /** A line of the run's failures: what failed, and why */
@@ -172,8 +176,6 @@ export interface State {
   filenameTemplateWarning: string;
   /** A phone whose last run saved files: shareLast can share them */
   canShare: boolean;
-  /** An iPhone or iPad whose saved files are all EPUB or PDF: shareLast offers them to Books */
-  canAddToBooks: boolean;
   /** A phone after any run, raw output included: openInFiles can open the downloads folder */
   canOpenFiles: boolean;
   /** A link a phone shared waits for the window (takeSharedURL) */

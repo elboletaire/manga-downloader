@@ -5,7 +5,6 @@
   "openFolder": "Open folder",
   "share": "Share",
   "openInFiles": "Open in Files",
-  "addToBooks": "Add to Books",
   "openInFilesLast": "Open the downloads folder in Files",
   "existingNote_one": "{{count}} chapter was already in the folder, so it was left out.",
   "existingNote_other": "{{count}} chapters were already in the folder, so they were left out.",

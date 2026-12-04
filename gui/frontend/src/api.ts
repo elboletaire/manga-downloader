@@ -38,6 +38,8 @@ export interface Api {
   openFolder(): Promise<void>;
   /** Opens the share sheet with the last run's saved files; a phone only. Rejects when none is still on disk */
   shareLast(): Promise<void>;
+  /** Opens the share sheet for one saved EPUB or PDF (a row's Job.file), to add it to Books; iOS only */
+  addToBooks(name: string): Promise<void>;
   /** Opens the Files app at the downloads folder (the series folder with Series folders on); a phone only */
   openInFiles(): Promise<void>;
   /** Takes the link a phone shared and clears it; "" when none waits, so the window loads it once */
@@ -213,6 +215,7 @@ export function createWailsApi(): Api {
     chooseFolder: (title) => call(app.ChooseFolder(title)),
     openFolder: () => call(app.OpenFolder()),
     shareLast: () => call(app.ShareLast()),
+    addToBooks: (name) => call(app.AddToBooks(name)),
     openInFiles: () => call(app.OpenInFiles()),
     takeSharedURL: () => call(app.TakeSharedURL()),
     setKeepAliveText: (running, progress) => call(app.SetKeepAliveText(running, progress)),
