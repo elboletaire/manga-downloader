@@ -3,39 +3,54 @@
 Fecha de entrada en vigor: 4 de diciembre de 2026
 
 Esta política cubre las apps de manga downloader: la herramienta de línea de comandos (CLI),
-la app de escritorio para Windows, macOS y Linux, y las apps para iOS y Android.
+la app de escritorio para Windows, macOS y Linux, y las apps para iOS y Android. La web
+mangadownloader.cat tiene su propia sección.
 
 ## En resumen
 
-- Sin cuentas, sin anuncios, sin analíticas, sin seguimiento y sin informes de errores.
+- Las apps no tienen cuentas, anuncios, analíticas, seguimiento ni informes de errores.
 - Las apps piden las páginas directamente a los sitios que cargas. El proyecto no se interpone.
 - Tus ajustes y tus descargas se quedan en tu dispositivo.
 - La app de escritorio y la CLI buscan nuevas versiones, y puedes desactivarlo. Las apps móviles nunca lo hacen.
+- La web usa analíticas sin cookies. Su sección dice qué registra.
+
+## Responsable
+
+El responsable del tratamiento es Òscar Casajuana Alonso, el mantenedor del proyecto. Para
+preguntas privadas, escribe a `<privacy contact email>`. Los problemas y las preguntas públicas
+van a las incidencias de GitHub, como se explica en Contacto.
 
 ## Los sitios que cargas
 
 Cargar una serie o descargar capítulos envía peticiones desde tu dispositivo directamente
 al sitio que has elegido. Como en cualquier visita a una web, el sitio ve tu dirección IP.
 
-Algunos sitios necesitan un navegador. En escritorio, la app los abre en un Chrome, Chromium,
-Edge o Brave ya instalado en tu ordenador. No se envía nada al proyecto.
-Las apps móviles no pueden usar estos sitios.
+Algunos sitios necesitan un navegador. En escritorio, la CLI y la app los abren en un Chrome,
+Chromium, Edge o Brave ya instalado en tu ordenador, con un perfil temporal que se borra al
+cerrarse el navegador. Siguen aplicándose la configuración de privacidad del navegador y sus
+conexiones con su fabricante. No se envía nada al proyecto. Las apps móviles no pueden usar
+estos sitios.
 
 En el caso de MANGA Plus, la primera vez que hace falta, la app registra un dispositivo en la
-API de MANGA Plus y guarda el secreto que recibe en la carpeta de configuración de tu usuario,
-donde las siguientes ejecuciones lo reutilizan.
+API de MANGA Plus. El identificador del dispositivo es un valor aleatorio, un MD5 de 8 bytes
+aleatorios generado en tu dispositivo, que no está ligado a su hardware. MANGA Plus devuelve
+un secreto para él, que la app guarda en la carpeta de configuración de tu usuario, donde las
+siguientes ejecuciones lo reutilizan.
 
 ## Ajustes y descargas
 
 - La app de escritorio guarda sus opciones y preferencias en un archivo `gui.json` en la carpeta de configuración de tu usuario.
-- La CLI no guarda ajustes. Escribe los archivos que descargas y, en el modo de biblioteca, un `series.cache.json` junto a tu `series.yaml`.
+- Los archivos de biblioteca, `series.yaml` y `series.cache.json`, los usan el modo de biblioteca de la CLI y la pestaña Biblioteca de la app de escritorio. Por defecto, `series.yaml` está en la carpeta de configuración de tu usuario, y `series.cache.json` junto a él.
+- La CLI no guarda otros ajustes.
 - Las descargas van a la carpeta de salida que elijas. En escritorio, por defecto tu carpeta de Descargas. En iPhone y iPad, la carpeta Documents de la app, visible en la app Archivos. En Android, la carpeta `Download/Manga Downloader` del almacenamiento compartido, visible en el gestor de archivos.
+- En móviles, los ajustes de la app se quedan en su almacenamiento privado. La copia de seguridad de Android está desactivada para la app. En iPhone y iPad, las copias de seguridad del dispositivo y de iCloud pueden incluir la carpeta Documents de la app con tus descargas, salvo que lo desactives en los ajustes del sistema.
 - Las apps no suben tus archivos a ningún sitio.
 
 ## Comprobación de actualizaciones
 
-La app de escritorio comprueba si hay una versión nueva al arrancar. La CLI solo lo hace cuando
-ejecutas `version` o `--version`.
+La app de escritorio comprueba si hay una versión nueva al arrancar, y de nuevo cuando vuelves
+a activar la comprobación. La CLI solo lo hace cuando ejecutas `version` o `--version`. Las
+versiones de desarrollo nunca comprueban.
 
 La comprobación envía una petición al servidor de actualizaciones, `releases.mangadownloader.cat`,
 que funciona sobre Cloudflare. Contiene:
@@ -43,17 +58,24 @@ que funciona sobre Cloudflare. Contiene:
 - el cliente (app de escritorio o CLI) y su versión;
 - tu sistema operativo y la arquitectura de tu procesador;
 - el ajuste de idioma de la app (English, Español, Català, 日本語 o sistema) y, cuando sigue el del sistema, la configuración regional de tu sistema, como `fr-FR`. La CLI envía la configuración regional del sistema cuando la conoce;
-- tu dirección IP, que el servidor recibe como lo recibe cualquier servidor web.
+- tu dirección IP, que el servidor recibe como la recibe cualquier servidor web.
 
 El servidor no lee nada más de la petición.
 
-Por cada comprobación guarda un registro con esos campos, la fecha (UTC) y un hash de tu
-dirección IP. El hash se calcula con una clave aleatoria que se sustituye al inicio de cada mes
-(UTC) y se borra entonces, así que la misma IP no puede relacionarse entre meses.
-El servidor no guarda registros de peticiones: su código nunca escribe en un registro las
-peticiones ni las direcciones IP. Un límite: la base de datos conserva copias de seguridad de
-un momento concreto durante unos 30 días, así que el titular de la cuenta del proyecto podría
-restaurar una clave borrada en ese plazo.
+Por cada comprobación, el servidor registra un punto de datos en Workers Analytics Engine de
+Cloudflare. Contiene los campos anteriores, la fecha (UTC) y un hash de tu dirección IP. No se
+guarda la dirección IP. El hash se calcula con una clave aleatoria que se sustituye al inicio
+de cada mes (UTC) y se borra entonces, así que los hashes de meses distintos no pueden
+relacionarse. Cuando desaparece la clave de un mes, sus hashes no pueden vincularse a una
+persona ni a un dispositivo, así que no hay nada que encontrar, borrar ni entregar. Un límite:
+la base de datos que guarda la clave conserva copias de seguridad de un momento concreto
+durante unos 30 días, así que el titular de la cuenta del proyecto podría restaurar una clave
+borrada en ese plazo. Analytics Engine conserva los puntos de datos durante tres meses, y
+después Cloudflare los borra.
+
+El código del servidor no escribe registros de peticiones, y los registros de Workers están
+desactivados. Cloudflare, que aloja el servidor, gestiona la petición como cualquier servidor
+web, según la [política de privacidad de Cloudflare](https://www.cloudflare.com/privacypolicy/).
 
 Si el servidor de actualizaciones no responde, la comprobación pregunta directamente a la API de
 GitHub. GitHub entonces ve tu dirección IP, según la
@@ -74,12 +96,29 @@ La tienda de aplicaciones las actualiza.
 
 ## Web
 
-La web mangadownloader.cat es independiente de las apps. Usa PostHog para analíticas sin cookies.
+La web mangadownloader.cat es independiente de las apps:
+
+- Está alojada en GitHub Pages, que recibe tu dirección IP y los datos de la petición como cualquier servidor web, según la política de privacidad de GitHub.
+- Su código pide a la API de GitHub la última versión, así que GitHub recibe también tu dirección IP en esa petición. La respuesta se guarda un rato en el almacenamiento de sesión de tu navegador.
+- Guarda tu idioma y tu tema elegidos en el almacenamiento local de tu navegador. No usa cookies.
+- Usa PostHog para analíticas sin cookies. Registra las vistas de página y las salidas de página, con la dirección de la página, el referente y los datos del navegador y del dispositivo. La captura automática, las grabaciones de sesiones y las encuestas están desactivadas, y no se crean perfiles de persona. Los eventos pasan por `p.mangadownloader.cat` hasta la región de PostHog en la UE, que ve tu dirección IP y puede deducir de ella una ubicación aproximada. No hay banner de consentimiento, porque no se guarda nada en tu dispositivo.
+- Las páginas del manual y de la política de privacidad no cargan PostHog.
+
+## Tus derechos
+
+Puedes pedir acceso a los datos que se guardan sobre ti y su borrado. También puedes presentar
+una reclamación ante la autoridad de control de protección de datos de tu país. Como el servidor
+de actualizaciones solo guarda los hashes con sal descritos arriba, normalmente no hay nada
+identificable que encontrar. Envía las solicitudes al contacto de abajo.
+
+## Menores
+
+Las apps no recogen datos de nadie a sabiendas, también de menores. No piden datos personales.
 
 ## Contacto
 
-Para preguntas o problemas, abre una incidencia en
-[GitHub](https://github.com/elboletaire/manga-downloader/issues).
+Para preguntas privadas, escribe a `<privacy contact email>`. Para problemas y preguntas públicas,
+abre una incidencia en [GitHub](https://github.com/elboletaire/manga-downloader/issues).
 
 ## Cambios
 

@@ -10,7 +10,7 @@ import { switcher } from './build/switcher.ts'
 import { themeScript } from './src/theme.ts'
 import { LANG_INFO, LANGS, type Lang } from './src/lang.ts'
 import { fetchStats, renderStats, softwareVersion, type Stats } from './build/stats.ts'
-import { buildManual, MANUALS, MEDIA, mediaFile } from './build/docs.ts'
+import { buildManual, manualAlternates, MANUALS, MEDIA, mediaFile } from './build/docs.ts'
 
 // Where the site is served from: the custom domain at its root. Without one,
 // GitHub Pages serves a project site under /<repo>/ (BASE_PATH=/manga-downloader/).
@@ -85,8 +85,11 @@ function sitemap(): string {
     .map(([l, href]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${href}" />`)
     .join('\n')
   const urls = LANGS.map((l) => `  <url>\n    <loc>${pageURL(l)}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alts}\n  </url>`).join('\n')
-  // No hreflang alternates: the manuals are English, and the privacy pages aren't linked to each other as translations.
-  const manuals = MANUALS.map((m) => `  <url>\n    <loc>${siteURL}${m.path}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`).join('\n')
+  // Only the privacy pages have alternates; the manuals are English alone.
+  const manuals = MANUALS.map((m) => {
+    const alts = manualAlternates(m, siteURL).map(([l, href]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${href}" />\n`).join('')
+    return `  <url>\n    <loc>${siteURL}${m.path}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alts}  </url>`
+  }).join('\n')
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +

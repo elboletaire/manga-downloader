@@ -3,39 +3,53 @@
 Effective date: 4 December 2026
 
 This policy covers the manga downloader apps: the command line tool (CLI), the
-desktop app for Windows, macOS and Linux, and the iOS and Android apps.
+desktop app for Windows, macOS and Linux, and the iOS and Android apps. The website
+at mangadownloader.cat is covered in its own section.
 
 ## In short
 
-- No accounts, no ads, no analytics, no tracking and no crash reports.
+- The apps have no accounts, no ads, no analytics, no tracking and no crash reports.
 - The apps request pages directly from the sites you load. The project doesn't sit in between.
 - Your settings and downloads stay on your device.
 - The desktop app and the CLI check for new releases, and you can turn that off. The mobile apps never check.
+- The website uses cookieless analytics. Its section says what it records.
+
+## Who is responsible
+
+The data controller is Òscar Casajuana Alonso, the maintainer of the project. For private
+questions, write to `<privacy contact email>`. Problems and public questions go to GitHub issues,
+as described under Contact.
 
 ## The sites you load
 
 Loading a series or downloading chapters sends requests from your device straight
 to the site you chose. As with any visit to a website, the site sees your IP address.
 
-Some sites need a browser. On desktop, the app opens them in a Chrome, Chromium,
-Edge or Brave already installed on your computer. Nothing is sent to the project.
-The mobile apps can't run these sites.
+Some sites need a browser. On desktop, the CLI and the app open them in a Chrome,
+Chromium, Edge or Brave already installed on your computer, with a temporary profile
+that is removed when the browser exits. The browser's own privacy settings and its
+vendor's connections still apply. Nothing is sent to the project. The mobile apps
+can't run these sites.
 
-For MANGA Plus, the first time it's needed the app registers a device with MANGA
-Plus's API and keeps the secret it gets back in your user config folder, where
-later runs reuse it.
+For MANGA Plus, the first time it's needed the app registers a device with MANGA Plus's
+API. The device ID is a random value, an MD5 of 8 random bytes generated on your device,
+not tied to its hardware. MANGA Plus returns a secret for it, which the app keeps in your
+user config folder, where later runs reuse it.
 
 ## Settings and downloads
 
 - The desktop app saves its options and preferences in a `gui.json` file in your user config folder.
-- The CLI saves no settings. It writes the files you download and, in library mode, a `series.cache.json` next to your `series.yaml`.
+- The library files, `series.yaml` and `series.cache.json`, are used by the CLI's library mode and by the desktop app's Library tab. By default `series.yaml` is in your user config folder, and `series.cache.json` sits next to it.
+- The CLI saves no other settings.
 - Downloads go to the output folder you choose. On desktop that's your Downloads folder by default. On iPhone and iPad it's the app's Documents folder, shown in the Files app. On Android it's the `Download/Manga Downloader` folder on shared storage, shown in the file manager.
+- On mobile, the app's own settings stay in its private storage. Android's backup is off for the app. On iPhone and iPad, device and iCloud backups can include the app's Documents folder with your downloads, unless you turn that off in the system settings.
 - The apps don't upload your files anywhere.
 
 ## Update check
 
-The desktop app checks for a newer release when it starts. The CLI checks only when
-you run `version` or `--version`.
+The desktop app checks for a newer release when it starts, and again when you turn the
+check back on. The CLI checks only when you run `version` or `--version`. Development
+builds never check.
 
 The check sends a request to the update server, `releases.mangadownloader.cat`, which
 runs on Cloudflare. It contains:
@@ -47,12 +61,19 @@ runs on Cloudflare. It contains:
 
 The server reads nothing else from the request.
 
-For each check it keeps one record with those fields, the date (UTC) and a hash of your
-IP address. The hash is salted with a random key that is replaced at the start of each
-month (UTC) and deleted then, so the same IP address can't be linked across months.
-The server keeps no request logs: its code never writes requests or IP addresses to a log.
-One limit: the database keeps point-in-time backups for about 30 days, so the project's
-account owner could restore a key deleted in that time.
+For each check the server records one data point, in Cloudflare's Workers Analytics
+Engine. It holds the fields above, the date (UTC) and a hash of your IP address. No IP
+address is stored. The hash is salted with a random key that is replaced at the start of
+each month (UTC) and deleted then, so hashes from different months can't be linked. Once
+a month's key is gone, its hashes can't be matched to a person or a device, so there is
+nothing to find, delete or hand over. One limit: the database holding the key keeps
+point-in-time backups for about 30 days, so the project's account owner could restore a
+key deleted in that time. Analytics Engine keeps data points for three months, after which
+Cloudflare deletes them.
+
+The server's code writes no request logs, and Workers logging is turned off. Cloudflare,
+which hosts the server, handles the request as any web host does, under
+[Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
 
 If the update server doesn't answer, the check asks GitHub's API directly instead. GitHub
 then sees your IP address, under [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
@@ -72,13 +93,30 @@ updates them.
 
 ## Website
 
-The website at mangadownloader.cat is separate from the apps. It uses PostHog for
-cookieless analytics.
+The website at mangadownloader.cat is separate from the apps:
+
+- It's hosted on GitHub Pages, which receives your IP address and request details as any web host does, under GitHub's privacy statement.
+- Its page code asks GitHub's API for the latest release, so GitHub receives your IP address for that request too. The answer is kept in your browser's session storage for a short time.
+- It keeps your chosen language and theme in your browser's local storage. It sets no cookies.
+- It uses PostHog for cookieless analytics. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. Events go through `p.mangadownloader.cat` to PostHog's EU region, which sees your IP address and may derive an approximate location from it. There is no consent banner, because nothing is stored on your device.
+- The manual and privacy pages don't load PostHog.
+
+## Your rights
+
+You can ask for access to the data held about you, and for its deletion. You can also
+complain to a data protection supervisory authority in your country. Because the update
+server keeps only the salted hashes described above, there is usually nothing identifiable
+to find. Send requests to the contact below.
+
+## Children
+
+The apps don't knowingly collect data from anyone, children included. They ask for no
+personal details.
 
 ## Contact
 
-For questions or problems, open an issue on
-[GitHub](https://github.com/elboletaire/manga-downloader/issues).
+For private questions, write to `<privacy contact email>`. For problems and public questions,
+open an issue on [GitHub](https://github.com/elboletaire/manga-downloader/issues).
 
 ## Changes
 

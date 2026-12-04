@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildManual, MANUALS, REPO, renderMarkdown, rewriteLinks, rewriteTarget, slugify } from './docs'
+import { buildManual, manualAlternates, MANUALS, REPO, renderMarkdown, rewriteLinks, rewriteTarget, slugify } from './docs'
 
 const options = {
   base: '/',
@@ -96,6 +96,25 @@ describe('the privacy policy pages', () => {
       ['ca/privacy/', 'ca'],
       ['ja/privacy/', 'ja'],
     ])
+  })
+
+  it('links the translations to each other, with x-default at English', () => {
+    const es = MANUALS.find((m) => m.path === 'es/privacy/')!
+    expect(manualAlternates(es, 'https://mangadownloader.cat/')).toEqual([
+      ['en', 'https://mangadownloader.cat/privacy/'],
+      ['es', 'https://mangadownloader.cat/es/privacy/'],
+      ['ca', 'https://mangadownloader.cat/ca/privacy/'],
+      ['ja', 'https://mangadownloader.cat/ja/privacy/'],
+      ['x-default', 'https://mangadownloader.cat/privacy/'],
+    ])
+    expect(manualAlternates(MANUALS.find((m) => m.source === 'docs/cli.md')!, 'https://mangadownloader.cat/')).toEqual([])
+  })
+
+  it('sends the header and footer Home links to the language\'s home page', () => {
+    const es = MANUALS.find((m) => m.path === 'es/privacy/')!
+    const { html } = buildManual(es, '# Política\n', options)
+    expect(html).toContain('<a class="brand" href="/es/"')
+    expect(html).toContain('<a href="/es/">Home</a>')
   })
 
   it('renders in its own language, with the matching locale', () => {
