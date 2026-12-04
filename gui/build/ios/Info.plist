@@ -28,6 +28,16 @@
     <true/>
     <key>LSSupportsOpeningDocumentsInPlace</key>
     <true/>
+    <key>NSCameraUsageDescription</key>
+    <string>Manga Downloader doesn't use the camera.</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>Manga Downloader doesn't use Face ID.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Manga Downloader doesn't use your location.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Manga Downloader doesn't use the microphone.</string>
+    <key>NSMotionUsageDescription</key>
+    <string>Manga Downloader doesn't use motion data.</string>
     <key>MinimumOSVersion</key>
     <string>16.0</string>
     <key>UIDeviceFamily</key>

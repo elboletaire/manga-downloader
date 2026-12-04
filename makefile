@@ -89,15 +89,20 @@ GOARCH ?= $(shell go env GOARCH)
 PRODUCT_VERSION ?=
 GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
 # the iOS app: the simulator and ad-hoc signing by default. IOS_PLATFORM=device
-# only picks the device SDK and target (not verified). IOS_DEBUG drops production,
-# which turns on Wails' verbose iOS logging and dev logger (the Web Inspector is on
-# either way). GUI_EXTRA_TAGS adds tags (mobilee2e).
+# picks the device SDK and, with IOS_PROFILE, the entitlements (package/gui/ios
+# makes the .ipa). IOS_DEBUG drops production, which turns on Wails' verbose iOS
+# logging and dev logger (the Web Inspector is on either way). GUI_EXTRA_TAGS adds tags.
 IOS_TAGS = $(if $(IOS_DEBUG),$(BUILD_TAGS),$(GUI_MOBILE_TAGS))
 IOS_MIN ?= 16.0
 IOS_PLATFORM ?= simulator
 IOS_SIM ?= iPhone 18 Pro
 CODESIGN_IDENTITY ?= -
 IOS_DEBUG ?=
+# a device build with a real CODESIGN_IDENTITY needs IOS_PROFILE (a .mobileprovision);
+# IOS_KEYCHAIN is the keychain codesign signs with, empty for the default search list
+IOS_PROFILE ?=
+IOS_KEYCHAIN ?=
+IOS_SUPPORTED = $(if $(filter device,$(IOS_PLATFORM)),iPhoneOS,iPhoneSimulator)
 IOS_SDK = $(if $(filter device,$(IOS_PLATFORM)),iphoneos,iphonesimulator)
 IOS_TARGET = arm64-apple-ios$(IOS_MIN)$(if $(filter device,$(IOS_PLATFORM)),,-simulator)
 IOS_VERSION_FLAG = $(if $(filter device,$(IOS_PLATFORM)),-miphoneos-version-min=$(IOS_MIN),-mios-simulator-version-min=$(IOS_MIN))
@@ -219,6 +224,9 @@ build/gui/darwin: build/gui/frontend gui/build/darwin/icons.icns
 # gui/build/bin/ios/Manga Downloader.app (macOS only). go build and clang, not
 # wails3 build: its overlay would declare WailsIOSMain again. xcode:gen gives main.m.
 build/gui/ios: build/gui/frontend
+	if [ "$(IOS_PLATFORM)" = device ] && [ "$(CODESIGN_IDENTITY)" != - ] && [ -z "$(IOS_PROFILE)" ]; then \
+		echo "a device build signed with $(CODESIGN_IDENTITY) needs IOS_PROFILE=<path to a .mobileprovision>" >&2; exit 1; fi && \
+	profile="$(IOS_PROFILE)" && case "$$profile" in /*|"") ;; *) profile="$$PWD/$$profile";; esac && \
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
 	app="build/bin/ios/Manga Downloader.app" && rm -rf "$$app" && mkdir -p "$$app" && \
 	sdk=$$(xcrun --sdk $(IOS_SDK) --show-sdk-path) && \
@@ -241,11 +249,47 @@ build/gui/ios: build/gui/frontend
 	--minimum-deployment-target $(IOS_MIN) --product-type com.apple.product-type.application \
 	--target-device iphone --target-device ipad \
 	--output-partial-info-plist "$$tmp/partial.plist" "$$tmp/Assets.xcassets" >/dev/null && \
-	cp -R "$$tmp/compiled/." "$$app/" && cp build/ios/Info.plist "$$app/" && \
+	cp -R "$$tmp/compiled/." "$$app/" && cp build/ios/Info.plist build/ios/PrivacyInfo.xcprivacy "$$app/" && \
+	cp -R build/ios/*.lproj "$$app/" && \
 	/usr/libexec/PlistBuddy -c "Merge $$tmp/partial.plist" "$$app/Info.plist" && \
 	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$app/Info.plist" && \
 	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$app/Info.plist" && \
-	xattr -cr "$$app" && codesign --force --sign "$(CODESIGN_IDENTITY)" "$$app" && codesign --verify --strict "$$app"
+	plutil -replace CFBundleSupportedPlatforms -json '["$(IOS_SUPPORTED)"]' "$$app/Info.plist" && \
+	sdkname=$$(xcrun --sdk $(IOS_SDK) --show-sdk-version) && \
+	platdir=$$(xcrun --sdk $(IOS_SDK) --show-sdk-platform-path) && \
+	xcodeline=$$(xcodebuild -version) && \
+	plutil -replace DTPlatformName -string "$(IOS_SDK)" "$$app/Info.plist" && \
+	plutil -replace DTPlatformVersion -string "$$sdkname" "$$app/Info.plist" && \
+	plutil -replace DTPlatformBuild -string "$$(plutil -extract ProductBuildVersion raw -o - "$$platdir/version.plist")" "$$app/Info.plist" && \
+	plutil -replace DTSDKName -string "$(IOS_SDK)$$sdkname" "$$app/Info.plist" && \
+	plutil -replace DTSDKBuild -string "$$(xcrun --sdk $(IOS_SDK) --show-sdk-build-version)" "$$app/Info.plist" && \
+	plutil -replace DTXcode -string "$$(echo "$$xcodeline" | awk 'NR==1{split($$2,v,"."); printf "%d%d%d", v[1], v[2], v[3]}')" "$$app/Info.plist" && \
+	plutil -replace DTXcodeBuild -string "$$(echo "$$xcodeline" | awk 'NR==2{print $$3}')" "$$app/Info.plist" && \
+	plutil -replace DTCompiler -string "com.apple.compilers.llvm.clang.1_0" "$$app/Info.plist" && \
+	plutil -replace BuildMachineOSBuild -string "$$(sw_vers -buildVersion)" "$$app/Info.plist" && \
+	xattr -cr "$$app" && \
+	if [ "$(IOS_PLATFORM)" = device ] && [ -n "$(IOS_PROFILE)" ]; then \
+		cp "$$profile" "$$app/embedded.mobileprovision" && \
+		security cms -D -i "$$profile" > "$$tmp/profile.plist" && \
+		plutil -create xml1 "$$tmp/entitlements.plist" && \
+		/usr/libexec/PlistBuddy \
+		-c "Add :application-identifier string $$(plutil -extract Entitlements.application-identifier raw -o - "$$tmp/profile.plist")" \
+		-c "Add :com.apple.developer.team-identifier string $$(plutil -extract TeamIdentifier.0 raw -o - "$$tmp/profile.plist")" \
+		-c "Add :get-task-allow bool false" -c "Add :beta-reports-active bool true" "$$tmp/entitlements.plist" && \
+		codesign --force --sign "$(CODESIGN_IDENTITY)" $(if $(IOS_KEYCHAIN),--keychain "$(IOS_KEYCHAIN)") \
+		--entitlements "$$tmp/entitlements.plist" "$$app"; \
+	else \
+		codesign --force --sign "$(CODESIGN_IDENTITY)" "$$app"; \
+	fi && \
+	codesign --verify --strict "$$app"
+
+# the device build zipped as an .ipa for App Store Connect (macOS only). Signing is
+# the part that decides upload: see IOS_PROFILE and CODESIGN_IDENTITY above.
+package/gui/ios: override IOS_PLATFORM = device
+package/gui/ios: build/gui/ios
+	cd gui/build/bin/ios && rm -rf Payload manga-downloader.ipa && mkdir Payload && \
+	cp -R "Manga Downloader.app" Payload/ && zip -qry manga-downloader.ipa Payload && rm -rf Payload && \
+	echo "gui/build/bin/ios/manga-downloader.ipa"
 
 # boots IOS_SIM, then installs and launches the app on it. The Simulator window
 # is optional: Xcode 27.2 doesn't always ship Simulator.app.

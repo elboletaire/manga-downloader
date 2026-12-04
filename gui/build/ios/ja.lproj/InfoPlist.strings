@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Manga Downloader はカメラを使用しません。";
+"NSFaceIDUsageDescription" = "Manga Downloader は Face ID を使用しません。";
+"NSLocationWhenInUseUsageDescription" = "Manga Downloader は位置情報を使用しません。";
+"NSMicrophoneUsageDescription" = "Manga Downloader はマイクを使用しません。";
+"NSMotionUsageDescription" = "Manga Downloader はモーションデータを使用しません。";
