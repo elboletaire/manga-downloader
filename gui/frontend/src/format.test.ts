@@ -10,6 +10,7 @@ import {
   summarySentence,
 } from './format';
 import { createT } from './i18n';
+import { savePlace } from './savePlace';
 import type { Job, Summary } from './types';
 
 const en = createT('en');
@@ -144,9 +145,9 @@ describe('summarySentence', () => {
 
 describe('summarySentence with a place', () => {
   it('names the folder the place gives instead of the path', () => {
-    const place = (dir: string) => `Files › On My iPhone › Manga Downloader${dir.replace('/out', '')}`;
+    const place = (dir: string) => savePlace('ios', '/out', dir, en, 'iPhone') ?? dir;
     expect(summarySentence({ ...base, saved: 3, dir: '/out/One Piece' }, en, place)).toBe(
-      'Saved 3 chapters to Files › On My iPhone › Manga Downloader/One Piece.',
+      'Saved 3 chapters to Files › On My iPhone › Manga Downloader › One Piece.',
     );
   });
 });

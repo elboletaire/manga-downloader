@@ -1,6 +1,3 @@
-// Where a phone's run saves, in the words its Files app uses (On My iPhone, the
-// Download folder). The desktop has no such place and keeps the real path.
-
 import type { T } from './i18n';
 import type { Platform } from './types';
 

@@ -93,7 +93,6 @@ export function CountField({ label, hint, value, min, max, disabled, locked, pla
 export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Props) {
   const { t } = useI18n();
   const o = state.options;
-  // a phone names the folder by its Files place, the desktop by its path
   const folder = savePlace(state.platform, o.outputDir, o.outputDir, t) ?? o.outputDir;
   const locked = isBusy(state);
   const flags = convertFlagsOf(o.convertImages);
