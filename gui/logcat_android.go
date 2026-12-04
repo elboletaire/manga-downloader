@@ -29,10 +29,9 @@ import (
 // logcatChunk stays under the ~4 KB that __android_log_write keeps of a message.
 const logcatChunk = 4000
 
-// Android discards a process's stdout and stderr, so log.Printf never reaches
-// logcat. log writes synchronously, since log.Fatal exits before a reader
-// goroutine could run. The fds carry native output only (tag GoStdio): Go's
-// panics already reach logcat under the tag Go.
+// Android discards stdout and stderr, so log.Printf never reaches logcat. log
+// writes synchronously, since log.Fatal exits before a reader goroutine could run.
+// The fds carry native output only (tag GoStdio); Go's panics already reach logcat as Go.
 func init() {
 	log.SetOutput(logcatWriter{})
 	for _, fd := range []int{1, 2} {

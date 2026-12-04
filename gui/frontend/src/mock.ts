@@ -37,10 +37,9 @@
 // from OP_TITLES; every fifth chapter also appears once in another language. A list in ja
 // (multi's ja, or the window's on a site without languages) is titled from OP_TITLES_JA where it has one.
 //
-// ?platform=android|ios reports that phone platform (State.platform: the touch
-// layout, with the Library, the folder picker and the browser window left out);
-// without it, or with any other value, the mock is the desktop. With done, a phone
-// shows Share where the desktop has Open folder (scenario=done&platform=android).
+// ?platform=android|ios reports that phone platform (State.platform: the touch layout, without
+// the Library, the folder picker or the browser window); any other value, or none, is the
+// desktop. With done, a phone shows Share where the desktop has Open folder (scenario=done&platform=android).
 //
 // &site= picks what the series lists for the two filters: multi (the default:
 // languages ca, en, es with All, the window's language shown by default, no groups), plus
