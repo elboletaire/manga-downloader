@@ -3503,6 +3503,35 @@ a.version:hover {
   padding: 0 14px;
 }
 
+/* Share, the phone's Open folder: tinted, so Download stays the one solid button */
+.app.mobile .share-btn {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border-strong));
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.app.mobile .share-btn[aria-disabled='true'] {
+  opacity: 0.7;
+}
+
+/* the summary's one action after a run: the card's full width */
+.app.mobile .summary .share-btn {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.app.mobile .dock-buttons .dock-share {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+
+/* beside Options and Download there's room for the icon only; the name is the aria-label */
+.app.mobile .dock-buttons .dock-share .share-label {
+  display: none;
+}
+
 /* the sheets: Options (section), Settings (dialog) and the Log (drawer) fill the window */
 .app.mobile section.sheet {
   position: fixed;
@@ -3954,6 +3983,11 @@ a.version:hover {
   .app.mobile .dock-buttons .btn.primary {
     flex: none;
     width: 100%;
+  }
+
+  /* stacked, Share is as wide as the others, so it shows its label */
+  .app.mobile .dock-buttons .dock-share .share-label {
+    display: inline;
   }
 }
 

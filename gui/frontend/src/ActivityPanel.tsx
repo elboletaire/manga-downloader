@@ -7,6 +7,8 @@ import { useI18n } from './i18n/react';
 import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentence } from './format';
 import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
 import { isMobile } from './platform';
+import { canShare, type ShareControl } from './share';
+import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
 import type { Job, State, Summary } from './types';
 import { useVirtualList } from './virtual';
@@ -16,9 +18,11 @@ const JOB_HEIGHT = 50;
 interface Props {
   state: State;
   onOpenFolder: () => void;
+  /** Share on a phone or tablet, shown in Open folder's place once the last run saved files */
+  share?: ShareControl;
 }
 
-export function ActivityPanel({ state, onOpenFolder }: Props) {
+export function ActivityPanel({ state, onOpenFolder, share }: Props) {
   const { t } = useI18n();
   const summary = state.running ? null : state.summary;
 
@@ -33,7 +37,13 @@ export function ActivityPanel({ state, onOpenFolder }: Props) {
 
   return (
     <div className="activity">
-      {summary && <SummaryCard summary={summary} onOpenFolder={isMobile(state) ? undefined : onOpenFolder} />}
+      {summary && (
+        <SummaryCard
+          summary={summary}
+          onOpenFolder={isMobile(state) ? undefined : onOpenFolder}
+          share={canShare(state) ? share : undefined}
+        />
+      )}
       {state.jobs.length > 0 &&
         (state.run.bundle ? (
           <BundleCard job={state.jobs[0]} chapters={state.run.chapters} />
@@ -44,8 +54,16 @@ export function ActivityPanel({ state, onOpenFolder }: Props) {
   );
 }
 
-/** onOpenFolder is left out on a phone, which has no folder window to open */
-function SummaryCard({ summary, onOpenFolder }: { summary: Summary; onOpenFolder?: () => void }) {
+/** onOpenFolder is left out on a phone, which has no folder window to open: share takes its place */
+function SummaryCard({
+  summary,
+  onOpenFolder,
+  share,
+}: {
+  summary: Summary;
+  onOpenFolder?: () => void;
+  share?: ShareControl;
+}) {
   const { t } = useI18n();
   const tone = summaryTone(summary);
   const ToneIcon =
@@ -85,6 +103,12 @@ function SummaryCard({ summary, onOpenFolder }: { summary: Summary; onOpenFolder
         <button type="button" className="btn small" onClick={onOpenFolder}>
           <FolderIcon size={14} /> {t('activity.openFolder')}
         </button>
+      )}
+      {share && <ShareButton share={share} className="block" />}
+      {share && share.error !== '' && (
+        <p className="error-text small" role="alert">
+          {share.error}
+        </p>
       )}
     </section>
   );
