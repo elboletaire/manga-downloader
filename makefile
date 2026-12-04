@@ -336,6 +336,10 @@ test/website: install/website
 check/website: install/website
 	cd website && pnpm test && pnpm build
 
+# the store listings' length limits and the banned third-party names (no install: plain node)
+check/store:
+	node packaging/store/check.mjs
+
 install/worker:
 	cd worker && pnpm install --frozen-lockfile
 
