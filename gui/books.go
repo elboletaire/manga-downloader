@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 )
@@ -14,11 +15,12 @@ import (
 // entry took the files. It's matched exactly, so no other target counts.
 const booksActivity = "com.apple.UIKit.activity.OpenInIBooks"
 
-// booksHandoff is the files the last share sheet for Books offered; id is what
-// the native callback reports back, so only a path list the app made is acted on
+// booksHandoff is the file the last share sheet for Books offered; id is what
+// the native callback reports back, so only a handoff the app made is acted on
 type booksHandoff struct {
-	id    uint64
-	paths []string
+	id uint64
+	// name is path relative to dir
+	name, path string
 	// out and dir are the output folder and the run's folder when the sheet opened,
 	// so a later change of either can't widen what gets removed
 	out, dir string
@@ -56,23 +58,19 @@ func shareFinished(id uint64, activity string, completed bool) {
 	}
 }
 
-// startBooksShare records the handoff and opens the share sheet for it
-func (a *App) startBooksShare(paths []string) error {
+// startBooksShare records the handoff and opens the share sheet for the file
+func (a *App) startBooksShare(dir, name, path string) error {
 	out, err := filepath.Abs(optionsOf(a.ctrl.Settings()).OutputDir)
 	if err != nil {
 		return err
 	}
-	dir := ""
-	if s := a.ctrl.Summary(); s != nil {
-		dir = s.Dir
-	}
 	a.booksMu.Lock()
 	a.booksSeq++
 	id := a.booksSeq
-	a.books = &booksHandoff{id: id, paths: append([]string(nil), paths...), out: out, dir: dir}
+	a.books = &booksHandoff{id: id, name: name, path: path, out: out, dir: dir}
 	a.booksMu.Unlock()
 
-	if err := a.sink.ShareForBooks(paths, id); err != nil {
+	if err := a.sink.ShareForBooks([]string{path}, id); err != nil {
 		a.booksMu.Lock()
 		if a.books != nil && a.books.id == id {
 			a.books = nil
@@ -95,29 +93,24 @@ func (a *App) booksShareFinished(id uint64, activity string, completed bool) {
 		a.booksMu.Unlock()
 		return
 	}
-	if !completed && activity != "" {
-		a.booksMu.Unlock()
-		return
+	keep := !completed && activity != ""
+	if !keep {
+		a.books = nil
 	}
-	a.books = nil
 	a.booksMu.Unlock()
 
-	if !completed || !isBooksActivity(activity) {
+	// the phone's console isn't readable, so the outcome goes to the window's log
+	shown := activity
+	if shown == "" {
+		shown = "none"
+	}
+	a.ctrl.addLog(LogInfo, fmt.Sprintf("Share sheet finished: activity=%s, completed=%t", shown, completed))
+	if keep || !completed || !isBooksActivity(activity) {
 		return
 	}
-	a.ctrl.addLog(LogInfo, fmt.Sprintf("Added %d %s to Books", len(h.paths), fileNoun(len(h.paths))))
-	if !a.ctrl.Prefs().RemoveAfterBooks {
-		return
-	}
-	a.removeHandedOver(h)
-}
-
-func fileNoun(n int) string {
-	if n == 1 {
-		return "file"
-	}
-
-	return "files"
+	a.ctrl.addLog(LogInfo, fmt.Sprintf("Added %s to Books", h.name))
+	removed := a.ctrl.Prefs().RemoveAfterBooks && a.removeHandedOver(h)
+	a.ctrl.BooksTook(h.dir, h.name, removed)
 }
 
 // strictlyInside reports whether path is below root, never root itself
@@ -130,59 +123,43 @@ func strictlyInside(root, path string) bool {
 	return rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-// removeHandedOver deletes the files Books took. A file goes only when it was
-// handed over, is still among the saved ones, and is a regular file strictly
-// inside the output folder, symlinks resolved; nothing else is touched.
-func (a *App) removeHandedOver(h *booksHandoff) {
+// removeHandedOver deletes the file Books took and reports whether it did. The
+// file goes only when it was handed over, is still among the saved ones, and is
+// a regular file strictly inside the output folder, symlinks resolved.
+func (a *App) removeHandedOver(h *booksHandoff) bool {
 	out := h.out
 	outReal, err := filepath.EvalSymlinks(out)
 	if err != nil {
-		return
+		return false
 	}
 	sum := a.ctrl.Summary()
-	if sum == nil || sum.Dir != h.dir {
-		return
+	if sum == nil || sum.Dir != h.dir || !slices.Contains(sum.Files, h.name) || filepath.Join(sum.Dir, h.name) != h.path {
+		return false
 	}
-	saved := map[string]string{}
-	for _, p := range a.savedPaths() {
-		for _, name := range sum.Files {
-			if filepath.Join(sum.Dir, name) == p {
-				saved[p] = name
-			}
-		}
+	if !slices.Contains(a.savedPaths(), h.path) {
+		return false
 	}
-
-	var removed []string
-	for _, p := range h.paths {
-		name, ok := saved[p]
-		if !ok {
-			continue
-		}
-		abs, err := filepath.Abs(p)
-		if err != nil || !strictlyInside(out, abs) {
-			continue
-		}
-		parent, err := filepath.EvalSymlinks(filepath.Dir(abs))
-		if err != nil || !strictlyInside(outReal, filepath.Join(parent, filepath.Base(abs))) {
-			continue
-		}
-		if info, err := os.Lstat(abs); err != nil || !info.Mode().IsRegular() {
-			continue
-		}
-		if err := os.Remove(abs); err != nil {
-			a.ctrl.addLog(LogWarn, fmt.Sprintf("Couldn't remove %s after adding it to Books: %v", filepath.Base(abs), err))
-			continue
-		}
-		a.ctrl.addLog(LogInfo, fmt.Sprintf("Removed %s from the app: it's in Books now", filepath.Base(abs)))
-		removed = append(removed, name)
+	abs, err := filepath.Abs(h.path)
+	if err != nil || !strictlyInside(out, abs) {
+		return false
 	}
-	if len(removed) == 0 {
-		return
+	parent, err := filepath.EvalSymlinks(filepath.Dir(abs))
+	if err != nil || !strictlyInside(outReal, filepath.Join(parent, filepath.Base(abs))) {
+		return false
 	}
+	if info, err := os.Lstat(abs); err != nil || !info.Mode().IsRegular() {
+		return false
+	}
+	if err := os.Remove(abs); err != nil {
+		a.ctrl.addLog(LogWarn, fmt.Sprintf("Couldn't remove %s after adding it to Books: %v", filepath.Base(abs), err))
+		return false
+	}
+	a.ctrl.addLog(LogInfo, fmt.Sprintf("Removed %s from the app: it's in Books now", filepath.Base(abs)))
 	if abs, err := filepath.Abs(sum.Dir); err == nil && abs != out {
 		a.removeEmptySeriesFolder(sum.Dir, out, outReal)
 	}
-	a.ctrl.ForgetSavedFiles(sum.Dir, removed)
+
+	return true
 }
 
 // removeEmptySeriesFolder removes dir only when it is a real folder strictly

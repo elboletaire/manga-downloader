@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -89,6 +90,8 @@ type Job struct {
 	StatusMsg *Message
 	// Volume is set on the row of a volume
 	Volume bool
+	// File is the name of the file the row saved, in the summary's Dir
+	File string
 	// existing is set when the file was already there, so the job cost no work
 	existing bool
 }
@@ -143,6 +146,9 @@ type Summary struct {
 	// Files are the names of the files the run saved, in Dir: each chapter's
 	// or volume's file, or the bundle's (what ShareLast shares)
 	Files []string
+	// InBooks are the names Books took during this summary, whether or not
+	// they were removed from Files after
+	InBooks []string
 	// BooksRemoved counts the files taken out of Files after Books took them
 	BooksRemoved int
 	Skipped      int
@@ -1423,32 +1429,33 @@ func (c *Controller) Summary() *Summary {
 	s := *c.cur.summary
 	s.Failures = append([]Failure(nil), c.cur.summary.Failures...)
 	s.Files = append([]string(nil), c.cur.summary.Files...)
+	s.InBooks = append([]string(nil), c.cur.summary.InBooks...)
 	return &s
 }
 
-// ForgetSavedFiles drops names from the summary's files once they are gone from
-// dir, counting them as removed after Books took them. It does nothing when the
-// summary is another run's.
-func (c *Controller) ForgetSavedFiles(dir string, names []string) {
+// BooksTook records that Books took name from dir and, when removed, that the
+// app deleted it too. It does nothing when the summary is another run's.
+func (c *Controller) BooksTook(dir, name string, removed bool) {
 	c.mu.Lock()
 	s := c.cur.summary
 	if s == nil || s.Dir != dir {
 		c.mu.Unlock()
 		return
 	}
-	gone := map[string]bool{}
-	for _, n := range names {
-		gone[n] = true
+	if !slices.Contains(s.InBooks, name) {
+		s.InBooks = append(s.InBooks, name)
 	}
-	kept := s.Files[:0:0]
-	for _, f := range s.Files {
-		if gone[f] {
-			s.BooksRemoved++
-		} else {
-			kept = append(kept, f)
+	if removed {
+		kept := s.Files[:0:0]
+		for _, f := range s.Files {
+			if f == name {
+				s.BooksRemoved++
+			} else {
+				kept = append(kept, f)
+			}
 		}
+		s.Files = kept
 	}
-	s.Files = kept
 	c.mu.Unlock()
 	c.emit()
 }
@@ -1656,6 +1663,7 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 		switch {
 		case s.Bundle != "":
 			r.bundle.State = JobDone
+			r.bundle.File = file
 			r.bundle.Done = r.bundle.Total
 		case errors.Is(err, core.ErrExists):
 			r.bundle.State = JobSkipped
@@ -2004,6 +2012,7 @@ func (e events) Packed(ch *grabber.Chapter, name string, err error) {
 		r.stats.saved++
 		r.stats.files = append(r.stats.files, name)
 		if j != nil {
+			j.File = name
 			j.State = JobDone
 			// the skipped pages were never counted, so the bar is exact only now
 			j.Done = j.Total
@@ -2153,6 +2162,7 @@ func (e events) VolumePacked(v *core.Volume, name string, err error) {
 		r.stats.volumes++
 		r.stats.files = append(r.stats.files, name)
 		if j != nil {
+			j.File = name
 			j.State = JobDone
 			j.Done = j.Total
 		}

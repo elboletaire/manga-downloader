@@ -39,6 +39,7 @@
   "mobileBrowser": "this site needs a desktop browser, which the mobile app can't run",
   "badURL": "only http and https links can be opened",
   "nothingToShare": "no saved file is left to share: the last download saved none, or they were moved",
+  "booksUnavailable": "only EPUB and PDF files can be added to Books, on iPhone and iPad",
   "filesDesktop": "opening the Files app is only available in the mobile app",
   "shareDesktop": "sharing files is only available in the mobile app"
 }

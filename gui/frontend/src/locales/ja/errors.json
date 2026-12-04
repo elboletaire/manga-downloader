@@ -39,6 +39,7 @@
   "mobileBrowser": "このサイトはデスクトップ版のブラウザーが必要で、モバイルアプリでは実行できません",
   "badURL": "開けるのは http と https のリンクだけです",
   "nothingToShare": "共有できる保存済みのファイルがありません。最後のダウンロードでファイルが保存されなかったか、移動されています",
+  "booksUnavailable": "「ブック」Appに追加できるのは、iPhoneとiPadのEPUBとPDFファイルだけです",
   "filesDesktop": "ファイルアプリを開けるのはモバイルアプリだけです",
   "shareDesktop": "ファイルの共有はモバイルアプリでのみ利用できます"
 }
