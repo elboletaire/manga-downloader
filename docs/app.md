@@ -409,11 +409,17 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   dock and the activity summary show that place as the Files app names it, such as
   `Files › On My iPhone › Manga Downloader` on iPhone and iPad, or
   `Download › Manga Downloader` on Android, with a series folder after it.
+- **Open in Files** opens the Files app at the downloads folder (*On My iPhone* →
+  *Manga Downloader* on iPhone and iPad, or *Download/Manga Downloader* in Android's
+  Files), or at the series folder with *Series folders* on. It's offered after any
+  run, raw output included, in the run summary and, on a phone, in the dock between
+  *Options* and *Download* while no run is going. If Files can't open the folder, it
+  opens the phone's storage root on Android, and if that fails too, the share sheet
+  with the saved files. The phone's dock shows it as a folder button, icon only.
 - **Share** sends the last run's files to another app through the system share
-  sheet. Once a run saves files, a *Share* button takes the place of desktop's
-  *Open folder* in the run summary. On a phone it also sits in the dock, between
-  *Options* and *Download*, while no run is going. Raw folder output can't be
-  shared, since its files are folders, so the button isn't offered after one.
+  sheet, such as an EPUB to Books or a CBZ to a reader. It's in the run summary,
+  after *Open in Files*. Raw folder output can't be shared, since its files are
+  folders, so the button isn't offered after one.
 - **Open a link from another app.** On Android, share a series' link from your
   browser to Manga Downloader. On iPhone and iPad, choose Manga Downloader in the
   share sheet of Safari or another app. The first link in the shared text loads
