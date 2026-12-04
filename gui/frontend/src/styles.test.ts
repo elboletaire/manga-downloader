@@ -41,9 +41,17 @@ describe('the phone layout', () => {
   // from the phones banner to the end: every rule there hangs off the phone's class
   const phone = css.slice(css.indexOf('/* ---------- phones'));
 
-  it('has the short-window and landscape blocks', () => {
+  it('has the short-window, landscape and tablet blocks', () => {
     expect(css).toContain('@media (max-height: 500px) {');
     expect(css).toContain('@media (max-height: 500px) and (min-width: 600px) {');
+    expect(css).toContain('@media (min-width: 700px) and (min-height: 501px) {');
+  });
+
+  it('pads with the insets of both systems: env() and the variables MainActivity sets', () => {
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      expect(phone).toContain(`max(env(safe-area-inset-${side}, 0px), var(--inset-${side}, 0px))`);
+    }
+    expect(phone).toContain('var(--keyboard, 0px)');
   });
 
   it('scopes every phone rule to .app.mobile, so no width or height alone reaches it', () => {

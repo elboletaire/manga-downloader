@@ -186,6 +186,8 @@ export function SourceBar({
       {/* data-flip marks what glides from the simple view into place (flip.ts) */}
       <div className="source-row">
         <Brand expression={expression} />
+        {/* a phone's box is too narrow for the sentence, so it's told above the box */}
+        {simple && mobile && <p className="start-lead">{t('source.url.placeholder')}</p>}
         {!simple && nav}
         <form
           className="url-form"
@@ -201,12 +203,12 @@ export function SourceBar({
             <LinkIcon className="url-icon" />
             <input
               ref={input}
-              // the simple view is only the URL box, so it starts in it
-              autoFocus={simple}
+              // the simple view is only the URL box, so it starts in it; a phone would only show a ring, with no keyboard
+              autoFocus={simple && !mobile}
               type="url"
               className="url-input"
               aria-label={t('source.url.label')}
-              placeholder={t('source.url.placeholder')}
+              placeholder={mobile ? t('source.url.placeholderShort') : t('source.url.placeholder')}
               value={url}
               // readOnly, not disabled: a disabled input drops focus while a load runs
               readOnly={busy}

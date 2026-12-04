@@ -3357,14 +3357,23 @@ a.version:hover {
 .app.mobile {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+
+  /* the bars, the cutout and the keyboard: env() on iOS, MainActivity's variables on Android,
+     whose WebView leaves the system bars out of env(). The page is edge to edge, so each
+     bar pads itself and its own background reaches the screen's edge */
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--inset-top, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--inset-right, 0px));
+  --safe-bars-bottom: max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px));
+  --safe-bottom: max(var(--safe-bars-bottom), var(--keyboard, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--inset-left, 0px));
 }
 
 .app.mobile input,
 .app.mobile select,
 .app.mobile textarea {
   font-size: 16px;
+  /* room over the keyboard when a focused field is scrolled into view */
+  scroll-margin-block: 16px;
 }
 
 .app.mobile > .view:not([hidden]) {
@@ -3375,7 +3384,12 @@ a.version:hover {
 }
 
 .app.mobile .source {
-  padding: 10px 12px 8px;
+  padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) 8px calc(12px + var(--safe-left));
+}
+
+.app.mobile .statusbar {
+  height: calc(44px + var(--safe-bottom));
+  padding: 0 calc(10px + var(--safe-right)) var(--safe-bottom) calc(8px + var(--safe-left));
 }
 
 /* the logo takes the room the URL needs; the simple view keeps it */
@@ -3414,7 +3428,7 @@ a.version:hover {
 }
 
 .app.mobile .btn.small {
-  height: 40px;
+  height: 44px;
 }
 
 .app.mobile .workspace.mobile {
@@ -3422,7 +3436,7 @@ a.version:hover {
   flex-direction: column;
   flex: 1;
   gap: 0;
-  padding: 0;
+  padding: 0 var(--safe-right) 0 var(--safe-left);
   min-height: 0;
 }
 
@@ -3464,6 +3478,14 @@ a.version:hover {
   width: 100%;
 }
 
+.app.mobile .workspace.mobile .range-form .input-wrap {
+  flex: 1;
+}
+
+.app.mobile .workspace.mobile .range-form .input {
+  width: 100%;
+}
+
 .app.mobile .dock-buttons {
   display: flex;
   gap: 8px;
@@ -3489,7 +3511,8 @@ a.version:hover {
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  padding-top: env(safe-area-inset-top);
+  /* the keyboard shortens the sheet, so its body scrolls a field above it */
+  padding: var(--safe-top) var(--safe-right) var(--keyboard, 0px) var(--safe-left);
   animation: slide-up 0.22s var(--ease);
 }
 
@@ -3512,7 +3535,7 @@ a.version:hover {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-bars-bottom);
 }
 
 .app.mobile .settings-dialog.sheet {
@@ -3521,7 +3544,7 @@ a.version:hover {
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   border: 0;
   border-radius: 0;
   animation: none;
@@ -3533,7 +3556,7 @@ a.version:hover {
   bottom: 0;
   left: 0;
   height: auto;
-  padding-top: env(safe-area-inset-top);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   border: 0;
   border-radius: 0;
 }
@@ -3560,6 +3583,186 @@ a.version:hover {
   height: 40px;
 }
 
+/* touch targets: 44px for what a finger aims at, where the desktop's are 28 to 32 */
+.app.mobile .input,
+.app.mobile .input.small,
+.app.mobile .filter-row .inline-field .input {
+  height: 44px;
+}
+
+.app.mobile .btn.small {
+  min-width: 44px;
+}
+
+.app.mobile .btn.icon-only,
+.app.mobile .btn.small.icon-only {
+  width: 44px;
+}
+
+.app.mobile .url-box {
+  height: 44px;
+}
+
+.app.mobile .url-clear {
+  width: 36px;
+  height: 100%;
+}
+
+.app.mobile .segmented label {
+  min-height: 40px;
+}
+
+.app.mobile .check {
+  min-height: 44px;
+  padding-inline: 12px 16px;
+}
+
+.app.mobile .advanced summary {
+  min-height: 44px;
+}
+
+/* the switch is drawn larger, and its ::after widens what a finger hits to 44px */
+.app.mobile .switch {
+  width: 46px;
+  height: 28px;
+}
+
+.app.mobile .switch::before {
+  width: 24px;
+  height: 24px;
+}
+
+.app.mobile .switch:checked::before {
+  transform: translateX(18px);
+}
+
+.app.mobile .switch::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.app.mobile .log-toggle {
+  height: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.app.mobile .statusbar {
+  font-size: 13px;
+}
+
+.app.mobile .version-group .kofi {
+  padding: 13px;
+  margin: -13px -9px -13px -7px;
+}
+
+.app.mobile .settings-about a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.app.mobile .settings-about {
+  align-items: center;
+  gap: 0 16px;
+}
+
+.app.mobile .settings-head {
+  padding: 8px 8px 4px 16px;
+}
+
+.app.mobile .settings-head h2,
+.app.mobile .log-head h2 {
+  font-size: 16px;
+}
+
+/* ---------- the phone's start view ----------
+   The logo stacked over the wordmark, the sentence, the box and a full-width Load, on the
+   window's axis. A wash of the accent fades in behind it and out when a series loads. */
+.app.mobile::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(120% 55% at 50% 0%, var(--accent-soft), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--glide) var(--ease);
+}
+
+.app.mobile.simple::before {
+  opacity: 1;
+}
+
+/* it takes the room over the status bar, and scrolls when a keyboard leaves too little of it */
+.app.mobile .source.simple {
+  --load-room: 0px;
+  flex: 1;
+  align-content: safe center;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(24px + var(--safe-top)) calc(20px + var(--safe-right)) 6vh calc(20px + var(--safe-left));
+}
+
+.app.mobile .source.simple .source-row {
+  gap: 22px;
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.app.mobile .source.simple .brand {
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app.mobile .source.simple .mascot-face {
+  width: 112px;
+  height: 112px;
+}
+
+.app.mobile .source.simple .brand-name img {
+  height: 34px;
+}
+
+.app.mobile .start-lead {
+  max-width: 30ch;
+  margin: -10px 0 2px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.app.mobile .source.simple .url-form {
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-left: 0;
+}
+
+/* a column now: the zero basis the full view's row needs would flatten the box */
+.app.mobile .source.simple .url-box {
+  flex: none;
+  height: 52px;
+  padding: 0 6px 0 14px;
+  border-radius: 14px;
+}
+
+.app.mobile .source.simple .load-btn {
+  width: 100%;
+  height: 50px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.app.mobile .source.simple .simple-actions {
+  margin-top: -6px;
+}
+
 /* short windows (a landscape phone, or a keyboard up): one line per bar, the list keeps the room */
 @media (max-height: 500px) {
   .app.mobile .source {
@@ -3567,7 +3770,67 @@ a.version:hover {
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding-block: 6px;
+    padding-top: calc(6px + var(--safe-top));
+    padding-bottom: 6px;
+  }
+
+  /* the start view: the logo beside the wordmark, Load beside the box, nothing else */
+  .app.mobile .source.simple {
+    display: grid;
+    padding: calc(8px + var(--safe-top)) calc(20px + var(--safe-right)) 8px calc(20px + var(--safe-left));
+  }
+
+  .app.mobile .source.simple .source-row {
+    flex: none;
+    gap: 14px;
+    max-width: 560px;
+  }
+
+  .app.mobile .source.simple .brand {
+    flex-direction: row;
+    gap: 14px;
+  }
+
+  .app.mobile .source.simple .mascot-face {
+    width: 56px;
+    height: 56px;
+  }
+
+  .app.mobile .source.simple .brand-name img {
+    height: 28px;
+  }
+
+  .app.mobile .start-lead {
+    max-width: none;
+    margin: -6px 0 0;
+    font-size: 14px;
+  }
+
+  .app.mobile .source.simple .url-form {
+    flex-direction: row;
+  }
+
+  .app.mobile .source.simple .url-box {
+    flex: 1 1 0;
+    height: 48px;
+  }
+
+  .app.mobile .source.simple .load-btn {
+    width: auto;
+    height: 48px;
+    padding-inline: 22px;
+  }
+
+  .app.mobile .source.simple .simple-actions {
+    margin-top: -8px;
+  }
+
+  .app.mobile .statusbar {
+    height: calc(36px + var(--safe-bottom));
+  }
+
+  .app.mobile .log-toggle {
+    height: 36px;
   }
 
   /* a zero basis: the URL box's own width would push the filters onto a line of their own */
@@ -3648,18 +3911,21 @@ a.version:hover {
     padding-block: 0;
   }
 
-  .app.mobile .filter-row .inline-field .input {
+  .app.mobile .filter-row .inline-field .input,
+  .app.mobile .workspace.mobile .range-form .input {
     height: 36px;
   }
 }
 
 /* a landscape phone: the list on the left, the tabs and the dock stacked on the right */
 @media (max-height: 500px) and (min-width: 600px) {
+  /* clipped: a keyboard leaves a strip of this, and the dock must not climb over the tabs */
   .app.mobile .workspace.mobile {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 224px;
     grid-template-rows: auto minmax(0, 1fr);
     column-gap: 8px;
+    overflow: hidden;
   }
 
   .app.mobile .workspace.mobile .mobile-panel {
@@ -3675,7 +3941,8 @@ a.version:hover {
   .app.mobile .workspace.mobile .dock {
     grid-column: 2;
     grid-row: 2;
-    align-self: end;
+    align-self: start;
+    margin-top: auto;
   }
 
   /* Download above Options, keeping the DOM and tab order of the portrait dock */
@@ -3687,5 +3954,114 @@ a.version:hover {
   .app.mobile .dock-buttons .btn.primary {
     flex: none;
     width: 100%;
+  }
+}
+
+/* a tablet: the list beside the activity and the dock, as the desktop has them, so the two
+   tabs go; Options is a panel at the side, and Settings and the Log are the desktop's */
+@media (min-width: 700px) and (min-height: 501px) {
+  .app.mobile .source {
+    padding: calc(12px + var(--safe-top)) calc(20px + var(--safe-right)) 10px calc(20px + var(--safe-left));
+  }
+
+  .app.mobile .filter-row {
+    max-width: 560px;
+  }
+
+  .app.mobile .source.simple .mascot-face {
+    width: 136px;
+    height: 136px;
+  }
+
+  .app.mobile .source.simple .brand-name img {
+    height: 40px;
+  }
+
+  .app.mobile .start-lead {
+    font-size: 16px;
+  }
+
+  .app.mobile .workspace.mobile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    padding: 16px calc(20px + var(--safe-right)) 16px calc(20px + var(--safe-left));
+  }
+
+  .app.mobile .workspace.mobile .tabs {
+    display: none;
+  }
+
+  /* both panels show at once here, whichever tab the phone layout would have on;
+     !important because the global [hidden] rule has it */
+  .app.mobile .workspace.mobile .mobile-panel {
+    padding: 0;
+  }
+
+  .app.mobile .workspace.mobile .mobile-panel[hidden] {
+    display: flex !important;
+  }
+
+  .app.mobile .workspace.mobile #panel-chapters {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .app.mobile .workspace.mobile #panel-activity {
+    grid-column: 2;
+    grid-row: 1;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .app.mobile .workspace.mobile .dock {
+    grid-column: 2;
+    grid-row: 2;
+    border: 1px solid var(--border);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  .app.mobile .workspace.mobile .list-toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .app.mobile .workspace.mobile .range-form {
+    flex: 0 0 180px;
+    width: auto;
+    margin-left: auto;
+  }
+
+  .app.mobile section.sheet:not(.log-drawer) {
+    inset: 0 0 0 auto;
+    width: min(440px, 100%);
+    padding-left: 0;
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    animation: none;
+  }
+
+  .app.mobile .settings-dialog.sheet {
+    width: min(520px, 100vw - 48px);
+    height: fit-content;
+    max-height: calc(100vh - 48px - var(--safe-top) - var(--safe-bottom));
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .app.mobile .log-drawer.sheet {
+    top: auto;
+    right: calc(20px + var(--safe-right));
+    bottom: calc(52px + var(--safe-bottom));
+    left: calc(20px + var(--safe-left));
+    height: min(46vh, 420px);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
 }

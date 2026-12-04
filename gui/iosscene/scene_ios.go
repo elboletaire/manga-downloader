@@ -6,6 +6,6 @@ package iosscene
 
 /*
 #cgo CFLAGS: -x objective-c -fobjc-arc
-#cgo LDFLAGS: -framework UIKit
+#cgo LDFLAGS: -framework UIKit -framework WebKit
 */
 import "C"

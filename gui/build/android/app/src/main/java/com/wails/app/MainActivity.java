@@ -16,6 +16,7 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -23,6 +24,8 @@ import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.webkit.ConsoleMessage;
 import android.webkit.ValueCallback;
@@ -38,9 +41,15 @@ import androidx.annotation.Nullable;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.webkit.ScriptHandler;
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import org.json.JSONObject;
 
@@ -50,7 +59,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * MainActivity hosts the WebView and manages the Wails application lifecycle.
@@ -72,6 +84,12 @@ public class MainActivity extends AppCompatActivity {
     // network/screen broadcasts don't wake the app.
     private boolean systemReceiversRegistered = false;
     private WebViewAssetLoader assetLoader;
+
+    // The script that sets the window insets on the page, and its registration for new documents
+    // Set by the first page load, which lets the splash screen go
+    private boolean pageLoaded = false;
+    private String insetsScript = "";
+    private ScriptHandler insetsHandler;
 
     // The Go-side dialog ID of the in-flight file picker (-1 when idle)
     private int pendingFilePickerCallbackID = -1;
@@ -110,10 +128,30 @@ public class MainActivity extends AppCompatActivity {
         // Set up WebView
         setupWebView();
         registerBackNavigation();
+        registerInsets();
         applySystemBars();
 
         // Load the application
         loadApplication();
+        holdSplashUntilLoaded();
+    }
+
+    // Holding back the first frame keeps the splash screen up until the page has loaded (or 2 s
+    // passed), so the launch goes from the splash to the page with no empty window between.
+    private void holdSplashUntilLoaded() {
+        final View content = findViewById(android.R.id.content);
+        final long deadline = SystemClock.uptimeMillis() + 2000;
+        content.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (!pageLoaded && SystemClock.uptimeMillis() < deadline) {
+                    content.postInvalidateDelayed(50);
+                    return false;
+                }
+                content.getViewTreeObserver().removeOnPreDrawListener(this);
+                return true;
+            }
+        });
     }
 
     // Predictive back skips an onBackPressed() override, hence the callback. With no history Back
@@ -132,12 +170,53 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    // From API 35 the page draws under the system bars, and WebView's env(safe-area-inset-*) only
+    // counts them on newer WebViews. So the bars, the cutout and the keyboard reach the page as
+    // CSS variables in CSS px (--inset-*, --keyboard), which styles.css pads with.
+    private void registerInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_container), (v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            int keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            float density = getResources().getDisplayMetrics().density;
+            String script = String.format(Locale.ROOT,
+                    "(function(s){s.setProperty('--inset-top','%.2fpx');s.setProperty('--inset-right','%.2fpx');"
+                            + "s.setProperty('--inset-bottom','%.2fpx');s.setProperty('--inset-left','%.2fpx');"
+                            + "s.setProperty('--keyboard','%.2fpx');})(document.documentElement.style);",
+                    bars.top / density, bars.right / density, bars.bottom / density, bars.left / density,
+                    keyboard / density);
+            if (!script.equals(insetsScript)) {
+                insetsScript = script;
+                applyInsets(keyboard > 0);
+            }
+            return insets;
+        });
+    }
+
+    // Sets the insets on the page shown and on every later document before it paints. With the
+    // keyboard up the focused field is scrolled into what is left of the window.
+    private void applyInsets(boolean keyboardUp) {
+        if (webView == null || insetsScript.isEmpty()) return;
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            if (insetsHandler != null) insetsHandler.remove();
+            Set<String> origins = new HashSet<>();
+            origins.add(WAILS_SCHEME + "://" + WAILS_HOST);
+            if (devServer != null) origins.add(devServer.getScheme() + "://" + devServer.getAuthority());
+            insetsHandler = WebViewCompat.addDocumentStartJavaScript(webView, insetsScript, origins);
+        }
+        String reveal = "requestAnimationFrame(function(){var a=document.activeElement;"
+                + "if(a&&a!==document.body)a.scrollIntoView({block:'nearest'});});";
+        webView.evaluateJavascript(keyboardUp ? insetsScript + reveal : insetsScript, null);
+    }
+
     // The bar colours follow the theme. From API 35 the activity is edge-to-edge and ignores
     // them, so only the icons' appearance applies there.
     private void applySystemBars() {
         Window window = getWindow();
         boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
+        // setupWebView sets this once, so a light/dark switch would leave the old colour behind
+        if (webView != null) webView.setBackgroundColor(getColor(R.color.wails_background));
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             int background = getColor(R.color.wails_background);
             window.setStatusBarColor(background);
@@ -160,6 +239,8 @@ public class MainActivity extends AppCompatActivity {
     @SuppressLint("SetJavaScriptEnabled")
     private void setupWebView() {
         webView = findViewById(R.id.webview);
+        // the page's background, so the WebView isn't white before the page paints
+        webView.setBackgroundColor(getColor(R.color.wails_background));
         bridge.setWebView(webView);
 
         // Configure WebView settings
@@ -293,6 +374,9 @@ public class MainActivity extends AppCompatActivity {
                 super.onPageFinished(view, url);
                 if (DEBUG) Log.d(TAG, "Page loaded: " + url);
                 bridge.onPageFinished(url);
+                pageLoaded = true;
+                // for a WebView without document-start scripts, which got no insets yet
+                applyInsets(false);
                 // Now that JS listeners are mounted, push a snapshot of the
                 // current battery / network / theme so the UI starts populated.
                 emitSystemSnapshot();
