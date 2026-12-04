@@ -90,7 +90,7 @@
     "bit32": "32 bits",
     "appleSilicon": "Xip d'Apple",
     "androidKind": "Aplicació per al mòbil i la tauleta",
-    "androidX64": "x64, per a Chromebook i emuladors",
+    "androidX64Kind": "Chromebook i emuladors",
     "foot": "Els executables del Windows no estan signats, així que el Windows t'avisarà la primera vegada. <a href=\"#faq-smartscreen\">Així pots saltar-te l'avís</a>."
   },
   "library": {

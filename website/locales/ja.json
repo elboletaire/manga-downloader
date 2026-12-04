@@ -90,7 +90,7 @@
     "bit32": "32ビット",
     "appleSilicon": "Appleシリコン",
     "androidKind": "スマホ・タブレットアプリ",
-    "androidX64": "x64（Chromebook・エミュレーター用）",
+    "androidX64Kind": "Chromebook・エミュレーター",
     "foot": "Windows版のビルドには署名がないため、Windowsでは初回に警告が表示されます。<a href=\"#faq-smartscreen\">回避する方法はこちら</a>。"
   },
   "library": {

@@ -195,14 +195,15 @@ describe('chooseDownload', () => {
     })
   })
 
-  it('links to the releases page on Android when the APK is missing', () => {
-    const c = chooseDownload(cliOnly, { os: 'android', arch: 'unknown' })
-    expect(c).toEqual({
+  it('falls back to the generic button on Android when the APK is missing', () => {
+    const generic = {
       kind: 'page',
-      href: RELEASES_URL,
-      label: 'Download for Android',
-      detail: 'Latest release on GitHub',
-    })
+      href: '#downloads',
+      label: 'Download the desktop app',
+      detail: 'Pick your system in the downloads below',
+    }
+    expect(chooseDownload(cliOnly, { os: 'android', arch: 'unknown' })).toEqual(generic)
+    expect(chooseDownload(withAllGUI, { os: 'android', arch: 'unknown' })).toEqual(generic)
   })
 
   it('keeps a generic desktop app button for unsupported systems', () => {

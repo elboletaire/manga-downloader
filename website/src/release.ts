@@ -137,17 +137,16 @@ export interface DownloadChoice {
  * Picks what the hero's Download button offers: always the desktop app for
  * the visitor's OS. `release` is null when the GitHub API couldn't be reached.
  * When the release has no matching file (yet), the button keeps its label and
- * links to the releases page.
+ * links to the releases page, except on Android, which gets the generic button.
  */
 export function chooseDownload(release: Release | null, p: Platform, s: DownloadStrings = EN_RUNTIME.download): DownloadChoice {
-  if (p.os === 'unknown') {
-    return {
-      kind: 'page',
-      href: '#downloads',
-      label: s.generic,
-      detail: s.genericDetail,
-    }
+  const generic: DownloadChoice = {
+    kind: 'page',
+    href: '#downloads',
+    label: s.generic,
+    detail: s.genericDetail,
   }
+  if (p.os === 'unknown') return generic
   const osName = OS_NAMES[p.os]
   if (!release) {
     return {
@@ -161,13 +160,13 @@ export function chooseDownload(release: Release | null, p: Platform, s: Download
   const tag = release.tag_name
   if (p.os === 'android') {
     const apk = findAsset(release, [assetNameForKey(tag, ANDROID_APK)])
-    if (apk) {
-      return {
-        kind: 'apk',
-        href: apk.browser_download_url,
-        label: fill(s.forOS, { os: osName }),
-        detail: joinDetail([fill(s.androidApp, { tag }), archLabel(apk.name), formatSize(apk.size)]),
-      }
+    // A release without the APK has nothing a phone can install.
+    if (!apk) return generic
+    return {
+      kind: 'apk',
+      href: apk.browser_download_url,
+      label: fill(s.forOS, { os: osName }),
+      detail: joinDetail([fill(s.androidApp, { tag }), archLabel(apk.name), formatSize(apk.size)]),
     }
   }
   const gui = findAsset(release, guiAssetNames(tag, p))

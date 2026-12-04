@@ -90,7 +90,7 @@
     "bit32": "32-bit",
     "appleSilicon": "Apple silicon",
     "androidKind": "Phone and tablet app",
-    "androidX64": "x64, for Chromebooks and emulators",
+    "androidX64Kind": "Chromebooks and emulators",
     "foot": "The Windows builds aren't signed, so Windows warns you the first time. <a href=\"#faq-smartscreen\">Here's how to get past it</a>."
   },
   "library": {

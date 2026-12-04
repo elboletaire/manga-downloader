@@ -1,6 +1,6 @@
 import type { Release as PageRelease } from '../src/release.ts'
 
-export type OSKey = 'windows' | 'macos' | 'linux'
+export type OSKey = 'windows' | 'macos' | 'linux' | 'android'
 
 export interface Stats {
   total: number
@@ -28,6 +28,7 @@ interface Release {
  * - Names containing `-windows-` → windows
  * - Names containing `-darwin-` or `-macos-` → macos
  * - Names containing `-linux-` → linux
+ * - Names containing `-android-` → android
  * - Otherwise → null
  */
 export function assetOS(name: string): OSKey | null {
@@ -42,6 +43,9 @@ export function assetOS(name: string): OSKey | null {
   }
   if (name.includes('-linux-')) {
     return 'linux'
+  }
+  if (name.includes('-android-')) {
+    return 'android'
   }
   return null
 }
@@ -72,10 +76,10 @@ export function latestRelease(releases: Release[]): PageRelease | null {
 /**
  * Sum downloads from releases, grouping by OS.
  * Only assets whose assetOS() isn't null are counted.
- * total is the sum of the three OSes.
+ * total is the sum of the four OSes.
  */
 export function sumDownloads(releases: Release[]): { total: number; byOS: Record<OSKey, number> } {
-  const byOS: Record<OSKey, number> = { windows: 0, macos: 0, linux: 0 }
+  const byOS: Record<OSKey, number> = { windows: 0, macos: 0, linux: 0, android: 0 }
   let total = 0
 
   for (const release of releases) {
@@ -238,6 +242,7 @@ export function renderStats(stats: Stats | null, labels: StatsLabels = EN_LABELS
     result['stats:windows'] = ''
     result['stats:macos'] = ''
     result['stats:linux'] = ''
+    result['stats:android'] = ''
     return result
   }
 
@@ -253,7 +258,7 @@ export function renderStats(stats: Stats | null, labels: StatsLabels = EN_LABELS
   result['stats:hero'] = heroHtml
 
   // Platform stats
-  const platforms: OSKey[] = ['windows', 'macos', 'linux']
+  const platforms: OSKey[] = ['windows', 'macos', 'linux', 'android']
   for (const os of platforms) {
     const count = stats.byOS[os]
     if (count > 0) {

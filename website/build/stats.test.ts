@@ -35,6 +35,7 @@ describe('assetOS', () => {
   it('returns linux for -linux- in name', () => {
     expect(assetOS('manga-downloader-v1.14.0-linux-amd64.tar.gz')).toBe('linux')
     expect(assetOS('manga-downloader-gui-v1.14.0-linux-arm64.tar.gz')).toBe('linux')
+    expect(assetOS('manga-downloader-android-v1.14.0-arm64.apk')).toBe('android')
   })
 
   it('returns null for unrecognized names', () => {
@@ -85,7 +86,7 @@ describe('sumDownloads', () => {
   it('handles empty releases', () => {
     const result = sumDownloads([])
 
-    expect(result.byOS).toEqual({ windows: 0, macos: 0, linux: 0 })
+    expect(result.byOS).toEqual({ windows: 0, macos: 0, linux: 0, android: 0 })
     expect(result.total).toBe(0)
   })
 })
@@ -386,7 +387,7 @@ describe('renderStats', () => {
   it('renders hero stats with both downloads and docker pulls', () => {
     const stats = {
       total: 13319,
-      byOS: { windows: 6146, macos: 4000, linux: 3173 },
+      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0 },
       dockerPulls: 25065,
       latest: null,
     }
@@ -403,7 +404,7 @@ describe('renderStats', () => {
   it('renders hero stats without docker pulls when null', () => {
     const stats = {
       total: 13319,
-      byOS: { windows: 6146, macos: 4000, linux: 3173 },
+      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0 },
       dockerPulls: null,
       latest: null,
     }
@@ -418,7 +419,7 @@ describe('renderStats', () => {
   it('renders platform stats for each OS', () => {
     const stats = {
       total: 13319,
-      byOS: { windows: 6146, macos: 4000, linux: 3173 },
+      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0 },
       dockerPulls: null,
       latest: null,
     }
@@ -433,7 +434,7 @@ describe('renderStats', () => {
   it('returns empty string for OS with 0 count', () => {
     const stats = {
       total: 5000,
-      byOS: { windows: 5000, macos: 0, linux: 0 },
+      byOS: { windows: 5000, macos: 0, linux: 0, android: 0 },
       dockerPulls: null,
       latest: null,
     }
@@ -448,7 +449,7 @@ describe('renderStats', () => {
   it('renders with custom labels and includes them in hero markup', () => {
     const stats = {
       total: 13319,
-      byOS: { windows: 6146, macos: 4000, linux: 3173 },
+      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0 },
       dockerPulls: 25065,
       latest: null,
     }

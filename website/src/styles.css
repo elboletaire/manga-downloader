@@ -1087,9 +1087,10 @@ body:has(.lang-banner:not([hidden])) {
   font-size: 0.95rem;
 }
 
+/* four platforms: two rows of two, as four in a row would wrap the kind lines */
 .downloads-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -1098,11 +1099,6 @@ body:has(.lang-banner:not([hidden])) {
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--border);
-}
-
-/* the Android card has no desktop sibling, so it takes the grid's bottom row */
-.platform-wide {
-  grid-column: 1 / -1;
 }
 
 .platform h4 {

@@ -71,8 +71,8 @@ as a **command line tool** for scripts, servers and Docker.
   images.
 - **Desktop app**: native folder picker, and a window that follows your system's
   light or dark theme.
-- **Phone and tablet app**: for Android, with the same series flow, Share to other apps and no Library
-  (see [installing the mobile app](#installing-the-mobile-app)).
+- **Phone and tablet app** (Android): the same series flow, Share to other apps,
+  and no Library (see [installing the mobile app](#installing-the-mobile-app)).
 
 ## Installation
 
