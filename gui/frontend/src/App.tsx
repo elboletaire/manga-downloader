@@ -24,7 +24,15 @@ import { YamlDrawer } from './YamlDrawer';
 import { createOptionsWriter } from './optionsWriter';
 import { OptionsPanel } from './OptionsPanel';
 import { isMobile } from './platform';
-import { openInFiles, SHARE_IDLE, shareLast, type ShareControl } from './share';
+import {
+  addToBooks,
+  BOOKS_IDLE,
+  openInFiles,
+  SHARE_IDLE,
+  shareLast,
+  type BooksControl,
+  type ShareControl,
+} from './share';
 import { SettingsDialog } from './SettingsDialog';
 import { Sheet } from './Sheet';
 import { useBackClosesSheet } from './sheetHistory';
@@ -67,6 +75,9 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const sharing = useRef(false);
   const [filesStatus, setFilesStatus] = useState(SHARE_IDLE);
   const opening = useRef(false);
+  // Held here, not in the rows: the virtual list unmounts them on scroll
+  const [booksStatus, setBooksStatus] = useState(BOOKS_IDLE);
+  const addingToBooks = useRef(false);
   const [optionError, setOptionError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   // each view has its own gear; the dialog hands focus back to the one showing
@@ -257,12 +268,14 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     setActionError('');
     setShareStatus(SHARE_IDLE);
     setFilesStatus(SHARE_IDLE);
+    setBooksStatus(BOOKS_IDLE);
     api.load(target).catch((e) => setLoadRefusal(errorMessage(e, t)));
   };
   const clear = () => {
     setLoadRefusal('');
     setShareStatus(SHARE_IDLE);
     setFilesStatus(SHARE_IDLE);
+    setBooksStatus(BOOKS_IDLE);
     api.clear().catch((e) => setLoadRefusal(errorMessage(e, t)));
   };
   const setOptions = (patch: Partial<Options>) => {
@@ -330,6 +343,10 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     api.openFolder().catch((e) => setActionError(errorMessage(e, t)));
   };
   const share: ShareControl = { ...shareStatus, run: () => void shareLast(api, t, setShareStatus, sharing) };
+  const books: BooksControl = {
+    ...booksStatus,
+    run: (file) => void addToBooks(api, file, t, setBooksStatus, addingToBooks),
+  };
   const files: ShareControl = { ...filesStatus, run: () => void openInFiles(api, t, setFilesStatus, opening) };
   // a phone's dock is in view under both tabs, so it carries Open in Files and its refusal;
   // a tablet shows the summary beside the list, whose buttons are enough
@@ -365,6 +382,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         setActionError('');
         setShareStatus(SHARE_IDLE);
         setFilesStatus(SHARE_IDLE);
+        setBooksStatus(BOOKS_IDLE);
         api.start().catch((e) => setActionError(errorMessage(e, t)));
       }}
       onCancel={() => {
@@ -467,6 +485,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
                   onOpenFolder={openFolder}
                   files={dockFiles ? { ...files, error: '' } : files}
                   share={share}
+                  books={books}
                 />
               </section>
               {dock}

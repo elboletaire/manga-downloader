@@ -5,10 +5,10 @@
 import { say } from './i18n';
 import { useI18n } from './i18n/react';
 import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentence } from './format';
-import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
+import { AlertIcon, BookIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
 import { isMobile } from './platform';
 import { savePlace } from './savePlace';
-import { canOpenFiles, canShare, type ShareControl } from './share';
+import { canAddRowToBooks, canOpenFiles, canShare, type BooksControl, type ShareControl } from './share';
 import { FilesButton } from './FilesButton';
 import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
@@ -24,9 +24,11 @@ interface Props {
   files?: ShareControl;
   /** Share, beside it, once the last run saved files */
   share?: ShareControl;
+  /** Add to Books on a row of an iPhone or iPad's list */
+  books?: BooksControl;
 }
 
-export function ActivityPanel({ state, onOpenFolder, files, share }: Props) {
+export function ActivityPanel({ state, onOpenFolder, files, share, books }: Props) {
   const { t } = useI18n();
   const summary = state.running ? null : state.summary;
   const place = isMobile(state)
@@ -57,7 +59,7 @@ export function ActivityPanel({ state, onOpenFolder, files, share }: Props) {
         (state.run.bundle ? (
           <BundleCard job={state.jobs[0]} chapters={state.run.chapters} />
         ) : (
-          <JobList state={state} />
+          <JobList state={state} books={books} />
         ))}
     </div>
   );
@@ -173,13 +175,14 @@ function BundleCard({ job, chapters }: { job: Job; chapters: number }) {
   );
 }
 
-function JobList({ state }: { state: State }) {
+function JobList({ state, books }: { state: State; books?: BooksControl }) {
   const { t } = useI18n();
   const overall = overallProgress(state);
   const queued = state.running ? overall.queued : 0;
   const rows = state.jobs.length + (queued > 0 ? 1 : 0);
   const list = useVirtualList(rows, JOB_HEIGHT, 4);
   const { first, last } = list.span;
+  const withBooks = state.platform === 'ios' && state.jobs.some((j) => j.books);
 
   return (
     <section className="jobs-section" aria-label={t('activity.chaptersInRun')}>
@@ -190,7 +193,7 @@ function JobList({ state }: { state: State }) {
           {t('activity.progress', { finished: overall.finished, total: overall.total })}
         </span>
       </h3>
-      <div className="jobs" ref={list.ref} onScroll={list.onScroll} role="list">
+      <div className={withBooks ? 'jobs with-books' : 'jobs'} ref={list.ref} onScroll={list.onScroll} role="list">
         <div className="list-inner" style={{ height: rows * JOB_HEIGHT }}>
           {Array.from({ length: last - first }, (_, i) => {
             const pos = first + i;
@@ -201,10 +204,11 @@ function JobList({ state }: { state: State }) {
                 <div key="queued" role="listitem" className="job job-queued" style={style}>
                   <span className="job-icon" aria-hidden="true" />
                   <span className="job-title muted">{t('activity.queued', { count: queued })}</span>
+                  {withBooks && <span aria-hidden="true" />}
                 </div>
               );
             }
-            return <JobRow key={pos} job={job} style={style} />;
+            return <JobRow key={pos} job={job} style={style} state={state} books={withBooks ? (books ?? null) : undefined} />;
           })}
         </div>
       </div>
@@ -212,7 +216,17 @@ function JobList({ state }: { state: State }) {
   );
 }
 
-function JobRow({ job, style }: { job: Job; style: React.CSSProperties }) {
+function JobRow({
+  job,
+  style,
+  state,
+  books,
+}: {
+  job: Job;
+  style: React.CSSProperties;
+  state: State;
+  books?: BooksControl | null;
+}) {
   const { t, lang } = useI18n();
   const fraction = jobFraction(job);
   const status = jobStatus(job, t);
@@ -231,6 +245,10 @@ function JobRow({ job, style }: { job: Job; style: React.CSSProperties }) {
         </div>
         {job.state === 'failed' || job.state === 'skipped' ? (
           <span className="job-reason">{say(t, job.reasonMsg, job.reason)}</span>
+        ) : books?.error && job.file && books.file === job.file ? (
+          <span className="job-reason error-text" role="alert">
+            {books.error}
+          </span>
         ) : (
           <div
             className="bar"
@@ -244,8 +262,43 @@ function JobRow({ job, style }: { job: Job; style: React.CSSProperties }) {
           </div>
         )}
       </div>
+      {books !== undefined && <BooksCell job={job} state={state} books={books} title={title} />}
     </div>
   );
+}
+
+/**
+ * Present on every row of a list that has one, so the bars line up. A row in Books isn't a
+ * button: a second tap would put a second copy there.
+ */
+function BooksCell({ job, state, books, title }: { job: Job; state: State; books: BooksControl | null; title: string }) {
+  const { t } = useI18n();
+  if (books && canAddRowToBooks(state, job)) {
+    const file = job.file ?? '';
+    const mine = books.busy && books.file === file;
+    return (
+      <button
+        type="button"
+        className="job-books"
+        aria-label={t('activity.addRowToBooks', { name: title })}
+        aria-disabled={books.busy && !mine ? true : undefined}
+        aria-busy={mine ? true : undefined}
+        onClick={() => {
+          if (!books.busy) books.run(file);
+        }}
+      >
+        {mine ? <Spinner size={16} /> : <BookIcon size={18} />}
+      </button>
+    );
+  }
+  if (job.books === 'added') {
+    return (
+      <span className="job-books in-books" role="img" aria-label={t('activity.rowInBooks', { name: title })}>
+        <BookIcon size={18} />
+      </span>
+    );
+  }
+  return <span aria-hidden="true" />;
 }
 
 function JobIcon({ state }: { state: Job['state'] }) {

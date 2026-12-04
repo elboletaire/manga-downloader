@@ -21,5 +21,7 @@
   "queued_one": "{{count}} more chapter waiting",
   "queued_other": "{{count}} more chapters waiting",
   "progressOf": "Progress of {{title}}{{tags}}",
-  "progressBundle": "Progress of the bundle"
+  "progressBundle": "Progress of the bundle",
+  "addRowToBooks": "Add {{name}} to Books",
+  "rowInBooks": "{{name}} is in Books"
 }
