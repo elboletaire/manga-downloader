@@ -7,17 +7,17 @@ import type { ShareControl } from './share';
 
 interface Props {
   share: ShareControl;
-  className: string;
+  className?: string;
   /** The dock's compact button: the stylesheet shows its label only where there's room */
   compact?: boolean;
 }
 
-export function ShareButton({ share, className, compact = false }: Props) {
+export function ShareButton({ share, className = '', compact = false }: Props) {
   const { t } = useI18n();
   return (
     <button
       type="button"
-      className={`btn share-btn ${className}`}
+      className={`btn share-btn${className ? ` ${className}` : ''}`}
       aria-label={compact ? t('activity.shareLast') : undefined}
       aria-disabled={share.busy || undefined}
       aria-busy={share.busy || undefined}

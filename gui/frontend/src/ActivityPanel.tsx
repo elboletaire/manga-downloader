@@ -119,8 +119,8 @@ function SummaryCard({
       )}
       {(files || share) && (
         <div className="summary-actions">
-          {files && <FilesButton files={files} className="" />}
-          {share && <ShareButton share={share} className="" />}
+          {files && <FilesButton files={files} />}
+          {share && <ShareButton share={share} />}
         </div>
       )}
       {files && files.error !== '' && (

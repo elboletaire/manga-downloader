@@ -4014,7 +4014,7 @@ a.version:hover {
     width: 100%;
   }
 
-  /* stacked, Share is as wide as the others, so it shows its label */
+  /* stacked, Open in Files is as wide as the others, so it shows its label */
   .app.mobile .dock-buttons .dock-files .files-label {
     display: inline;
   }

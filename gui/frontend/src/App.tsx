@@ -365,7 +365,6 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         setActionError('');
         setShareStatus(SHARE_IDLE);
         setFilesStatus(SHARE_IDLE);
-    setFilesStatus(SHARE_IDLE);
         api.start().catch((e) => setActionError(errorMessage(e, t)));
       }}
       onCancel={() => {
