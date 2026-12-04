@@ -47,7 +47,7 @@ describe('the phone layout', () => {
     expect(css).toContain('@media (min-width: 700px) and (min-height: 501px) {');
   });
 
-  it('pads with the insets of both systems: env() and the variables MainActivity sets', () => {
+  it('pads with the insets of both systems: env() and the variables native code sets', () => {
     for (const side of ['top', 'right', 'bottom', 'left']) {
       expect(phone).toContain(`max(env(safe-area-inset-${side}, 0px), var(--inset-${side}, 0px))`);
     }
