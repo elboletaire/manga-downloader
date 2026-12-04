@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[595 supported sites](#supported-sites)**, from big aggregators to small
+- **[596 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 595 supported sites</b></summary>
+<summary><b>Show all 596 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -616,6 +616,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [manga-corporation.com](https://manga-corporation.com) | Manga-Corporation, French | 2026-11-23 |
 | [manga-lc.net](https://manga-lc.net) | Thai | 2026-11-30 |
 | [manga-neko.com](https://manga-neko.com) | Thai, some NSFW | 2026-11-23 |
+| [manga-oni.com](https://manga-oni.com) | Spanish | 2026-12-04 |
 | [manga-zegra.com](https://manga-zegra.com) | Japanese (Comici) | 2026-11-30 |
 | [manga.adonisfansub.com](https://manga.adonisfansub.com) | Adonis Fansub, Turkish | ❌ failing since 2026-11-29 (checked 2026-11-29) |
 | [manga.fansubs.cat](https://manga.fansubs.cat) | Catalan | 2026-11-30 |
