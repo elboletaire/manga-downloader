@@ -93,7 +93,7 @@
     "androidX64Kind": "Chromebook y emuladores",
     "foot": "Los ejecutables de Windows no están firmados, así que Windows te avisará la primera vez. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>.",
     "iosKind": "App para móvil y tableta",
-    "iosSourceKind": "Instálala desde el origen en AltStore o SideStore",
+    "iosSourceKind": "Instálala desde el origen en AltStore Classic o SideStore",
     "iosSource": "O pega esta URL de origen en cualquiera de las dos apps: <code>{{altstoreSource}}</code>",
     "obtainium": "Actualizaciones con Obtainium: añade <code>{{repo}}</code> y filtra los APK con <code>arm64</code>."
   },

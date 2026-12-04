@@ -93,7 +93,7 @@
     "androidX64Kind": "Chromebooks and emulators",
     "foot": "The Windows builds aren't signed, so Windows warns you the first time. <a href=\"#faq-smartscreen\">Here's how to get past it</a>.",
     "iosKind": "Phone and tablet app",
-    "iosSourceKind": "Install from the source in AltStore or SideStore",
+    "iosSourceKind": "Install from the source in AltStore Classic or SideStore",
     "iosSource": "Or paste this source URL into either app: <code>{{altstoreSource}}</code>",
     "obtainium": "Updates with Obtainium: add <code>{{repo}}</code> and filter the APKs with <code>arm64</code>."
   },

@@ -33,6 +33,8 @@ const GLOBALS = {
   author: 'https://github.com/elboletaire',
   filenameTemplate: '{{.Series}} {{.Number}}',
   altstoreSource: siteURL + 'altstore.json',
+  // The source URL as a deep link's `url=` value, for the AltStore and SideStore hrefs.
+  altstoreSourceEncoded: encodeURIComponent(siteURL + 'altstore.json'),
   // Escaped because i18n inserts it raw; a real hex fingerprint needs no escaping.
   androidCert: '&lt;android certificate SHA-256&gt;',
 }
@@ -169,6 +171,7 @@ async function renderPage(html: string, lang: Lang): Promise<string> {
     .replaceAll('%OG_IMAGE%', siteURL + LANG_INFO[lang].ogImage)
     .replace('%SOFTWARE_VERSION%', () => softwareLine)
     .replaceAll('%SITE_URL%', siteURL)
+    .replaceAll('%ALTSTORE_SOURCE_ENCODED%', GLOBALS.altstoreSourceEncoded)
     .replaceAll('%PRIVACY%', base + LANG_INFO[lang].path + 'privacy/')
     .replaceAll('%BASE%', base)
 }

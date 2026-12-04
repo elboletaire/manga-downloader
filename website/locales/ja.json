@@ -93,7 +93,7 @@
     "androidX64Kind": "Chromebook・エミュレーター",
     "foot": "Windows版のビルドには署名がないため、Windowsでは初回に警告が表示されます。<a href=\"#faq-smartscreen\">回避する方法はこちら</a>。",
     "iosKind": "スマホ・タブレットアプリ",
-    "iosSourceKind": "AltStoreまたはSideStoreからインストール",
+    "iosSourceKind": "AltStore ClassicまたはSideStoreからインストール",
     "iosSource": "または、どちらのアプリにもこのソースURLを貼り付けられます：<code>{{altstoreSource}}</code>",
     "obtainium": "Obtainiumでのアップデート：<code>{{repo}}</code> を追加し、APKを <code>arm64</code> で絞り込みます。"
   },

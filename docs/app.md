@@ -451,7 +451,7 @@ Each release has a tag such as `v28.0.1`, and the file names below carry it as
 
 **Android.** Every release attaches an APK for each kind of processor:
 `manga-downloader-android-<tag>-arm64.apk` for most phones, and
-`manga-downloader-android-<tag>-x86_64.apk` for emulators and x86 devices. Open
+`manga-downloader-android-<tag>-x86_64.apk` for Chromebooks and emulators. Open
 the APK from your browser or file manager to install it; Android asks once for
 permission to install from that app.
 
@@ -471,10 +471,10 @@ for convenience, since it comes from the same release as the APK.
 **iPhone and iPad.** The IPA isn't signed for your device: AltStore Classic or
 SideStore (free apps that install it with your own Apple ID) sign it when they
 install it. AltStore PAL installs only apps Apple has notarized, which this one isn't, so use AltStore Classic.
-Add the source in AltStore or SideStore with `https://mangadownloader.cat/altstore.json`,
+Add the source in AltStore Classic or SideStore with `https://mangadownloader.cat/altstore.json`,
 then install Manga Downloader from it. The source lists the recent releases, newest first.
 You can also download `manga-downloader-ios-<tag>.ipa` from the release and open it
-in AltStore or SideStore.
+in AltStore Classic or SideStore.
 
 With a free Apple ID, the signature lasts 7 days, and then the app stops opening
 until it's signed again. AltStore and SideStore sign it again when they can reach
@@ -485,7 +485,8 @@ from other apps doesn't offer the app.
 
 **Checking the files.** Every release has `manga-downloader-mobile-<tag>-SHA256SUMS.txt`,
 with the checksums of the APKs, the IPA and the certificate file. In the folder you
-downloaded them to, run `sha256sum -c --ignore-missing manga-downloader-mobile-<tag>-SHA256SUMS.txt`.
+downloaded them to, run `sha256sum -c --ignore-missing manga-downloader-mobile-<tag>-SHA256SUMS.txt`
+(on macOS, `shasum -a 256 -c --ignore-missing manga-downloader-mobile-<tag>-SHA256SUMS.txt`).
 The APKs and the IPA also carry build provenance: `gh attestation verify <file> -R elboletaire/manga-downloader`
 (with the [GitHub CLI](https://cli.github.com)) shows that the release workflow of
 this repository built the file.

@@ -160,12 +160,15 @@ shows) with that fingerprint, ignoring colons and case. Each release also ships
 `manga-downloader-android-<tag>-certificate.txt`, but trust the fingerprint in
 this README.
 
-**iOS** comes as `manga-downloader-ios-<tag>.ipa`, ad-hoc signed for AltStore or
-SideStore to re-sign on your device. Add
-`https://mangadownloader.cat/altstore.json` as a source in AltStore or SideStore
-and install the app from there, or open the IPA from the releases page with
-either app. With a free Apple ID, AltStore or SideStore re-signs the app every
-7 days; keep it refreshing or the app stops opening.
+**iOS** comes as `manga-downloader-ios-<tag>.ipa`, ad-hoc signed for AltStore
+Classic or SideStore to re-sign on your device. Add
+`https://mangadownloader.cat/altstore.json` as a source in AltStore Classic or
+SideStore and install the app from there, or open the IPA from the releases page
+with either app. AltStore PAL installs only apps Apple has notarized, which this
+one isn't, so use AltStore Classic. With a free Apple ID, AltStore Classic or
+SideStore re-signs the app every 7 days; keep it refreshing or the app stops
+opening. If they ask whether to install the app's extensions, keep them: that's
+what puts the app in the Share sheet.
 
 To verify a download, check it against
 `manga-downloader-mobile-<tag>-SHA256SUMS.txt` from the same release:
