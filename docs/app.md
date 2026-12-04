@@ -399,7 +399,10 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
 - **Pack as** offers *Chapters*, *Merged* and *Volumes*. There's no *One file*.
   The format list is the same as on desktop: CBZ, CBR, image folders, EPUB and PDF.
   A new install on iPhone or iPad starts with EPUB; Android starts with CBZ, as the
-  command line does. A format you've chosen is kept.
+  command line does. A format you've chosen is kept. On iPhone and iPad, with EPUB and
+  *Chapters* or *Merged*, the *Options* panel adds a hint under *Pack as*: Books shows
+  each chapter as its own book, so *Volumes* gives fewer, longer ones. Nothing changes
+  on its own.
 - **Where the files go.** There's no folder picker, and the output folder is fixed:
   - **iPhone and iPad:** the app's *Documents* folder, in the Files app under
     *On My iPhone* (or *On My iPad*) → *Manga Downloader*.
@@ -418,10 +421,23 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   folder itself when nothing was saved. On Android, the phone's storage root opens
   first, and only if that fails too, the share sheet with the saved files. The phone's
   dock shows it as a folder button, icon only.
+- **Add to Books** is on iPhone and iPad, for EPUB and PDF runs. It's the run
+  summary's first button, tinted, with *Open in Files* after it. It opens the share
+  sheet with the run's files, and choosing Books adds a copy of each to the Books app.
+  The Log bar says how many were added. Cancelling the sheet, or sending the files to
+  another app, leaves them where they are.
+- **Removing the files after Books.** With *Remove from the app after adding to Books*
+  on, the default under *Settings*, the app then deletes the files Books took from its
+  own folder. It removes the series folder too, when *Series folders* is on and that
+  leaves it empty. Only the files of that run are removed, and only once Books has
+  them. The summary's note says how many went. Removed files aren't seen by *Skip
+  existing files*, so downloading them again fetches them again. Turn the switch off
+  to keep the app's copies.
 - **Share** sends the last run's files to another app through the system share
-  sheet, such as an EPUB to Books or a CBZ to a reader. It's in the run summary,
-  after *Open in Files*. Raw folder output can't be shared, since its files are
-  folders, so the button isn't offered after one.
+  sheet, such as a CBZ to a reader. It's in the run summary, after *Open in Files*,
+  for CBZ and CBR and on Android; EPUB and PDF on iPhone and iPad use *Add to Books*
+  instead. Raw folder output can't be shared, since its files are folders, so the
+  button isn't offered after one.
 - **Open a link from another app.** On Android, share a series' link from your
   browser to Manga Downloader. On iPhone and iPad, choose Manga Downloader in the
   share sheet of Safari or another app. The first link in the shared text loads
@@ -436,7 +452,8 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
 - **The Library isn't in the mobile app.** Keep your list of series in the desktop
   app or on the command line for now.
 - **Settings** has the app's language, but no start screen choice and no update
-  check. The mobile apps never check for a new version: on Android, install a newer
+  check. On iPhone and iPad it has the switch that removes files after Books, under
+  *Books*. The mobile apps never check for a new version: on Android, install a newer
   APK (or let Obtainium do it), and on iPhone and iPad, update through AltStore or
   SideStore.
 - **Downloads and the screen.** The screen stays on while a download runs, on both
