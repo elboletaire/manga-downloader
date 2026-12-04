@@ -1,0 +1,241 @@
+name: Release mobile
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'An existing tag to build, such as v28.0.1'
+        required: true
+
+permissions:
+  contents: write
+
+# The iOS and Android apps, released by their own workflow so a failure here never
+# blocks release-gui.yaml. Only a numeric X.Y.Z tag with X >= 1 is uploaded; any other
+# tag is built and kept in the run's artifacts. Each job's signing is optional, see
+# REQUIRE_SIGNING below.
+#
+# Signing secrets missing: the Android release is debug-signed and the iOS app is
+# unsigned, and neither is attached to the release.
+env:
+  # secrets can't gate a whole job, so signing is mandatory only once the repository
+  # variable is set, after the secrets are in: a missing secret then fails the job
+  REQUIRE_SIGNING: ${{ vars.REQUIRE_MOBILE_SIGNING || 'false' }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+    - name: Check the tag is a release version
+      id: version
+      env:
+        TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      run: |
+        set -euo pipefail
+        version="${TAG#v}"
+        # the same X.Y.Z the makefile's check/android takes
+        if [[ "$version" =~ ^[1-9][0-9]*\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+        else
+          echo "::notice::$TAG isn't a release version (X.Y.Z with X >= 1), so the mobile apps are built but not uploaded"
+          echo "release=false" >> "$GITHUB_OUTPUT"
+          echo "version=" >> "$GITHUB_OUTPUT"
+        fi
+
+  android:
+    name: Android
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      RELEASE: ${{ needs.version.outputs.release }}
+      PRODUCT_VERSION: ${{ needs.version.outputs.version }}
+      HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.release.tag_name || inputs.tag }}
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+        # the Gradle wrapper and its build files, the Gradle cache's key
+        cache: gradle
+        cache-dependency-path: |
+          gui/build/android/**/*.gradle*
+          gui/build/android/gradle/wrapper/gradle-wrapper.properties
+    - uses: android-actions/setup-android@v4
+    - name: Install the SDK packages
+      run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+    - uses: actions/setup-go@v7
+      with:
+        go-version: "1.26"
+        check-latest: true
+        cache-dependency-path: |
+          go.sum
+          gui/go.sum
+    - uses: pnpm/action-setup@v6
+      with:
+        package_json_file: gui/frontend/package.json
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: pnpm
+        cache-dependency-path: gui/frontend/pnpm-lock.yaml
+    - name: Set up signing
+      env:
+        ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: scripts/android-sign.sh setup
+    # a release build needs a release version, so any other tag gets a debug build
+    # that only checks the apps compile; the ANDROID_* paths come from the runner
+    - name: Build the Android apps
+      run: |
+        set -euo pipefail
+        if [ "$RELEASE" = true ]; then
+          make build/gui/android ANDROID_RELEASE=1 ANDROID_ARCHS="arm64 x86_64" PRODUCT_VERSION="$PRODUCT_VERSION" \
+            ANDROID_HOME="$ANDROID_HOME" ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865" JAVA_HOME="$JAVA_HOME"
+        else
+          make build/gui/android \
+            ANDROID_HOME="$ANDROID_HOME" ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865" JAVA_HOME="$JAVA_HOME"
+        fi
+    - name: Name the release files and checksum them
+      if: env.RELEASE == 'true'
+      run: |
+        set -euo pipefail
+        out=gui/build/bin/android
+        mv "$out/manga-downloader-arm64-v8a.apk" "$out/manga-downloader-android-$TAG-arm64.apk"
+        mv "$out/manga-downloader-x86_64.apk" "$out/manga-downloader-android-$TAG-x86_64.apk"
+        mv "$out/manga-downloader.aab" "$out/manga-downloader-android-$TAG.aab"
+        mv "$out/manga-downloader-mapping.txt" "$out/manga-downloader-android-$TAG-mapping.txt"
+        (cd "$out" && sha256sum -- \
+          "manga-downloader-android-$TAG-arm64.apk" \
+          "manga-downloader-android-$TAG-x86_64.apk" \
+          "manga-downloader-android-$TAG.aab" > "manga-downloader-android-$TAG-SHA256SUMS.txt")
+        cat "$out/manga-downloader-android-$TAG-SHA256SUMS.txt"
+    # a debug-signed APK never goes on the release: each runner's debug key differs,
+    # so an installed copy couldn't be updated
+    - name: Attach the signed APKs to the release
+      if: env.RELEASE == 'true' && env.ANDROID_SIGNED == '1'
+      run: |
+        set -euo pipefail
+        out=gui/build/bin/android
+        gh release upload "$TAG" \
+          "$out/manga-downloader-android-$TAG-arm64.apk" \
+          "$out/manga-downloader-android-$TAG-x86_64.apk" \
+          "$out/manga-downloader-android-$TAG-SHA256SUMS.txt" --clobber
+    - uses: actions/upload-artifact@v7
+      if: env.RELEASE == 'true'
+      with:
+        name: android-${{ env.TAG }}
+        path: |
+          gui/build/bin/android/manga-downloader-android-${{ env.TAG }}-arm64.apk
+          gui/build/bin/android/manga-downloader-android-${{ env.TAG }}-x86_64.apk
+          gui/build/bin/android/manga-downloader-android-${{ env.TAG }}.aab
+          gui/build/bin/android/manga-downloader-android-${{ env.TAG }}-mapping.txt
+        retention-days: 30
+        if-no-files-found: error
+    - name: Upload the AAB to Google Play
+      if: env.HAS_PLAY_KEY == 'true' && env.RELEASE == 'true' && env.ANDROID_SIGNED == '1'
+      uses: r0adkll/upload-google-play@v1.1.5
+      with:
+        serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        packageName: com.github.elboletaire.mangadownloader
+        releaseFiles: gui/build/bin/android/manga-downloader-android-${{ env.TAG }}.aab
+        mappingFile: gui/build/bin/android/manga-downloader-android-${{ env.TAG }}-mapping.txt
+        track: ${{ vars.PLAY_TRACK || 'internal' }}
+        status: draft
+    - name: Remove the signing keystore
+      if: always()
+      run: scripts/android-sign.sh cleanup
+
+  ios:
+    name: iOS
+    needs: version
+    # the xcode-27 image: macos-26 only ships Xcode 26, and the simulator SDK comes from Xcode
+    runs-on: xcode-27
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      RELEASE: ${{ needs.version.outputs.release }}
+      PRODUCT_VERSION: ${{ needs.version.outputs.version }}
+      HAS_ASC_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.release.tag_name || inputs.tag }}
+    - name: Select Xcode 27
+      run: |
+        xcode=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | sort -V | tail -1)
+        if [ -z "$xcode" ]; then
+          echo "::error::no Xcode 27 under /Applications on ${ImageOS} ${ImageVersion}" >&2
+          exit 1
+        fi
+        sudo xcode-select -s "$xcode"
+    - uses: actions/setup-go@v7
+      with:
+        go-version: "1.26"
+        check-latest: true
+        cache-dependency-path: |
+          go.sum
+          gui/go.sum
+    - uses: pnpm/action-setup@v6
+      with:
+        package_json_file: gui/frontend/package.json
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: pnpm
+        cache-dependency-path: gui/frontend/pnpm-lock.yaml
+    # package/gui/ios runs `wails3 ios xcode:gen`, so the CLI comes first
+    - name: Install the Wails CLI
+      run: make install/wails3
+    - name: Set up signing
+      env:
+        IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+        IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+        IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+      run: scripts/ios-sign.sh setup
+    # an unsigned device build (ad-hoc, no profile) only checks that the app compiles
+    - name: Build the iOS app (signed)
+      if: env.IOS_SIGNED == '1'
+      run: |
+        set -euo pipefail
+        make package/gui/ios PRODUCT_VERSION="$PRODUCT_VERSION" \
+          CODESIGN_IDENTITY="$CODESIGN_IDENTITY" IOS_PROFILE="$IOS_PROFILE" IOS_KEYCHAIN="$IOS_KEYCHAIN"
+    - name: Build the iOS app (unsigned)
+      if: env.IOS_SIGNED != '1'
+      run: make package/gui/ios CODESIGN_IDENTITY=- PRODUCT_VERSION="$PRODUCT_VERSION"
+    - name: Name the IPA
+      run: mv gui/build/bin/ios/manga-downloader.ipa "gui/build/bin/ios/manga-downloader-ios-$TAG.ipa"
+    # an App Store IPA can't be installed from a GitHub release, so it's only kept as an artifact
+    - uses: actions/upload-artifact@v7
+      if: env.IOS_SIGNED == '1'
+      with:
+        name: ios-${{ env.TAG }}
+        path: gui/build/bin/ios/manga-downloader-ios-${{ env.TAG }}.ipa
+        retention-days: 30
+        if-no-files-found: error
+    - name: Upload the IPA to TestFlight
+      if: env.IOS_SIGNED == '1' && env.RELEASE == 'true' && env.HAS_ASC_KEY == 'true'
+      env:
+        ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      run: scripts/ios-sign.sh upload "gui/build/bin/ios/manga-downloader-ios-$TAG.ipa"
+    - name: Remove the signing keychain
+      if: always()
+      run: scripts/ios-sign.sh cleanup
