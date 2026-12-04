@@ -1,0 +1,22 @@
+Manga Downloader guarda capítulos de manga en tu dispositivo para que los leas sin conexión, en tu e-reader o en tu app de cómics favorita.
+
+Pega el enlace de una serie del sitio donde sueles leer. La app encuentra su título y sus capítulos. Elige los que quieras, con un rango como 1-10,12,15-20 o uno a uno, y toca Descargar.
+
+QUÉ HACE
+• Empaqueta cada capítulo en un archivo CBZ, EPUB o PDF. También puede empaquetar cada volumen en su propio archivo, o unir las partes de un capítulo en uno solo.
+• Convierte las páginas AVIF a JPEG, para que no salgan en blanco en las apps de lectura.
+• Te deja elegir el idioma o el grupo de traducción cuando un sitio tiene varias versiones de un capítulo.
+• Salta las páginas de créditos o anuncios que no quieras.
+• Pone nombre a los archivos con una plantilla que tú defines. Si dos archivos coinciden, se añade un sufijo de versión; nunca se sobrescribe nada.
+• Omite los capítulos que ya tienes, así que volver a descargar solo trae lo nuevo.
+• Muestra el progreso en directo de cada capítulo.
+• Sigue el tema claro u oscuro de tu sistema.
+
+PRIVACIDAD
+Manga Downloader no tiene cuenta y no recopila datos. Los capítulos van directamente del sitio a tu dispositivo, y no se sube nada.
+
+A TENER EN CUENTA
+• Mantén la app abierta mientras descarga; la pantalla se mantiene encendida hasta que termine.
+• Algunos sitios solo se abren en un navegador completo; esos no están disponibles en la app móvil.
+• La biblioteca de series que sigues está en la app de escritorio y en la línea de comandos.
+• Descarga solo contenido que tengas derecho a conservar.
