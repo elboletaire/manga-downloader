@@ -65,6 +65,15 @@ func (r *wailsRuntime) Share(paths []string) error {
 	return shareFiles(paths)
 }
 
+// ShareForBooks implements sink through shareFilesForBooks, per platform; refused on desktop.
+func (r *wailsRuntime) ShareForBooks(paths []string, id uint64) error {
+	if !isMobile() {
+		return uiErr("errors.shareDesktop", nil, nil)
+	}
+
+	return shareFilesForBooks(paths, id)
+}
+
 // OpenFiles implements sink through openFilesNative, per platform; refused on desktop.
 func (r *wailsRuntime) OpenFiles(folderURL string, fallback []string) error {
 	if !isMobile() {

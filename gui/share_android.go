@@ -16,6 +16,11 @@ func shareFiles(paths []string) error {
 	return shareJSON(map[string]any{"files": paths})
 }
 
+// shareFilesForBooks is never reached: only iOS reports a share's outcome
+func shareFilesForBooks(paths []string, _ uint64) error {
+	return shareFiles(paths)
+}
+
 // openFilesNative asks the bridge to open the folder at folderURL (its "folder"
 // key), and shares the files when it can't
 func openFilesNative(folderURL string, files []string) error {

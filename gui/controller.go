@@ -142,8 +142,10 @@ type Summary struct {
 	Bundle  string
 	// Files are the names of the files the run saved, in Dir: each chapter's
 	// or volume's file, or the bundle's (what ShareLast shares)
-	Files   []string
-	Skipped int
+	Files []string
+	// BooksRemoved counts the files taken out of Files after Books took them
+	BooksRemoved int
+	Skipped      int
 	// Existing counts the chapters left out because their file was already in
 	// the output folder (--skip-existing), kept apart from Skipped; a bundle
 	// that was already there counts all its chapters
@@ -1422,6 +1424,33 @@ func (c *Controller) Summary() *Summary {
 	s.Failures = append([]Failure(nil), c.cur.summary.Failures...)
 	s.Files = append([]string(nil), c.cur.summary.Files...)
 	return &s
+}
+
+// ForgetSavedFiles drops names from the summary's files once they are gone from
+// dir, counting them as removed after Books took them. It does nothing when the
+// summary is another run's.
+func (c *Controller) ForgetSavedFiles(dir string, names []string) {
+	c.mu.Lock()
+	s := c.cur.summary
+	if s == nil || s.Dir != dir {
+		c.mu.Unlock()
+		return
+	}
+	gone := map[string]bool{}
+	for _, n := range names {
+		gone[n] = true
+	}
+	kept := s.Files[:0:0]
+	for _, f := range s.Files {
+		if gone[f] {
+			s.BooksRemoved++
+		} else {
+			kept = append(kept, f)
+		}
+	}
+	s.Files = kept
+	c.mu.Unlock()
+	c.emit()
 }
 
 // Log returns a copy of the log
