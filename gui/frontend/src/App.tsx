@@ -613,6 +613,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         }}
         onOpenURL={(url) => api.openURL(url)}
         onUpdate={() => api.update()}
+        mobile={mobile}
       />
     </div>
   );

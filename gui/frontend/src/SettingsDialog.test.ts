@@ -152,6 +152,17 @@ describe('SettingsDialog', () => {
     }
   });
 
+  it('has no Ko-fi link on a phone or tablet, in any language', () => {
+    for (const platform of ['android', 'ios'] as const) {
+      for (const lang of LANGS) {
+        const html = render(lang, state({ platform }));
+        expect(html, `${platform} ${lang}`).not.toContain('kofi');
+        expect(html, `${platform} ${lang}`).not.toContain(KOFI_URL);
+        expect(html, `${platform} ${lang}`).toContain('settings-about');
+      }
+    }
+  });
+
   it('links the version to the release only when there is one', () => {
     const release = 'https://github.com/elboletaire/manga-downloader/releases/tag/v1.18.0';
     expect(render('en', state())).toContain(`href="${release}"`);

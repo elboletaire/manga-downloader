@@ -118,6 +118,12 @@ body,
   height: 100%;
 }
 
+/* iOS enlarges the text of an iPhone in landscape otherwise */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   overflow: hidden;
@@ -3358,9 +3364,10 @@ a.version:hover {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
 
-  /* the bars, the cutout and the keyboard: env() on iOS, MainActivity's variables on Android,
-     whose WebView leaves the system bars out of env(). The page is edge to edge, so each
-     bar pads itself and its own background reaches the screen's edge */
+  /* the bars, the cutout and the keyboard: env(), and the variables native code sets
+     (MainActivity on Android, whose WebView leaves the system bars out of env(), and
+     iosscene on iOS, where env() can stay 0 for a document). The page is edge to edge, so
+     each bar pads itself and its own background reaches the screen's edge */
   --safe-top: max(env(safe-area-inset-top, 0px), var(--inset-top, 0px));
   --safe-right: max(env(safe-area-inset-right, 0px), var(--inset-right, 0px));
   --safe-bars-bottom: max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px));
@@ -3679,11 +3686,6 @@ a.version:hover {
 
 .app.mobile .statusbar {
   font-size: 13px;
-}
-
-.app.mobile .version-group .kofi {
-  padding: 13px;
-  margin: -13px -9px -13px -7px;
 }
 
 .app.mobile .settings-about a {

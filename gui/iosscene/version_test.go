@@ -9,8 +9,8 @@ import (
 )
 
 // scene_ios.m works around Wails 3.1.0's window creation, and webview_ios.m
-// replaces its viewDidLayoutSubviews. A Wails upgrade must re-check both, so
-// this test fails until the version they were checked against is confirmed.
+// replaces its viewDidLayoutSubviews and wraps its viewSafeAreaInsetsDidChange.
+// This test fails on a Wails upgrade until both are checked against it.
 func TestWailsVersionCheckedForSceneDelegate(t *testing.T) {
 	mod, err := os.ReadFile("../go.mod")
 	if err != nil {
@@ -21,6 +21,6 @@ func TestWailsVersionCheckedForSceneDelegate(t *testing.T) {
 		t.Fatal("go.mod has no Wails v3 requirement")
 	}
 	if got := string(m[1]); got != "v3.1.0" {
-		t.Errorf("Wails is %s, not v3.1.0: re-check the window adoption in iosscene/scene_ios.m (wailsapp/wails#6377; drop it if Wails ships scene support) and WailsViewController's viewDidLayoutSubviews, which iosscene/webview_ios.m replaces, then update this test", got)
+		t.Errorf("Wails is %s, not v3.1.0: re-check the window adoption in iosscene/scene_ios.m (wailsapp/wails#6377; drop it if Wails ships scene support) and WailsViewController's viewDidLayoutSubviews and viewSafeAreaInsetsDidChange, which iosscene/webview_ios.m replaces and wraps, then update this test", got)
 	}
 }

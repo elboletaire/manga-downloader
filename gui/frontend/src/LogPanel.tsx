@@ -37,6 +37,8 @@ interface BarProps {
   onOpenURL: (url: string) => void;
   /** Installs the update (update.oneClick); rejects when it can't, the backend having logged why */
   onUpdate: () => Promise<void>;
+  /** A phone or tablet: no Ko-fi cup, since the App Store takes no donation link outside In-App Purchase */
+  mobile?: boolean;
 }
 
 // the update's link: a one-click update opens its dialog, any other opens the release
@@ -64,6 +66,7 @@ export function StatusBar({
   onToggle,
   onOpenURL,
   onUpdate,
+  mobile = false,
 }: BarProps) {
   const { t } = useI18n();
   const [updateOpen, setUpdateOpen] = useState(update?.prompt === true);
@@ -186,15 +189,17 @@ export function StatusBar({
             {version}
           </span>
         )}
-        <a
-          className="kofi"
-          href={KOFI_URL}
-          onClick={openLink(KOFI_URL)}
-          title={t("log.supportKofi")}
-          aria-label={t("log.supportKofi")}
-        >
-          <KofiIcon size={18} />
-        </a>
+        {!mobile && (
+          <a
+            className="kofi"
+            href={KOFI_URL}
+            onClick={openLink(KOFI_URL)}
+            title={t("log.supportKofi")}
+            aria-label={t("log.supportKofi")}
+          >
+            <KofiIcon size={18} />
+          </a>
+        )}
       </span>
       {update?.oneClick && updateOpen && (
         <UpdateDialog

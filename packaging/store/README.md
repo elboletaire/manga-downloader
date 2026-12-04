@@ -7,6 +7,8 @@ The text the mobile app's store pages show, and the answers to the store questio
 - `android/<locale>/`: `title.txt`, `short_description.txt`, `full_description.txt` (Google Play).
 - `ios/<locale>/`: `name.txt`, `subtitle.txt`, `keywords.txt`, `description.txt`, `promotional_text.txt`, `privacy_url.txt`, `support_url.txt` (App Store Connect).
 
+The images (Play's icon and feature graphic, and both stores' screenshots in the same locales) are in `assets/store/`, retaken with `tools/store-shots/` (see its README).
+
 Limits: Play's title is 30 characters, the short description 80, the full one 4000. The App Store's name and subtitle are 30 characters, keywords 100 bytes, the description 4000 and the promotional text 170.
 
 ## Locales
