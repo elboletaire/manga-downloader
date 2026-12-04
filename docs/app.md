@@ -383,29 +383,43 @@ file exists.
 
 The app also runs on phones and tablets: iOS 16 or newer, and Android 11 or
 newer. It's the desktop app's series flow in a touch layout, with the differences
-below. For installing it see the [README](../README.md#installing-the-mobile-app).
+below. For installing it see the [README](../README.md#installing-the-mobile-app)
+and [Installing and verifying the mobile app](#installing-and-verifying-the-mobile-app)
+below.
 
 On a phone the window shows one panel at a time: the chapter list, the *Activity*
-tab, and *Options* in a sheet from the header. On a tablet, wider than 700 px, the
+tab, and *Options* in a sheet from the header. The chapter list fills the screen
+edge to edge, and a phone stays in portrait. On a tablet, wider than 700 px, the
 chapter list sits beside the activity and the download bar, and *Options* is a
-side panel. The chapter rows are big enough to tap.
+side panel; a tablet turns with the screen. The chapter rows are big enough to tap.
 
 - **Load and pick chapters** as on desktop: paste a series' link, then select
   chapters by range or by tapping. The language and scanlation group selectors
   appear when the site offers them.
 - **Pack as** offers *Chapters*, *Merged* and *Volumes*. There's no *One file*.
   The format list is the same as on desktop: CBZ, CBR, image folders, EPUB and PDF.
+  A new install on iPhone or iPad starts with EPUB; Android starts with CBZ, as the
+  command line does. A format you've chosen is kept.
 - **Where the files go.** There's no folder picker, and the output folder is fixed:
   - **iPhone and iPad:** the app's *Documents* folder, in the Files app under
     *On My iPhone* (or *On My iPad*) → *Manga Downloader*.
   - **Android:** the *Download/Manga Downloader* folder, in your file manager.
 
-  *Series folders* still works inside that folder.
+  *Series folders* still works inside that folder. The *Options* folder line, the
+  dock and the activity summary show that place as the Files app names it, such as
+  `Files › On My iPhone › Manga Downloader` on iPhone and iPad, or
+  `Download › Manga Downloader` on Android, with a series folder after it.
 - **Share** sends the last run's files to another app through the system share
   sheet. Once a run saves files, a *Share* button takes the place of desktop's
   *Open folder* in the run summary. On a phone it also sits in the dock, between
   *Options* and *Download*, while no run is going. Raw folder output can't be
   shared, since its files are folders, so the button isn't offered after one.
+- **Open a link from another app.** On Android, share a series' link from your
+  browser to Manga Downloader. On iPhone and iPad, choose Manga Downloader in the
+  share sheet of Safari or another app. The first link in the shared text loads
+  the series. Any open *Options*, *Settings* or *Log* sheet closes, and the phone
+  shows the chapter list. A link that arrives while a series loads or a download
+  runs waits in the URL box, and a link already loaded isn't loaded again.
 - **Sites that need a browser** aren't available: the app says so when you load one.
 - **Convert to JPEG** starts with *AVIF* off in the mobile app, since its AVIF
   decoder is too slow there. EPUB and PDF always convert AVIF pages, and PDF
@@ -414,8 +428,9 @@ side panel. The chapter rows are big enough to tap.
 - **The Library isn't in the mobile app.** Keep your list of series in the desktop
   app or on the command line for now.
 - **Settings** has the app's language, but no start screen choice and no update
-  check. The mobile apps never check for a new version: install a newer APK from
-  the releases page, or update from the store once the app is listed there.
+  check. The mobile apps never check for a new version: on Android, install a newer
+  APK (or let Obtainium do it), and on iPhone and iPad, update through AltStore or
+  SideStore.
 - **Downloads and the screen.** The screen stays on while a download runs, on both
   systems. Android also keeps the download running in the background, with a
   notification that shows its progress, *Downloading: 3 of 12 done*, until the
@@ -424,6 +439,56 @@ side panel. The chapter rows are big enough to tap.
 - **Privacy.** The mobile apps send nothing to the project. The
   [privacy policy](privacy.md) covers them, including where the files are kept
   and what backups can include.
+
+### Installing and verifying the mobile app
+
+Get the mobile apps only from the [GitHub releases](https://github.com/elboletaire/manga-downloader/releases)
+and from the AltStore source on [mangadownloader.cat](https://mangadownloader.cat). They aren't on the App Store or Google
+Play, and any listing there isn't ours.
+
+Each release has a tag such as `v28.0.1`, and the file names below carry it as
+`<tag>`.
+
+**Android.** Every release attaches an APK for each kind of processor:
+`manga-downloader-android-<tag>-arm64.apk` for most phones, and
+`manga-downloader-android-<tag>-x86_64.apk` for emulators and x86 devices. Open
+the APK from your browser or file manager to install it; Android asks once for
+permission to install from that app.
+
+To update, install the newer APK over the old one. Every APK is signed with the
+same key, so the app keeps its files and settings. [Obtainium](https://github.com/ImranR98/Obtainium)
+does this for you: add `https://github.com/elboletaire/manga-downloader` and set
+its APK filter to `arm64`, so it picks the phone's build.
+
+That key's SHA-256 fingerprint is `<android certificate SHA-256>`. To check an APK,
+print its certificate with `apksigner verify --print-certs` (from the Android SDK's
+build-tools) or with an APK verifier app that shows the signing certificate's
+SHA-256. `apksigner` prints lowercase hex without colons, so compare ignoring colons
+and case. Compare with the fingerprint in this guide and the README, outside the
+release: the release's `manga-downloader-android-<tag>-certificate.txt` is only a copy
+for convenience, since it comes from the same release as the APK.
+
+**iPhone and iPad.** The IPA isn't signed for your device: AltStore Classic or
+SideStore (free apps that install it with your own Apple ID) sign it when they
+install it. AltStore PAL installs only apps Apple has notarized, which this one isn't, so use AltStore Classic.
+Add the source in AltStore or SideStore with `https://mangadownloader.cat/altstore.json`,
+then install Manga Downloader from it. The source lists the recent releases, newest first.
+You can also download `manga-downloader-ios-<tag>.ipa` from the release and open it
+in AltStore or SideStore.
+
+With a free Apple ID, the signature lasts 7 days, and then the app stops opening
+until it's signed again. AltStore and SideStore sign it again when they can reach
+their helper (on a computer, or on the device itself); the app's files and settings
+stay. When they ask whether to install the app's extensions, say yes: the Share
+extension is what puts Manga Downloader in the share sheet, and without it *Share*
+from other apps doesn't offer the app.
+
+**Checking the files.** Every release has `manga-downloader-mobile-<tag>-SHA256SUMS.txt`,
+with the checksums of the APKs, the IPA and the certificate file. In the folder you
+downloaded them to, run `sha256sum -c --ignore-missing manga-downloader-mobile-<tag>-SHA256SUMS.txt`.
+The APKs and the IPA also carry build provenance: `gh attestation verify <file> -R elboletaire/manga-downloader`
+(with the [GitHub CLI](https://cli.github.com)) shows that the release workflow of
+this repository built the file.
 
 ## Settings and the update check
 
