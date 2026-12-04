@@ -633,6 +633,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   let url = '';
   // a shared link waits until takeSharedURL takes it
   let sharedLink = shared;
+  let sharedSeq = shared !== '' ? 1 : 0;
   let loading = false;
   let loadError: Message | undefined;
   let loaded = false;
@@ -771,6 +772,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
     canShare: platform !== 'desktop' && summary !== null && (summary.saved > 0 || summary.bundle !== ''),
     sharedPending: sharedLink !== '',
+    sharedSeq,
     library: libraryStateOf(),
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:

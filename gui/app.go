@@ -92,9 +92,11 @@ type App struct {
 	// keep is the keep-alive of the run in progress on a phone (see keepalive.go)
 	keep keepAlive
 
-	// sharedMu guards shared, the link a phone's share left for the window (see shared.go)
-	sharedMu sync.Mutex
-	shared   string
+	// sharedMu guards shared, the link a phone's share left for the window, and sharedSeq,
+	// the count of links shared so far (see shared.go)
+	sharedMu  sync.Mutex
+	shared    string
+	sharedSeq int
 
 	// saveMu serialises writes to gui.json, so two saves can't race a rename
 	saveMu sync.Mutex
@@ -305,6 +307,9 @@ type State struct {
 	CanShare bool `json:"canShare"`
 	// SharedPending is set while a link a phone shared waits for the window (TakeSharedURL)
 	SharedPending bool `json:"sharedPending"`
+	// SharedSeq counts the links a phone has shared; the window takes one each time it moves,
+	// so a second share is seen even when the push that carries it still shows the first
+	SharedSeq int `json:"sharedSeq"`
 }
 
 // VolumesDTO is the Volumes box ("" for the site's own volumes), the site's
@@ -462,7 +467,7 @@ func (a *App) State() State {
 	if sum := c.Summary(); sum != nil && isMobile() && len(sum.Files) > 0 {
 		st.CanShare = true
 	}
-	st.SharedPending = a.sharedPending()
+	st.SharedPending, st.SharedSeq = a.sharedState()
 	st.LoadedLanguage, st.LoadedScanlator = c.LoadedFilters()
 	st.Volumes.Text, st.Volumes.Site, st.Volumes.Listed = c.Volumes()
 	language, scanlator := c.Filters()

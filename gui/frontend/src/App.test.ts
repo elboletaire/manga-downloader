@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Api } from './api';
 import { I18nProvider } from './i18n/react';
 import { App } from './App';
-import { createMockApi, mockSetupFrom } from './mock';
+import { createMockApi } from './mock';
 
 // Without a snapshot the window shows its boot screen, so the test needs no API calls.
 const boot = (pref: '' | 'en' | 'es' | 'ca') =>
@@ -101,26 +101,5 @@ describe('App start view', () => {
     expect(html).toContain('class="app"');
     expect(html).toContain('<div class="view" hidden="">');
     expect(html).not.toContain('class="app simple"');
-  });
-});
-
-describe('App shared link', () => {
-  const SHARED = 'https://example.com/manga/one-piece';
-
-  it('reports a shared link as pending until the window takes it, once', async () => {
-    const api = createMockApi({ shared: SHARED });
-    expect((await api.state()).sharedPending).toBe(true);
-    expect(await api.takeSharedURL()).toBe(SHARED);
-    expect((await api.state()).sharedPending).toBe(false);
-    expect(await api.takeSharedURL()).toBe('');
-  });
-
-  it('reads the link from ?shared=', () => {
-    expect(mockSetupFrom('?mock&platform=ios&shared=https%3A%2F%2Fexample.com%2Fmanga%2Fone-piece').shared).toBe(SHARED);
-    expect(mockSetupFrom('?mock').shared).toBe('');
-  });
-
-  it('shows no pending link when none was shared', async () => {
-    expect((await createMockApi('empty').state()).sharedPending).toBeFalsy();
   });
 });

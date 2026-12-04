@@ -69,6 +69,15 @@ export interface SharedLink {
   n: number;
 }
 
+/** The incoming link after url is handed over: "" changes nothing, any other URL counts one more hand-over */
+export function nextShared(prev: SharedLink | undefined, url: string): SharedLink | undefined {
+  if (url === '') {
+    return prev;
+  }
+
+  return { url, n: (prev?.n ?? 0) + 1 };
+}
+
 interface Props {
   state: State;
   /** A link shared into the window: it loads like a pasted one, and waits while a load runs */
