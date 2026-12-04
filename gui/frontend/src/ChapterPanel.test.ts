@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CATALOG, createT } from './i18n';
 import { I18nProvider } from './i18n/react';
-import { AddFailure, AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, isJoinedTap, partsCount } from './ChapterPanel';
+import { AddFailure, AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, focusesList, isJoinedTap, partsCount } from './ChapterPanel';
 import { createMockApi } from './mock';
 import type { Library, State } from './types';
 
@@ -287,5 +287,16 @@ describe('isJoinedTap', () => {
   it('keeps a single tap, and a fast double click on desktop, toggling', () => {
     expect(isJoinedTap(true, 1)).toBe(false);
     expect(isJoinedTap(false, 2)).toBe(false);
+  });
+});
+
+describe('focusesList', () => {
+  it('leaves the list unfocused after a touch, so no focus ring shows', () => {
+    expect(focusesList('touch')).toBe(false);
+  });
+
+  it('focuses the list after a mouse or a pen, so the arrow keys work', () => {
+    expect(focusesList('mouse')).toBe(true);
+    expect(focusesList('pen')).toBe(true);
   });
 });
