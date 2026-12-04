@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "manga downloader：漫画をCBZ・EPUBでダウンロード",
-    "description_one": "無料のデスクトップアプリとCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux対応。",
-    "description_other": "無料のデスクトップアプリとCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux対応。",
+    "description_one": "無料のデスクトップアプリ・Androidアプリ、そしてCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux、Android対応。",
+    "description_other": "無料のデスクトップアプリ・Androidアプリ、そしてCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux、Android対応。",
     "socialTitle": "manga downloader：漫画のチャプター → 電子書籍リーダー対応のCBZ・EPUB",
     "socialDescription_one": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリとCLI。無料でオープンソースです。",
     "socialDescription_other": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリとCLI。無料でオープンソースです。",
@@ -83,7 +83,7 @@
   },
   "downloads": {
     "title": "すべてのダウンロード",
-    "intro": "最新リリース：<a href=\"{{repo}}/releases/latest\" data-release-tag>GitHub</a>。迷ったら、PCならたいていx64、Macならユニバーサル版です。",
+    "intro": "最新リリース：<a href=\"{{repo}}/releases/latest\" data-release-tag>GitHub</a>。迷ったら、PCならたいていx64、Macならユニバーサル版です。Android版のAPKは同じリリースページにあります。",
     "legacy32": "32ビット（旧版）",
     "windowsInstaller": "デスクトップアプリ：インストーラー",
     "windowsPortable": "デスクトップアプリ：ポータブル版（zip）",

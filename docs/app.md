@@ -1,7 +1,7 @@
 # Desktop app guide
 
-How to use the app, step by step, with its settings and the update check at the
-end. For installing it see the [README](../README.md#installing-the-desktop-app).
+How to use the app, step by step, then the mobile app, its settings and the
+update check at the end. For installing it see the [README](../README.md#installing-the-desktop-app).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/01-start-dark.webp">
@@ -378,6 +378,49 @@ file exists.
   safe, and the next update rebuilds it, but it forgets the names: a series the site
   has since renamed then takes the new name and downloads into a new folder. The
   [command line guide](cli.md#library) has the details.
+
+## Mobile app (iOS and Android)
+
+The app also runs on phones and tablets: iOS 16 or newer, and Android 11 or
+newer. It's the desktop app's series flow in a touch layout, with the differences
+below. For installing it see the [README](../README.md#installing-the-mobile-app).
+
+On a phone the window shows one panel at a time: the chapter list, the *Activity*
+tab, and *Options* in a sheet from the header. On a tablet, wider than 700 px, the
+chapter list sits beside the activity and the download bar, and *Options* is a
+side panel. The chapter rows are big enough to tap.
+
+- **Load and pick chapters** as on desktop: paste a series' link, then select
+  chapters by range or by tapping. The language and scanlation group selectors
+  appear when the site offers them.
+- **Pack as** offers *Chapters*, *Merged* and *Volumes*. There's no *One file*,
+  so a saved one packs as chapters. The format list is the same as on desktop:
+  CBZ, CBR, image folders, EPUB and PDF.
+- **Where the files go.** There's no folder picker, and the output folder is fixed:
+  - **iPhone and iPad:** the app's *Documents* folder, in the Files app under
+    *On My iPhone* → *Manga Downloader*.
+  - **Android:** the *Download/Manga Downloader* folder, in your file manager.
+
+  *Series folders* still works inside that folder.
+- **Sites that need a browser** aren't available: the app says so when you load one.
+- **Convert to JPEG** starts with *AVIF* off on a phone, since its AVIF decoder is
+  too slow there. EPUB always converts AVIF pages, whatever the switch says. If
+  an AVIF chapter shows blank pages on your e-reader, tick *AVIF* under *Convert
+  to JPEG*.
+- **The Library isn't on the phone.** Keep your list of series in the desktop app
+  or on the command line for now.
+- **Settings** has the app's language, but no start screen choice and no update
+  check. The mobile apps never check for a new version: install a newer APK from
+  the releases page, or update from the store once the app is listed there.
+- **Downloads and the screen:**
+  - On Android a download keeps running in the background. A notification shows
+    its progress, *Downloading: 3 of 12 done*, and it goes away when the
+    download ends or is cancelled.
+  - On iPhone and iPad the screen stays on while a download runs, and the app
+    needs to stay open: when you leave it, iOS pauses the download.
+- **Privacy.** The mobile apps send nothing to the project. The
+  [privacy policy](privacy.md) covers them, including where the files are kept
+  and what backups can include.
 
 ## Settings and the update check
 

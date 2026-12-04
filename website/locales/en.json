@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "manga downloader: download manga as CBZ or EPUB",
-    "description_one": "Free desktop app and CLI to download manga from MangaDex and {{count}} other site as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux.",
-    "description_other": "Free desktop app and CLI to download manga from MangaDex and {{count}} other sites as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux.",
+    "description_one": "Free desktop and Android apps, and a CLI, to download manga from MangaDex and {{count}} other site as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux and Android.",
+    "description_other": "Free desktop and Android apps, and a CLI, to download manga from MangaDex and {{count}} other sites as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux and Android.",
     "socialTitle": "manga downloader: manga chapters → reader-ready CBZ & EPUB",
     "socialDescription_one": "Download manga from MangaDex and {{count}} other site as CBZ, CBR, EPUB or PDF for your e-reader, and keep a library of series up to date. A desktop app and a CLI, free and open source.",
     "socialDescription_other": "Download manga from MangaDex and {{count}} other sites as CBZ, CBR, EPUB or PDF for your e-reader, and keep a library of series up to date. A desktop app and a CLI, free and open source.",
@@ -83,7 +83,7 @@
   },
   "downloads": {
     "title": "All downloads",
-    "intro": "Latest release <a href=\"{{repo}}/releases/latest\" data-release-tag>on GitHub</a>. Unsure which one? Most PCs are x64; Macs take the universal app.",
+    "intro": "Latest release <a href=\"{{repo}}/releases/latest\" data-release-tag>on GitHub</a>. Unsure which one? Most PCs are x64; Macs take the universal app. Android: the APK is on the same release page.",
     "legacy32": "32-bit (legacy)",
     "windowsInstaller": "Desktop app: installer",
     "windowsPortable": "Desktop app: portable zip",

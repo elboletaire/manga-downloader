@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "manga downloader: descarregar manga en CBZ o EPUB",
-    "description_one": "App d'escriptori i CLI gratuïta per descarregar manga de MangaDex i {{count}} lloc més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS i Linux.",
-    "description_other": "App d'escriptori i CLI gratuïta per descarregar manga de MangaDex i {{count}} llocs més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS i Linux.",
+    "description_one": "Apps d'escriptori i d'Android, i CLI gratuïta per descarregar manga de MangaDex i {{count}} lloc més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS, Linux i Android.",
+    "description_other": "Apps d'escriptori i d'Android, i CLI gratuïta per descarregar manga de MangaDex i {{count}} llocs més en CBZ, EPUB o PDF i tenir al dia la biblioteca de sèries. Windows, macOS, Linux i Android.",
     "socialTitle": "manga downloader: capítols de manga → CBZ i EPUB a punt per llegir",
     "socialDescription_one": "Descarrega manga de MangaDex i {{count}} lloc més en CBZ, CBR, EPUB o PDF per al teu lector electrònic i tingues al dia la biblioteca de sèries. Aplicació d'escriptori i CLI, gratuïtes i de codi obert.",
     "socialDescription_other": "Descarrega manga de MangaDex i {{count}} llocs més en CBZ, CBR, EPUB o PDF per al teu lector electrònic i tingues al dia la biblioteca de sèries. Aplicació d'escriptori i CLI, gratuïtes i de codi obert.",
@@ -83,7 +83,7 @@
   },
   "downloads": {
     "title": "Totes les descàrregues",
-    "intro": "Última versió <a href=\"{{repo}}/releases/latest\" data-release-tag>a GitHub</a>. No saps quina triar? La majoria d'ordinadors són x64; per a Mac, l'aplicació universal.",
+    "intro": "Última versió <a href=\"{{repo}}/releases/latest\" data-release-tag>a GitHub</a>. No saps quina triar? La majoria d'ordinadors són x64; per a Mac, l'aplicació universal. A Android, l'APK és a la mateixa pàgina.",
     "legacy32": "32 bits (antic)",
     "windowsInstaller": "Aplicació d'escriptori: instal·lador",
     "windowsPortable": "Aplicació d'escriptori: zip portàtil",

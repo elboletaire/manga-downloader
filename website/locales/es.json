@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "manga downloader: descargar manga en CBZ o EPUB",
-    "description_one": "App de escritorio y CLI gratis para descargar manga de MangaDex y {{count}} sitio más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS y Linux.",
-    "description_other": "App de escritorio y CLI gratis para descargar manga de MangaDex y {{count}} sitios más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS y Linux.",
+    "description_one": "Apps de escritorio y Android, y CLI gratis para descargar manga de MangaDex y {{count}} sitio más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS, Linux y Android.",
+    "description_other": "Apps de escritorio y Android, y CLI gratis para descargar manga de MangaDex y {{count}} sitios más en CBZ, EPUB o PDF y tener al día tu biblioteca de series. Windows, macOS, Linux y Android.",
     "socialTitle": "manga downloader: capítulos de manga → CBZ y EPUB listos para leer",
     "socialDescription_one": "Descarga manga de MangaDex y {{count}} sitio más en CBZ, CBR, EPUB o PDF para tu e-reader y ten al día tu biblioteca de series. App de escritorio y CLI, gratis y de código abierto.",
     "socialDescription_other": "Descarga manga de MangaDex y {{count}} sitios más en CBZ, CBR, EPUB o PDF para tu e-reader y ten al día tu biblioteca de series. App de escritorio y CLI, gratis y de código abierto.",
@@ -83,7 +83,7 @@
   },
   "downloads": {
     "title": "Todas las descargas",
-    "intro": "Última versión <a href=\"{{repo}}/releases/latest\" data-release-tag>en GitHub</a>. ¿No sabes cuál elegir? La mayoría de los PC son x64; para Mac, la app universal.",
+    "intro": "Última versión <a href=\"{{repo}}/releases/latest\" data-release-tag>en GitHub</a>. ¿No sabes cuál elegir? La mayoría de los PC son x64; para Mac, la app universal. En Android, el APK está en la misma página.",
     "legacy32": "32 bits (antiguo)",
     "windowsInstaller": "Aplicación de escritorio: instalador",
     "windowsPortable": "Aplicación de escritorio: zip portable",
