@@ -85,12 +85,17 @@ func (a *App) startBooksShare(paths []string) error {
 	return nil
 }
 
-// booksShareFinished runs when the share sheet closes. A handoff is used once,
-// and only when id is the one the sheet was opened with.
+// booksShareFinished runs when the share sheet reports back. A handoff is used
+// once, and only for its id. A cancelled extension (completed=false, with an
+// activity) leaves the sheet up, so the handoff stays for a later pick of Books.
 func (a *App) booksShareFinished(id uint64, activity string, completed bool) {
 	a.booksMu.Lock()
 	h := a.books
 	if h == nil || h.id != id {
+		a.booksMu.Unlock()
+		return
+	}
+	if !completed && activity != "" {
 		a.booksMu.Unlock()
 		return
 	}

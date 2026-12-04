@@ -223,6 +223,38 @@ func TestBooksCallbackActsOnlyOnBooks(t *testing.T) {
 	}
 }
 
+func TestBooksCancelledExtensionKeepsTheHandoff(t *testing.T) {
+	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
+	id := shareForBooks(t, a, sink)
+	a.booksShareFinished(id, "com.apple.UIKit.activity.Mail", false)
+	if len(a.savedPaths()) != 1 {
+		t.Fatalf("a cancelled extension removed files")
+	}
+	a.booksShareFinished(id, booksActivity, true)
+	if len(a.savedPaths()) != 0 {
+		t.Errorf("Books after a cancelled extension didn't remove the file")
+	}
+}
+
+func TestBooksHandoffEndsOnCompletionOrDismiss(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		activity  string
+		completed bool
+	}{
+		{"completed elsewhere", "com.apple.UIKit.activity.Mail", true},
+		{"dismissed", "", false},
+	} {
+		a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
+		id := shareForBooks(t, a, sink)
+		a.booksShareFinished(id, tc.activity, tc.completed)
+		a.booksShareFinished(id, booksActivity, true)
+		if len(a.savedPaths()) != 1 || hasLog(a, "Added") {
+			t.Errorf("%s: a later Books callback acted on a finished handoff", tc.name)
+		}
+	}
+}
+
 func TestBooksSettingOffKeepsTheFiles(t *testing.T) {
 	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
 	if err := a.SetRemoveAfterBooks(false); err != nil {
