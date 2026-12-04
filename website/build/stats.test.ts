@@ -15,6 +15,11 @@ describe('assetOS', () => {
   it('returns null for checksums files', () => {
     expect(assetOS('checksums.txt')).toBeNull()
     expect(assetOS('manga-downloader-android-v1.14.0-SHA256SUMS.txt')).toBeNull()
+    expect(assetOS('manga-downloader-mobile-v1.14.0-SHA256SUMS.txt')).toBeNull()
+  })
+
+  it('returns null for the Android certificate fingerprint', () => {
+    expect(assetOS('manga-downloader-android-v1.14.0-certificate.txt')).toBeNull()
   })
 
   it('returns windows for -windows- in name', () => {
@@ -37,6 +42,10 @@ describe('assetOS', () => {
     expect(assetOS('manga-downloader-v1.14.0-linux-amd64.tar.gz')).toBe('linux')
     expect(assetOS('manga-downloader-gui-v1.14.0-linux-arm64.tar.gz')).toBe('linux')
     expect(assetOS('manga-downloader-android-v1.14.0-arm64.apk')).toBe('android')
+  })
+
+  it('returns ios for -ios- in name', () => {
+    expect(assetOS('manga-downloader-ios-v1.14.0.ipa')).toBe('ios')
   })
 
   it('returns null for unrecognized names', () => {
@@ -87,7 +96,7 @@ describe('sumDownloads', () => {
   it('handles empty releases', () => {
     const result = sumDownloads([])
 
-    expect(result.byOS).toEqual({ windows: 0, macos: 0, linux: 0, android: 0 })
+    expect(result.byOS).toEqual({ windows: 0, macos: 0, linux: 0, android: 0, ios: 0 })
     expect(result.total).toBe(0)
   })
 })
@@ -375,6 +384,25 @@ describe('fetchStats', () => {
   })
 })
 
+it('keeps the published releases, newest first, for the AltStore source', async () => {
+  const mockFetch = vi.fn()
+  mockFetch.mockResolvedValueOnce({
+    ok: true,
+    json: async () => [
+      { tag_name: 'v2.0.0-rc', draft: false, prerelease: true, assets: [] },
+      { tag_name: 'v1.0.0', published_at: '2026-01-02T00:00:00Z', assets: [] },
+      { tag_name: 'v0.9.0', draft: true, assets: [] },
+    ],
+  })
+  mockFetch.mockResolvedValueOnce({ ok: true, json: async () => [] })
+  mockFetch.mockResolvedValueOnce({ ok: false, status: 404 })
+
+  const result = await fetchStats(mockFetch)
+
+  expect(result?.releases.map((r) => r.tag_name)).toEqual(['v1.0.0'])
+  expect(result?.releases[0].published_at).toBe('2026-01-02T00:00:00Z')
+})
+
 describe('renderStats', () => {
   it('returns empty strings for all placeholders when stats is null', () => {
     const result = renderStats(null)
@@ -383,14 +411,16 @@ describe('renderStats', () => {
     expect(result['stats:windows']).toBe('')
     expect(result['stats:macos']).toBe('')
     expect(result['stats:linux']).toBe('')
+    expect(result['stats:ios']).toBe('')
   })
 
   it('renders hero stats with both downloads and docker pulls', () => {
     const stats = {
       total: 13319,
-      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0 },
+      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0, ios: 0 },
       dockerPulls: 25065,
       latest: null,
+      releases: [],
     }
 
     const result = renderStats(stats)
@@ -405,9 +435,10 @@ describe('renderStats', () => {
   it('renders hero stats without docker pulls when null', () => {
     const stats = {
       total: 13319,
-      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0 },
+      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0, ios: 0 },
       dockerPulls: null,
       latest: null,
+      releases: [],
     }
 
     const result = renderStats(stats)
@@ -420,9 +451,10 @@ describe('renderStats', () => {
   it('renders platform stats for each OS', () => {
     const stats = {
       total: 13319,
-      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0 },
+      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0, ios: 0 },
       dockerPulls: null,
       latest: null,
+      releases: [],
     }
 
     const result = renderStats(stats)
@@ -435,9 +467,10 @@ describe('renderStats', () => {
   it('returns empty string for OS with 0 count', () => {
     const stats = {
       total: 5000,
-      byOS: { windows: 5000, macos: 0, linux: 0, android: 0 },
+      byOS: { windows: 5000, macos: 0, linux: 0, android: 0, ios: 0 },
       dockerPulls: null,
       latest: null,
+      releases: [],
     }
 
     const result = renderStats(stats)
@@ -450,9 +483,10 @@ describe('renderStats', () => {
   it('renders with custom labels and includes them in hero markup', () => {
     const stats = {
       total: 13319,
-      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0 },
+      byOS: { windows: 6146, macos: 4000, linux: 3173, android: 0, ios: 0 },
       dockerPulls: 25065,
       latest: null,
+      releases: [],
     }
     const customLabels = { downloads: 'Descargas', dockerPulls: 'Extracciones de Docker' }
 

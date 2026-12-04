@@ -234,6 +234,11 @@ describe('resolveAssets', () => {
     expect(rows[1]).toMatchObject({ available: false, href: withAPK.html_url })
   })
 
+  it('names the iOS IPA', () => {
+    const r: Release = { ...cliOnly, assets: [asset('manga-downloader-ios-v1.10.0.ipa')] }
+    expect(resolveAssets(r, ['ios.ipa'])[0]).toMatchObject({ available: true, name: 'manga-downloader-ios-v1.10.0.ipa' })
+  })
+
   it('falls back to the releases page without a release', () => {
     expect(resolveAssets(null, ['linux-amd64.tar.gz'])[0]).toEqual({
       key: 'linux-amd64.tar.gz',
