@@ -28,7 +28,7 @@
   },
   "books": {
     "heading": "Llibres",
-    "remove": "Treure de l'app en afegir a Llibres",
-    "removeHint": "Llibres guarda la seva pròpia còpia. Els fitxers trets no els veu Omet els fitxers existents, així que en tornar-los a baixar es tornen a descarregar."
+    "remove": "Treu de l'app en afegir a Llibres",
+    "removeHint": "Llibres en guarda una còpia pròpia. L'opció Omet els fitxers existents no veu els fitxers suprimits, així que es tornen a baixar."
   }
 }

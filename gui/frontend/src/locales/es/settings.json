@@ -29,6 +29,6 @@
   "books": {
     "heading": "Libros",
     "remove": "Quitar de la app al añadir a Libros",
-    "removeHint": "Libros guarda su propia copia. Los archivos quitados no los ve Omitir archivos existentes, así que al descargarlos de nuevo se vuelven a bajar."
+    "removeHint": "Libros guarda su propia copia. La opción Omitir archivos existentes no ve los archivos quitados, así que se vuelven a descargar."
   }
 }
