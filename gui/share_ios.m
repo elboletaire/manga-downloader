@@ -2,16 +2,22 @@
 
 #import <UIKit/UIKit.h>
 
-// The top view controller of the key window, to present the share sheet from
+// The top view controller of the key window, to present the share sheet from. With
+// no key window yet (a scene still coming up), the first active scene's window.
 static UIViewController *topViewController(void) {
     UIWindow *window = nil;
+    UIWindow *fallback = nil;
     for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
         if (![scene isKindOfClass:[UIWindowScene class]]) continue;
-        for (UIWindow *w in ((UIWindowScene *)scene).windows) {
+        UIWindowScene *windowScene = (UIWindowScene *)scene;
+        for (UIWindow *w in windowScene.windows) {
             if (w.isKeyWindow) window = w;
         }
+        if (!fallback && windowScene.activationState == UISceneActivationStateForegroundActive) {
+            fallback = windowScene.windows.firstObject;
+        }
     }
-    UIViewController *top = window.rootViewController;
+    UIViewController *top = (window ?: fallback).rootViewController;
     while (top.presentedViewController) top = top.presentedViewController;
     return top;
 }
@@ -29,6 +35,7 @@ void ios_share_files(const char *newlineSeparatedPaths) {
         UIActivityViewController *avc =
             [[UIActivityViewController alloc] initWithActivityItems:items applicationActivities:nil];
         UIViewController *top = topViewController();
+        if (!top) return;
         // iPad needs an anchor for the popover: the centre of the view
         if (avc.popoverPresentationController) {
             avc.popoverPresentationController.sourceView = top.view;

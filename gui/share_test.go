@@ -6,6 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/elboletaire/manga-downloader/grabber"
+	"github.com/elboletaire/manga-downloader/packer"
 )
 
 func TestShareLastIsRefusedOnDesktop(t *testing.T) {
@@ -93,5 +96,31 @@ func TestShareLastSkipsFilesGone(t *testing.T) {
 	}
 	if err := a.ShareLast(); messageKey(err) != "errors.nothingToShare" {
 		t.Errorf("ShareLast() with no file left = %v, want nothingToShare", err)
+	}
+}
+
+// TestShareLastIsRefusedForRawOutput checks a raw run, whose files are folders,
+// offers no share: the button stays hidden and ShareLast refuses
+func TestShareLastIsRefusedForRawOutput(t *testing.T) {
+	forceHost(t, "android")
+	a, sink := loadedApp(t, 2)
+	if err := a.ctrl.Configure(func(s *grabber.Settings) { s.Format = packer.FormatRaw }); err != nil {
+		t.Fatal(err)
+	}
+	a.ctrl.SetAll(true)
+	if err := a.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the run to end", func() bool { return a.ctrl.Summary() != nil && !a.ctrl.Running() })
+	waitKeepAliveOff(t, sink)
+
+	if st := a.State(); st.CanShare {
+		t.Errorf("CanShare after a raw run = true, want false")
+	}
+	if err := a.ShareLast(); messageKey(err) != "errors.nothingToShare" {
+		t.Errorf("ShareLast() after a raw run = %v, want nothingToShare", err)
+	}
+	if len(sink.shared) != 0 {
+		t.Errorf("shared %v after a raw run, want nothing", sink.shared)
 	}
 }

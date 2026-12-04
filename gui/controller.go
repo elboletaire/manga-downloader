@@ -15,6 +15,7 @@ import (
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/notice"
+	"github.com/elboletaire/manga-downloader/packer"
 	"github.com/elboletaire/manga-downloader/ranges"
 )
 
@@ -1633,6 +1634,10 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 			r.bundle.State = JobFailed
 		}
 		r.bundle.clearStatus()
+	}
+	// a raw run's files are folders, which the share sheet can't take
+	if settings.Format == packer.FormatRaw {
+		s.Files = nil
 	}
 	r.summary = s
 	c.running = false
