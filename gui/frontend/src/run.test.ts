@@ -37,6 +37,7 @@ const summary: Summary = {
   bundle: '',
   skipped: 0,
   existing: 0,
+  booksRemoved: 0,
   failures: [],
   error: '',
 };

@@ -101,6 +101,8 @@ export interface Summary {
   skipped: number;
   /** Chapters left out because their file was already in the folder */
   existing: number;
+  /** Files removed from the app after Books took them (iOS, Remove from the app after adding to Books) */
+  booksRemoved: number;
   failures: Failure[];
   /** Set when a bundle couldn't be written */
   error: string;
@@ -170,6 +172,8 @@ export interface State {
   filenameTemplateWarning: string;
   /** A phone whose last run saved files: shareLast can share them */
   canShare: boolean;
+  /** An iPhone or iPad whose saved files are all EPUB or PDF: shareLast offers them to Books */
+  canAddToBooks: boolean;
   /** A phone after any run, raw output included: openInFiles can open the downloads folder */
   canOpenFiles: boolean;
   /** A link a phone shared waits for the window (takeSharedURL) */
@@ -190,6 +194,8 @@ export interface Prefs {
   simpleStart: boolean;
   /** Open on the Library view on a fresh launch; on, the simple view is off */
   startOnLibrary: boolean;
+  /** Removes the files Books took from the app; iOS only, on by default */
+  removeAfterBooks: boolean;
 }
 
 /** The Volumes box, used when the options pack as volumes */

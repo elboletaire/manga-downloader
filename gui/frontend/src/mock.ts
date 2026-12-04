@@ -24,8 +24,9 @@
 // out as already in the folder, at the top and counted apart in the summary, and
 // &fetching has each chapter's row spend its
 // first few ticks fetching its page list (frozen, the newest rows are still
-// fetching), &epub starts the output as EPUB, &prompt
-// (with update) makes the update one-click and opens its prompt on load, &shot
+// fetching), &format=cbz|cbr|raw|epub|pdf starts the output in that format
+// (&epub is &format=epub), &prompt (with update) makes the update one-click
+// and opens its prompt on load, &shot
 // uses production release versions and a macOS output path (for screenshots),
 // &nosimple turns the simpleStart pref off (an empty window opens on the full view),
 // &startlibrary turns the startOnLibrary pref on (a fresh launch opens on the Library),
@@ -40,6 +41,9 @@
 // ?platform=android|ios reports that phone platform (State.platform: the touch layout, without
 // the Library, the folder picker or the browser window); any other value, or none, is the
 // desktop. With done, a phone shows Open in Files and Share where the desktop has Open folder (scenario=done&platform=android).
+// An iPhone starts on EPUB unless &format or &epub says otherwise. On an iOS done run whose files are EPUB or PDF, the
+// summary offers Add to Books first; &books makes that share act as if Books took the files: they go, and are counted
+// as removed, unless the Remove from the app after adding to Books setting is off (on by default).
 // ?shared=<url> starts with a link a phone shared (State.sharedPending) until takeSharedURL takes it, as the
 // share extension hands it over; the window loads it once.
 //
@@ -200,8 +204,12 @@ export interface MockSetup {
   shot: boolean;
   /** Chapter rows start fetching their page list before they download */
   fetching: boolean;
-  /** Start with EPUB as the output format */
+  /** Start with EPUB as the output format (&epub; the same as format epub) */
   epub: boolean;
+  /** The output format the mock starts with (&format=); null for the platform's default (EPUB on an iPhone) */
+  format: Options['format'] | null;
+  /** The share of an iOS Books run acts as if Books took the files (&books) */
+  books: boolean;
   /** With the update scenario: one-click update, its prompt open on load */
   prompt: boolean;
   /** The simpleStart pref: an empty window opens on the simple view (off with &nosimple) */
@@ -330,6 +338,8 @@ export function mockSetupFrom(search: string): MockSetup {
     shot: params.has('shot'),
     fetching: params.has('fetching'),
     epub: params.has('epub'),
+    format: formatFrom(search),
+    books: params.has('books'),
     prompt: params.has('prompt'),
     simpleStart: !params.has('nosimple'),
     startOnLibrary: params.has('startlibrary'),
@@ -339,13 +349,21 @@ export function mockSetupFrom(search: string): MockSetup {
   };
 }
 
+const FORMATS: readonly Options['format'][] = ['cbz', 'cbr', 'raw', 'epub', 'pdf'];
+
+/** ?format= names the output format the mock starts with; anything else leaves the platform's default */
+function formatFrom(search: string): Options['format'] | null {
+  const value = new URLSearchParams(search).get('format');
+  return (FORMATS as readonly string[]).includes(value ?? '') ? (value as Options['format']) : null;
+}
+
 // the extension each format's output carries; raw writes a folder without one
 const EXTENSIONS: Record<Options['format'], string> = { cbz: '.cbz', cbr: '.cbr', epub: '.epub', pdf: '.pdf', raw: '' };
 
-function defaultOptions(shot: boolean, epub: boolean): Options {
+function defaultOptions(shot: boolean, format: Options['format']): Options {
   return {
     outputDir: shot ? '/Users/reader/Downloads/Manga' : '/home/reader/Downloads',
-    format: epub ? 'epub' : 'cbz',
+    format,
     readingDirection: 'rtl',
     packAs: 'chapters',
     language: '',
@@ -507,6 +525,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     shot,
     fetching,
     epub,
+    format,
+    books,
     prompt,
     simpleStart,
     startOnLibrary,
@@ -528,6 +548,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     shot: false,
     fetching: false,
     epub: false,
+    format: null,
+    books: false,
     prompt: false,
     simpleStart: true,
     startOnLibrary: false,
@@ -540,9 +562,16 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   const uiLang = resolveLanguage(uiLanguage, typeof navigator === 'undefined' ? [] : navigator.languages);
   const seriesURL = 'https://example.com/manga/one-piece';
   const offers = offersFor(site, uiLang);
-  const options = defaultOptions(shot, epub);
+  // an iPhone starts on EPUB, as the app does on a fresh install (defaultFormat in gui/app.go)
+  const options = defaultOptions(shot, format ?? (epub || platform === 'ios' ? 'epub' : 'cbz'));
   // the app preferences, kept as the backend keeps them in gui.json
-  const prefs: Prefs = { uiLanguage, checkUpdates: true, simpleStart: simpleStart && !startOnLibrary, startOnLibrary };
+  const prefs: Prefs = {
+    uiLanguage,
+    checkUpdates: true,
+    simpleStart: simpleStart && !startOnLibrary,
+    startOnLibrary,
+    removeAfterBooks: true,
+  };
   // the library's file: a library scenario starts with one, the others with a first run's none
   let lib: Library = isLibraryScenario(scenario) ? mockLibrary(scenario, LIBRARY_BASELINE) : emptyLibrary();
   const libraryBus = new Bus<Library>();
@@ -625,6 +654,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   let runRows = 0;
   let jobs: Job[] = [];
   let summary: Summary | null = null;
+  // the output format the last run packed, and how many of its files are still in the folder (Books takes them away)
+  let runFormat: Options['format'] = options.format;
+  let filesKept = 0;
   // the chapters of the run that &exists left out as already in the folder
   let existing = 0;
   let log: LogLine[] = [];
@@ -738,7 +770,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateDefault: TEMPLATE_DEFAULT,
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
-    canShare: platform !== 'desktop' && summary !== null && (summary.saved > 0 || summary.bundle !== ''),
+    canShare: sharable(),
+    canAddToBooks: canAddToBooks(),
     canOpenFiles: platform !== 'desktop' && summary !== null,
     sharedPending: sharedLink !== '',
     sharedSeq,
@@ -746,10 +779,22 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
       prefs.uiLanguage === ''
-        ? { checkUpdates: prefs.checkUpdates, simpleStart: prefs.simpleStart, startOnLibrary: prefs.startOnLibrary }
+        ? {
+            checkUpdates: prefs.checkUpdates,
+            simpleStart: prefs.simpleStart,
+            startOnLibrary: prefs.startOnLibrary,
+            removeAfterBooks: prefs.removeAfterBooks,
+          }
         : { ...prefs },
   });
   const push = () => stateBus.emit(snapshot());
+  // a phone can share the last run's files while some are kept; Books takes an iOS EPUB or PDF run's (State.canAddToBooks)
+  function sharable(): boolean {
+    return platform !== 'desktop' && summary !== null && filesKept > 0;
+  }
+  function canAddToBooks(): boolean {
+    return platform === 'ios' && sharable() && (runFormat === 'epub' || runFormat === 'pdf');
+  }
 
   // what the state's library part says of the update: whether one runs, and how the last one ended
   const libraryRunning = () => libRun !== null && libRun.running;
@@ -868,6 +913,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     // as the backend, the chapters left out as already in the folder are not skipped
     const skipped = jobs.filter((j) => j.state === 'skipped' && j.reasonMsg?.key !== 'job.reason.exists').length;
     const bundled = runBundle;
+    // each finished row is one file: a chapter, a volume or the bundle
+    filesKept = jobs.filter((j) => j.state === 'done').length;
     summary = {
       dir: options.outputDir,
       cancelled: cancelling,
@@ -879,6 +926,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       skipped,
       existing,
       failures,
+      booksRemoved: 0,
       error: '',
     };
     pushLog('info', cancelling ? `Cancelled: ${saved} saved` : `Finished: ${saved} saved`);
@@ -1085,6 +1133,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   function beginRun(list: Chapter[]): void {
     running = true;
     cancelling = false;
+    runFormat = options.format;
     runChapters = list.length;
     runBundle = options.packAs === 'bundle';
     runVolumes = options.packAs === 'volumes' || options.packAs === 'parts';
@@ -1478,8 +1527,20 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       if (platform === 'desktop') {
         throw reject('errors.shareDesktop');
       }
-      if (summary === null || (summary.saved === 0 && summary.bundle === '')) {
+      if (summary === null || !sharable()) {
         throw reject('errors.nothingToShare');
+      }
+      if (books && canAddToBooks()) {
+        // as the backend logs it, whether or not the setting removes the files
+        const n = filesKept;
+        pushLog('info', `Added ${n} file(s) to Books (mock)`);
+        if (prefs.removeAfterBooks) {
+          filesKept = 0;
+          summary = { ...summary, booksRemoved: summary.booksRemoved + n };
+          pushLog('info', `Removed ${n} file(s) from the app: they're in Books now (mock)`);
+          push();
+        }
+        return;
       }
       pushLog('info', `would share the last run's files (mock)`);
     },
@@ -1559,6 +1620,11 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async setStartOnLibrary(on) {
       prefs.startOnLibrary = on;
       if (on) prefs.simpleStart = false;
+      push();
+    },
+    // never refused: the setting only changes what a Books share does next
+    async setRemoveAfterBooks(on) {
+      prefs.removeAfterBooks = on;
       push();
     },
     async library(): Promise<Library> {
