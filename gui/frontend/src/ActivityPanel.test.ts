@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ActivityPanel } from './ActivityPanel';
 import type { LangPref } from './i18n';
 import { I18nProvider } from './i18n/react';
+import type { ShareControl } from './share';
 import type { Job, State, Summary } from './types';
 
 const summary: Summary = {
@@ -33,12 +34,14 @@ const job: Job = {
   volume: false,
 };
 
-function render(state: Partial<State>, pref: LangPref = '') {
+const control: ShareControl = { busy: false, error: '', run: () => undefined };
+
+function render(state: Partial<State>, pref: LangPref = '', share: ShareControl = control) {
   return renderToStaticMarkup(
     createElement(
       I18nProvider,
       { pref, persist: async () => {}, systemLanguages: ['en-US'] },
-      createElement(ActivityPanel, { state: state as State, onOpenFolder: () => undefined }),
+      createElement(ActivityPanel, { state: state as State, onOpenFolder: () => undefined, files: control, share }),
     ),
   );
 }
@@ -131,5 +134,49 @@ describe('ActivityPanel', () => {
     );
     expect(html).toContain('Esta descarga');
     expect(html).toContain('aria-label="Progreso de Ch 1"');
+  });
+
+  describe('summary buttons', () => {
+    const ios = { platform: 'ios' as const, canShare: true, canOpenFiles: true, running: false, jobs: [], options: { outputDir: '' } as State['options'] };
+
+    it('leads with a tinted Add to Books, then a plain Open in Files, on iOS with Books', () => {
+      const html = render({ ...ios, canAddToBooks: true, summary });
+      expect(html).toContain('books-btn');
+      expect(html.indexOf('Open in Files')).toBeGreaterThan(html.indexOf('Add to Books'));
+      expect(html).not.toContain('>Share<');
+      expect(html).toContain('files-plain');
+    });
+
+    it('keeps Open in Files first and Share second on iOS without Books', () => {
+      const html = render({ ...ios, canAddToBooks: false, summary });
+      expect(html.indexOf('>Share<')).toBeGreaterThan(html.indexOf('Open in Files'));
+      expect(html).not.toContain('books-btn');
+      expect(html).not.toContain('files-plain');
+    });
+
+    it('never offers Add to Books on Android, whatever the state says', () => {
+      const html = render({ ...ios, platform: 'android', canAddToBooks: true, summary });
+      expect(html).not.toContain('books-btn');
+      expect(html).not.toContain('Add to Books');
+      expect(html).toContain('>Share<');
+    });
+
+    it('shows only a tinted Open in Files after Books took every file', () => {
+      const html = render({ ...ios, canShare: false, canAddToBooks: false, summary: { ...summary, booksRemoved: 3 } });
+      expect(html).toContain('files-btn');
+      expect(html).not.toContain('files-plain');
+      expect(html).not.toContain('books-btn');
+      expect(html).not.toContain('share-btn');
+    });
+
+    it('notes the files Books took, singular and plural, and nothing at zero', () => {
+      expect(render({ ...ios, summary: { ...summary, booksRemoved: 1 } })).toContain(
+        '1 file went to Books and was removed from the app.',
+      );
+      expect(render({ ...ios, summary: { ...summary, booksRemoved: 3 } })).toContain(
+        '3 files went to Books and were removed from the app.',
+      );
+      expect(render({ ...ios, summary })).not.toContain('went to Books');
+    });
   });
 });

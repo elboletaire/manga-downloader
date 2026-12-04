@@ -3523,26 +3523,17 @@ a.version:hover {
   padding: 0 14px;
 }
 
-/* Open in Files, the phone's Open folder: tinted, so Download stays the one solid button */
-.app.mobile .files-btn {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--border-strong));
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.app.mobile .files-btn[aria-disabled='true'],
-.app.mobile .share-btn[aria-disabled='true'] {
-  opacity: 0.7;
-}
-
-/* Add to Books, the iOS summary's lead button, tinted like Open in Files is elsewhere */
+/* Open in Files, the phone's Open folder, and Add to Books: tinted, so Download stays the one solid button */
+.app.mobile .files-btn,
 .app.mobile .books-btn {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border-strong));
   background: var(--accent-soft);
   color: var(--accent-text);
 }
 
-.app.mobile .books-btn[aria-disabled='true'] {
+.app.mobile .files-btn[aria-disabled='true'],
+.app.mobile .books-btn[aria-disabled='true'],
+.app.mobile .share-btn[aria-disabled='true'] {
   opacity: 0.7;
 }
 
