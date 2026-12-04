@@ -89,15 +89,21 @@ GOARCH ?= $(shell go env GOARCH)
 PRODUCT_VERSION ?=
 GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
 # the iOS app: the simulator and ad-hoc signing by default. IOS_PLATFORM=device
-# only picks the device SDK and target (not verified). IOS_DEBUG drops production,
-# which turns on Wails' verbose iOS logging and dev logger (the Web Inspector is on
-# either way). GUI_EXTRA_TAGS adds tags (mobilee2e).
+# picks the device SDK and, with IOS_PROFILE, the entitlements (package/gui/ios
+# makes the .ipa). IOS_DEBUG drops production, which turns on Wails' verbose iOS
+# logging and dev logger (the Web Inspector is on either way). GUI_EXTRA_TAGS adds tags.
 IOS_TAGS = $(if $(IOS_DEBUG),$(BUILD_TAGS),$(GUI_MOBILE_TAGS))
 IOS_MIN ?= 16.0
 IOS_PLATFORM ?= simulator
 IOS_SIM ?= iPhone 18 Pro
 CODESIGN_IDENTITY ?= -
 IOS_DEBUG ?=
+# a device build with a real CODESIGN_IDENTITY needs IOS_PROFILE (a .mobileprovision);
+# IOS_KEYCHAIN is the keychain codesign signs with, empty for the default search list
+IOS_PROFILE ?=
+IOS_KEYCHAIN ?=
+# IOS_PROFILE made absolute (~/ expanded, relative to the makefile) before any cd
+IOS_PROFILE_PATH = $(if $(filter ~/%,$(IOS_PROFILE)),$(HOME)/$(patsubst ~/%,%,$(IOS_PROFILE)),$(if $(filter /%,$(IOS_PROFILE)),$(IOS_PROFILE),$(if $(IOS_PROFILE),$(CURDIR)/$(IOS_PROFILE))))
 IOS_SDK = $(if $(filter device,$(IOS_PLATFORM)),iphoneos,iphonesimulator)
 IOS_TARGET = arm64-apple-ios$(IOS_MIN)$(if $(filter device,$(IOS_PLATFORM)),,-simulator)
 IOS_VERSION_FLAG = $(if $(filter device,$(IOS_PLATFORM)),-miphoneos-version-min=$(IOS_MIN),-mios-simulator-version-min=$(IOS_MIN))
@@ -228,11 +234,18 @@ build/gui/darwin: build/gui/frontend gui/build/darwin/icons.icns
 		plutil -replace CFBundleVersion -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist"; }; } && \
 	xattr -cr "$$app" && codesign --force --deep --sign - "$$app" && codesign --verify --deep --strict "$$app"
 
+# fails before the frontend build when a device build can't be signed as asked
+check/gui/ios:
+	if [ "$(IOS_PLATFORM)" = device ] && [ "$(CODESIGN_IDENTITY)" != - ] && [ -z "$(IOS_PROFILE_PATH)" ]; then \
+		echo "a device build signed with $(CODESIGN_IDENTITY) needs IOS_PROFILE=<path to a .mobileprovision>" >&2; exit 1; fi && \
+	if [ -n "$(IOS_PROFILE_PATH)" ] && [ ! -f "$(IOS_PROFILE_PATH)" ]; then \
+		echo "IOS_PROFILE: no such file: $(IOS_PROFILE_PATH)" >&2; exit 1; fi
+
 # gui/build/bin/ios/Manga Downloader.app (macOS only). go build and clang, not
 # wails3 build: its overlay would declare WailsIOSMain again. xcode:gen gives main.m.
-build/gui/ios: build/gui/frontend
+build/gui/ios: check/gui/ios build/gui/frontend
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
-	app="build/bin/ios/Manga Downloader.app" && rm -rf "$$app" && mkdir -p "$$app" && \
+	app="build/bin/ios/Manga Downloader.app" && rm -rf "$$app" build/bin/ios/manga-downloader.ipa && mkdir -p "$$app" && \
 	sdk=$$(xcrun --sdk $(IOS_SDK) --show-sdk-path) && \
 	$(WAILS) ios xcode:gen -outdir "$$tmp/xcode" -config build/config.yml -icon build/ios/appicon.png >/dev/null && \
 	GOOS=ios GOARCH=arm64 CGO_ENABLED=1 \
@@ -257,7 +270,18 @@ build/gui/ios: build/gui/frontend
 	/usr/libexec/PlistBuddy -c "Merge $$tmp/partial.plist" "$$app/Info.plist" && \
 	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$app/Info.plist" && \
 	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$app/Info.plist" && \
-	xattr -cr "$$app" && codesign --force --sign "$(CODESIGN_IDENTITY)" "$$app" && codesign --verify --strict "$$app"
+	IOS_KEYCHAIN="$(IOS_KEYCHAIN)" "$(CURDIR)/scripts/ios-bundle.sh" "$$app" $(IOS_SDK) "$(CODESIGN_IDENTITY)" "$(IOS_PROFILE_PATH)" && \
+	codesign --verify --strict "$$app"
+
+# the device build zipped as an .ipa for App Store Connect (macOS only). Signing is
+# the part that decides upload: see IOS_PROFILE and CODESIGN_IDENTITY above.
+package/gui/ios: override IOS_PLATFORM = device
+package/gui/ios: build/gui/ios
+	plat=$$(plutil -extract CFBundleSupportedPlatforms.0 raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
+	[ "$$plat" = iPhoneOS ] || { echo "gui/build/bin/ios/Manga Downloader.app is the simulator build: run make package/gui/ios on its own" >&2; exit 1; } && \
+	cd gui/build/bin/ios && rm -rf Payload manga-downloader.ipa && mkdir Payload && \
+	cp -R "Manga Downloader.app" Payload/ && zip -qry manga-downloader.ipa Payload && rm -rf Payload && \
+	echo "gui/build/bin/ios/manga-downloader.ipa"
 
 # boots IOS_SIM, then installs and launches the app on it. The Simulator window
 # is optional: Xcode 27.2 doesn't always ship Simulator.app.
