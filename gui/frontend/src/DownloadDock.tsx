@@ -8,6 +8,8 @@ import { T, useI18n } from './i18n/react';
 import { DownloadIcon, SlidersIcon, Spinner, XIcon } from './icons';
 import { packAsOf } from './platform';
 import { downloadBlocker, downloadLabel, overallProgress } from './run';
+import { canShare, type ShareControl } from './share';
+import { ShareButton } from './ShareButton';
 import type { Chapter, Options, PackAs, State } from './types';
 
 interface Props {
@@ -21,9 +23,11 @@ interface Props {
   onCancel: () => void;
   /** Opens the Options sheet; given on a phone, where the dock carries the button */
   onOptions?: () => void;
+  /** The phone's Share, kept in the thumb's reach whichever tab shows; shown once a run saved files */
+  share?: ShareControl;
 }
 
-export function DownloadDock({ state, error, chapters, selected, onStart, onCancel, onOptions }: Props) {
+export function DownloadDock({ state, error, chapters, selected, onStart, onCancel, onOptions, share }: Props) {
   const { t } = useI18n();
   // Download and Cancel are different buttons, so the focus moves to the other
   // one when the run starts or ends, rather than falling to the body
@@ -129,6 +133,7 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
             <SlidersIcon size={15} /> {t('app.tabs.options')}
           </button>
         )}
+        {share && canShare(state) && <ShareButton share={share} className="big dock-share" compact />}
         <button
           type="button"
           ref={startButton}
@@ -145,6 +150,10 @@ export function DownloadDock({ state, error, chapters, selected, onStart, onCanc
       {error !== '' ? (
         <p className="error-text small" role="alert">
           {t('download.failed', { error })}
+        </p>
+      ) : share && share.error !== '' ? (
+        <p className="error-text small" role="alert">
+          {share.error}
         </p>
       ) : (
         blocker !== '' && (

@@ -1,6 +1,6 @@
 // What a phone leaves out, rendered from the mock: the folder picker, the browser
-// window, the one-file pack, the open-folder button, the start settings, and the
-// touch rows. The same screens on the desktop keep all of it.
+// window, the one-file pack, the open-folder button (Share takes its place), the
+// start settings, and the touch rows. The same screens on the desktop keep all of it.
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -13,11 +13,13 @@ import { ChapterPanel } from './ChapterPanel';
 import { createMockApi, type MockSetup } from './mock';
 import { OptionsPanel } from './OptionsPanel';
 import { SettingsDialog } from './SettingsDialog';
+import type { ShareControl } from './share';
 import type { Chapter, Platform, State } from './types';
 
 const en = createT('en');
 const noop = () => undefined;
 const noopAsync = () => Promise.resolve();
+const share: ShareControl = { busy: false, error: '', run: noop };
 
 async function stateOf(setup: Partial<MockSetup>, platform: Platform): Promise<State> {
   return createMockApi({ ...setup, platform }).state();
@@ -63,7 +65,7 @@ describe('the options on a phone', () => {
 });
 
 describe('the download dock on a phone', () => {
-  const dock = (state: State, onOptions?: () => void) =>
+  const dock = (state: State, onOptions?: () => void, share?: ShareControl) =>
     renderToStaticMarkup(
       wrap(
         createElement(DownloadDock, {
@@ -74,6 +76,7 @@ describe('the download dock on a phone', () => {
           onStart: noop,
           onCancel: noop,
           onOptions,
+          share,
         }),
       ),
     );
@@ -152,16 +155,79 @@ async function chaptersOf(state: State): Promise<Chapter[]> {
 }
 
 describe('the activity on a phone', () => {
-  it('leaves out Open folder from the summary', async () => {
-    const phone = await stateOf({ scenario: 'done', freeze: true }, 'android');
-    const markup = renderToStaticMarkup(wrap(createElement(ActivityPanel, { state: phone, onOpenFolder: noop })));
-    expect(markup).not.toContain(en('activity.openFolder'));
+  const activity = (state: State, control: ShareControl | undefined = share) =>
+    renderToStaticMarkup(wrap(createElement(ActivityPanel, { state, onOpenFolder: noop, share: control })));
+
+  it('shows Share in the summary instead of Open folder, on both systems', async () => {
+    for (const platform of ['android', 'ios'] as const) {
+      const markup = activity(await stateOf({ scenario: 'done', freeze: true }, platform));
+      expect(markup).not.toContain(en('activity.openFolder'));
+      expect(markup).toContain(en('activity.share'));
+      expect(markup).toContain('share-btn');
+    }
   });
 
-  it('keeps Open folder on the desktop', async () => {
+  it('has neither button when the last run left nothing to share', async () => {
+    const phone = await stateOf({ scenario: 'done', freeze: true }, 'android');
+    const markup = activity({ ...phone, canShare: false });
+    expect(markup).not.toContain(en('activity.openFolder'));
+    expect(markup).not.toContain('share-btn');
+  });
+
+  it('keeps Open folder on the desktop, and never shows Share there', async () => {
     const desktop = await stateOf({ scenario: 'done', freeze: true }, 'desktop');
-    const markup = renderToStaticMarkup(wrap(createElement(ActivityPanel, { state: desktop, onOpenFolder: noop })));
-    expect(markup).toContain(en('activity.openFolder'));
+    // canShare forced on: the platform alone must keep Share off the desktop
+    for (const state of [desktop, { ...desktop, canShare: true }]) {
+      const markup = activity(state);
+      expect(markup).toContain(en('activity.openFolder'));
+      expect(markup).not.toContain('share-btn');
+    }
+  });
+
+  it('marks the button busy while the sheet opens, and shows a refusal under it', async () => {
+    const phone = await stateOf({ scenario: 'done', freeze: true }, 'ios');
+    const busy = activity(phone, { ...share, busy: true });
+    expect(busy).toContain('aria-disabled="true"');
+    expect(busy).toContain('aria-busy="true"');
+    const refused = activity(phone, { ...share, error: en('errors.nothingToShare') });
+    expect(refused).toContain(`role="alert">${en('errors.nothingToShare')}`);
+  });
+});
+
+describe('Share in the dock', () => {
+  const dock = (state: State, control?: ShareControl) =>
+    renderToStaticMarkup(
+      wrap(
+        createElement(DownloadDock, {
+          state,
+          error: '',
+          chapters: [] as Chapter[],
+          selected: [],
+          onStart: noop,
+          onCancel: noop,
+          share: control,
+        }),
+      ),
+    );
+
+  it('is a compact button named for a screen reader, once a run saved files', async () => {
+    const phone = await stateOf({ scenario: 'done', freeze: true }, 'android');
+    const markup = dock(phone, share);
+    expect(markup).toContain('dock-share');
+    expect(markup).toContain(`aria-label="${en('activity.shareLast').replace("'", '&#x27;')}"`);
+    expect(dock({ ...phone, canShare: false }, share)).not.toContain('dock-share');
+    expect(dock({ ...phone, running: true }, share)).not.toContain('dock-share');
+  });
+
+  it('is never on the desktop', async () => {
+    const desktop = await stateOf({ scenario: 'done', freeze: true }, 'desktop');
+    expect(dock({ ...desktop, canShare: true }, share)).not.toContain('dock-share');
+  });
+
+  it('shows a refusal as it is, without the download wording', async () => {
+    const phone = await stateOf({ scenario: 'done', freeze: true }, 'android');
+    const markup = dock(phone, { ...share, error: en('errors.nothingToShare') });
+    expect(markup).toContain(`role="alert">${en('errors.nothingToShare')}`);
   });
 });
 
