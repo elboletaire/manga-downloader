@@ -1,6 +1,7 @@
 // Copyright (C) 2023-2026 Òscar Casajuana Alonso
 
 #import <UIKit/UIKit.h>
+#include "_cgo_export.h"
 
 // The top view controller of the key window, to present the share sheet from. With
 // no key window yet (a scene still coming up), the first active scene's window.
@@ -33,13 +34,20 @@ static NSArray<NSURL *> *fileURLsFromPaths(NSString *newlineSeparatedPaths) {
 }
 
 // presentShareSheet presents UIActivityViewController with the items. It must run on
-// the main thread.
-static void presentShareSheet(NSArray<NSURL *> *items) {
+// the main thread. With an id other than 0 the outcome goes to mdShareFinished.
+static void presentShareSheet(NSArray<NSURL *> *items, unsigned long long id) {
     if (items.count == 0) return;
     UIActivityViewController *avc =
         [[UIActivityViewController alloc] initWithActivityItems:items applicationActivities:nil];
     UIViewController *top = topViewController();
     if (!top) return;
+    if (id != 0) {
+        avc.completionWithItemsHandler = ^(UIActivityType activityType, BOOL completed,
+                                           NSArray *returnedItems, NSError *error) {
+            NSLog(@"share sheet finished: activity=%@ completed=%d", activityType, completed);
+            mdShareFinished(id, (char *)(activityType.UTF8String ?: ""), completed ? 1 : 0);
+        };
+    }
     // iPad needs an anchor for the popover: the centre of the view
     if (avc.popoverPresentationController) {
         avc.popoverPresentationController.sourceView = top.view;
@@ -52,10 +60,11 @@ static void presentShareSheet(NSArray<NSURL *> *items) {
 
 // ios_share_files presents UIActivityViewController with a file URL per line of
 // paths. It's called from Go on any thread, so the UIKit work runs on the main one.
-void ios_share_files(const char *newlineSeparatedPaths) {
+// An id other than 0 asks for the outcome through mdShareFinished.
+void ios_share_files(const char *newlineSeparatedPaths, unsigned long long id) {
     NSString *joined = [NSString stringWithUTF8String:newlineSeparatedPaths];
     dispatch_async(dispatch_get_main_queue(), ^{
-        presentShareSheet(fileURLsFromPaths(joined));
+        presentShareSheet(fileURLsFromPaths(joined), id);
     });
 }
 
@@ -70,7 +79,7 @@ void ios_open_files(const char *folderURL, const char *newlineSeparatedPaths) {
         NSURL *url = folder.length ? [NSURL URLWithString:folder] : nil;
         if (!url) {
             if (folder.length) NSLog(@"ios_open_files: invalid URL %@, showing the share sheet", folder);
-            presentShareSheet(items);
+            presentShareSheet(items, 0);
             return;
         }
         // The completion runs on the main thread, so it can present directly.
@@ -79,7 +88,7 @@ void ios_open_files(const char *folderURL, const char *newlineSeparatedPaths) {
                                  completionHandler:^(BOOL ok) {
             if (ok) return;
             NSLog(@"ios_open_files: Files refused %@, showing the share sheet", folder);
-            presentShareSheet(items);
+            presentShareSheet(items, 0);
         }];
     });
 }
