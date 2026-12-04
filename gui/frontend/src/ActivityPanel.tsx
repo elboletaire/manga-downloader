@@ -8,7 +8,7 @@ import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentenc
 import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
 import { isMobile } from './platform';
 import { savePlace } from './savePlace';
-import { canOpenFiles, canShare, type ShareControl } from './share';
+import { canAddToBooks, canOpenFiles, canShare, type ShareControl } from './share';
 import { FilesButton } from './FilesButton';
 import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
@@ -22,7 +22,7 @@ interface Props {
   onOpenFolder: () => void;
   /** Open in Files on a phone or tablet, shown in Open folder's place after a run */
   files?: ShareControl;
-  /** Share, beside it, once the last run saved files */
+  /** Share, beside it, once the last run saved files (Add to Books on iOS when Books reads them) */
   share?: ShareControl;
 }
 
@@ -50,6 +50,7 @@ export function ActivityPanel({ state, onOpenFolder, files, share }: Props) {
           onOpenFolder={isMobile(state) ? undefined : onOpenFolder}
           files={canOpenFiles(state) ? files : undefined}
           share={canShare(state) ? share : undefined}
+          books={canAddToBooks(state)}
           place={place}
         />
       )}
@@ -63,18 +64,23 @@ export function ActivityPanel({ state, onOpenFolder, files, share }: Props) {
   );
 }
 
-/** onOpenFolder is left out on a phone, which has no folder window to open: Open in Files and Share take its place */
+/**
+ * onOpenFolder is left out on a phone, which has no folder window to open: Open in Files and Share take
+ * its place, with Add to Books leading them on iOS when Books reads the files.
+ */
 function SummaryCard({
   summary,
   onOpenFolder,
   files,
   share,
+  books,
   place,
 }: {
   summary: Summary;
   onOpenFolder?: () => void;
   files?: ShareControl;
   share?: ShareControl;
+  books?: boolean;
   place?: (dir: string) => string;
 }) {
   const { t } = useI18n();
@@ -102,6 +108,9 @@ function SummaryCard({
           {t('activity.existingNote', { count: summary.existing })}
         </p>
       )}
+      {summary.booksRemoved > 0 && (
+        <p className="muted small">{t('activity.booksRemovedNote', { count: summary.booksRemoved })}</p>
+      )}
       {summary.failures.length > 0 && (
         <ul className="failures" aria-label={t('activity.failedChapters')}>
           {summary.failures.map((f, i) => (
@@ -119,19 +128,19 @@ function SummaryCard({
       )}
       {(files || share) && (
         <div className="summary-actions">
-          {files && <FilesButton files={files} />}
-          {share && <ShareButton share={share} />}
+          {share && books && <ShareButton share={share} books />}
+          {files && <FilesButton files={files} plain={share !== undefined && books} />}
+          {share && !books && <ShareButton share={share} />}
         </div>
       )}
-      {files && files.error !== '' && (
-        <p className="error-text small" role="alert">
-          {files.error}
-        </p>
-      )}
-      {share && share.error !== '' && (
-        <p className="error-text small" role="alert">
-          {share.error}
-        </p>
+      {[books ? share : files, books ? files : share].map(
+        (c, i) =>
+          c &&
+          c.error !== '' && (
+            <p key={i} className="error-text small" role="alert">
+              {c.error}
+            </p>
+          ),
       )}
     </section>
   );

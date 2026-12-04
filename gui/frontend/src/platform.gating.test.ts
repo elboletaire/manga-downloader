@@ -158,9 +158,12 @@ describe('the activity on a phone', () => {
   const activity = (state: State, controls: { files?: ShareControl; share?: ShareControl } = { files, share }) =>
     renderToStaticMarkup(wrap(createElement(ActivityPanel, { state, onOpenFolder: noop, ...controls })));
 
-  it('shows Open in Files then Share in the summary instead of Open folder, on both systems', async () => {
-    for (const platform of ['android', 'ios'] as const) {
-      const markup = activity(await stateOf({ scenario: 'done', freeze: true }, platform));
+  it('shows Open in Files then Share in the summary instead of Open folder, on Android and for iOS CBZ', async () => {
+    for (const [platform, format] of [
+      ['android', undefined],
+      ['ios', 'cbz'],
+    ] as const) {
+      const markup = activity(await stateOf({ scenario: 'done', freeze: true, format }, platform));
       expect(markup).not.toContain(en('activity.openFolder'));
       expect(markup).toContain('summary-actions');
       expect(markup.indexOf('files-btn')).toBeGreaterThan(-1);
@@ -168,6 +171,15 @@ describe('the activity on a phone', () => {
       expect(markup).toContain(en('activity.openInFiles'));
       expect(markup).toContain(en('activity.share'));
     }
+  });
+
+  it('leads with Add to Books, then Open in Files, on an iOS EPUB run', async () => {
+    const markup = activity(await stateOf({ scenario: 'done', freeze: true }, 'ios'));
+    expect(markup).not.toContain(en('activity.openFolder'));
+    expect(markup.indexOf('books-btn')).toBeGreaterThan(-1);
+    expect(markup.indexOf('books-btn')).toBeLessThan(markup.indexOf('files-btn'));
+    expect(markup).toContain(en('activity.addToBooks'));
+    expect(markup).not.toContain(en('activity.share'));
   });
 
   it('keeps only Open in Files after a run that left nothing to share, raw output say', async () => {

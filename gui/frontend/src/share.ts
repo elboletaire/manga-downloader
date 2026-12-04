@@ -1,5 +1,6 @@
 // Open in Files and Share are the phone's stand-ins for Open folder: the Files app at the
 // downloads folder, and the system's share sheet with the files the last run saved.
+// Add to Books is that same sheet, labelled for an iPhone or iPad's EPUB and PDF runs.
 // Their state lives in App, so the summary and the dock agree.
 
 import type { Api } from './api';
@@ -23,6 +24,11 @@ export const SHARE_IDLE: ShareStatus = { busy: false, error: '' };
 /** Whether Share is offered: a phone or tablet whose last run saved files it can share */
 export function canShare(s: { platform: string; canShare: boolean }): boolean {
   return isMobile(s) && s.canShare;
+}
+
+/** Whether Add to Books leads the summary: an iOS run whose files Books reads (State.canAddToBooks) */
+export function canAddToBooks(s: { platform: string; canShare: boolean; canAddToBooks: boolean }): boolean {
+  return s.platform === 'ios' && s.canShare && s.canAddToBooks;
 }
 
 /** Whether Open in Files is offered: a phone or tablet after any run, raw output included */
