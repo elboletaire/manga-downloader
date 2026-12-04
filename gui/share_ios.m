@@ -69,6 +69,7 @@ void ios_open_files(const char *folderURL, const char *newlineSeparatedPaths) {
         NSArray<NSURL *> *items = fileURLsFromPaths(joined);
         NSURL *url = folder.length ? [NSURL URLWithString:folder] : nil;
         if (!url) {
+            if (folder.length) NSLog(@"ios_open_files: invalid URL %@, showing the share sheet", folder);
             presentShareSheet(items);
             return;
         }
