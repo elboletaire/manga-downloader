@@ -421,13 +421,15 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   folder itself when nothing was saved. On Android, the phone's storage root opens
   first, and only if that fails too, the share sheet with the saved files. The phone's
   dock shows it as a folder button, icon only.
-- **Add to Books** is on iPhone and iPad, for EPUB and PDF files. Each finished
-  chapter or volume in *Activity* has a book button at the end of its row. Tapping
-  it opens the share sheet with that one file. Choosing Books adds a copy to the
-  Books app, the Log bar says so, and the button turns into a book mark reading
-  *in Books*. Cancelling the sheet, or sending the file to another app, leaves the
-  file where it is and the button ready. Rows can be added one after another, each
-  with its own sheet.
+- **Add to Books** is on iPhone and iPad, for EPUB and PDF files. Once a run ends,
+  each chapter or volume it saved, and that is still in the app, has a book button
+  at the end of its row in *Activity*. Tapping it opens the share sheet with that one
+  file. Choosing Books adds a copy to the Books app and the Log bar says so. The
+  button then turns into a green book mark, which a screen reader reads as *in Books*
+  and which can't be tapped again. Cancelling the sheet, or sending the file to
+  another app, leaves the file where it is and the button ready. Rows can be added
+  one after another, each with its own sheet. Files that were already there or
+  failed get no button.
 - **Removing the files after Books.** With *Remove from the app after adding to Books*
   on, the default under *Settings*, the app then deletes each file Books took from
   its own folder, once Books has it. It removes the series folder too, when *Series
