@@ -105,20 +105,28 @@ IOS_VERSION_FLAG = $(if $(filter device,$(IOS_PLATFORM)),-miphoneos-version-min=
 IOS_UDID = xcrun simctl list devices available | grep -F "$(IOS_SIM) (" | head -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}'
 
 # the Android SDK, NDK and JDK the mobile targets use (macOS paths by default).
-# ANDROID_NDK defaults to the newest NDK installed; ANDROID_ARCH is arm64 or x86_64
+# ANDROID_NDK defaults to the newest NDK installed; ANDROID_ARCH is arm64 or x86_64.
+# ANDROID_ARCHS lists the arches packed into the app (one libwails.so each)
 ANDROID_HOME ?= $(HOME)/Library/Android/sdk
 JAVA_HOME ?= /opt/homebrew/opt/openjdk@21
 ANDROID_NDK ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/ndk/*)))
 ANDROID_ARCH ?= arm64
+ANDROID_ARCHS ?= $(ANDROID_ARCH)
 ANDROID_MIN_SDK ?= 30
+# ANDROID_RELEASE=1 builds the signed release APKs (one per ABI) and the AAB
 ANDROID_RELEASE ?=
-ANDROID_ABI = $(if $(filter arm64,$(ANDROID_ARCH)),arm64-v8a,x86_64)
-ANDROID_TRIPLE = $(if $(filter arm64,$(ANDROID_ARCH)),aarch64,x86_64)-linux-android$(ANDROID_MIN_SDK)
 ANDROID_HOST = $(if $(filter Darwin,$(shell uname -s)),darwin,linux)-x86_64
-ANDROID_CC = $(ANDROID_NDK)/toolchains/llvm/prebuilt/$(ANDROID_HOST)/bin/$(ANDROID_TRIPLE)-clang
 # the versionCode Gradle gets: major*10000 + minor*100 + patch, so 9.9.9 is 90909
 ANDROID_VERSION_CODE = $(if $(PRODUCT_VERSION),$(shell echo $(PRODUCT_VERSION) | awk -F. '{print $$1*10000+$$2*100+$$3}'))
+ANDROID_GRADLE = cd build/android && JAVA_HOME="$(JAVA_HOME)" ANDROID_HOME="$(ANDROID_HOME)" ./gradlew \
+	-PversionName=$(GUI_VERSION)$(if $(ANDROID_VERSION_CODE), -PversionCode=$(ANDROID_VERSION_CODE))
 ANDROID_APK = gui/build/bin/android/manga-downloader.apk
+# the release outputs: an APK per ARCHS entry (Gradle also splits the unused ABI, so only
+# the listed ones are copied) and the unsplit AAB. Run from the root, after build/gui/android's cd ..
+ANDROID_RELEASE_COPY = for arch in $(ANDROID_ARCHS); do \
+	case $$arch in arm64) abi=arm64-v8a;; x86_64) abi=x86_64;; esac && \
+	cp gui/build/android/app/build/outputs/apk/release/app-$$abi-release.apk gui/build/bin/android/manga-downloader-$$abi.apk || exit 1; \
+	done && cp gui/build/android/app/build/outputs/bundle/release/app-release.aab gui/build/bin/android/manga-downloader.aab
 ANDROID_PACKAGE = com.github.elboletaire.mangadownloader
 ADB = $(ANDROID_HOME)/platform-tools/adb
 EMULATOR = $(ANDROID_HOME)/emulator/emulator
@@ -267,17 +275,30 @@ logs/gui/ios:
 	bundle=$$(plutil -extract CFBundleIdentifier raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
 	xcrun simctl launch --console-pty --terminate-running-process "$$udid" "$$bundle"
 
-# the Go code is a c-shared library, libwails.so, that the Gradle project in
-# gui/build/android loads from jniLibs. It's go build with the NDK's clang, not
-# wails3 build, which would overlay its own main (see the gui skill)
-build/gui/android: build/gui/frontend
-	cd gui && mkdir -p build/android/app/src/main/jniLibs/$(ANDROID_ABI) build/bin/android && \
-	CGO_ENABLED=1 GOOS=android GOARCH=$(ANDROID_ARCH) CC="$(ANDROID_CC)" \
-		go build -buildmode=c-shared -trimpath -tags $(GUI_MOBILE_TAGS)$(if $(GUI_EXTRA_TAGS),$(comma)$(GUI_EXTRA_TAGS)),android \
-		-ldflags="$(GUI_GO_LDFLAGS)" -o build/android/app/src/main/jniLibs/$(ANDROID_ABI)/libwails.so . && \
-	(cd build/android && JAVA_HOME="$(JAVA_HOME)" ANDROID_HOME="$(ANDROID_HOME)" ./gradlew \
-		$(if $(ANDROID_RELEASE),assembleRelease,assembleDebug) -PversionName=$(GUI_VERSION)$(if $(ANDROID_VERSION_CODE), -PversionCode=$(ANDROID_VERSION_CODE))) && \
-	cd .. && cp gui/build/android/app/build/outputs/apk/$(if $(ANDROID_RELEASE),release/app-release.apk,debug/app-debug.apk) $(ANDROID_APK)
+# PRODUCT_VERSION becomes the versionCode, so minor and patch must fit its 100s
+# place; checked before the frontend and the Go build, which take minutes
+check/android/version:
+	@if [ -n '$(PRODUCT_VERSION)' ] && ! echo '$(PRODUCT_VERSION)' | grep -qE '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$$'; then \
+		echo "PRODUCT_VERSION must be X.Y.Z with numbers (minor and patch up to 99), got '$(PRODUCT_VERSION)'" >&2; exit 1; \
+	fi
+
+# the Go code is a c-shared libwails.so for the Gradle project in gui/build/android,
+# built with the NDK's clang, not wails3 build (see the gui skill). jniLibs is cleared
+# so an earlier arch's .so isn't packed; the frontend is a sub-make so the check runs first under -j
+build/gui/android: check/android/version
+	$(MAKE) build/gui/frontend
+	cd gui && rm -rf build/android/app/src/main/jniLibs && mkdir -p build/bin/android && \
+	for arch in $(ANDROID_ARCHS); do \
+		case $$arch in arm64) abi=arm64-v8a; goarch=arm64; triple=aarch64;; x86_64) abi=x86_64; goarch=amd64; triple=x86_64;; \
+		*) echo "ANDROID_ARCHS: $$arch isn't arm64 or x86_64" >&2; exit 1;; esac && \
+		mkdir -p build/android/app/src/main/jniLibs/$$abi && \
+		CGO_ENABLED=1 GOOS=android GOARCH=$$goarch CC="$(ANDROID_NDK)/toolchains/llvm/prebuilt/$(ANDROID_HOST)/bin/$$triple-linux-android$(ANDROID_MIN_SDK)-clang" \
+			go build -buildmode=c-shared -trimpath -tags $(GUI_MOBILE_TAGS)$(if $(GUI_EXTRA_TAGS),$(comma)$(GUI_EXTRA_TAGS)),android \
+			-ldflags="$(GUI_GO_LDFLAGS)" -o build/android/app/src/main/jniLibs/$$abi/libwails.so . || exit 1; \
+	done && \
+	($(ANDROID_GRADLE) $(if $(ANDROID_RELEASE),-PabiSplits assembleRelease,assembleDebug)) && \
+	$(if $(ANDROID_RELEASE),($(ANDROID_GRADLE) bundleRelease) && ) \
+	cd .. && $(if $(ANDROID_RELEASE),$(ANDROID_RELEASE_COPY),cp gui/build/android/app/build/outputs/apk/debug/app-debug.apk $(ANDROID_APK))
 
 # starts the AVD (creating it when it's missing) unless a device is attached,
 # then installs the APK and launches the app. The emulator's output goes to
