@@ -97,7 +97,7 @@ SideStore.
 The website at mangadownloader.cat is separate from the apps:
 
 - It's hosted on GitHub Pages, which receives your IP address and request details as any web host does, under GitHub's privacy statement.
-- AltStore and SideStore, if you use them to install the iOS app, fetch its source file, `altstore.json`, from mangadownloader.cat. GitHub Pages receives your IP address for that request, and those apps have their own privacy policies.
+- AltStore and SideStore, if you use them to install the iOS app, fetch the app's source file, `altstore.json`, from mangadownloader.cat. GitHub Pages receives your IP address for that request, and those apps have their own privacy policies.
 - Its page code asks GitHub's API for the latest release, so GitHub receives your IP address for that request too. The answer is kept in your browser's session storage for a short time.
 - It keeps your chosen language and theme in your browser's local storage, only so the site remembers them. It sets no cookies.
 - It uses PostHog for cookieless analytics. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. Events go through `p.mangadownloader.cat` to PostHog's EU region, which sees your IP address and may derive an approximate location from it. There is no consent banner, because the analytics store nothing on your device.

@@ -101,7 +101,7 @@ amb AltStore o SideStore.
 El web mangadownloader.cat és independent de les apps:
 
 - Està allotjat a GitHub Pages, que rep la teva adreça IP i les dades de la petició com qualsevol servidor web, segons la política de privacitat de GitHub.
-- AltStore i SideStore, si les fas servir per instal·lar l'app d'iOS, descarreguen de mangadownloader.cat el seu fitxer de font, `altstore.json`. GitHub Pages rep la teva adreça IP en aquesta petició, i aquestes apps tenen les seves pròpies polítiques de privacitat.
+- AltStore i SideStore, si les fas servir per instal·lar l'app d'iOS, descarreguen de mangadownloader.cat el fitxer de font de l'app, `altstore.json`. GitHub Pages rep la teva adreça IP en aquesta petició, i aquestes apps tenen les seves pròpies polítiques de privacitat.
 - El seu codi demana a l'API de GitHub la darrera versió, així que GitHub rep també la teva adreça IP en aquesta petició. La resposta es guarda una estona a l'emmagatzematge de sessió del teu navegador.
 - Guarda el teu idioma i el teu tema triats a l'emmagatzematge local del navegador, només perquè el lloc els recordi. No fa servir cookies.
 - Fa servir PostHog per a analítiques sense cookies. Registra les visualitzacions de pàgina i les sortides de pàgina, amb l'adreça de la pàgina, el referent i les dades del navegador i del dispositiu. La captura automàtica, les gravacions de sessions i les enquestes estan desactivades, i no es creen perfils de persona. Els esdeveniments passen per `p.mangadownloader.cat` fins a la regió de PostHog a la UE, que veu la teva adreça IP i pot deduir-ne una ubicació aproximada. No hi ha cap avís de consentiment, perquè les analítiques no emmagatzemen res al teu dispositiu.
