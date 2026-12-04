@@ -1,9 +1,7 @@
 name: GUI mobile
 
 # Nothing else builds the iOS and Android apps, so a change that breaks them would
-# only show at release. Both builds run the makefile's targets, the Android one as
-# a debug build and the iOS one for the simulator. The root Go code is in the paths
-# because the apps compile the grabbers in.
+# only show at release. The root Go code is in the paths: the apps compile the grabbers in.
 on:
   push:
     branches: [master]
@@ -45,8 +43,7 @@ jobs:
         cache-dependency-path: |
           gui/build/android/**/*.gradle*
           gui/build/android/gradle/wrapper/gradle-wrapper.properties
-    # pinned to the latest release tag, as the other actions here pin theirs
-    - uses: android-actions/setup-android@v4.0.4
+    - uses: android-actions/setup-android@v4
     - name: Install the SDK packages
       run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
     - uses: actions/setup-go@v7
@@ -64,8 +61,8 @@ jobs:
         node-version: 22
         cache: pnpm
         cache-dependency-path: gui/frontend/pnpm-lock.yaml
-    # the makefile's macOS defaults for these paths don't exist on the runner, so
-    # they're passed explicitly; build/gui/android needs no wails3 CLI
+    # the runner presets ANDROID_NDK to its default NDK, so the one sdkmanager
+    # installs is passed explicitly; build/gui/android needs no wails3 CLI
     - name: Build the Android app
       run: |
         make build/gui/android \
