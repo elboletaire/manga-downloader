@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
-# Finishes an iOS app bundle after its binary is linked: the resources, the DT*
-# keys and the signature. A device build with a profile gets entitlements that
-# must match the profile, so a profile for another app id fails here, not at upload.
-#
+# Finishes a linked iOS app bundle (resources, DT* keys, signature); a profile for
+# another app id fails here, not at upload. IOS_KEYCHAIN optionally picks the keychain.
 #   scripts/ios-bundle.sh <app> <iphoneos|iphonesimulator> <identity> [profile]
-#
-# Env: IOS_KEYCHAIN (the keychain codesign signs with, optional). The makefile's
-# build/gui/ios calls this with the app's Info.plist already merged.
 set -euo pipefail
 
 if [ $# -lt 3 ]; then

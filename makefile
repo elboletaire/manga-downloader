@@ -233,7 +233,7 @@ check/gui/ios:
 # wails3 build: its overlay would declare WailsIOSMain again. xcode:gen gives main.m.
 build/gui/ios: check/gui/ios build/gui/frontend
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
-	app="build/bin/ios/Manga Downloader.app" && rm -rf "$$app" && mkdir -p "$$app" && \
+	app="build/bin/ios/Manga Downloader.app" && rm -rf "$$app" build/bin/ios/manga-downloader.ipa && mkdir -p "$$app" && \
 	sdk=$$(xcrun --sdk $(IOS_SDK) --show-sdk-path) && \
 	$(WAILS) ios xcode:gen -outdir "$$tmp/xcode" -config build/config.yml -icon build/ios/appicon.png >/dev/null && \
 	GOOS=ios GOARCH=arm64 CGO_ENABLED=1 \
