@@ -36,6 +36,7 @@ import android.os.PowerManager;
 import android.os.StatFs;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.util.DisplayMetrics;
@@ -445,11 +446,14 @@ public class WailsBridge {
     /**
      * Present the Android share chooser. json: {"text": "...", "url": "..."}, or
      * {"files": ["/path", ...]} to share files. Wails' own share takes only text.
+     * A "folder" content URI opens that folder in Files first, sharing when it can't.
      */
     public void share(final String json) {
         mainHandler.post(() -> {
             try {
                 JSONObject opts = new JSONObject(json);
+                String folder = opts.optString("folder", "");
+                if (!folder.isEmpty() && openFolder(folder)) return;
                 JSONArray files = opts.optJSONArray("files");
                 if (files != null && files.length() > 0) {
                     shareFiles(files);
@@ -474,6 +478,33 @@ public class WailsBridge {
                 Log.e(TAG, "share failed", e);
             }
         });
+    }
+
+    /**
+     * Open a document folder in the Files app. Without a viewer for folders, the
+     * storage root opens instead; false when neither has one, so the caller shares.
+     */
+    private boolean openFolder(String uri) {
+        Intent view = new Intent(Intent.ACTION_VIEW);
+        view.setDataAndType(Uri.parse(uri), DocumentsContract.Document.MIME_TYPE_DIR);
+        view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            activity.startActivity(view);
+            return true;
+        } catch (Exception e) {
+            Intent root = new Intent(Intent.ACTION_VIEW);
+            root.setDataAndType(
+                    DocumentsContract.buildRootUri("com.android.externalstorage.documents", "primary"),
+                    DocumentsContract.Root.MIME_TYPE_ITEM);
+            root.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                activity.startActivity(root);
+                return true;
+            } catch (Exception rootError) {
+                Log.w(TAG, "openFolder: no app opens " + uri, rootError);
+                return false;
+            }
+        }
     }
 
     /**
