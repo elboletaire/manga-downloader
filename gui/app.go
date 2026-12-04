@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -43,8 +44,8 @@ type sink interface {
 	OpenURL(link string) error
 	// Share opens the system's share sheet with the files at paths (phones only)
 	Share(paths []string) error
-	// ShareForBooks is Share, and reports the sheet's outcome as shareFinished(id, ...)
-	// (iOS only)
+	// ShareForBooks is Share for one file, and reports the sheet's outcome as
+	// shareFinished(id, ...) (iOS only)
 	ShareForBooks(paths []string, id uint64) error
 	// OpenFiles opens the Files app at folderURL, or shares fallback when it can't
 	// (phones only). An empty folderURL goes straight to the share sheet.
@@ -104,7 +105,7 @@ type App struct {
 	shared    string
 	sharedSeq int
 
-	// booksMu guards books, the files the open share sheet for Books offered, and
+	// booksMu guards books, the file the open share sheet for Books offered, and
 	// booksSeq, the count of such sheets (see books.go)
 	booksMu  sync.Mutex
 	books    *booksHandoff
@@ -317,9 +318,6 @@ type State struct {
 	FilenameTemplateWarning string `json:"filenameTemplateWarning"`
 	// CanShare is set on a phone once the last run saved files, which ShareLast shares
 	CanShare bool `json:"canShare"`
-	// CanAddToBooks is set on iOS when the saved files are all EPUB or PDF, which
-	// ShareLast then offers to Books
-	CanAddToBooks bool `json:"canAddToBooks"`
 	// CanOpenFiles is set on a phone once a run has finished, raw output included,
 	// as OpenInFiles opens the folder either way
 	CanOpenFiles bool `json:"canOpenFiles"`
@@ -386,6 +384,12 @@ type JobDTO struct {
 	StatusMsg *Message `json:"statusMsg,omitempty"`
 	// Volume is set on the row of a volume
 	Volume bool `json:"volume"`
+	// File is the row's saved file, in the summary's Dir, while it is still in the
+	// app (phones only)
+	File string `json:"file,omitempty"`
+	// Books is "ready" when File can be added to Books and "added" once Books took it
+	// (iOS only)
+	Books string `json:"books,omitempty"`
 }
 
 // FailureDTO is a line of the run summary's failures
@@ -487,7 +491,6 @@ func (a *App) State() State {
 	if sum := c.Summary(); sum != nil && isMobile() {
 		st.CanOpenFiles = true
 		st.CanShare = len(sum.Files) > 0
-		st.CanAddToBooks = st.CanShare && platformName() == "ios" && booksFormat(sum.Files)
 	}
 	st.SharedPending, st.SharedSeq = a.sharedState()
 	st.LoadedLanguage, st.LoadedScanlator = c.LoadedFilters()
@@ -500,8 +503,13 @@ func (a *App) State() State {
 	if alert := c.BrowserAlert(); alert != nil {
 		st.BrowserAlert, st.BrowserAlertMsg = alert.Text, alert
 	}
+	var inApp, inBooks map[string]bool
+	if sum := c.Summary(); sum != nil && isMobile() {
+		inApp, inBooks = setOf(sum.Files), setOf(sum.InBooks)
+	}
+	ios := platformName() == "ios"
 	for _, j := range c.Jobs() {
-		st.Jobs = append(st.Jobs, JobDTO{
+		dto := JobDTO{
 			Title:     j.Title,
 			TitleMsg:  j.TitleMsg,
 			Tags:      j.Tags,
@@ -514,7 +522,19 @@ func (a *App) State() State {
 			Status:    j.Status,
 			StatusMsg: j.StatusMsg,
 			Volume:    j.Volume,
-		})
+		}
+		if inApp[j.File] {
+			dto.File = j.File
+		}
+		if ios {
+			switch {
+			case inBooks[j.File]:
+				dto.Books = "added"
+			case dto.File != "" && booksFormat([]string{dto.File}):
+				dto.Books = "ready"
+			}
+		}
+		st.Jobs = append(st.Jobs, dto)
 	}
 
 	return st
@@ -854,12 +874,39 @@ func (a *App) ShareLast() error {
 		return uiErr("errors.nothingToShare", nil, nil)
 	}
 
-	// Books can only open EPUB and PDF, and only iOS reports back what the sheet did
-	if platformName() == "ios" && booksFormat(paths) {
-		return a.startBooksShare(paths)
+	return a.sink.Share(paths)
+}
+
+// AddToBooks opens the share sheet for one saved EPUB or PDF, named as in the
+// summary's files, and removes it after Books takes it when the setting is on.
+// It's refused off iOS and for anything the last run didn't save.
+func (a *App) AddToBooks(name string) error {
+	if platformName() != "ios" {
+		return uiErr("errors.booksUnavailable", nil, nil)
+	}
+	sum := a.ctrl.Summary()
+	if sum == nil || !slices.Contains(sum.Files, name) {
+		return uiErr("errors.nothingToShare", nil, nil)
+	}
+	path := filepath.Join(sum.Dir, name)
+	if !slices.Contains(a.savedPaths(), path) {
+		return uiErr("errors.nothingToShare", nil, nil)
+	}
+	if !booksFormat([]string{name}) {
+		return uiErr("errors.booksUnavailable", nil, nil)
 	}
 
-	return a.sink.Share(paths)
+	return a.startBooksShare(name, path)
+}
+
+// setOf returns the set of names
+func setOf(names []string) map[string]bool {
+	set := make(map[string]bool, len(names))
+	for _, n := range names {
+		set[n] = true
+	}
+
+	return set
 }
 
 // savedPaths returns the last run's saved files that are still on disk

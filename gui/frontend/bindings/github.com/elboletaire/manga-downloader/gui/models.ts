@@ -106,6 +106,18 @@ export interface JobDTO {
      * Volume is set on the row of a volume
      */
     "volume": boolean;
+
+    /**
+     * File is the row's saved file, in the summary's Dir, while it is still in the
+     * app (phones only)
+     */
+    "file"?: string;
+
+    /**
+     * Books is "ready" when File can be added to Books and "added" once Books took it
+     * (iOS only)
+     */
+    "books"?: string;
 }
 
 /**
@@ -533,12 +545,6 @@ export interface State {
      * CanShare is set on a phone once the last run saved files, which ShareLast shares
      */
     "canShare": boolean;
-
-    /**
-     * CanAddToBooks is set on iOS when the saved files are all EPUB or PDF, which
-     * ShareLast then offers to Books
-     */
-    "canAddToBooks": boolean;
 
     /**
      * CanOpenFiles is set on a phone once a run has finished, raw output included,

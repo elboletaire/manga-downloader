@@ -34,7 +34,12 @@ func TestBooksFormat(t *testing.T) {
 // ranBooks runs a download of n chapters in format on host and returns the app
 func ranBooks(t *testing.T, host, format string, n int) (*App, *fakeSink) {
 	t.Helper()
-	forceHost(t, host)
+	// a desktop run has no keep-alive to wait on, so it runs as a phone and the host flips after
+	runHost := host
+	if host == "linux" {
+		runHost = "android"
+	}
+	forceHost(t, runHost)
 	a, sink := loadedApp(t, n)
 	if err := a.ctrl.Configure(func(s *grabber.Settings) { s.Format = format }); err != nil {
 		t.Fatal(err)
@@ -45,21 +50,33 @@ func ranBooks(t *testing.T, host, format string, n int) (*App, *fakeSink) {
 	}
 	waitUntil(t, "the run to end", func() bool { return a.ctrl.Summary() != nil && !a.ctrl.Running() })
 	waitKeepAliveOff(t, sink)
+	forceHost(t, host)
 
 	return a, sink
 }
 
-// shareForBooks shares and returns the id of the handoff
-func shareForBooks(t *testing.T, a *App, sink *fakeSink) uint64 {
+// addForBooks adds name to Books and returns the id of the handoff
+func addForBooks(t *testing.T, a *App, sink *fakeSink, name string) uint64 {
 	t.Helper()
-	if err := a.ShareLast(); err != nil {
+	n := len(sink.booksShared)
+	if err := a.AddToBooks(name); err != nil {
 		t.Fatal(err)
 	}
-	if len(sink.booksShared) == 0 || sink.booksShared[len(sink.booksShared)-1].id == 0 {
-		t.Fatalf("booksShared = %v, want a call with an id", sink.booksShared)
+	if len(sink.booksShared) != n+1 || sink.booksShared[n].id == 0 {
+		t.Fatalf("booksShared = %v, want a new call with an id", sink.booksShared)
 	}
 
-	return sink.booksShared[len(sink.booksShared)-1].id
+	return sink.booksShared[n].id
+}
+
+// jobsFiles returns the file each controller job recorded
+func jobsFiles(a *App) []string {
+	var files []string
+	for _, j := range a.ctrl.Jobs() {
+		files = append(files, j.File)
+	}
+
+	return files
 }
 
 func hasLog(a *App, sub string) bool {
@@ -72,84 +89,217 @@ func hasLog(a *App, sub string) bool {
 	return false
 }
 
-func TestCanAddToBooks(t *testing.T) {
+func TestJobRowsCarryTheirFile(t *testing.T) {
 	for _, tc := range []struct {
 		host, format string
-		share, books bool
+		file, books  bool
 	}{
 		{"ios", packer.FormatEPUB, true, true},
 		{"ios", packer.FormatCBZ, true, false},
 		{"android", packer.FormatEPUB, true, false},
+		{"linux", packer.FormatEPUB, false, false},
 		{"ios", packer.FormatRaw, false, false},
 	} {
-		a, _ := ranBooks(t, tc.host, tc.format, 1)
+		a, _ := ranBooks(t, tc.host, tc.format, 2)
 		st := a.State()
-		if st.CanShare != tc.share || st.CanAddToBooks != tc.books {
-			t.Errorf("%s %s: CanShare=%v CanAddToBooks=%v, want %v %v", tc.host, tc.format, st.CanShare, st.CanAddToBooks, tc.share, tc.books)
+		files := map[string]bool{}
+		if st.Summary != nil {
+			for _, f := range a.ctrl.Summary().Files {
+				files[f] = true
+			}
+		}
+		seen := map[string]bool{}
+		for _, j := range st.Jobs {
+			if (j.File != "") != tc.file {
+				t.Errorf("%s %s: row file %q, want set = %v", tc.host, tc.format, j.File, tc.file)
+			}
+			if tc.file {
+				if !files[j.File] || seen[j.File] {
+					t.Errorf("%s %s: row file %q isn't a distinct summary file", tc.host, tc.format, j.File)
+				}
+				seen[j.File] = true
+			}
+			if (j.Books == "ready") != tc.books || (j.Books != "" && j.Books != "ready") {
+				t.Errorf("%s %s: row books %q, want ready = %v", tc.host, tc.format, j.Books, tc.books)
+			}
+		}
+		if tc.file && len(seen) != 2 {
+			t.Errorf("%s %s: %d rows with a file, want 2", tc.host, tc.format, len(seen))
 		}
 	}
 }
 
-func TestShareLastChoosesTheSink(t *testing.T) {
-	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
-	shareForBooks(t, a, sink)
-	if len(sink.shared) != 0 {
-		t.Errorf("plain shares %v, want none", sink.shared)
+func TestBundleRowCarriesTheBundle(t *testing.T) {
+	forceHost(t, "android")
+	a, sink := loadedApp(t, 2)
+	if err := a.ctrl.Configure(func(s *grabber.Settings) {
+		s.Format = packer.FormatEPUB
+		s.Bundle = true
+	}); err != nil {
+		t.Fatal(err)
 	}
-	for _, tc := range []struct{ host, format string }{{"ios", packer.FormatCBZ}, {"android", packer.FormatEPUB}} {
-		a, sink := ranBooks(t, tc.host, tc.format, 1)
+	a.ctrl.SetAll(true)
+	if err := a.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the run to end", func() bool { return a.ctrl.Summary() != nil && !a.ctrl.Running() })
+	waitKeepAliveOff(t, sink)
+
+	sum := a.ctrl.Summary()
+	if sum.Bundle == "" {
+		t.Fatalf("no bundle in %+v", sum)
+	}
+	var got []string
+	for _, f := range jobsFiles(a) {
+		if f != "" {
+			got = append(got, f)
+		}
+	}
+	if len(got) != 1 || got[0] != sum.Bundle {
+		t.Errorf("rows' files = %v, want [%s]", got, sum.Bundle)
+	}
+}
+
+func TestShareLastIsAlwaysPlain(t *testing.T) {
+	for _, tc := range []struct{ host, format string }{
+		{"ios", packer.FormatEPUB}, {"ios", packer.FormatCBZ}, {"android", packer.FormatEPUB},
+	} {
+		a, sink := ranBooks(t, tc.host, tc.format, 2)
 		if err := a.ShareLast(); err != nil {
 			t.Fatal(err)
 		}
-		if len(sink.shared) != 1 || len(sink.booksShared) != 0 {
-			t.Errorf("%s %s: shared=%v books=%v, want one plain share", tc.host, tc.format, sink.shared, sink.booksShared)
+		if len(sink.shared) != 1 || len(sink.shared[0]) != 2 || len(sink.booksShared) != 0 {
+			t.Errorf("%s %s: shared=%v books=%v, want one plain share of both files", tc.host, tc.format, sink.shared, sink.booksShared)
 		}
 	}
 }
 
-func TestBooksCallbackRemovesOnlyHandedOverFiles(t *testing.T) {
+func TestAddToBooksRefusals(t *testing.T) {
+	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 2)
+	sum := a.ctrl.Summary()
+	if err := os.WriteFile(filepath.Join(sum.Dir, "other.epub"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gone := sum.Files[1]
+	if err := os.Remove(filepath.Join(sum.Dir, gone)); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"other.epub", "../x.epub", filepath.Join(sum.Dir, sum.Files[0]), "nope.epub", gone, ""} {
+		if err := a.AddToBooks(name); messageKey(err) != "errors.nothingToShare" {
+			t.Errorf("AddToBooks(%q) = %v, want nothingToShare", name, err)
+		}
+	}
+	if len(sink.booksShared) != 0 || len(sink.shared) != 0 {
+		t.Errorf("a refused call reached the sink: %v %v", sink.booksShared, sink.shared)
+	}
+
+	valid := sum.Files[0]
+	id := addForBooks(t, a, sink, valid)
+	if got := sink.booksShared[0].paths; len(got) != 1 || got[0] != filepath.Join(sum.Dir, valid) || id == 0 {
+		t.Errorf("booksShared = %v", sink.booksShared)
+	}
+	if len(sink.shared) != 0 {
+		t.Errorf("plain shares %v, want none", sink.shared)
+	}
+}
+
+func TestAddToBooksIsRefusedOffIOSAndForOtherFormats(t *testing.T) {
+	for _, host := range []string{"android", "linux"} {
+		a, sink := ranBooks(t, host, packer.FormatEPUB, 1)
+		if host == "linux" {
+			a.ctrl.mu.Lock()
+			a.ctrl.cur.summary.Files = []string{"a.epub"}
+			a.ctrl.mu.Unlock()
+		}
+		name := ""
+		if s := a.ctrl.Summary(); s != nil && len(s.Files) > 0 {
+			name = s.Files[0]
+		}
+		if err := a.AddToBooks(name); messageKey(err) != "errors.booksUnavailable" {
+			t.Errorf("%s: AddToBooks = %v, want booksUnavailable", host, err)
+		}
+		if len(sink.booksShared) != 0 {
+			t.Errorf("%s: reached the sink", host)
+		}
+	}
+	a, sink := ranBooks(t, "ios", packer.FormatCBZ, 1)
+	if err := a.AddToBooks(a.ctrl.Summary().Files[0]); messageKey(err) != "errors.booksUnavailable" {
+		t.Errorf("cbz: AddToBooks = %v, want booksUnavailable", err)
+	}
+	if len(sink.booksShared) != 0 {
+		t.Errorf("cbz reached the sink")
+	}
+}
+
+func TestBooksCallbackRemovesOnlyTheHandedOverFile(t *testing.T) {
 	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 2)
 	dir := a.ctrl.Summary().Dir
 	files := a.ctrl.Summary().Files
 	other := filepath.Join(dir, "other.epub")
-	outside := filepath.Join(t.TempDir(), "x.epub")
-	for _, p := range []string{other, outside} {
-		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.WriteFile(other, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
 	}
-	id := shareForBooks(t, a, sink)
+	id := addForBooks(t, a, sink, files[0])
 
 	a.booksShareFinished(id, booksActivity, true)
 
-	for _, f := range files {
-		if _, err := os.Stat(filepath.Join(dir, f)); !os.IsNotExist(err) {
-			t.Errorf("%s still there: %v", f, err)
-		}
+	if _, err := os.Stat(filepath.Join(dir, files[0])); !os.IsNotExist(err) {
+		t.Errorf("%s still there: %v", files[0], err)
 	}
-	for _, p := range []string{other, outside} {
+	for _, p := range []string{other, filepath.Join(dir, files[1])} {
 		if _, err := os.Stat(p); err != nil {
 			t.Errorf("%s was removed", p)
 		}
 	}
 	st := a.State()
-	if st.CanShare || st.CanAddToBooks || !st.CanOpenFiles || st.Summary.BooksRemoved != 2 {
+	if !st.CanShare || !st.CanOpenFiles || st.Summary.BooksRemoved != 1 {
 		t.Errorf("state after removal: %+v, summary %+v", st, st.Summary)
 	}
-	if !hasLog(a, "Added 2 files to Books") || !hasLog(a, "Removed "+files[0]+" from the app") {
+	var added, sibling int
+	for _, j := range st.Jobs {
+		switch {
+		case j.Books == "added" && j.File == "":
+			added++
+		case j.Books == "ready" && j.File == files[1]:
+			sibling++
+		}
+	}
+	if added != 1 || sibling != 1 {
+		t.Errorf("rows = %+v, want one added without a file and one ready", st.Jobs)
+	}
+	if !hasLog(a, "Added "+files[0]+" to Books") || !hasLog(a, "Removed "+files[0]+" from the app") {
 		t.Errorf("log lacks the expected lines: %v", a.ctrl.Log())
 	}
 	a.booksShareFinished(id, booksActivity, true)
-	if st := a.State(); st.Summary.BooksRemoved != 2 {
+	if st := a.State(); st.Summary.BooksRemoved != 1 {
 		t.Errorf("a second callback changed BooksRemoved to %d", st.Summary.BooksRemoved)
 	}
 }
 
-func TestBooksCallbackRefusesPathsOutsideTheOutputFolder(t *testing.T) {
+func TestBooksTwoRowsInTurn(t *testing.T) {
+	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 2)
+	dir := a.ctrl.Summary().Dir
+	for _, f := range a.ctrl.Summary().Files {
+		a.booksShareFinished(addForBooks(t, a, sink, f), booksActivity, true)
+		if _, err := os.Stat(filepath.Join(dir, f)); !os.IsNotExist(err) {
+			t.Errorf("%s still there: %v", f, err)
+		}
+	}
+	st := a.State()
+	if st.CanShare || !st.CanOpenFiles || st.Summary.BooksRemoved != 2 {
+		t.Errorf("state: %+v, summary %+v", st, st.Summary)
+	}
+	for _, j := range st.Jobs {
+		if j.Books != "added" || j.File != "" {
+			t.Errorf("row %+v, want added without a file", j)
+		}
+	}
+}
+
+func TestBooksCallbackRefusesFilesOutsideTheOutputFolder(t *testing.T) {
 	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
 	sum := a.ctrl.Summary()
-	outsideDir := t.TempDir()
-	outside := filepath.Join(outsideDir, "x.epub")
+	outside := filepath.Join(t.TempDir(), "x.epub")
 	if err := os.WriteFile(outside, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -158,17 +308,32 @@ func TestBooksCallbackRefusesPathsOutsideTheOutputFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.ctrl.mu.Lock()
-	a.ctrl.cur.summary.Files = append(a.ctrl.cur.summary.Files, rel, outside)
+	a.ctrl.cur.summary.Files = append(a.ctrl.cur.summary.Files, rel)
 	a.ctrl.mu.Unlock()
-	id := shareForBooks(t, a, sink)
-	a.booksMu.Lock()
-	a.books.paths = append(a.books.paths, filepath.Join(sum.Dir, rel), outside, filepath.Join(sum.Dir, "..", "..", "x.epub"))
-	a.booksMu.Unlock()
+	id := addForBooks(t, a, sink, rel)
 
 	a.booksShareFinished(id, booksActivity, true)
 
 	if _, err := os.Stat(outside); err != nil {
 		t.Errorf("a file outside the output folder was removed")
+	}
+	if len(a.savedPaths()) != 2 {
+		t.Errorf("saved files = %v, want both kept", a.savedPaths())
+	}
+}
+
+func TestBooksCallbackRefusesAHandoffThatNoLongerMatches(t *testing.T) {
+	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
+	name := a.ctrl.Summary().Files[0]
+	id := addForBooks(t, a, sink, name)
+	a.booksMu.Lock()
+	a.books.name = "../elsewhere.epub"
+	a.booksMu.Unlock()
+
+	a.booksShareFinished(id, booksActivity, true)
+
+	if len(a.savedPaths()) != 1 {
+		t.Errorf("a mismatched handoff removed a file")
 	}
 }
 
@@ -186,7 +351,7 @@ func TestBooksCallbackLeavesSymlinksAlone(t *testing.T) {
 	a.ctrl.mu.Lock()
 	a.ctrl.cur.summary.Files = append(a.ctrl.cur.summary.Files, "link.epub")
 	a.ctrl.mu.Unlock()
-	id := shareForBooks(t, a, sink)
+	id := addForBooks(t, a, sink, "link.epub")
 
 	a.booksShareFinished(id, booksActivity, true)
 
@@ -204,15 +369,14 @@ func TestBooksCallbackActsOnlyOnBooks(t *testing.T) {
 		activity  string
 		completed bool
 		idDelta   uint64
-		seconds   bool
 	}{
-		{"cancelled", booksActivity, false, 0, false},
-		{"airdrop", "com.apple.UIKit.activity.AirDrop", true, 0, false},
-		{"prefix", booksActivity + "X", true, 0, false},
-		{"unknown id", booksActivity, true, 99, false},
+		{"cancelled", booksActivity, false, 0},
+		{"airdrop", "com.apple.UIKit.activity.AirDrop", true, 0},
+		{"prefix", booksActivity + "X", true, 0},
+		{"unknown id", booksActivity, true, 99},
 	} {
 		a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
-		id := shareForBooks(t, a, sink)
+		id := addForBooks(t, a, sink, a.ctrl.Summary().Files[0])
 		a.booksShareFinished(id+tc.idDelta, tc.activity, tc.completed)
 		if got := a.savedPaths(); len(got) != 1 {
 			t.Errorf("%s: saved files = %v, want 1", tc.name, got)
@@ -220,12 +384,15 @@ func TestBooksCallbackActsOnlyOnBooks(t *testing.T) {
 		if hasLog(a, "Added") {
 			t.Errorf("%s: logged an add", tc.name)
 		}
+		if j := a.State().Jobs[0]; j.Books != "ready" {
+			t.Errorf("%s: row books = %q, want ready", tc.name, j.Books)
+		}
 	}
 }
 
 func TestBooksCancelledExtensionKeepsTheHandoff(t *testing.T) {
 	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
-	id := shareForBooks(t, a, sink)
+	id := addForBooks(t, a, sink, a.ctrl.Summary().Files[0])
 	a.booksShareFinished(id, "com.apple.UIKit.activity.Mail", false)
 	if len(a.savedPaths()) != 1 {
 		t.Fatalf("a cancelled extension removed files")
@@ -246,7 +413,7 @@ func TestBooksHandoffEndsOnCompletionOrDismiss(t *testing.T) {
 		{"dismissed", "", false},
 	} {
 		a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
-		id := shareForBooks(t, a, sink)
+		id := addForBooks(t, a, sink, a.ctrl.Summary().Files[0])
 		a.booksShareFinished(id, tc.activity, tc.completed)
 		a.booksShareFinished(id, booksActivity, true)
 		if len(a.savedPaths()) != 1 || hasLog(a, "Added") {
@@ -255,18 +422,23 @@ func TestBooksHandoffEndsOnCompletionOrDismiss(t *testing.T) {
 	}
 }
 
-func TestBooksSettingOffKeepsTheFiles(t *testing.T) {
+func TestBooksSettingOffKeepsTheFile(t *testing.T) {
 	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
 	if err := a.SetRemoveAfterBooks(false); err != nil {
 		t.Fatal(err)
 	}
-	id := shareForBooks(t, a, sink)
+	name := a.ctrl.Summary().Files[0]
+	id := addForBooks(t, a, sink, name)
 	a.booksShareFinished(id, booksActivity, true)
 	if len(a.savedPaths()) != 1 {
 		t.Errorf("a file was removed with the setting off")
 	}
-	if !hasLog(a, "Added 1 file to Books") || hasLog(a, "Removed") {
+	if !hasLog(a, "Added "+name+" to Books") || hasLog(a, "Removed") {
 		t.Errorf("log = %v", a.ctrl.Log())
+	}
+	st := a.State()
+	if j := st.Jobs[0]; j.Books != "added" || j.File != name || st.Summary.BooksRemoved != 0 {
+		t.Errorf("row %+v, summary %+v, want added with its file kept", j, st.Summary)
 	}
 	if got := loadPrefs(a.prefsPath); got.RemoveAfterBooks {
 		t.Errorf("the setting wasn't saved")
@@ -274,16 +446,18 @@ func TestBooksSettingOffKeepsTheFiles(t *testing.T) {
 }
 
 func TestBooksStaleHandoffIsReplaced(t *testing.T) {
-	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
-	first := shareForBooks(t, a, sink)
-	second := shareForBooks(t, a, sink)
+	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 2)
+	files := a.ctrl.Summary().Files
+	first := addForBooks(t, a, sink, files[0])
+	second := addForBooks(t, a, sink, files[1])
 	a.booksShareFinished(first, booksActivity, true)
-	if len(a.savedPaths()) != 1 {
+	if len(a.savedPaths()) != 2 {
 		t.Errorf("a stale id removed files")
 	}
 	a.booksShareFinished(second, booksActivity, true)
-	if len(a.savedPaths()) != 0 {
-		t.Errorf("the current id didn't remove the file")
+	paths := a.savedPaths()
+	if len(paths) != 1 || filepath.Base(paths[0]) != files[0] {
+		t.Errorf("saved = %v, want only %s left", paths, files[0])
 	}
 }
 
@@ -318,7 +492,7 @@ func TestBooksRemovesTheEmptySeriesFolder(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		id := shareForBooks(t, a, sink)
+		id := addForBooks(t, a, sink, a.ctrl.Summary().Files[0])
 		a.booksShareFinished(id, booksActivity, true)
 		_, err := os.Stat(dir)
 		if hasLog(a, "Removed the empty folder") != (tc.series && !tc.leftover) {
@@ -377,7 +551,7 @@ func TestRemoveAfterBooksDefaultsAndPlatform(t *testing.T) {
 func TestBooksKeepsTheOldOutputFolderWhenItMovesUp(t *testing.T) {
 	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
 	old := a.ctrl.Summary().Dir
-	id := shareForBooks(t, a, sink)
+	id := addForBooks(t, a, sink, a.ctrl.Summary().Files[0])
 	parent := filepath.Dir(old)
 	if err := a.ctrl.Configure(func(s *grabber.Settings) { s.OutputDir = parent }); err != nil {
 		t.Fatal(err)
@@ -397,7 +571,7 @@ func TestBooksDoesNothingWhenAnotherRunReplacedTheSummary(t *testing.T) {
 	a, sink := ranBooks(t, "ios", packer.FormatEPUB, 1)
 	files := a.ctrl.Summary().Files
 	dir := a.ctrl.Summary().Dir
-	id := shareForBooks(t, a, sink)
+	id := addForBooks(t, a, sink, files[0])
 	a.ctrl.mu.Lock()
 	a.ctrl.cur.summary.Dir = filepath.Join(dir, "other")
 	a.ctrl.mu.Unlock()
