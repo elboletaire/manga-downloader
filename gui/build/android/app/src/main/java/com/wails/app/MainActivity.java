@@ -90,10 +90,10 @@ public class MainActivity extends AppCompatActivity {
     // The script that sets the window insets on the page, and its registration for new documents
     // Set by the first page load, which lets the splash screen go
     private boolean pageLoaded = false;
-    // A text shared before the page loaded, sent by onPageFinished
-    private String pendingShare;
     private String insetsScript = "";
     private ScriptHandler insetsHandler;
+    // A text shared before the page loaded, sent by onPageFinished
+    private String pendingShare;
 
     // The Go-side dialog ID of the in-flight file picker (-1 when idle)
     private int pendingFilePickerCallbackID = -1;
