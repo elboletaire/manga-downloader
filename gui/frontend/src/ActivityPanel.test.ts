@@ -205,7 +205,11 @@ describe('ActivityPanel', () => {
     it('shows an error on its own row only', () => {
       const html = render(ios, '', control, { ...idle, error: 'No room', file: 'Ch 2.epub' });
       expect(html.match(/No room/g)).toHaveLength(1);
-      expect(html).toContain('role="alert"');
+      const alert = html.indexOf('role="alert"');
+      expect(alert).toBeGreaterThan(html.indexOf('>Ch 2<'));
+      expect(alert).toBeLessThan(html.indexOf('>Ch 3<'));
+      expect(html.match(/role="progressbar"/g)).toHaveLength(2);
+      expect(render(ios, '', control, idle).match(/role="progressbar"/g)).toHaveLength(3);
     });
   });
 });
