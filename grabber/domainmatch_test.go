@@ -180,3 +180,41 @@ func TestDomainMatchedGrabbers(t *testing.T) {
 		}
 	}
 }
+
+// TestIdentifySiteDomainMatched pins the grabber IdentifySite hands each
+// domain-matched smoke URL to, since TestIdentifySiteOrder can't reach those.
+func TestIdentifySiteDomainMatched(t *testing.T) {
+	mhttp.SetRoundTripper(&countingRoundTripper{})
+	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
+
+	cases := []struct {
+		name string
+		url  string
+		// want is a typed nil of the grabber expected to win
+		want Site
+	}{
+		{"mangadex", "https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f/one-piece", (*Mangadex)(nil)},
+		{"mangaplus", "https://mangaplus.shueisha.co.jp/titles/100274", (*Mangaplus)(nil)},
+		{"webtoons", "https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95", (*Webtoons)(nil)},
+		{"naver", "https://comic.naver.com/webtoon/list?titleId=183559", (*Naver)(nil)},
+		{"comicwalker", "https://comic-walker.com/detail/KC_000061_S", (*ComicWalker)(nil)},
+		{"mangalib", "https://mangalib.me/ru/manga/206--one-piece", (*Mangalib)(nil)},
+		{"mangahere", "https://www.mangahere.cc/manga/kengan_omega/", (*Mangahere)(nil)},
+		{"fanfox", "https://fanfox.net/manga/battle_through_the_heavens/", (*Fanfox)(nil)},
+		{"mangatown", "https://www.mangatown.com/manga/koi_wa_amaagari_no_you_ni/", (*Mangatown)(nil)},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// built as NewSite does, so IdentifySite sees the same fields
+			g := &Grabber{URL: c.url, Settings: &Settings{}, link: c.url}
+			site, _ := g.IdentifySite()
+			if site == nil {
+				t.Fatalf("IdentifySite() = nil, want %T", c.want)
+			}
+			if got, want := reflect.TypeOf(site), reflect.TypeOf(c.want); got != want {
+				t.Fatalf("IdentifySite() = %v, want %v", got, want)
+			}
+		})
+	}
+}
