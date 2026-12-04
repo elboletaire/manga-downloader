@@ -92,6 +92,10 @@ type App struct {
 	// keep is the keep-alive of the run in progress on a phone (see keepalive.go)
 	keep keepAlive
 
+	// sharedMu guards shared, the link a phone's share left for the window (see shared.go)
+	sharedMu sync.Mutex
+	shared   string
+
 	// saveMu serialises writes to gui.json, so two saves can't race a rename
 	saveMu sync.Mutex
 	// dirty is a one-slot signal: a pending signal already covers any number
@@ -299,6 +303,8 @@ type State struct {
 	FilenameTemplateWarning string `json:"filenameTemplateWarning"`
 	// CanShare is set on a phone once the last run saved files, which ShareLast shares
 	CanShare bool `json:"canShare"`
+	// SharedPending is set while a link a phone shared waits for the window (TakeSharedURL)
+	SharedPending bool `json:"sharedPending"`
 }
 
 // VolumesDTO is the Volumes box ("" for the site's own volumes), the site's
@@ -456,6 +462,7 @@ func (a *App) State() State {
 	if sum := c.Summary(); sum != nil && isMobile() && len(sum.Files) > 0 {
 		st.CanShare = true
 	}
+	st.SharedPending = a.sharedPending()
 	st.LoadedLanguage, st.LoadedScanlator = c.LoadedFilters()
 	st.Volumes.Text, st.Volumes.Site, st.Volumes.Listed = c.Volumes()
 	language, scanlator := c.Filters()

@@ -111,6 +111,20 @@ func (r *wailsRuntime) ChooseDirectory(title, defaultDir string) (string, error)
 	return dialog.PromptForSingleSelection()
 }
 
+// listenShared hands the text Android's MainActivity emits as "md:sharedText"
+// (`{"text": …}`) to the app. The event has no other payload, so a malformed one is dropped.
+func listenShared(wapp *application.App, app *App) {
+	wapp.Event.On("md:sharedText", func(e *application.CustomEvent) {
+		data, ok := e.Data.(map[string]any)
+		if !ok {
+			return
+		}
+		if text, ok := data["text"].(string); ok {
+			app.receiveShared(text)
+		}
+	})
+}
+
 // installMenu sets the macOS menu to App, Edit and Window. Wails' defaults add
 // View > Reload (Cmd+R), About and Services, which the app leaves out.
 // Elsewhere no menu is set.

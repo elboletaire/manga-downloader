@@ -527,6 +527,11 @@ export interface State {
      * CanShare is set on a phone once the last run saved files, which ShareLast shares
      */
     "canShare": boolean;
+
+    /**
+     * SharedPending is set while a link a phone shared waits for the window (TakeSharedURL)
+     */
+    "sharedPending": boolean;
 }
 
 /**
