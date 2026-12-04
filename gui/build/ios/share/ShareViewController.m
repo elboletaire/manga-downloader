@@ -116,15 +116,26 @@ static NSURL *MDWebLinkInText(id item) {
     while (responder != nil && ![responder isKindOfClass:application]) {
         responder = responder.nextResponder;
     }
-    if (responder == nil || target == nil) {
+    // the open's callback and a one-second fallback both run on the main queue, so
+    // the first to arrive completes the request and the other does nothing
+    __block BOOL finished = NO;
+    void (^finishOnce)(void) = ^{
+        if (finished) {
+            return;
+        }
+        finished = YES;
         completion();
+    };
+    if (responder == nil || target == nil) {
+        finishOnce();
         return;
     }
-    void (^done)(BOOL) = ^(BOOL __unused opened) {
-        dispatch_async(dispatch_get_main_queue(), completion);
+    void (^opened)(BOOL) = ^(BOOL __unused success) {
+        dispatch_async(dispatch_get_main_queue(), finishOnce);
     };
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), finishOnce);
     void (*send)(id, SEL, NSURL *, NSDictionary<NSString *, id> *, void (^)(BOOL)) = (void (*)(id, SEL, NSURL *, NSDictionary<NSString *, id> *, void (^)(BOOL)))objc_msgSend;
-    send(responder, NSSelectorFromString(@"openURL:options:completionHandler:"), target, @{}, done);
+    send(responder, NSSelectorFromString(@"openURL:options:completionHandler:"), target, @{}, opened);
 }
 
 @end
