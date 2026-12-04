@@ -166,18 +166,12 @@ public class WailsBridge {
     }
 
     /**
-     * Shutdown the native Go library
+     * Detaches this Activity from the Go side. The Go app outlives the Activity,
+     * since nativeShutdown would quit it and a new Activity can't start it again.
      */
     public void shutdown() {
-        if (!initialized) {
-            return;
-        }
-        try {
-            nativeShutdown();
-            initialized = false;
-        } catch (Exception e) {
-            Log.e(TAG, "Error during shutdown", e);
-        }
+        webView = null;
+        initialized = false;
     }
 
     /**
