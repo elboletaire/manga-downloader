@@ -4,6 +4,6 @@
 
 package main
 
-// The release app's web view isn't inspectable, so the App Store build can't be
+// The release app's web view isn't inspectable, so a release build can't be
 // debugged through Safari's Web Inspector.
 const iosDisableInspectable = true
