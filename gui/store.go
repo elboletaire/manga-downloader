@@ -158,6 +158,16 @@ func defaultPageConcurrency() int {
 	return DefaultPageConcurrency
 }
 
+// defaultFormat is the output format a first run starts from. Apple Books reads
+// EPUB but not CBZ, so an iPhone or iPad starts with EPUB.
+func defaultFormat() string {
+	if platformName() == "ios" {
+		return packer.FormatEPUB
+	}
+
+	return packer.FormatCBZ
+}
+
 // convertImagesDefault is the --convert-images a first run starts from. A phone
 // starts with none: its AVIF decoder runs interpreted there, which is too slow.
 func convertImagesDefault() string {
@@ -185,7 +195,7 @@ func defaultSettings() *grabber.Settings {
 	return &grabber.Settings{
 		MaxConcurrency:   grabber.MaxConcurrency{Chapters: uint8(defaultChapterConcurrency()), Pages: uint8(defaultPageConcurrency())},
 		Retry:            DefaultRetry,
-		Format:           packer.FormatCBZ,
+		Format:           defaultFormat(),
 		ReadingDirection: packer.ReadingDirectionRTL,
 		ConvertImages:    convertImagesDefault(),
 		JPEGQuality:      grabber.JPEGQualityDefault,
@@ -338,8 +348,8 @@ func loadOptions(path string, s *grabber.Settings) error {
 	switch o.Format {
 	case packer.FormatCBZ, packer.FormatCBR, packer.FormatRaw, packer.FormatEPUB, packer.FormatPDF:
 	default:
-		notice.Warn("ignoring the saved format %q, using %q", o.Format, packer.FormatCBZ)
-		o.Format = packer.FormatCBZ
+		notice.Warn("ignoring the saved format %q, using %q", o.Format, defaultFormat())
+		o.Format = defaultFormat()
 	}
 	// the same normalisation core.Validate applies at Start, so a saved "RTL" is kept
 	o.ReadingDirection = packer.NormalizeReadingDirection(o.ReadingDirection)
