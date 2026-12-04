@@ -315,9 +315,11 @@ endif
 # gui/ is its own module, so ./... above never reaches it. The Go checks need
 # the frontend built (it's embedded) and the webview's headers, as build/gui does.
 # gui-test.yaml runs this target, so it's the whole GUI check, -race included
+# the mobile e2e hook is behind its own tag, so the run below never compiles it
 test/gui: build/gui/frontend
 	cd gui && $(GUI_CGO) go vet -tags $(GUI_GO_TAGS) ./...
 	cd gui && $(GUI_CGO) go test -race -tags $(GUI_GO_TAGS) ./...
+	cd gui && $(GUI_CGO) go test -race -tags $(GUI_GO_TAGS),mobilee2e -run E2E .
 	cd gui/frontend && pnpm test
 
 # the website (website/, Vite + TS): its dependencies come from the lock file
