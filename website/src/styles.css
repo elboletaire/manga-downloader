@@ -1152,6 +1152,12 @@ body:has(.lang-banner:not([hidden])) {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* the iOS source URL is longer than a narrow card */
+.platform code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .platform-stats {
   margin-top: 8px;
   margin-bottom: 6px;
