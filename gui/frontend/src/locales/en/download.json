@@ -43,5 +43,9 @@
     "cancelHint": "Chapters already downloading will finish; no new ones start."
   },
   "cancelling": "Cancelling…",
-  "failed": "Can't download: {{error}}"
+  "failed": "Can't download: {{error}}",
+  "keepAlive": {
+    "running": "Downloading",
+    "progress": "Downloading: {{done}} of {{total}} done"
+  }
 }

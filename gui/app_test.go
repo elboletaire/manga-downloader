@@ -27,6 +27,44 @@ type fakeSink struct {
 	picked []string
 	titles []string
 	opened []string
+	shared [][]string
+	// keeps are the KeepAlive calls, in order
+	keeps []keepAliveCall
+}
+
+// keepAliveCall is one KeepAlive call the fake sink got
+type keepAliveCall struct {
+	on   bool
+	text string
+}
+
+// Share records the files shared
+func (f *fakeSink) Share(paths []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.shared = append(f.shared, paths)
+	return nil
+}
+
+// KeepAlive records the call
+func (f *fakeSink) KeepAlive(on bool, text string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.keeps = append(f.keeps, keepAliveCall{on, text})
+}
+
+// KeepAliveText records an update as a call that's on
+func (f *fakeSink) KeepAliveText(text string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.keeps = append(f.keeps, keepAliveCall{true, text})
+}
+
+// keepAliveCalls returns the KeepAlive calls so far
+func (f *fakeSink) keepAliveCalls() []keepAliveCall {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]keepAliveCall(nil), f.keeps...)
 }
 
 type fakeEvent struct {

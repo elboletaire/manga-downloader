@@ -15,6 +15,8 @@ const bound = vi.hoisted(() => ({
   Selection: vi.fn(),
   State: vi.fn(),
   OpenURL: vi.fn(),
+  ShareLast: vi.fn(),
+  SetKeepAliveText: vi.fn(),
 }));
 
 vi.mock('../bindings/github.com/elboletaire/manga-downloader/gui/app', () => bound);
@@ -90,6 +92,27 @@ describe('createWailsApi', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(bound.OpenURL).toHaveBeenCalledWith('https://example.com');
+  });
+
+  it('shares the last run through the backend', async () => {
+    bound.ShareLast.mockResolvedValue(undefined);
+
+    await expect(createWailsApi().shareLast()).resolves.toBeUndefined();
+    expect(bound.ShareLast).toHaveBeenCalledOnce();
+  });
+
+  it('sends the keep-alive text through the backend', async () => {
+    bound.SetKeepAliveText.mockResolvedValue(undefined);
+
+    await expect(createWailsApi().setKeepAliveText('Downloading', 'Downloading: {{done}} of {{total}} done')).resolves.toBeUndefined();
+    expect(bound.SetKeepAliveText).toHaveBeenCalledWith('Downloading', 'Downloading: {{done}} of {{total}} done');
+  });
+
+  it('rejects a share with nothing left to share with the Message JSON', async () => {
+    const msg = { key: 'errors.nothingToShare', args: {}, text: 'nothing' };
+    bound.ShareLast.mockRejectedValue(messageError(msg));
+
+    await expect(createWailsApi().shareLast()).rejects.toBe(JSON.stringify(msg));
   });
 
   it('logs a failed open instead of rejecting', async () => {

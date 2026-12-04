@@ -37,5 +37,7 @@
   "mobileFolder": "elegir y abrir carpetas no está disponible en la app móvil",
   "mobileLibrary": "la biblioteca no está disponible en la app móvil",
   "mobileBrowser": "este sitio necesita un navegador de escritorio, que la app móvil no puede ejecutar",
-  "badURL": "solo se pueden abrir enlaces http y https"
+  "badURL": "solo se pueden abrir enlaces http y https",
+  "nothingToShare": "no queda ningún archivo guardado para compartir: la última descarga no guardó ninguno, o se han movido",
+  "shareDesktop": "compartir archivos solo está disponible en la app móvil"
 }

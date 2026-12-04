@@ -577,6 +577,20 @@ describe('mockSetupFrom', () => {
     expect(mockSetupFrom('?epub').epub).toBe(true);
   });
 
+  it('shares a finished run on a phone, and refuses on desktop or with nothing saved', async () => {
+    const phone = createMockApi({ scenario: 'done', platform: 'android' });
+    expect((await phone.state()).canShare).toBe(true);
+    await expect(phone.shareLast()).resolves.toBeUndefined();
+
+    const desktop = createMockApi('done');
+    expect((await desktop.state()).canShare).toBe(false);
+    expect(JSON.parse(String(await desktop.shareLast().catch((e: string) => e))).key).toBe('errors.shareDesktop');
+
+    const none = createMockApi({ scenario: 'empty', platform: 'ios' });
+    expect((await none.state()).canShare).toBe(false);
+    expect(JSON.parse(String(await none.shareLast().catch((e: string) => e))).key).toBe('errors.nothingToShare');
+  });
+
   it('reports a phone platform for ?platform=android or ios, and the desktop otherwise', () => {
     expect(mockSetupFrom('?platform=android').platform).toBe('android');
     expect(mockSetupFrom('?mock&platform=ios').platform).toBe('ios');

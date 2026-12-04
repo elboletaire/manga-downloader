@@ -298,6 +298,14 @@ export function SetCheckUpdates(on: boolean): $CancellablePromise<void> {
 }
 
 /**
+ * SetKeepAliveText sets the phone notification's text from the window's
+ * translation: running with no count, progress with {{done}} and {{total}}
+ */
+export function SetKeepAliveText(running: string, progress: string): $CancellablePromise<void> {
+    return $Call.ByID(1835334884, running, progress);
+}
+
+/**
  * SetLibraryDefault sets key in the file's defaults. A value that is the setting's
  * built-in default clears the key instead, except for output-dir, which is always
  * written.
@@ -395,6 +403,15 @@ export function SetUILanguage(lang: string): $CancellablePromise<void> {
  */
 export function SetVolumes(text: string): $CancellablePromise<void> {
     return $Call.ByID(353648130, text);
+}
+
+/**
+ * ShareLast opens the share sheet with the files the last run saved, the phone's
+ * stand-in for OpenFolder. It's refused on desktop, and fails when no saved file
+ * is still on disk.
+ */
+export function ShareLast(): $CancellablePromise<void> {
+    return $Call.ByID(2732508496);
 }
 
 /**

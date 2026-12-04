@@ -36,6 +36,10 @@ export interface Api {
   /** Asks for the output folder with the picker titled title; "" when cancelled */
   chooseFolder(title: string): Promise<string>;
   openFolder(): Promise<void>;
+  /** Opens the share sheet with the last run's saved files; a phone only. Rejects when none is still on disk */
+  shareLast(): Promise<void>;
+  /** The phone's keep-alive notification text: running with no count, progress with {{done}} and {{total}} */
+  setKeepAliveText(running: string, progress: string): Promise<void>;
   /** Opens the URL in the system's browser, never in the window */
   openURL(url: string): void;
   /** The clipboard's text, for the Paste button; rejects when the runtime isn't there */
@@ -202,6 +206,8 @@ export function createWailsApi(): Api {
     setVolumes: (text) => call(app.SetVolumes(text)),
     chooseFolder: (title) => call(app.ChooseFolder(title)),
     openFolder: () => call(app.OpenFolder()),
+    shareLast: () => call(app.ShareLast()),
+    setKeepAliveText: (running, progress) => call(app.SetKeepAliveText(running, progress)),
     // the backend opens it: the JS runtime's browser call can't reach a phone's opener
     openURL: (url) => {
       // every caller passes a fixed link, so a refusal here is a bug to log, not to show

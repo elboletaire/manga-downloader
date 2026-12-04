@@ -55,6 +55,34 @@ func (r *wailsRuntime) OpenURL(link string) error {
 	return app.Browser.OpenURL(link)
 }
 
+// Share implements sink. Wails' own share takes text and one URL, so the files
+// go through shareFiles, which is per platform.
+func (r *wailsRuntime) Share(paths []string) error {
+	if !isMobile() {
+		return uiErr("errors.shareDesktop", nil, nil)
+	}
+
+	return shareFiles(paths)
+}
+
+// KeepAlive implements sink: the screen stays awake on both phones, and Android
+// also runs its foreground service. Desktop does nothing.
+func (r *wailsRuntime) KeepAlive(on bool, text string) {
+	if !isMobile() {
+		return
+	}
+	application.Mobile.SetKeepAwake(on)
+	keepAliveService(on, text)
+}
+
+// KeepAliveText implements sink: a phone's running keep-alive shows the new text
+func (r *wailsRuntime) KeepAliveText(text string) {
+	if !isMobile() {
+		return
+	}
+	keepAliveUpdate(text)
+}
+
 // Emit implements sink
 func (r *wailsRuntime) Emit(event string, data any) {
 	if app, _ := r.get(); app != nil {

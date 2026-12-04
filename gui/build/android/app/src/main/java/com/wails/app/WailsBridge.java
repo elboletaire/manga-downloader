@@ -52,6 +52,7 @@ import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.fragment.app.FragmentActivity;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
@@ -59,6 +60,8 @@ import androidx.security.crypto.MasterKey;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.util.ArrayList;
 import java.util.Locale;
 import java.util.concurrent.Executor;
 
@@ -440,12 +443,18 @@ public class WailsBridge {
     // MARK: - Mobile features (Phase A)
 
     /**
-     * Present the Android share chooser. json: {"text": "...", "url": "..."}.
+     * Present the Android share chooser. json: {"text": "...", "url": "..."}, or
+     * {"files": ["/path", ...]} to share files. Wails' own share takes only text.
      */
     public void share(final String json) {
         mainHandler.post(() -> {
             try {
                 JSONObject opts = new JSONObject(json);
+                JSONArray files = opts.optJSONArray("files");
+                if (files != null && files.length() > 0) {
+                    shareFiles(files);
+                    return;
+                }
                 String text = opts.optString("text", "");
                 String url = opts.optString("url", "");
                 StringBuilder body = new StringBuilder();
@@ -465,6 +474,56 @@ public class WailsBridge {
                 Log.e(TAG, "share failed", e);
             }
         });
+    }
+
+    /**
+     * Share files through the FileProvider, as content URIs the receiver is granted
+     * read access to. The FileProvider's paths (res/xml/file_paths.xml) cover the
+     * downloads folder; a file outside them throws and the share is logged.
+     */
+    private void shareFiles(JSONArray paths) throws Exception {
+        ArrayList<Uri> uris = new ArrayList<>();
+        String type = null;
+        boolean sameType = true;
+        for (int i = 0; i < paths.length(); i++) {
+            File file = new File(paths.getString(i));
+            uris.add(FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", file));
+            String fileType = mimeOf(file.getName());
+            if (type == null) {
+                type = fileType;
+            } else if (!type.equals(fileType)) {
+                sameType = false;
+            }
+        }
+        boolean multiple = uris.size() > 1;
+        Intent send = new Intent(multiple ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
+        send.setType(sameType ? type : "*/*");
+        if (multiple) {
+            send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        } else {
+            send.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+        }
+        // the clip carries the URIs too, which is how the chooser passes the read grant on
+        ClipData clip = ClipData.newRawUri("", uris.get(0));
+        for (int i = 1; i < uris.size(); i++) {
+            clip.addItem(new ClipData.Item(uris.get(i)));
+        }
+        send.setClipData(clip);
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Intent chooser = Intent.createChooser(send, null);
+        chooser.setClipData(clip);
+        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        activity.startActivity(chooser);
+    }
+
+    /** The MIME type of the archives and books the app saves, octet-stream for the rest. */
+    private static String mimeOf(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".cbz")) return "application/vnd.comicbook+zip";
+        if (lower.endsWith(".cbr")) return "application/vnd.comicbook-rar";
+        if (lower.endsWith(".epub")) return "application/epub+zip";
+        if (lower.endsWith(".pdf")) return "application/pdf";
+        return "application/octet-stream";
     }
 
     /**
@@ -1261,18 +1320,24 @@ public class WailsBridge {
     }
 
     /**
-     * Start a foreground service that keeps the process alive for long-running
-     * background work (with an ongoing notification). json: {"title","text"}.
+     * Starts the service with {"title","text"}; with "update": true it only changes the
+     * running service's text (the only path Go can reach).
      */
     public void startForegroundService(final String json) {
         mainHandler.post(() -> {
             try {
                 String title = "Wails", text = "Running in the background";
+                boolean update = false;
                 try {
                     JSONObject o = new JSONObject(json);
                     title = o.optString("title", title);
                     text = o.optString("text", text);
+                    update = o.optBoolean("update", false);
                 } catch (Exception ignored) {
+                }
+                if (update) {
+                    updateForegroundNotification(title, text);
+                    return;
                 }
                 if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
                         "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
@@ -1291,16 +1356,36 @@ public class WailsBridge {
         });
     }
 
-    /** Stop the foreground service. */
+    /**
+     * Stop the foreground service. It's sent as a start, not stopService, so the
+     * service still gets its startForeground when the start before it is pending.
+     */
     public void stopForegroundService() {
         mainHandler.post(() -> {
             try {
-                activity.stopService(new Intent(activity, WailsForegroundService.class));
+                Intent i = new Intent(activity, WailsForegroundService.class);
+                i.setAction(WailsForegroundService.ACTION_STOP);
+                activity.startService(i);
                 emitEvent("android:foregroundService", "{\"running\":false}");
             } catch (Exception e) {
                 Log.e(TAG, "stopForegroundService failed", e);
             }
         });
+    }
+
+    /**
+     * Change the text of the running service's notification in place, asking for no
+     * permission. Before the service is up the text waits for its start, so it's not lost.
+     */
+    private void updateForegroundNotification(String title, String text) {
+        if (!WailsForegroundService.running) {
+            WailsForegroundService.pendingTitle = title;
+            WailsForegroundService.pendingText = text;
+            return;
+        }
+        NotificationManager nm = (NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.notify(WailsForegroundService.NOTIFICATION_ID,
+                WailsForegroundService.buildNotification(activity, title, text));
     }
 
     /**

@@ -727,6 +727,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateDefault: TEMPLATE_DEFAULT,
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
+    canShare: platform !== 'desktop' && summary !== null && (summary.saved > 0 || summary.bundle !== ''),
     library: libraryStateOf(),
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
@@ -1456,6 +1457,18 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     },
     async openFolder() {
       pushLog('info', `would open ${options.outputDir} (mock)`);
+    },
+    async setKeepAliveText() {
+      // the notification is the phone's; the mock has none
+    },
+    async shareLast() {
+      if (platform === 'desktop') {
+        throw reject('errors.shareDesktop');
+      }
+      if (summary === null || (summary.saved === 0 && summary.bundle === '')) {
+        throw reject('errors.nothingToShare');
+      }
+      pushLog('info', `would share the last run's files (mock)`);
     },
     openURL(url) {
       window.open(url, '_blank', 'noopener');
