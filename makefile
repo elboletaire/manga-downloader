@@ -88,10 +88,9 @@ GOARCH ?= $(shell go env GOARCH)
 # Info.plist. Empty builds 0.0.0, the version in gui/build/config.yml
 PRODUCT_VERSION ?=
 GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
-# the iOS app: the simulator and ad-hoc signing by default. IOS_PLATFORM=device
-# picks the device SDK and, with IOS_PROFILE, the entitlements (package/gui/ios
-# makes the .ipa). IOS_DEBUG drops production, which turns on Wails' verbose iOS
-# logging and dev logger (the Web Inspector is on either way). GUI_EXTRA_TAGS adds tags.
+# the iOS app: the simulator and ad-hoc signing by default. IOS_PLATFORM=device picks the device
+# SDK and, with IOS_PROFILE, the entitlements (package/gui/ios makes the .ipa). IOS_DEBUG drops
+# production: verbose logging, the dev logger and an inspectable web view. GUI_EXTRA_TAGS adds tags.
 IOS_TAGS = $(if $(IOS_DEBUG),$(BUILD_TAGS),$(GUI_MOBILE_TAGS))
 IOS_MIN ?= 16.0
 IOS_PLATFORM ?= simulator

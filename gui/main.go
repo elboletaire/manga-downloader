@@ -65,6 +65,7 @@ func main() {
 			BackgroundColour:          startupBackground(),
 			DisableInputAccessoryView: true,
 			DisableLinkPreview:        true,
+			DisableInspectable:        iosDisableInspectable,
 		},
 	})
 	installMenu(wapp)
