@@ -10,15 +10,12 @@ on:
       - "README.md"
       # the site bundles the demo GIFs from it
       - "assets/demos/**"
-      # the store listings are checked against the README's site table
-      - "packaging/store/**"
       - ".github/workflows/website-test.yaml"
   pull_request:
     paths:
       - "website/**"
       - "README.md"
       - "assets/demos/**"
-      - "packaging/store/**"
       - ".github/workflows/website-test.yaml"
 
 jobs:
@@ -38,5 +35,3 @@ jobs:
           cache-dependency-path: website/pnpm-lock.yaml
 
       - run: make check/website
-
-      - run: make check/store

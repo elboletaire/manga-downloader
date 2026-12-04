@@ -35,8 +35,6 @@ Copy `drawable/*.xml` to `res/drawable/`, and write `res/mipmap-anydpi-v26/ic_la
 </adaptive-icon>
 ```
 
-The background drawable is a gradient (`aapt:attr`, fine from API 24, and the adaptive icon is API 26+). Where one colour is needed instead (a `@color/ic_launcher_background`, the Play listing), use Lavender mist `#F6F2FF`.
+The background drawable is a gradient (`aapt:attr`, fine from API 24, and the adaptive icon is API 26+). Where one colour is needed instead (a `@color/ic_launcher_background`), use Lavender mist `#F6F2FF`.
 
 With a `minSdk` under 26, render the legacy icons to `res/mipmap-<density>/ic_launcher.png` and `ic_launcher_round.png`: 48px (mdpi), 72 (hdpi), 96 (xhdpi), 144 (xxhdpi) and 192 (xxxhdpi), for example `resvg -w 96 ic_launcher_legacy.svg ic_launcher.png`. With `minSdk` 26 or higher they aren't needed.
-
-The Play Store icon is a 512² PNG without transparency: render `../appicon-ios.svg` at 512, since Play applies its own mask as iOS does.

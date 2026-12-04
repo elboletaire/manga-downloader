@@ -122,7 +122,7 @@ ANDROID_NDK ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/ndk/*)))
 ANDROID_ARCH ?= arm64
 ANDROID_ARCHS ?= $(ANDROID_ARCH)
 ANDROID_MIN_SDK ?= 30
-# ANDROID_RELEASE=1 builds the signed release APKs (one per ABI) and the AAB
+# ANDROID_RELEASE=1 builds the signed release APKs (one per ABI)
 ANDROID_RELEASE ?=
 ANDROID_HOST = $(if $(filter Darwin,$(shell uname -s)),darwin,linux)-x86_64
 # the versionCode Gradle gets: major*10000 + minor*100 + patch, so 9.9.9 is 90909
@@ -131,16 +131,16 @@ ANDROID_GRADLE = cd build/android && JAVA_HOME="$(JAVA_HOME)" ANDROID_HOME="$(AN
 	-PversionName=$(GUI_VERSION)$(if $(ANDROID_VERSION_CODE), -PversionCode=$(ANDROID_VERSION_CODE))
 ANDROID_APK = gui/build/bin/android/manga-downloader.apk
 # the release outputs: an APK per ARCHS entry (Gradle also splits the unused ABI, so only
-# the listed ones are copied), the unsplit AAB and the R8 mapping. The first APK also becomes
+# the listed ones are copied) and the R8 mapping. The first APK also becomes
 # ANDROID_APK, so run/gui/android installs the release. Run from the root, after build/gui/android's cd ..
 ANDROID_FIRST_ABI = $(if $(filter arm64,$(firstword $(ANDROID_ARCHS))),arm64-v8a,x86_64)
-# Play requires 16 KB page-aligned native libraries; zipalign -P checks each APK with the newest build-tools
+# 16 KB-page devices (Android 15+) need page-aligned native libraries; zipalign -P checks each APK with the newest build-tools
 ANDROID_ZIPALIGN = $$(ls -d '$(ANDROID_HOME)'/build-tools/* | sort -V | tail -1)/zipalign
 ANDROID_RELEASE_COPY = for arch in $(ANDROID_ARCHS); do \
 	case $$arch in arm64) abi=arm64-v8a;; x86_64) abi=x86_64;; esac && \
 	cp gui/build/android/app/build/outputs/apk/release/app-$$abi-release.apk gui/build/bin/android/manga-downloader-$$abi.apk || exit 1; \
 	$(ANDROID_ZIPALIGN) -c -P 16 4 gui/build/bin/android/manga-downloader-$$abi.apk || { echo "$$abi APK isn't 16 KB page aligned" >&2; exit 1; }; \
-	done && cp gui/build/android/app/build/outputs/bundle/release/app-release.aab gui/build/bin/android/manga-downloader.aab && \
+	done && \
 	cp gui/build/android/app/build/outputs/mapping/release/mapping.txt gui/build/bin/android/manga-downloader-mapping.txt && \
 	cp gui/build/bin/android/manga-downloader-$(ANDROID_FIRST_ABI).apk $(ANDROID_APK)
 ANDROID_PACKAGE = com.github.elboletaire.mangadownloader
@@ -288,8 +288,8 @@ build/gui/ios: check/gui/ios build/gui/frontend
 	IOS_KEYCHAIN="$(IOS_KEYCHAIN)" IOS_SHARE_PROFILE="$(IOS_SHARE_PROFILE_PATH)" "$(CURDIR)/scripts/ios-bundle.sh" "$$app" $(IOS_SDK) "$(CODESIGN_IDENTITY)" "$(IOS_PROFILE_PATH)" && \
 	codesign --verify --deep --strict "$$app"
 
-# the device build zipped as an .ipa for App Store Connect (macOS only). Signing is
-# the part that decides upload: see IOS_PROFILE and CODESIGN_IDENTITY above.
+# the device build zipped as an .ipa (macOS only). CODESIGN_IDENTITY=- gives the ad-hoc IPA
+# AltStore and SideStore re-sign: see IOS_PROFILE and CODESIGN_IDENTITY above.
 package/gui/ios: override IOS_PLATFORM = device
 package/gui/ios: build/gui/ios
 	plat=$$(plutil -extract CFBundleSupportedPlatforms.0 raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
@@ -347,7 +347,6 @@ build/gui/android: check/android
 			-ldflags="$(GUI_GO_LDFLAGS)" -o build/android/app/src/main/jniLibs/$$abi/libwails.so . || exit 1; \
 	done && \
 	($(ANDROID_GRADLE) $(if $(ANDROID_RELEASE),-PabiSplits assembleRelease,assembleDebug)) && \
-	$(if $(ANDROID_RELEASE),($(ANDROID_GRADLE) bundleRelease) && ) \
 	cd .. && $(if $(ANDROID_RELEASE),$(ANDROID_RELEASE_COPY),cp gui/build/android/app/build/outputs/apk/debug/app-debug.apk $(ANDROID_APK))
 
 # starts the AVD (creating it when it's missing) unless a device is attached,
@@ -406,10 +405,6 @@ test/website: install/website
 # the tests, then the build, with one install: what website-test.yaml and pages.yaml run
 check/website: install/website
 	cd website && pnpm test && pnpm build
-
-# the store listings' length limits and the banned third-party names (no install: plain node)
-check/store:
-	node packaging/store/check.mjs
 
 install/worker:
 	cd worker && pnpm install --frozen-lockfile

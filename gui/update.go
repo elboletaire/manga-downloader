@@ -110,10 +110,9 @@ func (c *Controller) claimUpdateCheck() bool {
 	return true
 }
 
-// shouldCheckUpdates is whether the update check runs: never for a dev build
-// (no release tag, e.g. the makefile's "develop"), nor when the user turned it off,
-// nor on a phone or tablet, where the app store updates the app and the
-// desktop release offered would be the wrong build
+// shouldCheckUpdates is whether the update check runs: never for a dev build (no release tag),
+// nor when the user turned it off, nor on a phone or tablet, which update by a newer APK or
+// AltStore/SideStore, where the desktop release offered would be the wrong build
 func shouldCheckUpdates(tag string, prefs PrefsDTO) bool {
 	return update.IsRelease(tag) && prefs.CheckUpdates && !isMobile()
 }
