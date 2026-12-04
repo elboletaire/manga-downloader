@@ -40,6 +40,8 @@
 // ?platform=android|ios reports that phone platform (State.platform: the touch layout, without
 // the Library, the folder picker or the browser window); any other value, or none, is the
 // desktop. With done, a phone shows Share where the desktop has Open folder (scenario=done&platform=android).
+// ?shared=<url> starts with a link a phone shared (State.sharedPending) until takeSharedURL takes it, as the
+// share extension hands it over; the window loads it once.
 //
 // &site= picks what the series lists for the two filters: multi (the default:
 // languages ca, en, es with All, the window's language shown by default, no groups), plus
@@ -227,6 +229,8 @@ export interface MockSetup {
   uiLanguage: LangPref;
   /** The platform the window reports (?platform=android|ios; the desktop otherwise) */
   platform: Platform;
+  /** A link a phone shared, waiting for the window (?shared=); "" for none */
+  shared: string;
 }
 
 /** What the mock series offers for each filter; null when the site lists none */
@@ -357,6 +361,7 @@ export function mockSetupFrom(search: string): MockSetup {
     startOnLibrary: params.has('startlibrary'),
     uiLanguage: uiLanguageFrom(search),
     platform: platformFrom(search),
+    shared: params.get('shared') ?? '',
   };
 }
 
@@ -533,6 +538,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     startOnLibrary,
     uiLanguage,
     platform,
+    shared,
   } = {
     scenario: 'empty' as Scenario,
     freeze: false,
@@ -553,6 +559,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     startOnLibrary: false,
     uiLanguage: 'en' as LangPref,
     platform: 'desktop' as Platform,
+    shared: '',
     ...(typeof setup === 'string' ? { scenario: setup } : setup),
   };
   // the window's language: the one a multi site shows and lists in
@@ -624,6 +631,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     return library;
   };
   let url = '';
+  // a shared link waits until takeSharedURL takes it
+  let sharedLink = shared;
   let loading = false;
   let loadError: Message | undefined;
   let loaded = false;
@@ -761,6 +770,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
     canShare: platform !== 'desktop' && summary !== null && (summary.saved > 0 || summary.bundle !== ''),
+    sharedPending: sharedLink !== '',
     library: libraryStateOf(),
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
@@ -1504,6 +1514,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         throw reject('errors.nothingToShare');
       }
       pushLog('info', `would share the last run's files (mock)`);
+    },
+    async takeSharedURL() {
+      const link = sharedLink;
+      sharedLink = '';
+      push();
+
+      return link;
     },
     openURL(url) {
       window.open(url, '_blank', 'noopener');

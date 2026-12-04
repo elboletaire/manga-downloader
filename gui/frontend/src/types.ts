@@ -170,6 +170,8 @@ export interface State {
   filenameTemplateWarning: string;
   /** A phone whose last run saved files: shareLast can share them */
   canShare: boolean;
+  /** A link a phone shared waits for the window (takeSharedURL) */
+  sharedPending?: boolean;
   prefs: Prefs;
   library: LibraryState;
 }

@@ -562,6 +562,7 @@ describe('mockSetupFrom', () => {
       startOnLibrary: false,
       uiLanguage: 'en',
       platform: 'desktop',
+      shared: '',
     });
     expect(mockSetupFrom('?nosimple').simpleStart).toBe(false);
     expect(mockSetupFrom('?startlibrary').startOnLibrary).toBe(true);

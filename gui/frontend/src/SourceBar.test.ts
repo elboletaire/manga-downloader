@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider } from './i18n/react';
 import { createMockApi } from './mock';
+import { shouldAutoLoad } from './autoLoad';
 import { pasteValue, SourceBar } from './SourceBar';
 import { isMac, shortcutLabel } from './settingsShortcut';
 import type { State } from './types';
@@ -195,5 +196,21 @@ describe('SourceBar settings button', () => {
 
     expect(markup).toContain(`aria-label="Ajustes (${shortcutLabel(isMac())})"`);
     expect(markup).toContain('aria-expanded="false"');
+  });
+});
+
+describe('a shared link loads like a pasted one', () => {
+  const SHARED = 'https://mangadex.org/title/abc-123/one-piece';
+
+  it('loads when the window is idle and the link is new', () => {
+    expect(shouldAutoLoad(SHARED, { url: '', busy: false }, { pasted: true })).toBe(true);
+  });
+
+  it('stays in the box while a load runs', () => {
+    expect(shouldAutoLoad(SHARED, { url: '', busy: true }, { pasted: true })).toBe(false);
+  });
+
+  it('does not reload the series already loaded', () => {
+    expect(shouldAutoLoad(SHARED, { url: SHARED, busy: false }, { pasted: true })).toBe(false);
   });
 });

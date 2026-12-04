@@ -38,6 +38,8 @@ export interface Api {
   openFolder(): Promise<void>;
   /** Opens the share sheet with the last run's saved files; a phone only. Rejects when none is still on disk */
   shareLast(): Promise<void>;
+  /** Takes the link a phone shared and clears it; "" when none waits, so the window loads it once */
+  takeSharedURL(): Promise<string>;
   /** The phone's keep-alive notification text: running with no count, progress with {{done}} and {{total}} */
   setKeepAliveText(running: string, progress: string): Promise<void>;
   /** Opens the URL in the system's browser, never in the window */
@@ -207,6 +209,7 @@ export function createWailsApi(): Api {
     chooseFolder: (title) => call(app.ChooseFolder(title)),
     openFolder: () => call(app.OpenFolder()),
     shareLast: () => call(app.ShareLast()),
+    takeSharedURL: () => call(app.TakeSharedURL()),
     setKeepAliveText: (running, progress) => call(app.SetKeepAliveText(running, progress)),
     // the backend opens it: the JS runtime's browser call can't reach a phone's opener
     openURL: (url) => {

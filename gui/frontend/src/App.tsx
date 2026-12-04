@@ -28,7 +28,7 @@ import { SHARE_IDLE, shareLast, type ShareControl } from './share';
 import { SettingsDialog } from './SettingsDialog';
 import { Sheet } from './Sheet';
 import { useBackClosesSheet } from './sheetHistory';
-import { SourceBar } from './SourceBar';
+import { SourceBar, type SharedLink } from './SourceBar';
 import { phonePanelProps, useTablet } from './tablet';
 import { isMac, shouldToggleSettings } from './settingsShortcut';
 import { bootView, hasWork, nextView, type View } from './startView';
@@ -86,6 +86,25 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   const [updateStart, setUpdateStart] = useState<UpdateStart>('idle');
   // set while a start's call is in flight, so a second click returns before the lock has rendered
   const starting = useRef(false);
+  // a link a phone shared: the window takes it once, and the source bar loads it
+  const [incoming, setIncoming] = useState<SharedLink>();
+  const sharedPending = state?.sharedPending ?? false;
+  useEffect(() => {
+    if (!sharedPending) return;
+    // no cleanup: the take's own push turns sharedPending off before this call's result comes back
+    api.takeSharedURL().then(
+      (url) => {
+        if (url === '') return;
+        setIncoming((prev) => ({ url, n: (prev?.n ?? 0) + 1 }));
+        setOptionsOpen(false);
+        setSettingsOpen(false);
+        setLogOpen(false);
+        setSection('series');
+        setTab('options');
+      },
+      () => undefined,
+    );
+  }, [sharedPending, api]);
   // a push may show the run, which keeps the button locked on its own (see startLocked)
   useEffect(() => {
     if (state !== null) setUpdateStart((start) => pushedStart(start, state.library.running));
@@ -370,6 +389,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       <div className="view" hidden={section !== 'series'}>
       <SourceBar
         state={state}
+        incoming={incoming}
         onLoad={load}
         readClipboard={() => api.readClipboard()}
         onClear={clear}
