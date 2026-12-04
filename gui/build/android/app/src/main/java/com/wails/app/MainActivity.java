@@ -116,9 +116,12 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // Phones stay portrait; the lock must be set before the first layout pass.
+        // Set before the first layout pass. The else clears a lock kept across a
+        // recreate, e.g. a foldable unfolded into the tablet-sized layout.
         if (getResources().getBoolean(R.bool.portrait_only)) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
