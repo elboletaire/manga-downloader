@@ -98,11 +98,15 @@ IOS_SIM ?= iPhone 18 Pro
 CODESIGN_IDENTITY ?= -
 IOS_DEBUG ?=
 # a device build with a real CODESIGN_IDENTITY needs IOS_PROFILE (a .mobileprovision);
-# IOS_KEYCHAIN is the keychain codesign signs with, empty for the default search list
+# IOS_KEYCHAIN is the keychain codesign signs with, empty for the default search list.
+# IOS_SHARE_PROFILE signs the share extension in place of IOS_PROFILE (it must cover it)
 IOS_PROFILE ?=
+IOS_SHARE_PROFILE ?=
 IOS_KEYCHAIN ?=
-# IOS_PROFILE made absolute (~/ expanded, relative to the makefile) before any cd
-IOS_PROFILE_PATH = $(if $(filter ~/%,$(IOS_PROFILE)),$(HOME)/$(patsubst ~/%,%,$(IOS_PROFILE)),$(if $(filter /%,$(IOS_PROFILE)),$(IOS_PROFILE),$(if $(IOS_PROFILE),$(CURDIR)/$(IOS_PROFILE))))
+# a profile path made absolute (~/ expanded, relative to the makefile) before any cd
+ios_abs = $(if $(filter ~/%,$(1)),$(HOME)/$(patsubst ~/%,%,$(1)),$(if $(filter /%,$(1)),$(1),$(if $(1),$(CURDIR)/$(1))))
+IOS_PROFILE_PATH = $(call ios_abs,$(IOS_PROFILE))
+IOS_SHARE_PROFILE_PATH = $(call ios_abs,$(IOS_SHARE_PROFILE))
 IOS_SDK = $(if $(filter device,$(IOS_PLATFORM)),iphoneos,iphonesimulator)
 IOS_TARGET = arm64-apple-ios$(IOS_MIN)$(if $(filter device,$(IOS_PLATFORM)),,-simulator)
 IOS_VERSION_FLAG = $(if $(filter device,$(IOS_PLATFORM)),-miphoneos-version-min=$(IOS_MIN),-mios-simulator-version-min=$(IOS_MIN))
@@ -241,7 +245,9 @@ check/gui/ios:
 	if [ "$(IOS_PLATFORM)" = device ] && [ "$(CODESIGN_IDENTITY)" != - ] && [ -z "$(IOS_PROFILE_PATH)" ]; then \
 		echo "a device build signed with $(CODESIGN_IDENTITY) needs IOS_PROFILE=<path to a .mobileprovision>" >&2; exit 1; fi && \
 	if [ -n "$(IOS_PROFILE_PATH)" ] && [ ! -f "$(IOS_PROFILE_PATH)" ]; then \
-		echo "IOS_PROFILE: no such file: $(IOS_PROFILE_PATH)" >&2; exit 1; fi
+		echo "IOS_PROFILE: no such file: $(IOS_PROFILE_PATH)" >&2; exit 1; fi && \
+	if [ -n "$(IOS_SHARE_PROFILE_PATH)" ] && [ ! -f "$(IOS_SHARE_PROFILE_PATH)" ]; then \
+		echo "IOS_SHARE_PROFILE: no such file: $(IOS_SHARE_PROFILE_PATH)" >&2; exit 1; fi
 
 # gui/build/bin/ios/Manga Downloader.app (macOS only). go build and clang, not
 # wails3 build: its overlay would declare WailsIOSMain again. xcode:gen gives main.m.
@@ -261,6 +267,13 @@ build/gui/ios: check/gui/ios build/gui/frontend
 	-framework UserNotifications -framework AVFoundation -framework CoreLocation \
 	-framework CoreMotion -framework SystemConfiguration -lresolv \
 	-o "$$app/manga-downloader-gui" "$$tmp/xcode/main/main.m" -Wl,-force_load,"$$tmp/manga-downloader-gui.a" && \
+	appex="$$app/PlugIns/MangaDownloaderShare.appex" && mkdir -p "$$appex" && \
+	xcrun -sdk $(IOS_SDK) clang -target $(IOS_TARGET) -isysroot "$$sdk" -fobjc-arc -fapplication-extension \
+	-e _NSExtensionMain -framework Foundation -framework UIKit -framework UniformTypeIdentifiers \
+	-o "$$appex/MangaDownloaderShare" build/ios/share/ShareViewController.m && \
+	cp build/ios/share/Info.plist "$$appex/" && \
+	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$appex/Info.plist" && \
+	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$appex/Info.plist" && \
 	cp -R build/ios/Assets.xcassets "$$tmp/" && \
 	cp build/ios/appicon.png build/ios/appicon-dark.png build/ios/appicon-tinted.png "$$tmp/Assets.xcassets/AppIcon.appiconset/" && \
 	mkdir -p "$$tmp/compiled" && \
@@ -272,8 +285,8 @@ build/gui/ios: check/gui/ios build/gui/frontend
 	/usr/libexec/PlistBuddy -c "Merge $$tmp/partial.plist" "$$app/Info.plist" && \
 	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$app/Info.plist" && \
 	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$app/Info.plist" && \
-	IOS_KEYCHAIN="$(IOS_KEYCHAIN)" "$(CURDIR)/scripts/ios-bundle.sh" "$$app" $(IOS_SDK) "$(CODESIGN_IDENTITY)" "$(IOS_PROFILE_PATH)" && \
-	codesign --verify --strict "$$app"
+	IOS_KEYCHAIN="$(IOS_KEYCHAIN)" IOS_SHARE_PROFILE="$(IOS_SHARE_PROFILE_PATH)" "$(CURDIR)/scripts/ios-bundle.sh" "$$app" $(IOS_SDK) "$(CODESIGN_IDENTITY)" "$(IOS_PROFILE_PATH)" && \
+	codesign --verify --deep --strict "$$app"
 
 # the device build zipped as an .ipa for App Store Connect (macOS only). Signing is
 # the part that decides upload: see IOS_PROFILE and CODESIGN_IDENTITY above.
