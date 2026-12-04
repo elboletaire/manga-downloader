@@ -45,15 +45,15 @@ func TestReceiveSharedTakesTheLinkOnce(t *testing.T) {
 	}
 }
 
-func TestReceiveSharedWithoutLinkClearsThePending(t *testing.T) {
+func TestReceiveSharedWithoutLinkKeepsThePending(t *testing.T) {
 	a, _, _ := newTestApp(t, 1)
 	a.receiveShared("https://a.b/c")
 	a.receiveShared("no link here")
 
-	if a.State().SharedPending {
-		t.Error("a share without a link left a pending link")
+	if !a.State().SharedPending {
+		t.Error("a share without a link cleared the pending link")
 	}
-	if got := a.TakeSharedURL(); got != "" {
-		t.Errorf("TakeSharedURL() = %q, want nothing", got)
+	if got := a.TakeSharedURL(); got != "https://a.b/c" {
+		t.Errorf("TakeSharedURL() = %q, want the earlier link", got)
 	}
 }

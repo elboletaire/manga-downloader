@@ -6,9 +6,10 @@ package main
 
 import "C"
 
+// Attaches Wails' window to the UIScene lifecycle the iOS 27 SDK requires.
 import "github.com/elboletaire/manga-downloader/gui/iosscene"
 
-// Attaches Wails' window to the UIScene lifecycle the iOS 27 SDK requires.
+// init routes text shared through the iOS scene (iosscene) to the app.
 func init() {
 	nativeShared = iosscene.OnShared
 }

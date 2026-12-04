@@ -22,16 +22,16 @@ func sharedURL(text string) string {
 }
 
 // receiveShared keeps the first link of text as the pending share, for the
-// window to take once. A text with no link clears a pending one, the newest share wins.
+// window to take once. A text with no link leaves a pending one alone.
 func (a *App) receiveShared(text string) {
 	link := sharedURL(text)
-	a.sharedMu.Lock()
-	a.shared = link
-	a.sharedMu.Unlock()
-	if link == "" {
-		a.ctrl.addLog(LogInfo, "The shared text has no link")
-	} else {
+	if link != "" {
+		a.sharedMu.Lock()
+		a.shared = link
+		a.sharedMu.Unlock()
 		a.ctrl.addLog(LogInfo, "Opened a shared link: "+link)
+	} else {
+		a.ctrl.addLog(LogInfo, "The shared text has no link")
 	}
 	a.notify()
 }

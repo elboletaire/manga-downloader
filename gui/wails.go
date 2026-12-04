@@ -112,7 +112,7 @@ func (r *wailsRuntime) ChooseDirectory(title, defaultDir string) (string, error)
 }
 
 // listenShared hands the text Android's MainActivity emits as "md:sharedText"
-// (`{"text": …}`) to the app. The event has no other payload, so a malformed one is dropped.
+// (`{"text": …}`) to the app; a malformed payload is ignored.
 func listenShared(wapp *application.App, app *App) {
 	wapp.Event.On("md:sharedText", func(e *application.CustomEvent) {
 		data, ok := e.Data.(map[string]any)
