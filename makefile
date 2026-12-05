@@ -297,6 +297,7 @@ grabber: \
 	grabber/jellycomics \
 	grabber/jnbooks \
 	grabber/jestful \
+	grabber/jjmhw \
 	grabber/jojolands \
 	grabber/jujutsukaisenmanga \
 	grabber/jujutsukaisenonline \
@@ -1872,6 +1873,9 @@ grabber/paradisebl:
 	go run . --browser-visible https://paradise-bl.com/manga/under-the-green-light/ 39
 # rendered in Chrome: Vercel's Security Checkpoint answers plain HTTP with a
 # 429 challenge; the reader's images download over plain HTTP afterwards
+grabber/jjmhw:
+	go run . https://jjmhw.cc/book/1070 1
+
 grabber/joilmang:
 	go run . https://joilmang.com/manga/pererozhdenie-dyadi 80
 grabber/piacomic:
