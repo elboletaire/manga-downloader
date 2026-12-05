@@ -1,4 +1,4 @@
-// The settings dialog: the app-only preferences (language, start view, update check, Books) and
+// The settings dialog: the app-only preferences (language, start view, update check) and
 // the About footer. Controls apply at once, so there is no Save or Cancel.
 
 import { useEffect, useRef, type MouseEvent } from 'react';
@@ -17,7 +17,6 @@ interface Props {
   onCheckUpdates: (on: boolean) => void;
   onSimpleStart: (on: boolean) => void;
   onStartOnLibrary: (on: boolean) => void;
-  onRemoveAfterBooks: (on: boolean) => void;
   onOpenURL: (url: string) => void;
   onError: (msg: string) => void;
 }
@@ -41,7 +40,6 @@ export function SettingsDialog({
   onCheckUpdates,
   onSimpleStart,
   onStartOnLibrary,
-  onRemoveAfterBooks,
   onOpenURL,
   onError,
 }: Props) {
@@ -52,8 +50,6 @@ export function SettingsDialog({
   const mobile = isMobile(state);
   // the backend never checks for updates on a phone (gui/update.go), so there's nothing to switch
   const checksUpdates = !mobile;
-  // Books exists on iOS only, and the setting is app-only: the CLI has no flag for it
-  const books = state.platform === 'ios';
 
   useEffect(() => {
     const el = dialog.current;
@@ -149,17 +145,6 @@ export function SettingsDialog({
             </section>
           )}
 
-          {books && (
-            <section className="opt-group">
-              <h3>{t('settings.books.heading')}</h3>
-              <Switch
-                label={t('settings.books.remove')}
-                description={t('settings.books.removeHint')}
-                checked={state.prefs.removeAfterBooks}
-                onChange={onRemoveAfterBooks}
-              />
-            </section>
-          )}
         </div>
 
         <footer className="settings-about">

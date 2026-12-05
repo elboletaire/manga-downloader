@@ -25,10 +25,5 @@
     "issues": "Informa d'un problema",
     "kofi": "Dona'm suport a Ko-fi",
     "madeBy": "Fet amb amor per <author>{{author}}</author> · © {{years}} · <license>{{license}}</license>"
-  },
-  "books": {
-    "heading": "Llibres",
-    "remove": "Treu de l'app en afegir a Llibres",
-    "removeHint": "Llibres en guarda una còpia pròpia. L'opció Omet els fitxers existents no veu els fitxers trets, així que es tornen a baixar."
   }
 }
