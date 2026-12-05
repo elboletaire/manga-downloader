@@ -42,11 +42,9 @@ type sink interface {
 	ChooseDirectory(title, defaultDir string) (string, error)
 	// OpenURL opens link in the system's browser, or the phone's
 	OpenURL(link string) error
-	// Share opens the system's share sheet with the files at paths (phones only)
+	// Share opens the system's share sheet with the files at paths (phones only).
+	// The app never learns what was picked.
 	Share(paths []string) error
-	// ShareForBooks is Share for one file, and reports the sheet's outcome as
-	// shareFinished(id, ...) (iOS only)
-	ShareForBooks(paths []string, id uint64) error
 	// OpenFiles opens the Files app at folderURL, or shares fallback when it can't
 	// (phones only). An empty folderURL goes straight to the share sheet.
 	OpenFiles(folderURL string, fallback []string) error
@@ -104,12 +102,6 @@ type App struct {
 	sharedMu  sync.Mutex
 	shared    string
 	sharedSeq int
-
-	// booksMu guards books, the file the open share sheet for Books offered, and
-	// booksSeq, the count of such sheets (see books.go)
-	booksMu  sync.Mutex
-	books    *booksHandoff
-	booksSeq uint64
 
 	// saveMu serialises writes to gui.json, so two saves can't race a rename
 	saveMu sync.Mutex
@@ -384,12 +376,11 @@ type JobDTO struct {
 	StatusMsg *Message `json:"statusMsg,omitempty"`
 	// Volume is set on the row of a volume
 	Volume bool `json:"volume"`
-	// File is the row's saved file, in the summary's Dir, while it is still in the
-	// app (phones only)
+	// File is the row's file in the summary's Dir, saved or already there (phones only)
 	File string `json:"file,omitempty"`
-	// Books is "ready" when File can be added to Books and "added" once Books took it
+	// Books is set when File is an EPUB or PDF the row's button can offer to Books
 	// (iOS only)
-	Books string `json:"books,omitempty"`
+	Books bool `json:"books,omitempty"`
 }
 
 // FailureDTO is a line of the run summary's failures
@@ -406,14 +397,12 @@ type SummaryDTO struct {
 	Saved     int    `json:"saved"`
 	Volumes   int    `json:"volumes"`
 	// Parts is set when the volume files are chapters with their parts merged
-	Parts    bool   `json:"parts"`
-	Bundled  bool   `json:"bundled"`
-	Bundle   string `json:"bundle"`
-	Skipped  int    `json:"skipped"`
-	Existing int    `json:"existing"`
-	// BooksRemoved counts the files removed from the app after Books took them
-	BooksRemoved int          `json:"booksRemoved"`
-	Failures     []FailureDTO `json:"failures"`
+	Parts    bool         `json:"parts"`
+	Bundled  bool         `json:"bundled"`
+	Bundle   string       `json:"bundle"`
+	Skipped  int          `json:"skipped"`
+	Existing int          `json:"existing"`
+	Failures []FailureDTO `json:"failures"`
 	// Error is set when a bundle couldn't be written
 	Error string `json:"error"`
 	// ErrorMsg is Error as a message, when the window translates it
@@ -505,9 +494,9 @@ func (a *App) State() State {
 	if alert := c.BrowserAlert(); alert != nil {
 		st.BrowserAlert, st.BrowserAlertMsg = alert.Text, alert
 	}
-	var inApp, inBooks map[string]bool
+	var inApp map[string]bool
 	if sum != nil && isMobile() {
-		inApp, inBooks = setOf(sum.Files), setOf(sum.InBooks)
+		inApp = setOf(append(slices.Clone(sum.Files), sum.ExistingFiles...))
 	}
 	ios := platformName() == "ios"
 	for _, j := range c.Jobs() {
@@ -528,14 +517,7 @@ func (a *App) State() State {
 		if inApp[j.File] {
 			dto.File = j.File
 		}
-		if ios {
-			switch {
-			case inBooks[j.File]:
-				dto.Books = "added"
-			case dto.File != "" && booksFormat([]string{dto.File}):
-				dto.Books = "ready"
-			}
-		}
+		dto.Books = ios && dto.File != "" && booksFormat(dto.File)
 		st.Jobs = append(st.Jobs, dto)
 	}
 
@@ -743,18 +725,6 @@ func (a *App) SetStartOnLibrary(on bool) error {
 	return nil
 }
 
-// SetRemoveAfterBooks sets whether the files Books took are removed from the app.
-// It's iOS-only, never refused while busy, and a no-op elsewhere.
-func (a *App) SetRemoveAfterBooks(on bool) error {
-	if platformName() != "ios" {
-		return nil
-	}
-	a.ctrl.SetPrefs(func(p *PrefsDTO) { p.RemoveAfterBooks = on })
-	a.save()
-
-	return nil
-}
-
 // SetCheckUpdates turns the update check at startup on or off. Turning it off
 // forgets the update found; turning it on checks now, unless a check is still
 // running. It's never refused while busy.
@@ -879,28 +849,6 @@ func (a *App) ShareLast() error {
 	return a.sink.Share(paths)
 }
 
-// AddToBooks opens the share sheet for one saved EPUB or PDF, named as in the
-// summary's files, and removes it after Books takes it when the setting is on.
-// It's refused off iOS and for anything the last run didn't save.
-func (a *App) AddToBooks(name string) error {
-	if platformName() != "ios" {
-		return uiErr("errors.booksUnavailable", nil, nil)
-	}
-	sum := a.ctrl.Summary()
-	if sum == nil || !slices.Contains(sum.Files, name) {
-		return uiErr("errors.nothingToShare", nil, nil)
-	}
-	path := filepath.Join(sum.Dir, name)
-	if !slices.Contains(a.savedPaths(), path) {
-		return uiErr("errors.nothingToShare", nil, nil)
-	}
-	if !booksFormat([]string{name}) {
-		return uiErr("errors.booksUnavailable", nil, nil)
-	}
-
-	return a.startBooksShare(sum.Dir, name, path)
-}
-
 // setOf returns the set of names
 func setOf(names []string) map[string]bool {
 	set := make(map[string]bool, len(names))
@@ -916,8 +864,7 @@ func (a *App) savedPaths() []string {
 	var paths []string
 	if s := a.ctrl.Summary(); s != nil {
 		for _, name := range s.Files {
-			path := filepath.Join(s.Dir, name)
-			if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+			if path := filepath.Join(s.Dir, name); regularFile(path) {
 				paths = append(paths, path)
 			}
 		}
@@ -1080,17 +1027,16 @@ func summaryDTO(s *Summary) *SummaryDTO {
 		return nil
 	}
 	out := &SummaryDTO{
-		Dir:          s.Dir,
-		Cancelled:    s.Cancelled,
-		Saved:        s.Saved,
-		Volumes:      s.Volumes,
-		Parts:        s.Parts,
-		Bundled:      s.Bundled,
-		Bundle:       s.Bundle,
-		Skipped:      s.Skipped,
-		Existing:     s.Existing,
-		BooksRemoved: s.BooksRemoved,
-		Failures:     []FailureDTO{},
+		Dir:       s.Dir,
+		Cancelled: s.Cancelled,
+		Saved:     s.Saved,
+		Volumes:   s.Volumes,
+		Parts:     s.Parts,
+		Bundled:   s.Bundled,
+		Bundle:    s.Bundle,
+		Skipped:   s.Skipped,
+		Existing:  s.Existing,
+		Failures:  []FailureDTO{},
 	}
 	for _, f := range s.Failures {
 		out.Failures = append(out.Failures, FailureDTO{Label: f.Label, Reason: f.Reason, ReasonMsg: f.ReasonMsg})

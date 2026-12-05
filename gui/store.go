@@ -51,9 +51,6 @@ type PrefsDTO struct {
 	// StartOnLibrary is whether a fresh launch opens on the Library view; it turns
 	// SimpleStart off, as the simple view hides the Series | Library switch
 	StartOnLibrary bool `json:"startOnLibrary"`
-	// RemoveAfterBooks is whether the files iOS's Books took are removed from the
-	// app. It's iOS-only and has no CLI flag on purpose.
-	RemoveAfterBooks bool `json:"removeAfterBooks"`
 }
 
 // guiFile is what gui.json holds: the options and the preferences, flat
@@ -64,7 +61,7 @@ type guiFile struct {
 
 // defaultPrefs are the preferences of a first run, and of any key gui.json leaves out
 func defaultPrefs() PrefsDTO {
-	return PrefsDTO{CheckUpdates: true, SimpleStart: true, RemoveAfterBooks: true}
+	return PrefsDTO{CheckUpdates: true, SimpleStart: true}
 }
 
 // validUILanguage reports whether lang is one the window is translated into, or

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/core"
@@ -667,5 +668,23 @@ func TestLoadOptionsUnknownFormatFallsBackToThePlatformDefault(t *testing.T) {
 	}
 	if s.Format != packer.FormatEPUB {
 		t.Errorf("format = %q, want epub", s.Format)
+	}
+}
+
+func TestRemovedBooksSettingIsDroppedOnTheNextSave(t *testing.T) {
+	a, _, prefs := newTestApp(t, 1)
+	if err := os.WriteFile(prefs, []byte(`{"removeAfterBooks": false, "uiLanguage": "ca"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := loadPrefs(prefs); got.UILanguage != "ca" {
+		t.Errorf("prefs %+v, want uiLanguage ca", got)
+	}
+	a.save()
+	data, err := os.ReadFile(prefs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "removeAfterBooks") {
+		t.Errorf("gui.json still holds the removed key: %s", data)
 	}
 }

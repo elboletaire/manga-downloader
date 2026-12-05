@@ -108,16 +108,15 @@ export interface JobDTO {
     "volume": boolean;
 
     /**
-     * File is the row's saved file, in the summary's Dir, while it is still in the
-     * app (phones only)
+     * File is the row's file in the summary's Dir, saved or already there (phones only)
      */
     "file"?: string;
 
     /**
-     * Books is "ready" when File can be added to Books and "added" once Books took it
+     * Books is set when File is an EPUB or PDF the row's button can offer to Books
      * (iOS only)
      */
-    "books"?: string;
+    "books"?: boolean;
 }
 
 /**
@@ -422,12 +421,6 @@ export interface PrefsDTO {
      * SimpleStart off, as the simple view hides the Series | Library switch
      */
     "startOnLibrary": boolean;
-
-    /**
-     * RemoveAfterBooks is whether the files iOS's Books took are removed from the
-     * app. It's iOS-only and has no CLI flag on purpose.
-     */
-    "removeAfterBooks": boolean;
 }
 
 /**
@@ -581,11 +574,6 @@ export interface SummaryDTO {
     "bundle": string;
     "skipped": number;
     "existing": number;
-
-    /**
-     * BooksRemoved counts the files removed from the app after Books took them
-     */
-    "booksRemoved": number;
     "failures": FailureDTO[] | null;
 
     /**

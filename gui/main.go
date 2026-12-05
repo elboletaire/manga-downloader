@@ -50,7 +50,6 @@ func main() {
 		}
 	})
 	app = newApp(ctrl, rt, prefsPath, Tag, versionString())
-	bookApp.Store(app)
 
 	wapp := application.New(application.Options{
 		Name:         "Manga Downloader",
