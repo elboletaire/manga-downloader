@@ -590,7 +590,7 @@ grabber/mangaball:
 	go run . https://mangaball.com/title-detail/baki-gaiden-shin-chiharu-6a5ffe5d90273b5b995225d2/ 1
 grabber/mangadot:
 	go run . https://mangadot.net/manga/229 112
-# the site's JSON API; a chapter behind the latest, since the newest may still be settling
+# the site's JSON API; a mid-series chapter of a finished series
 grabber/manhwaweb:
 	go run . https://manhwaweb.com/manhwa/luckyguy_1686059297358 40
 grabber/mangalib:

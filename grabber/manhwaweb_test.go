@@ -96,6 +96,8 @@ func TestManhwaWebResolveSeriesURL(t *testing.T) {
 		{srv.URL + "/manhwa/luckyguy_1686059297358", "Lucky Guy"},
 		{srv.URL + "/manhwa/luckyguy_1686059297358/", "Lucky Guy"},
 		{srv.URL + "/manhwa/luckyguy_1686059297358?x=1", "Lucky Guy"},
+		// the site's router serves the series page under /manga/ too
+		{srv.URL + "/manga/luckyguy_1686059297358", "Lucky Guy"},
 		// the id holds hyphens and digits of its own, and a number may be decimal
 		{srv.URL + "/leer/luckyguy_1686059297358-5_01", "Lucky Guy"},
 		{srv.URL + "/leer_18/secret_your_mom_1679371230456-100.5_02", "Lucky Guy"},
@@ -242,5 +244,79 @@ func TestManhwaWebLinkedID(t *testing.T) {
 	m := NewManhwaWeb(&Grabber{URL: srv.URL + "/leer/luckyguy_1686059297358-5_01", Settings: &Settings{}})
 	if got := m.LinkedID(); got != "" {
 		t.Errorf("LinkedID() before FetchChapters = %q, want \"\"", got)
+	}
+}
+
+// TestManhwaWebRealID covers a series whose real_id differs from its id: the
+// listing's links are written with the id, but the chapter API answers only
+// the real_id form, and the site's own reader links carry it too
+func TestManhwaWebRealID(t *testing.T) {
+	const id, realID = "realmente-me-estas-diciendo-que-lo-haga_1696088564822", "you_toll_me_1696088564822a"
+	series := manhwaWebSeries{
+		ID:     id,
+		RealID: realID,
+		Title:  "¿Realmente me estás diciendo que lo haga?",
+		Chapters: []manhwaWebListing{
+			{Number: 1, Link: manhwaWebRelease(id, "1", 1), Versions: []manhwaWebVersion{
+				{Link: manhwaWebRelease(id, "1", 1)},
+				{Link: manhwaWebRelease(id, "1", 2)},
+			}},
+			{Number: 2, Link: manhwaWebRelease(id, "2", 1)},
+		},
+	}
+	page := "https://img1mw.xyz/manhwas/" + realID + "/chapter_1/ver_02/001.jpg"
+	srv := manhwaWebTestServer(t, series, map[string]manhwaWebReader{
+		realID + "-1_02": {Images: []string{page}},
+		realID + "-2_01": {Images: []string{page}},
+	})
+	manhwaWebTestAPI(t, srv)
+
+	// the series is read under either id, as the site links both
+	for _, prefix := range []string{"manhwa", "manga"} {
+		for _, sid := range []string{id, realID} {
+			m := NewManhwaWeb(&Grabber{URL: srv.URL + "/" + prefix + "/" + sid, Settings: &Settings{}})
+			if got, err := m.FetchTitle(); err != nil || got != "¿Realmente me estás diciendo que lo haga?" {
+				t.Errorf("FetchTitle(%s/%s) = %q, %v", prefix, sid, got, err)
+			}
+		}
+	}
+
+	m := NewManhwaWeb(&Grabber{URL: srv.URL + "/manhwa/" + realID, Settings: &Settings{}})
+	chapters, errs := m.FetchChapters()
+	if len(errs) > 0 || len(chapters) != 3 {
+		t.Fatalf("FetchChapters() = %d chapters, %v, want 3", len(chapters), errs)
+	}
+	for i, want := range []string{realID + "-1_01", realID + "-1_02", realID + "-2_01"} {
+		if got := chapters[i].(*ManhwaWebChapter).ID; got != want {
+			t.Errorf("chapter %d ID = %q, want %q", i, got, want)
+		}
+	}
+
+	// every listed release reads its pages from the real_id token
+	chapter, err := m.FetchChapter(chapters[1])
+	if err != nil || chapter.PagesCount != 1 || chapter.Pages[0].URL != page {
+		t.Fatalf("FetchChapter(version 2) = %d pages, %v, want %q", chapter.PagesCount, err, page)
+	}
+	if _, err := m.FetchChapter(chapters[2]); err != nil {
+		t.Errorf("FetchChapter(chapter 2) error = %v", err)
+	}
+
+	// a link the site shows carries the real_id, a listing link the id: both
+	// land on the same release
+	for _, link := range []string{
+		srv.URL + "/leer/" + realID + "-2_01",
+		srv.URL + "/leer/" + id + "-2_01",
+	} {
+		pasted, errs := NewSite(link, &Settings{})
+		if len(errs) > 0 {
+			t.Fatalf("NewSite(%q) errors = %v", link, errs)
+		}
+		listed, errs := pasted.FetchChapters()
+		if len(errs) > 0 {
+			t.Fatalf("FetchChapters(%q) errors = %v", link, errs)
+		}
+		if index, named := LinkedIndex(pasted, listed); !named || index != 2 {
+			t.Errorf("LinkedIndex(%q) = %d, %v, want 2, true", link, index, named)
+		}
 	}
 }
