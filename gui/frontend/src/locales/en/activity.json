@@ -8,8 +8,6 @@
   "openInFilesLast": "Open the downloads folder in Files",
   "existingNote_one": "{{count}} chapter was already in the folder, so it was left out.",
   "existingNote_other": "{{count}} chapters were already in the folder, so they were left out.",
-  "booksRemovedNote_one": "{{count}} file went to Books and was removed from the app.",
-  "booksRemovedNote_other": "{{count}} files went to Books and were removed from the app.",
   "skippedNote_one": "{{count}} chapter was skipped: the skip-pages option excluded every page.",
   "skippedNote_other": "{{count}} chapters were skipped: the skip-pages option excluded every page.",
   "failedChapters": "Failed chapters",
@@ -22,6 +20,5 @@
   "queued_other": "{{count}} more chapters waiting",
   "progressOf": "Progress of {{title}}{{tags}}",
   "progressBundle": "Progress of the bundle",
-  "addRowToBooks": "Add {{name}} to Books",
-  "rowInBooks": "{{name}} is in Books"
+  "addRowToBooks": "Add {{name}} to Books"
 }

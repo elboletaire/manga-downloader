@@ -25,10 +25,5 @@
     "issues": "Report a problem",
     "kofi": "Support me on Ko-fi",
     "madeBy": "Made with love by <author>{{author}}</author> · © {{years}} · <license>{{license}}</license>"
-  },
-  "books": {
-    "heading": "Books",
-    "remove": "Remove from the app after adding to Books",
-    "removeHint": "Books keeps its own copy. Removed files aren't seen by Skip existing files, so downloading them again fetches them again."
   }
 }

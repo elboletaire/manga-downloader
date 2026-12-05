@@ -608,9 +608,6 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           onStartOnLibrary={(on) => {
             api.setStartOnLibrary(on).catch((e: unknown) => setOptionError(errorMessage(e, t)));
           }}
-          onRemoveAfterBooks={(on) => {
-            api.setRemoveAfterBooks(on).catch((e: unknown) => setOptionError(errorMessage(e, t)));
-          }}
           onOpenURL={(url) => api.openURL(url)}
           onError={setOptionError}
         />

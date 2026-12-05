@@ -17,7 +17,6 @@ type Overrides = Partial<{
     checkUpdates: boolean;
     simpleStart: boolean;
     startOnLibrary: boolean;
-    removeAfterBooks: boolean;
   };
 }>;
 
@@ -25,7 +24,7 @@ function state(overrides: Overrides = {}) {
   return {
     version: 'v1.18.0',
     releaseURL: 'https://github.com/elboletaire/manga-downloader/releases/tag/v1.18.0',
-    prefs: { uiLanguage: '', checkUpdates: true, simpleStart: true, startOnLibrary: false, removeAfterBooks: true },
+    prefs: { uiLanguage: '', checkUpdates: true, simpleStart: true, startOnLibrary: false },
     ...overrides,
   } as unknown as State;
 }
@@ -41,7 +40,6 @@ function render(pref: LangPref, s: State, systemLanguages = ['fr-FR']) {
         onCheckUpdates: () => undefined,
         onSimpleStart: () => undefined,
         onStartOnLibrary: () => undefined,
-        onRemoveAfterBooks: () => undefined,
         onOpenURL: () => undefined,
         onError: () => undefined,
       }),
@@ -82,7 +80,7 @@ describe('SettingsDialog', () => {
     const on = render('en', state());
     expect(on).toContain('Open with the simple view');
     expect(first(on)).toContain('checked=""');
-    const off = render('en', state({ prefs: { uiLanguage: '', checkUpdates: true, simpleStart: false, startOnLibrary: false, removeAfterBooks: true } }));
+    const off = render('en', state({ prefs: { uiLanguage: '', checkUpdates: true, simpleStart: false, startOnLibrary: false } }));
     expect(first(off)).not.toContain('checked=""');
   });
 
@@ -96,7 +94,7 @@ describe('SettingsDialog', () => {
   });
 
   it('unticks and disables the simple view switch while the Library is the start view', () => {
-    const html = render('en', state({ prefs: { uiLanguage: '', checkUpdates: true, simpleStart: false, startOnLibrary: true, removeAfterBooks: true } }));
+    const html = render('en', state({ prefs: { uiLanguage: '', checkUpdates: true, simpleStart: false, startOnLibrary: true } }));
     const simple = html.match(/<input[^>]*role="switch"[^>]*>/)?.[0] ?? '';
     const library = html.match(/<input[^>]*role="switch"[^>]*>/g)?.[1] ?? '';
     expect(simple).not.toContain('checked=""');
@@ -129,22 +127,8 @@ describe('SettingsDialog', () => {
     expect(input).toContain('checked=""');
   });
 
-  it('shows the Books switch on iOS only, ticked as the pref says', () => {
-    const books = (html: string) => html.match(/<input[^>]*role="switch"[^>]*>/g)?.at(-1) ?? '';
-    const on = render('en', state({ platform: 'ios' }));
-    expect(on).toContain('Remove from the app after adding to Books');
-    expect(on).toContain("Books keeps its own copy. Removed files aren&#x27;t seen by Skip existing files");
-    expect(books(on)).toContain('checked=""');
-    const off = render(
-      'en',
-      state({
-        platform: 'ios',
-        prefs: { uiLanguage: '', checkUpdates: true, simpleStart: true, startOnLibrary: false, removeAfterBooks: false },
-      }),
-    );
-    expect(books(off)).not.toContain('checked=""');
-    expect(render('en', state({ platform: 'android' }))).not.toContain('Remove from the app after adding to Books');
-    expect(render('en', state({ platform: 'desktop' }))).not.toContain('Remove from the app after adding to Books');
+  it('has no Books section on iOS: adding to Books is a row button, not a setting', () => {
+    expect(render('en', state({ platform: 'ios' }))).not.toContain('<h3>Books</h3>');
   });
 
   it('renders the dialog in Japanese, with the language picked', () => {

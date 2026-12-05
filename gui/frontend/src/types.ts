@@ -76,10 +76,10 @@ export interface Job {
   statusMsg?: Message;
   /** The row of a volume rather than a chapter */
   volume: boolean;
-  /** The row's saved file, relative to summary.dir, while it is still in the app (phone only) */
+  /** The row's file in summary.dir, saved or already there, once the run ended (phones) */
   file?: string;
-  /** iOS: "ready" when addToBooks can hand the row's file to Books, "added" once Books has it */
-  books?: 'ready' | 'added';
+  /** iOS: an EPUB or PDF the row's button can offer to Books */
+  books?: boolean;
 }
 
 /** A line of the run's failures: what failed, and why */
@@ -105,8 +105,6 @@ export interface Summary {
   skipped: number;
   /** Chapters left out because their file was already in the folder */
   existing: number;
-  /** Files removed from the app after Books took them (iOS, Remove from the app after adding to Books) */
-  booksRemoved: number;
   failures: Failure[];
   /** Set when a bundle couldn't be written */
   error: string;
@@ -196,8 +194,6 @@ export interface Prefs {
   simpleStart: boolean;
   /** Open on the Library view on a fresh launch; on, the simple view is off */
   startOnLibrary: boolean;
-  /** Removes the files Books took from the app; iOS only, on by default */
-  removeAfterBooks: boolean;
 }
 
 /** The Volumes box, used when the options pack as volumes */
