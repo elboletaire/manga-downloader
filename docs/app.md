@@ -422,20 +422,11 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   first, and only if that fails too, the share sheet with the saved files. The phone's
   dock shows it as a folder button, icon only.
 - **Add to Books** is on iPhone and iPad, for EPUB and PDF files. Once a run ends,
-  each chapter or volume it saved, and that is still in the app, has a book button
-  at the end of its row in *Activity*. Tapping it opens the share sheet with that one
-  file. Choosing Books adds a copy to the Books app and the Log bar says so. The
-  button then turns into a green book mark, which a screen reader reads as *in Books*
-  and which can't be tapped again. Cancelling the sheet, or sending the file to
-  another app, leaves the file where it is and the button ready. Rows can be added
-  one after another, each with its own sheet. Files that were already there or
-  failed get no button.
-- **Removing the files after Books.** With *Remove from the app after adding to Books*
-  on, the default under *Settings*, the app then deletes each file Books took from
-  its own folder, once Books has it. It removes the series folder too, when *Series
-  folders* is on and that leaves it empty. The summary's note says how many went.
-  Removed files aren't seen by *Skip existing files*, so downloading them again
-  fetches them again. Turn the switch off to keep the app's copies.
+  each chapter or volume in *Activity* has a book button at the end of its row, for
+  the files the run saved and for the files *Skip existing files* found already in
+  the folder. Tapping it opens the share sheet with that one file: choose Books to
+  add it. The file stays in the app and the button stays too, so you can send it
+  again, or to another app. Rows that failed get no button.
 - **Share** sends the last run's files to another app through the system share
   sheet, such as a CBZ to a reader. It's in the run summary, after *Open in Files*,
   for every format. Raw folder output can't be shared, since its files are folders,
@@ -454,8 +445,7 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
 - **The Library isn't in the mobile app.** Keep your list of series in the desktop
   app or on the command line for now.
 - **Settings** has the app's language, but no start screen choice and no update
-  check. On iPhone and iPad it has the switch that removes files after Books, under
-  *Books*. The mobile apps never check for a new version: on Android, install a newer
+  check. The mobile apps never check for a new version: on Android, install a newer
   APK (or let Obtainium do it), and on iPhone and iPad, update through AltStore or
   SideStore.
 - **Downloads and the screen.** The screen stays on while a download runs, on both
