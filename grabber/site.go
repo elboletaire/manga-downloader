@@ -314,6 +314,7 @@ func registeredSites(g *Grabber, plainHTML *PlainHTML) []Site {
 		NewGigaviewerByMarkup(g),
 		NewComiciByMarkup(g),
 		NewCoffeemanga(g),
+		NewManhwaWeb(g),
 	}
 }
 
