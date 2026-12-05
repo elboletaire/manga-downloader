@@ -39,15 +39,15 @@ describe('canShare', () => {
 
 describe('canAddRowToBooks', () => {
   const ios = { platform: 'ios' };
-  const ready = { file: 'Ch 1.epub', books: 'ready' as const };
+  const row = { file: 'Ch 1.epub', books: true };
 
-  it('needs iOS and a row the backend marks ready, with its file', () => {
-    expect(canAddRowToBooks(ios, ready)).toBe(true);
-    expect(canAddRowToBooks(ios, { ...ready, books: 'added' })).toBe(false);
-    expect(canAddRowToBooks(ios, { books: 'ready' })).toBe(false);
+  it('needs iOS and a row the backend marks for Books, with its file', () => {
+    expect(canAddRowToBooks(ios, row)).toBe(true);
+    expect(canAddRowToBooks(ios, { books: true })).toBe(false);
+    expect(canAddRowToBooks(ios, { file: 'Ch 1.epub', books: false })).toBe(false);
     expect(canAddRowToBooks(ios, {})).toBe(false);
-    expect(canAddRowToBooks({ platform: 'android' }, ready)).toBe(false);
-    expect(canAddRowToBooks({ platform: 'desktop' }, ready)).toBe(false);
+    expect(canAddRowToBooks({ platform: 'android' }, row)).toBe(false);
+    expect(canAddRowToBooks({ platform: 'desktop' }, row)).toBe(false);
   });
 });
 
