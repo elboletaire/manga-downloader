@@ -1,27 +1,33 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createWailsApi, type Api } from './api';
+import type { Api } from './api';
+import { announceToHost, isNativeHost } from './nativeHost';
 import { Root } from './Root';
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/murecho/wght.css';
 import './styles.css';
 
-// Inside the Go app window.go is set and the real backend answers. In a plain
-// browser (pnpm dev) or with ?mock, the mock does. The mock (and its One Piece
-// dataset) is only bundled in dev builds or when VITE_MOCK=1 is set at build
-// time, so it is absent from normal production builds. Set VITE_MOCK=1 when
-// building for the screenshot capture (e.g. VITE_MOCK=1 wails build ...).
+// The mock serves a plain browser (pnpm dev) or ?mock; the Go app's webview
+// gets the real backend. The mock is bundled only in dev or with VITE_MOCK=1
+// (the screenshot capture build), so production builds leave it out.
 const canMock = import.meta.env.DEV || import.meta.env.VITE_MOCK === '1';
+
+// Imported on demand, so the mock never loads @wailsio/runtime
+async function wailsApi(): Promise<Api> {
+  const { createWailsApi } = await import('./api');
+  return createWailsApi();
+}
 
 async function chooseApi(): Promise<Api> {
   const params = new URLSearchParams(window.location.search);
-  if (canMock && (window.go === undefined || params.has('mock'))) {
+  if (canMock && (!isNativeHost() || params.has('mock'))) {
+    await announceToHost();
     const { createMockApi, markShot, mockSetupFrom } = await import('./mock');
     const setup = mockSetupFrom(window.location.search);
     markShot(setup, document.documentElement);
     return createMockApi(setup);
   }
-  return createWailsApi();
+  return wailsApi();
 }
 
 function render(api: Api): void {
@@ -38,7 +44,7 @@ function render(api: Api): void {
 chooseApi()
   .catch((err: unknown) => {
     console.error('could not set up the API, falling back to the Go backend:', err);
-    return createWailsApi();
+    return wailsApi();
   })
   .then(render)
   .catch((err: unknown) => {

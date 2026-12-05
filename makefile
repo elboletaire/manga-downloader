@@ -55,38 +55,43 @@ print-%: ; $(if $(filter undefined,$(origin $*)),$(error $* is not defined),$(in
 # the desktop app, deliberately not part of build: it needs the platform's
 # webview (WebKitGTK on Linux) and Node + pnpm for the frontend. It's written
 # next to the CLI, which is where `manga-downloader ui` looks for it.
-# GUI_TAGS and GUI_LDFLAGS are what the wails targets pass to `wails build`,
-# which adds the desktop,production tags (without them the app refuses to
-# start) and -s -w itself; plain go build gets them from GUI_GO_*. webkit2_41
-# is for current Linux distros; the other platforms ignore it.
-GUI_TAGS = $(BUILD_TAGS),webkit2_41
+# GUI_GO_TAGS and GUI_GO_LDFLAGS are what every go build below gets. production
+# builds the release app; without it Wails 3 builds its debug variant (devtools,
+# Reload, dev-server support). Linux uses gtk3 (WebKitGTK 4.1), as Wails 3 defaults to GTK4.
+GUI_TAGS = production,$(BUILD_TAGS)
+ifeq ($(shell uname -s),Linux)
+GUI_TAGS := $(GUI_TAGS),gtk3
+endif
 GUI_LDFLAGS = -X 'main.Version=$(VERSION)' -X 'main.Tag=$(TAG)'
-GUI_GO_TAGS = desktop,production,$(GUI_TAGS)
+GUI_GO_TAGS = $(GUI_TAGS)
 GUI_GO_LDFLAGS = -s -w $(GUI_LDFLAGS)
-# Wails' macOS frontend uses UTType but leaves linking UniformTypeIdentifiers
-# to `wails build`, so a plain go build has to ask for it.
+# the binary declares macOS 12, the oldest Wails 3 runs on, and links
+# UniformTypeIdentifiers, which Wails' macOS code needs
 ifeq ($(shell uname -s),Darwin)
-GUI_CGO = CGO_LDFLAGS="$(CGO_LDFLAGS) -framework UniformTypeIdentifiers"
+GUI_CGO = MACOSX_DEPLOYMENT_TARGET=12.0 \
+	CGO_CFLAGS="$(or $(CGO_CFLAGS),-O2 -g) -mmacosx-version-min=12.0" \
+	CGO_LDFLAGS="$(or $(CGO_LDFLAGS),-O2 -g) -mmacosx-version-min=12.0 -framework UniformTypeIdentifiers"
 endif
 
-# the wails CLI, which the release builds with: `make install/wails` installs
-# this version into GOBIN, and WAILS can point at another binary
-WAILS ?= wails
-WAILS_VERSION = v2.17.0
+# the wails3 CLI generates the bindings, the Windows resources and the NSIS
+# helper: `make install/wails3` installs WAILS_VERSION into GOBIN, and WAILS can
+# point at another binary
+WAILS ?= wails3
+WAILS_VERSION = v3.1.0
 # the arch of the windows and linux targets (the release builds amd64 and arm64)
 GOARCH ?= $(shell go env GOARCH)
 # X.Y.Z for the Windows version resource, the installer and the bundle's
-# Info.plist, which wails reads from gui/wails.json. Empty leaves it alone.
+# Info.plist. Empty builds 0.0.0, the version in gui/build/config.yml
 PRODUCT_VERSION ?=
-install/wails:
-	go install github.com/wailsapp/wails/v2/cmd/wails@$(WAILS_VERSION)
+GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
+# without cgo: the CLI's cgo build wants GTK4 headers the runners don't have
+install/wails3:
+	CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@$(WAILS_VERSION)
 
-# wails reads only gui/wails.json, so PRODUCT_VERSION is written there for the
-# build, and a trap puts the file back on exit (Ctrl+C included)
-WAILS_BUILD = cd gui && bak=$$(mktemp) && cp wails.json "$$bak" && trap 'cp "$$bak" wails.json; rm -f "$$bak"' 0 && trap 'exit 130' INT TERM && { \
-	$(if $(PRODUCT_VERSION),sed 's/"productVersion": "0.0.0"/"productVersion": "$(PRODUCT_VERSION)"/' "$$bak" > wails.json &&) \
-	$(WAILS) build -platform $(WAILS_PLATFORM) -tags "$(GUI_TAGS)" -trimpath -skipbindings -m -nosyncgomod \
-	$(WAILS_FLAGS) -ldflags "$(GUI_LDFLAGS)"; }
+# the macOS icon bundle is built from appicon.png rather than committed; the
+# Windows icon is committed, so generation skips it (empty filename)
+gui/build/darwin/icons.icns: gui/build/appicon.png
+	cd gui && $(WAILS) generate icons -input build/appicon.png -windowsfilename "" -macfilename build/darwin/icons.icns
 
 # the frontend is embedded into the binary, so it has to exist before go builds
 build/gui/frontend:
@@ -96,23 +101,65 @@ build/gui: build/gui/frontend
 	cd gui && $(GUI_CGO) go build -trimpath -tags $(GUI_GO_TAGS) -ldflags="$(GUI_GO_LDFLAGS)" \
 		-o ../manga-downloader-gui .
 
-# the release's wails build (what release-gui.yaml runs), with the icon and
-# manifest embedded. Output: gui/build/bin/ (the -installer.exe with NSIS=1)
-# wails builds the frontend itself, as it does for the release
-build/gui/windows: WAILS_PLATFORM = windows/$(GOARCH)
-build/gui/windows: WAILS_FLAGS = $(if $(NSIS),-nsis)
-build/gui/windows:
-	$(WAILS_BUILD)
+# the Go bindings the frontend imports, committed in gui/frontend/bindings
+gui/bindings: build/gui/frontend
+	cd gui && $(WAILS) generate bindings -ts -i -f "-tags $(GUI_GO_TAGS)"
 
-# gui/build/bin/manga-downloader-gui (WebKitGTK headers needed, see above)
-build/gui/linux: WAILS_PLATFORM = linux/$(GOARCH)
-build/gui/linux:
-	$(WAILS_BUILD)
+# fails when the committed bindings are stale, or none are committed (a missing
+# folder must not pass vacuously)
+check/gui/bindings:
+	@git ls-files --error-unmatch -- gui/frontend/bindings >/dev/null 2>&1 || { \
+		echo "gui/frontend/bindings isn't committed: run make gui/bindings and commit it" >&2; exit 1; }
+	$(MAKE) gui/bindings
+	git diff --exit-code -- gui/frontend/bindings
+	@test -z "$$(git ls-files --others --exclude-standard -- gui/frontend/bindings)" || { \
+		echo "gui/frontend/bindings has new files: commit them" >&2; exit 1; }
 
-# gui/build/bin/Manga Downloader.app, universal (macOS only)
-build/gui/darwin: WAILS_PLATFORM = darwin/universal
-build/gui/darwin:
-	$(WAILS_BUILD)
+# the release's Windows build, GOARCH amd64 or arm64, without cgo. The icon,
+# manifest and version are a .syso that go build picks up from gui/, so the
+# trap removes it. NSIS=1 also makes build/bin/<name>-<arch>-installer.exe
+build/gui/windows: build/gui/frontend
+	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp" wails_windows_$(GOARCH).syso' EXIT && \
+	sed 's/@VERSION@/$(GUI_VERSION)/g' build/windows/info.json > "$$tmp/info.json" && \
+	$(WAILS) generate syso -arch $(GOARCH) -icon build/windows/icon.ico \
+		-manifest build/windows/wails.exe.manifest -info "$$tmp/info.json" -out wails_windows_$(GOARCH).syso && \
+	mkdir -p build/bin && \
+	GOOS=windows CGO_ENABLED=0 GOARCH=$(GOARCH) go build -trimpath -tags $(GUI_GO_TAGS) \
+		-ldflags="$(GUI_GO_LDFLAGS) -H windowsgui" -o build/bin/manga-downloader-gui.exe .
+ifneq ($(NSIS),)
+	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	$(WAILS) update build-assets -name manga-downloader-gui -dir "$$tmp" -config build/config.yml -silent && \
+	cp "$$tmp/windows/nsis/wails_tools.nsh" build/windows/installer/ && \
+	$(WAILS) generate webview2bootstrapper -dir build/windows/installer && \
+	cd build/windows/installer && makensis \
+		-DARG_WAILS_$(if $(filter amd64,$(GOARCH)),AMD64,ARM64)_BINARY=$(CURDIR)/gui/build/bin/manga-downloader-gui.exe \
+		-DINFO_PRODUCTVERSION=$(GUI_VERSION) project.nsi
+endif
+
+# gui/build/bin/manga-downloader-gui (cgo, so the WebKitGTK 4.1 headers are needed)
+build/gui/linux: build/gui/frontend
+	cd gui && mkdir -p build/bin && $(GUI_CGO) GOARCH=$(GOARCH) go build -trimpath -tags $(GUI_GO_TAGS) \
+		-ldflags="$(GUI_GO_LDFLAGS)" -o build/bin/manga-downloader-gui .
+
+# gui/build/bin/Manga Downloader.app, universal (macOS only): both arches are
+# built and lipo'd, and the bundle is assembled and ad-hoc signed by hand, as
+# v3's darwin Taskfile does. macos-sign.sh signs it again for the release
+build/gui/darwin: build/gui/frontend gui/build/darwin/icons.icns
+	cd gui && app="build/bin/Manga Downloader.app" && rm -rf "$$app" && \
+	mkdir -p build/bin "$$app/Contents/MacOS" "$$app/Contents/Resources" && \
+	for arch in amd64 arm64; do \
+		$(GUI_CGO) CGO_ENABLED=1 GOARCH=$$arch go build -trimpath -tags $(GUI_GO_TAGS) \
+			-ldflags="$(GUI_GO_LDFLAGS)" -o "build/bin/manga-downloader-gui-$$arch" . || exit 1; \
+	done && \
+	lipo -create -output "$$app/Contents/MacOS/manga-downloader-gui" \
+		build/bin/manga-downloader-gui-amd64 build/bin/manga-downloader-gui-arm64 && \
+	rm -f build/bin/manga-downloader-gui-amd64 build/bin/manga-downloader-gui-arm64 && \
+	cp build/darwin/Info.plist "$$app/Contents/" && \
+	cp build/darwin/icons.icns "$$app/Contents/Resources/" && \
+	{ [ -z "$(PRODUCT_VERSION)" ] || { \
+		plutil -replace CFBundleShortVersionString -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist" && \
+		plutil -replace CFBundleVersion -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist"; }; } && \
+	xattr -cr "$$app" && codesign --force --deep --sign - "$$app" && codesign --verify --deep --strict "$$app"
 
 test:
 ifdef RICHGO

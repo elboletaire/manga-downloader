@@ -290,7 +290,7 @@ func TestSelectionIsEmptyNotNull(t *testing.T) {
 func TestSelectionIsPushedOnlyWhenItChanges(t *testing.T) {
 	a, sink := loadedApp(t, 3)
 	a.launch()
-	defer a.shutdown(context.Background())
+	defer a.shutdown()
 
 	a.ctrl.SetAll(true)
 	// wait for the push that carries the change, not an earlier one from the load
@@ -313,7 +313,7 @@ func TestStatePushesAreThrottled(t *testing.T) {
 	a, sink := loadedApp(t, 3)
 	a.interval = 40 * time.Millisecond
 	a.launch()
-	defer a.shutdown(context.Background())
+	defer a.shutdown()
 
 	// a burst of changes lands within one interval
 	for i := 0; i < 500; i++ {
@@ -336,7 +336,7 @@ func TestStatePushesAreThrottled(t *testing.T) {
 func TestShutdownStopsPushes(t *testing.T) {
 	a, sink, _ := newTestApp(t, 1)
 	a.launch()
-	a.shutdown(context.Background())
+	a.shutdown()
 	// a push that was already underway may still land; let it finish first
 	time.Sleep(20 * time.Millisecond)
 	before := len(sink.named("state"))

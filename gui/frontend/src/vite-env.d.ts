@@ -1,13 +1,14 @@
 /// <reference types="vite/client" />
 
-// Wails injects window.go with the bound methods; it's absent in a plain browser
+// The bridges a Wails host injects (see isNativeHost); none exists in a plain browser
 interface Window {
-  go?: unknown;
+  chrome?: { webview?: { postMessage?: unknown } };
+  webkit?: { messageHandlers?: { external?: { postMessage?: unknown } } };
+  wails?: { invoke?: unknown };
 }
 
 // Set VITE_MOCK=1 at build time to include the mock API and One Piece dataset
-// in a production bundle, e.g. for the screenshot capture build (pass via
-// wails.json's frontend:build env or VITE_MOCK=1 wails build).
+// in a production bundle, e.g. the screenshot build (`VITE_MOCK=1 make build/gui`).
 interface ImportMetaEnv {
   readonly VITE_MOCK?: string;
 }
