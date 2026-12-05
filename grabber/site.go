@@ -232,6 +232,7 @@ func registeredSites(g *Grabber, plainHTML *PlainHTML) []Site {
 		NewBaozimh(g),
 		NewWeebCentral(g),
 		NewLeerCapitulo(g),
+		NewMangaOni(g),
 		NewMangak(g),
 		NewManganelo(g),
 		NewMgeko(g),

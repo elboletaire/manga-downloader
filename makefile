@@ -367,6 +367,7 @@ grabber: \
 	grabber/mangaforfreenet \
 	grabber/mangafree \
 	grabber/mangahere \
+	grabber/mangaoni \
 	grabber/mangak \
 	grabber/mangalib \
 	grabber/mangalivre \
@@ -564,6 +565,9 @@ grabber/fansubscat:
 # 50 newest chapters, so this exercises the full-list API fetch
 grabber/mangak:
 	go run . https://mangak.io/nano-machine 150
+
+grabber/mangaoni:
+	go run . https://manga-oni.com/manga/tokyo-ghoul/ 1
 
 grabber/mangashelf:
 	go run . https://mangashelf.co.il/manga/%d7%a0%d7%90%d7%a8%d7%95%d7%98%d7%95/ 600
