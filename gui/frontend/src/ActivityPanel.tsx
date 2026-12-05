@@ -5,7 +5,7 @@
 import { say } from './i18n';
 import { useI18n } from './i18n/react';
 import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentence } from './format';
-import { AlertIcon, BookCheckIcon, BookIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
+import { AlertIcon, BookIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
 import { isMobile } from './platform';
 import { savePlace } from './savePlace';
 import { canAddRowToBooks, canOpenFiles, canShare, type BooksControl, type ShareControl } from './share';
@@ -106,9 +106,6 @@ function SummaryCard({
         <p className="muted small">
           {t('activity.existingNote', { count: summary.existing })}
         </p>
-      )}
-      {summary.booksRemoved > 0 && (
-        <p className="muted small">{t('activity.booksRemovedNote', { count: summary.booksRemoved })}</p>
       )}
       {summary.failures.length > 0 && (
         <ul className="failures" aria-label={t('activity.failedChapters')}>
@@ -243,12 +240,12 @@ function JobRow({
           {job.tags && <span className="job-tags">{job.tags}</span>}
           <span className="job-status">{jobShortStatus(job, t, lang)}</span>
         </div>
-        {job.state === 'failed' || job.state === 'skipped' ? (
-          <span className="job-reason">{say(t, job.reasonMsg, job.reason)}</span>
-        ) : books?.error && job.file && books.file === job.file ? (
+        {books?.error && job.file && books.file === job.file ? (
           <span className="job-reason error-text" role="alert">
             {books.error}
           </span>
+        ) : job.state === 'failed' || job.state === 'skipped' ? (
+          <span className="job-reason">{say(t, job.reasonMsg, job.reason)}</span>
         ) : (
           <div
             className="bar"
@@ -267,10 +264,7 @@ function JobRow({
   );
 }
 
-/**
- * Present on every row of a list that has one, so the bars line up. A row in Books isn't a
- * button: a second tap would put a second copy there.
- */
+/** Present on every row of a list that has one, so the bars line up. */
 function BooksCell({ job, state, books, title }: { job: Job; state: State; books: BooksControl | null; title: string }) {
   const { t } = useI18n();
   if (books && canAddRowToBooks(state, job)) {
@@ -289,13 +283,6 @@ function BooksCell({ job, state, books, title }: { job: Job; state: State; books
       >
         {mine ? <Spinner size={16} /> : <BookIcon size={18} />}
       </button>
-    );
-  }
-  if (job.books === 'added') {
-    return (
-      <span className="job-books in-books" role="img" aria-label={t('activity.rowInBooks', { name: title })}>
-        <BookCheckIcon size={18} />
-      </span>
     );
   }
   return <span aria-hidden="true" />;

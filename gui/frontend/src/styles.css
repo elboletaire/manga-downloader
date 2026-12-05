@@ -1786,10 +1786,6 @@ fieldset[aria-disabled='true'] .check {
   opacity: 0.7;
 }
 
-.job-books.in-books {
-  color: var(--success);
-}
-
 .job-icon {
   display: grid;
   place-items: center;
