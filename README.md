@@ -115,15 +115,15 @@ your system. Or get it from the [releases page][releases]:
   missing.
 
 
-- **Arch Linux (community-maintained)**: Install the desktop app from the
+  **Arch Linux (community-maintained)**: Install the desktop app from the
   [AUR](https://aur.archlinux.org/packages/manga-downloader-gui-bin):
   
   ~~~bash
   yay -S manga-downloader-gui-bin
   ~~~
 
-  The package installs the desktop entry and application icon system-wide.
-  It is community-maintained and is not officially supported by this project.
+  Maintained by [@Cypher-Monarch](https://aur.archlinux.org/account/Cypher-Monarch)
+  on the AUR, not by this project. It repackages the official release archives.
 
 
 > [!NOTE]
@@ -165,7 +165,6 @@ app:
 brew install elboletaire/tap/manga-downloader elboletaire/tap/manga-downloader-app
 ~~~
 
-
 #### Arch Linux (AUR)
 
 Community-maintained packages are available in the [AUR](https://aur.archlinux.org/packages/manga-downloader-bin).
@@ -176,8 +175,8 @@ Install using an AUR helper:
 yay -S manga-downloader-bin
 ~~~
 
-The package tracks upstream releases and provides prebuilt binaries.
-It is community-maintained and is not officially supported by this project.
+Maintained by [@Cypher-Monarch](https://aur.archlinux.org/account/Cypher-Monarch)
+on the AUR, not by this project. It repackages the official release archives.
 
 #### Prebuilt binary
 
