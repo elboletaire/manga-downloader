@@ -39,9 +39,9 @@ export function AddLoadedToLibrary(): $CancellablePromise<$models.LibraryDTO> {
 }
 
 /**
- * AddToBooks opens the share sheet for one saved EPUB or PDF, named as in the
- * summary's files, and removes it after Books takes it when the setting is on.
- * It's refused off iOS and for anything the last run didn't save.
+ * AddToBooks opens the plain share sheet with one EPUB or PDF of the last run,
+ * saved or already in the folder; Books is one target of it, and the app never
+ * learns what was picked. It's refused off iOS and for any other file.
  */
 export function AddToBooks(name: string): $CancellablePromise<void> {
     return $Call.ByID(3662803761, name);
@@ -362,14 +362,6 @@ export function SetOptions(o: $models.OptionsDTO): $CancellablePromise<void> {
  */
 export function SetOptionsAndLoad(o: $models.OptionsDTO, url: string): $CancellablePromise<void> {
     return $Call.ByID(3063912964, o, url);
-}
-
-/**
- * SetRemoveAfterBooks sets whether the files Books took are removed from the app.
- * It's iOS-only, never refused while busy, and a no-op elsewhere.
- */
-export function SetRemoveAfterBooks(on: boolean): $CancellablePromise<void> {
-    return $Call.ByID(1162822779, on);
 }
 
 /**

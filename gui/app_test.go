@@ -28,8 +28,6 @@ type fakeSink struct {
 	titles []string
 	opened []string
 	shared [][]string
-	// booksShared are the ShareForBooks calls, in order
-	booksShared []booksShareCall
 	// filesOpened are the OpenFiles calls, in order
 	filesOpened []openFilesCall
 	// keeps are the KeepAlive calls, in order
@@ -61,20 +59,6 @@ func (f *fakeSink) Share(paths []string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.shared = append(f.shared, paths)
-	return nil
-}
-
-// booksShareCall is one ShareForBooks call the fake sink got
-type booksShareCall struct {
-	paths []string
-	id    uint64
-}
-
-// ShareForBooks records the call
-func (f *fakeSink) ShareForBooks(paths []string, id uint64) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.booksShared = append(f.booksShared, booksShareCall{paths, id})
 	return nil
 }
 
@@ -465,7 +449,7 @@ func TestPrefSettersKeepEveryOption(t *testing.T) {
 	if got := a.Options(); got != o {
 		t.Errorf("options %+v after the pref setters, want %+v", got, o)
 	}
-	if got := loadPrefs(prefs); got != (PrefsDTO{UILanguage: "ca", SimpleStart: true, RemoveAfterBooks: true}) {
+	if got := loadPrefs(prefs); got != (PrefsDTO{UILanguage: "ca", SimpleStart: true}) {
 		t.Errorf("saved prefs %+v after the pref setters", got)
 	}
 
@@ -474,7 +458,7 @@ func TestPrefSettersKeepEveryOption(t *testing.T) {
 	if err := a.SetOptions(o); err != nil {
 		t.Fatal(err)
 	}
-	if got := loadPrefs(prefs); got != (PrefsDTO{UILanguage: "ca", SimpleStart: true, RemoveAfterBooks: true}) {
+	if got := loadPrefs(prefs); got != (PrefsDTO{UILanguage: "ca", SimpleStart: true}) {
 		t.Errorf("saved prefs %+v after SetOptions", got)
 	}
 	saved := defaultSettings()
@@ -499,10 +483,10 @@ func TestPrefSettersWorkWhileBusy(t *testing.T) {
 	if after := a.ctrl.Settings(); !reflect.DeepEqual(before, after) {
 		t.Errorf("the pref setters changed the settings:\n%+v\n%+v", before, after)
 	}
-	if st := a.State(); st.Prefs != (PrefsDTO{UILanguage: "es", SimpleStart: true, RemoveAfterBooks: true}) {
+	if st := a.State(); st.Prefs != (PrefsDTO{UILanguage: "es", SimpleStart: true}) {
 		t.Errorf("State().Prefs = %+v", st.Prefs)
 	}
-	if got := loadPrefs(prefs); got != (PrefsDTO{UILanguage: "es", SimpleStart: true, RemoveAfterBooks: true}) {
+	if got := loadPrefs(prefs); got != (PrefsDTO{UILanguage: "es", SimpleStart: true}) {
 		t.Errorf("saved prefs %+v", got)
 	}
 }
@@ -516,7 +500,7 @@ func TestSetSimpleStartIsSavedAndKeepsTheOptions(t *testing.T) {
 	if err := a.SetSimpleStart(false); err != nil {
 		t.Errorf("SetSimpleStart while loading = %v", err)
 	}
-	if st := a.State(); st.Prefs != (PrefsDTO{CheckUpdates: true, RemoveAfterBooks: true}) {
+	if st := a.State(); st.Prefs != (PrefsDTO{CheckUpdates: true}) {
 		t.Errorf("State().Prefs = %+v", st.Prefs)
 	}
 	if got := loadPrefs(prefs); got.SimpleStart {
@@ -532,7 +516,7 @@ func TestSetStartOnLibraryTurnsSimpleStartOffAndKeepsItOff(t *testing.T) {
 	if err := a.SetStartOnLibrary(true); err != nil {
 		t.Fatal(err)
 	}
-	want := PrefsDTO{CheckUpdates: true, StartOnLibrary: true, RemoveAfterBooks: true}
+	want := PrefsDTO{CheckUpdates: true, StartOnLibrary: true}
 	if st := a.State(); st.Prefs != want {
 		t.Errorf("State().Prefs = %+v, want %+v", st.Prefs, want)
 	}

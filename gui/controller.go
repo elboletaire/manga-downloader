@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -90,7 +89,7 @@ type Job struct {
 	StatusMsg *Message
 	// Volume is set on the row of a volume
 	Volume bool
-	// File is the name of the file the row saved, in the summary's Dir
+	// File is the row's file in the summary's Dir, saved or already there
 	File string
 	// existing is set when the file was already there, so the job cost no work
 	existing bool
@@ -146,12 +145,10 @@ type Summary struct {
 	// Files are the names of the files the run saved, in Dir: each chapter's
 	// or volume's file, or the bundle's (what ShareLast shares)
 	Files []string
-	// InBooks are the names Books took during this summary, whether or not
-	// they were removed from Files after
-	InBooks []string
-	// BooksRemoved counts the files taken out of Files after Books took them
-	BooksRemoved int
-	Skipped      int
+	// ExistingFiles are the names, in Dir, of the files the run skipped because
+	// they were already there
+	ExistingFiles []string
+	Skipped       int
 	// Existing counts the chapters left out because their file was already in
 	// the output folder (--skip-existing), kept apart from Skipped; a bundle
 	// that was already there counts all its chapters
@@ -187,7 +184,9 @@ type runStats struct {
 	skipped  int
 	existing int
 	files    []string
-	failures []Failure
+	// existingFiles are the files skipped because they were already there
+	existingFiles []string
+	failures      []Failure
 }
 
 // runState is the progress of one run: the rows the Series screen shows and
@@ -1429,35 +1428,8 @@ func (c *Controller) Summary() *Summary {
 	s := *c.cur.summary
 	s.Failures = append([]Failure(nil), c.cur.summary.Failures...)
 	s.Files = append([]string(nil), c.cur.summary.Files...)
-	s.InBooks = append([]string(nil), c.cur.summary.InBooks...)
+	s.ExistingFiles = append([]string(nil), c.cur.summary.ExistingFiles...)
 	return &s
-}
-
-// BooksTook records that Books took name from dir and, when removed, that the
-// app deleted it too. It does nothing when the summary is another run's.
-func (c *Controller) BooksTook(dir, name string, removed bool) {
-	c.mu.Lock()
-	s := c.cur.summary
-	if s == nil || s.Dir != dir {
-		c.mu.Unlock()
-		return
-	}
-	if !slices.Contains(s.InBooks, name) {
-		s.InBooks = append(s.InBooks, name)
-	}
-	if removed {
-		kept := s.Files[:0:0]
-		for _, f := range s.Files {
-			if f == name {
-				s.BooksRemoved++
-			} else {
-				kept = append(kept, f)
-			}
-		}
-		s.Files = kept
-	}
-	c.mu.Unlock()
-	c.emit()
 }
 
 // Log returns a copy of the log
@@ -1601,15 +1573,16 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 	}
 
 	s := &Summary{
-		Dir:      series.Dir(),
-		Bundled:  r.bundle != nil,
-		Saved:    r.stats.saved,
-		Volumes:  r.stats.volumes,
-		Parts:    r.runinfo.Parts,
-		Skipped:  r.stats.skipped,
-		Existing: r.stats.existing,
-		Files:    r.stats.files,
-		Failures: r.stats.failures,
+		Dir:           series.Dir(),
+		Bundled:       r.bundle != nil,
+		Saved:         r.stats.saved,
+		Volumes:       r.stats.volumes,
+		Parts:         r.runinfo.Parts,
+		Skipped:       r.stats.skipped,
+		Existing:      r.stats.existing,
+		Files:         r.stats.files,
+		ExistingFiles: r.stats.existingFiles,
+		Failures:      r.stats.failures,
 	}
 	switch {
 	case errors.As(err, &serr) && (serr.Setting == "output-dir" || serr.Setting == "series-folder"):
@@ -1636,8 +1609,10 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 	case errors.Is(err, core.ErrExists):
 		// the bundle is named by Download's file; none of its chapters was fetched
 		s.Existing = r.runinfo.Chapters
+		s.ExistingFiles = []string{file}
 		m := msg("job.reason.exists", map[string]any{"name": file})
 		if r.bundle != nil {
+			r.bundle.File = file
 			r.bundle.setReason(m)
 		}
 		c.appendLogLocked(LogInfo, fmt.Sprintf("skipping %s: it's already in the folder", file))
@@ -1674,7 +1649,7 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 	}
 	// a raw run's files are folders, which the share sheet can't take
 	if settings.Format == packer.FormatRaw {
-		s.Files = nil
+		s.Files, s.ExistingFiles = nil, nil
 	}
 	r.summary = s
 	c.running = false
@@ -1893,6 +1868,7 @@ func (e events) Exists(listed grabber.Filterable, name string) {
 	c, r := e.c, e.r
 	c.mu.Lock()
 	r.stats.existing++
+	r.stats.existingFiles = append(r.stats.existingFiles, name)
 	reason := msg("job.reason.exists", map[string]any{"name": name})
 	j := r.fetching[listed]
 	if ch, ok := listed.(*grabber.Chapter); j == nil && ok {
@@ -1901,11 +1877,12 @@ func (e events) Exists(listed grabber.Filterable, name string) {
 	if j != nil {
 		j.State = JobSkipped
 		j.existing = true
+		j.File = name
 		j.setReason(reason)
 		j.clearStatus()
 		delete(r.fetching, listed)
 	} else if r.bundle == nil {
-		j = &Job{Title: grabber.ChapterLabel(listed), Tags: r.releaseTags(listed), Number: listed.GetNumber(), State: JobSkipped, existing: true}
+		j = &Job{Title: grabber.ChapterLabel(listed), Tags: r.releaseTags(listed), Number: listed.GetNumber(), State: JobSkipped, existing: true, File: name}
 		j.setReason(reason)
 		r.jobs = append(r.jobs, j)
 	}
@@ -2145,9 +2122,11 @@ func (e events) VolumePacked(v *core.Volume, name string, err error) {
 	case errors.Is(err, core.ErrExists):
 		// its file is already there, so none of its chapters was fetched
 		r.stats.existing += len(v.Chapters)
+		r.stats.existingFiles = append(r.stats.existingFiles, name)
 		if j != nil {
 			j.State = JobSkipped
 			j.existing = true
+			j.File = name
 			j.setReason(msg("job.reason.exists", map[string]any{"name": name}))
 		}
 		c.appendLogLocked(LogInfo, fmt.Sprintf("skipping %s: it's already in the folder", name))
