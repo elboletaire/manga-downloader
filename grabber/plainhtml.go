@@ -27,6 +27,17 @@ import (
 // This list is used by both Test() (to identify sites on series pages) and
 // resolveSeriesURL() (to test chapter URLs and find working series pages).
 var plainHTMLSelectors = []SiteSelector{
+	// OkuToon lists the entire series and renders lazy reader images in HTML.
+	{
+		Title:            "h1.manga-title-main",
+		Rows:             "#chapterList a.chapter-box[href], .chapter-grid a.chapter-box[href]",
+		Chapter:          ".chapter-num, .chapter-title",
+		Image:            "#readerImages img[data-src], #readerImages img[src]:not([src^='data:']):not([src*='no-image'])",
+		SeriesLink:       "h1.reader-title a[href*='/manhwa/'], .reader-breadcrumb a[href*='/manhwa/']",
+		FollowSeriesLink: true,
+		NumberRe:         "-chapter-([0-9]+(?:[.-][0-9]+)?)/?$",
+	},
+
 	// lelscanfr.com (French): the series page lists its chapters in
 	// #chapters-list, split over ?page=N (One Piece: six pages). The reader
 	// renders every page in #chapter-container, lazy ones in data-src.
