@@ -450,6 +450,12 @@ func (s *Series) Download(ctx context.Context, chapters grabber.Filterables, ski
 	var mu sync.Mutex
 	downloaded := grabber.Filterables{}
 
+	// prev is closed once the chapter before has announced its start, so the
+	// chapters start in listing order: Go runs the newest goroutine first, so
+	// spawning them in order doesn't start them in order
+	prev := make(chan struct{})
+	close(prev)
+
 loop:
 	for _, chap := range chapters {
 		// checked first: select picks at random when both cases are ready,
@@ -464,9 +470,21 @@ loop:
 		}
 		wg.Add(1)
 
-		go func(chap grabber.Filterable) {
+		cur := make(chan struct{})
+		go func(chap grabber.Filterable, prev, cur chan struct{}) {
 			defer wg.Done()
 			defer func() { <-g }()
+			// releases the next chapter once this one has announced its start,
+			// or failed before it could
+			announced := false
+			announce := func() {
+				if !announced {
+					announced = true
+					close(cur)
+				}
+			}
+			defer announce()
+			<-prev
 
 			run := volumeOf[chap]
 			// what the chapter leaves for its volume, nil unless downloaded
@@ -486,6 +504,7 @@ loop:
 				return
 			}
 			ev.Fetching(chap)
+			announce()
 			chapter, err := s.Site.FetchChapter(chap)
 			if err != nil {
 				ev.FetchFailed(chap, err)
@@ -577,7 +596,8 @@ loop:
 				downloaded = append(downloaded, d)
 				mu.Unlock()
 			}
-		}(chap)
+		}(chap, prev, cur)
+		prev = cur
 	}
 	// wait for all routines to finish
 	wg.Wait()

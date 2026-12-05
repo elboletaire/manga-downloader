@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -1487,5 +1488,37 @@ func TestDownloadOutputDirUnderAFileWithSeriesFolderFailsBeforeFetching(t *testi
 	}
 	if site.fetches != 0 {
 		t.Errorf("FetchChapter called %d times, want none", site.fetches)
+	}
+}
+
+// Chapters start in listing order even when several are downloading at once:
+// the scheduler runs the newest goroutine first, so a fixed GOMAXPROCS makes
+// the spawn order visible, and the chapters must still report Fetching 1, 2, 3.
+func TestDownloadStartsChaptersInListingOrder(t *testing.T) {
+	prev := runtime.GOMAXPROCS(1)
+	t.Cleanup(func() { runtime.GOMAXPROCS(prev) })
+
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		fakeChapter{number: 2, pages: 1},
+		fakeChapter{number: 3, pages: 1},
+	)
+	site.Settings.MaxConcurrency.Chapters = 3
+	series, _ := newSeries(t, site, false)
+	rec := &recorder{withFetch: true}
+
+	if _, err := series.Download(context.Background(), listed(site), nil, "", rec); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+
+	var fetching []string
+	for _, e := range rec.events {
+		if strings.HasPrefix(e, "fetching ") {
+			fetching = append(fetching, e)
+		}
+	}
+	want := []string{"fetching 1", "fetching 2", "fetching 3"}
+	if strings.Join(fetching, "|") != strings.Join(want, "|") {
+		t.Errorf("fetch order:\n got %q\nwant %q", fetching, want)
 	}
 }
