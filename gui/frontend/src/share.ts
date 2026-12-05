@@ -94,7 +94,8 @@ export function openInFiles(
   return runAction(() => api.openInFiles(), t, set, lock);
 }
 
-/** Hands one saved file to Books; the status carries the file so only its row shows a refusal */
+/** Opens the share sheet with one row's file (saved or already in the folder), for Books;
+ * the status carries the file so only its row shows a refusal */
 export function addToBooks(
   api: Pick<Api, 'addToBooks'>,
   file: string,
