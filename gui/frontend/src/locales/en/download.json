@@ -34,6 +34,11 @@
     "files": "Files"
   },
   "where": "{{what}} in <dir>{{dir}}</dir>",
+  "place": {
+    "iphone": "Files › On My iPhone › Manga Downloader",
+    "ipad": "Files › On My iPad › Manga Downloader",
+    "android": "Download › Manga Downloader"
+  },
   "progress": {
     "label": "Overall progress",
     "chapters": "{{done}} of {{total}} chapters done",
@@ -43,5 +48,9 @@
     "cancelHint": "Chapters already downloading will finish; no new ones start."
   },
   "cancelling": "Cancelling…",
-  "failed": "Can't download: {{error}}"
+  "failed": "Can't download: {{error}}",
+  "keepAlive": {
+    "running": "Downloading",
+    "progress": "Downloading: {{done}} of {{total}} done"
+  }
 }

@@ -33,5 +33,13 @@
   "libraryChangedAgain": "el series.yaml cambió de nuevo mientras se guardaba, así que no se escribió nada. Inténtalo de nuevo",
   "librarySaveFailed": "no se pudo guardar el series.yaml: {{reason}}",
   "libraryNothing": "ninguna serie de la biblioteca se puede actualizar",
-  "libraryUpdating": "la biblioteca se está actualizando"
+  "libraryUpdating": "la biblioteca se está actualizando",
+  "mobileFolder": "elegir y abrir carpetas no está disponible en la app móvil",
+  "mobileLibrary": "la biblioteca no está disponible en la app móvil",
+  "mobileBrowser": "este sitio necesita un navegador de escritorio, que la app móvil no puede ejecutar",
+  "badURL": "solo se pueden abrir enlaces http y https",
+  "nothingToShare": "no queda ningún archivo guardado para compartir o abrir: ya no está en la carpeta, o la última descarga no guardó ninguno",
+  "booksUnavailable": "solo los archivos EPUB y PDF se pueden añadir a Libros, en iPhone y iPad",
+  "filesDesktop": "abrir la app Archivos solo está disponible en la app móvil",
+  "shareDesktop": "compartir archivos solo está disponible en la app móvil"
 }

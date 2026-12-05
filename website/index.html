@@ -391,6 +391,33 @@
                   <li><a href="https://github.com/elboletaire/manga-downloader/releases/latest" data-asset="linux-386.tar.gz">{{t:downloads.bit32}}</a></li>
                 </ul>
               </section>
+              <section class="platform" aria-labelledby="dl-android">
+                <h4 id="dl-android">Android</h4>
+                <!-- stats:android -->
+                <p class="platform-kind">{{t:downloads.androidKind}}</p>
+                <ul>
+                  <li><a href="https://github.com/elboletaire/manga-downloader/releases/latest" data-asset="android-arm64.apk">ARM64</a></li>
+                </ul>
+                <p class="platform-kind">{{t:downloads.androidX64Kind}}</p>
+                <ul>
+                  <li><a href="https://github.com/elboletaire/manga-downloader/releases/latest" data-asset="android-x86_64.apk">x64</a></li>
+                </ul>
+                <p class="platform-note">{{t:downloads.obtainium}}</p>
+              </section>
+              <section class="platform" aria-labelledby="dl-ios">
+                <h4 id="dl-ios">iOS</h4>
+                <!-- stats:ios -->
+                <p class="platform-kind">{{t:downloads.iosKind}}</p>
+                <ul>
+                  <li><a href="https://github.com/elboletaire/manga-downloader/releases/latest" data-asset="ios.ipa">IPA</a></li>
+                </ul>
+                <p class="platform-kind">{{t:downloads.iosSourceKind}}</p>
+                <ul>
+                  <li><a href="altstore-classic://source?url=%ALTSTORE_SOURCE_ENCODED%">AltStore Classic</a></li>
+                  <li><a href="sidestore://source?url=%ALTSTORE_SOURCE_ENCODED%">SideStore</a></li>
+                </ul>
+                <p class="platform-note">{{t:downloads.iosSource}}</p>
+              </section>
             </div>
             <p class="downloads-foot">{{t:downloads.foot}}</p>
           </div>
@@ -729,6 +756,18 @@ series:
               <summary><span>{{t:faq.dataQ}}</span></summary>
               <p>{{t:faq.dataA}}</p>
             </details>
+            <details id="faq-official">
+              <summary><span>{{t:faq.officialQ}}</span></summary>
+              <p>{{t:faq.officialA}}</p>
+            </details>
+            <details id="faq-ios">
+              <summary><span>{{t:faq.iosQ}}</span></summary>
+              <p>{{t:faq.iosA}}</p>
+            </details>
+            <details id="faq-verify">
+              <summary><span>{{t:faq.verifyQ}}</span></summary>
+              <p>{{t:faq.verifyA}}</p>
+            </details>
           </div>
         </div>
       </section>
@@ -759,6 +798,7 @@ series:
             <li><a href="%BASE%docs/app/" hreflang="en">{{t:footer.appManual}}</a></li>
             <li><a href="https://github.com/elboletaire/manga-downloader/releases">{{t:footer.releases}}</a></li>
             <li><a href="https://github.com/elboletaire/manga-downloader/issues">{{t:footer.issue}}</a></li>
+            <li><a href="%PRIVACY%">{{t:footer.privacy}}</a></li>
             <li><a href="https://hub.docker.com/r/elboletaire/manga-downloader">Docker Hub</a></li>
           </ul>
         </nav>

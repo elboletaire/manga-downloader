@@ -3,6 +3,9 @@
   "emptyHint": "Elige capítulos y pulsa Descargar: cada uno aparece aquí mientras se obtiene y se empaqueta.",
   "lastDownload": "Última descarga",
   "openFolder": "Abrir carpeta",
+  "share": "Compartir",
+  "openInFiles": "Abrir en Archivos",
+  "openInFilesLast": "Abrir la carpeta de descargas en Archivos",
   "existingNote_one": "{{count}} capítulo ya estaba en la carpeta, así que se ha dejado fuera.",
   "existingNote_other": "{{count}} capítulos ya estaban en la carpeta, así que se han dejado fuera.",
   "skippedNote_one": "{{count}} capítulo se ha omitido: la opción de omitir páginas ha excluido todas las páginas.",
@@ -16,5 +19,6 @@
   "queued_one": "{{count}} capítulo más en espera",
   "queued_other": "{{count}} capítulos más en espera",
   "progressOf": "Progreso de {{title}}{{tags}}",
-  "progressBundle": "Progreso del paquete"
+  "progressBundle": "Progreso del paquete",
+  "addRowToBooks": "Añadir {{name}} a Libros"
 }

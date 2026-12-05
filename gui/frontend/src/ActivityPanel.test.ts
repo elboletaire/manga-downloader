@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ActivityPanel } from './ActivityPanel';
 import type { LangPref } from './i18n';
 import { I18nProvider } from './i18n/react';
+import type { BooksControl, ShareControl } from './share';
 import type { Job, State, Summary } from './types';
 
 const summary: Summary = {
@@ -32,12 +33,14 @@ const job: Job = {
   volume: false,
 };
 
-function render(state: Partial<State>, pref: LangPref = '') {
+const control: ShareControl = { busy: false, error: '', run: () => undefined };
+
+function render(state: Partial<State>, pref: LangPref = '', share: ShareControl = control, books?: BooksControl) {
   return renderToStaticMarkup(
     createElement(
       I18nProvider,
       { pref, persist: async () => {}, systemLanguages: ['en-US'] },
-      createElement(ActivityPanel, { state: state as State, onOpenFolder: () => undefined }),
+      createElement(ActivityPanel, { state: state as State, onOpenFolder: () => undefined, files: control, share, books }),
     ),
   );
 }
@@ -130,5 +133,76 @@ describe('ActivityPanel', () => {
     );
     expect(html).toContain('Esta descarga');
     expect(html).toContain('aria-label="Progreso de Ch 1"');
+  });
+
+  describe('summary buttons', () => {
+    const ios = { platform: 'ios' as const, canShare: true, canOpenFiles: true, running: false, jobs: [], options: { outputDir: '' } as State['options'] };
+
+    it('shows Open in Files first and Share second on iOS', () => {
+      const html = render({ ...ios, summary });
+      expect(html.indexOf('>Share<')).toBeGreaterThan(html.indexOf('Open in Files'));
+      expect(html).not.toContain('books-btn');
+      expect(html).not.toContain('Add to Books');
+    });
+
+    it('shows Open in Files first and Share second on Android', () => {
+      const html = render({ ...ios, platform: 'android', summary });
+      expect(html.indexOf('>Share<')).toBeGreaterThan(html.indexOf('Open in Files'));
+      expect(html).not.toContain('books-btn');
+    });
+  });
+
+  describe('Add to Books rows', () => {
+    const done: Job = { ...job, state: 'done', done: 24 };
+    const skipped: Job = { ...job, state: 'skipped', reason: 'already there' };
+    const rows = [
+      { ...done, title: 'Ch 1', file: 'Ch 1.epub', books: true },
+      { ...done, title: 'Ch 2', file: 'Ch 2.epub', books: true },
+      { ...skipped, title: 'Ch 3', file: 'Ch 3.epub', books: true },
+    ];
+    const ios = { platform: 'ios' as const, running: false, summary: null, jobs: rows, run: { bundle: false, chapters: 3 } as State['run'] };
+    const idle: BooksControl = { busy: false, error: '', file: '', run: () => undefined };
+
+    it('gives a done row and a skipped row a labelled button', () => {
+      const html = render(ios, '', control, idle);
+      expect(html).toContain('with-books');
+      expect(html).toContain('aria-label="Add Ch 1 to Books"');
+      expect(html).toContain('aria-label="Add Ch 3 to Books"');
+      expect(html.match(/<button[^>]*job-books/g)).toHaveLength(3);
+      expect(html).not.toContain('in Books');
+      expect(html).not.toContain('in-books');
+    });
+
+    it('shows no Books cell on Android, desktop or a list without books', () => {
+      expect(render({ ...ios, platform: 'android' }, '', control, idle)).not.toContain('job-books');
+      expect(render({ ...ios, platform: 'desktop' }, '', control, idle)).not.toContain('job-books');
+      const plain = { ...ios, jobs: [{ ...done, title: 'Ch 1' }] };
+      expect(render(plain, '', control, idle)).not.toContain('with-books');
+    });
+
+    it('marks the busy row and disables the others', () => {
+      const html = render(ios, '', control, { ...idle, busy: true, file: 'Ch 1.epub' });
+      expect(html).toMatch(/aria-label="Add Ch 1 to Books"[^>]*aria-busy="true"/);
+      expect(html).toMatch(/aria-disabled="true"[^>]*aria-label="Add Ch 2 to Books"|aria-label="Add Ch 2 to Books"[^>]*aria-disabled="true"/);
+      expect(html).not.toMatch(/aria-label="Add Ch 1 to Books"[^>]*aria-disabled/);
+    });
+
+    it('shows an error on its own row only', () => {
+      const html = render(ios, '', control, { ...idle, error: 'No room', file: 'Ch 2.epub' });
+      expect(html.match(/No room/g)).toHaveLength(1);
+      const alert = html.indexOf('role="alert"');
+      expect(alert).toBeGreaterThan(html.indexOf('>Ch 2<'));
+      expect(alert).toBeLessThan(html.indexOf('>Ch 3<'));
+      expect(html.match(/role="progressbar"/g)).toHaveLength(1);
+      expect(render(ios, '', control, idle).match(/role="progressbar"/g)).toHaveLength(2);
+    });
+
+    it('shows a Books error instead of the reason of a skipped row', () => {
+      const html = render(ios, '', control, { ...idle, error: 'No room', file: 'Ch 3.epub' });
+      expect(html.match(/No room/g)).toHaveLength(1);
+      expect(html).not.toContain('job-reason">already there');
+      expect(html.indexOf('role="alert"')).toBeGreaterThan(html.indexOf('>Ch 3<'));
+      expect(render(ios, '', control, idle)).toContain('job-reason">already there');
+    });
   });
 });

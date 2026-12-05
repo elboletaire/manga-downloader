@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- values-v31 adds the splash screen's items to Theme.WailsApp, which API 30 doesn't know -->
+    <style name="Theme.WailsApp" parent="Base.Theme.WailsApp" />
+
+    <style name="Base.Theme.WailsApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Primary brand color. -->
+        <item name="colorPrimary">@color/wails_blue</item>
+        <item name="colorPrimaryVariant">@color/wails_blue_dark</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <!-- Window background, shown before the first frame -->
+        <item name="android:windowBackground">@color/wails_background</item>
+    </style>
+</resources>

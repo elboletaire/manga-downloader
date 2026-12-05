@@ -1,11 +1,11 @@
 {
   "meta": {
     "title": "manga downloader: download manga as CBZ or EPUB",
-    "description_one": "Free desktop app and CLI to download manga from MangaDex and {{count}} other site as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux.",
-    "description_other": "Free desktop app and CLI to download manga from MangaDex and {{count}} other sites as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux.",
+    "description_one": "Free desktop, Android and iOS apps, and a CLI, to download manga from MangaDex and {{count}} other site as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux, Android and iOS.",
+    "description_other": "Free desktop, Android and iOS apps, and a CLI, to download manga from MangaDex and {{count}} other sites as CBZ, EPUB or PDF and keep a library of series up to date. Windows, macOS, Linux, Android and iOS.",
     "socialTitle": "manga downloader: manga chapters → reader-ready CBZ & EPUB",
-    "socialDescription_one": "Download manga from MangaDex and {{count}} other site as CBZ, CBR, EPUB or PDF for your e-reader, and keep a library of series up to date. A desktop app and a CLI, free and open source.",
-    "socialDescription_other": "Download manga from MangaDex and {{count}} other sites as CBZ, CBR, EPUB or PDF for your e-reader, and keep a library of series up to date. A desktop app and a CLI, free and open source.",
+    "socialDescription_one": "Download manga from MangaDex and {{count}} other site as CBZ, CBR, EPUB or PDF for your e-reader, and keep a library of series up to date. Free desktop, Android and iOS apps, and a CLI, all open source.",
+    "socialDescription_other": "Download manga from MangaDex and {{count}} other sites as CBZ, CBR, EPUB or PDF for your e-reader, and keep a library of series up to date. Free desktop, Android and iOS apps, and a CLI, all open source.",
     "imageAlt": "The manga downloader mascot, a cat-shaped open book, next to the tagline: Manga chapters → reader-ready CBZ & EPUB.",
     "jsonLdDescription_one": "A desktop app and command line tool that downloads manga chapters from MangaDex and {{count}} other site and packs them into CBZ, CBR, EPUB or PDF files for e-readers and comic apps. A library keeps the series you follow up to date, downloading only the new chapters.",
     "jsonLdDescription_other": "A desktop app and command line tool that downloads manga chapters from MangaDex and {{count}} other sites and packs them into CBZ, CBR, EPUB or PDF files for e-readers and comic apps. A library keeps the series you follow up to date, downloading only the new chapters.",
@@ -89,7 +89,13 @@
     "windowsPortable": "Desktop app: portable zip",
     "bit32": "32-bit",
     "appleSilicon": "Apple silicon",
-    "foot": "The Windows builds aren't signed, so Windows warns you the first time. <a href=\"#faq-smartscreen\">Here's how to get past it</a>."
+    "androidKind": "Phone and tablet app",
+    "androidX64Kind": "Chromebooks and emulators",
+    "foot": "The Windows builds aren't signed, so Windows warns you the first time. <a href=\"#faq-smartscreen\">Here's how to get past it</a>.",
+    "iosKind": "Phone and tablet app",
+    "iosSourceKind": "Install from the source in AltStore Classic or SideStore",
+    "iosSource": "Or paste this source URL into either app: <code>{{altstoreSource}}</code>",
+    "obtainium": "Updates with Obtainium: add <code>{{repo}}</code> and filter the APKs with <code>arm64</code>."
   },
   "library": {
     "kicker": "Library",
@@ -251,7 +257,13 @@
     "libraryQ": "Can it download new chapters automatically?",
     "libraryA": "Yes. Add the series you follow to the <a href=\"#library\">library</a> and each update downloads only the chapters you don't have yet. To make it automatic, run <code>manga-downloader library</code> from cron, a scheduled task or Docker.",
     "dataQ": "Does the app send anything?",
-    "dataA": "Only the update check. It asks our server for the latest release and sends the app (desktop or command line), its version, your operating system and architecture. The command line also sends your system's language. The desktop app adds its language and, when it follows the system, your system's language. If our server doesn't answer, the app asks GitHub directly instead. The server runs on Cloudflare, which sees your IP address like any web host. We don't store it: only a hash of it, salted with a key that's deleted every month, to count monthly users. Once the key is deleted, we can't link the hash to your IP, short of restoring a backup Cloudflare keeps for 30 days. The command line checks only when you run <code>version</code> or <code>--version</code>. To stop the check, turn off <em>Check for new versions at startup</em> in the app's Settings, or set <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> for the command line."
+    "dataA": "Only the update check. It asks our server for the latest release and sends the app (desktop or command line), its version, your operating system and architecture. The command line also sends your system's language. The desktop app adds its language and, when it follows the system, your system's language. If our server doesn't answer, the app asks GitHub directly instead. The server runs on Cloudflare, which sees your IP address like any web host. We don't store it: only a hash of it, salted with a key that's deleted every month, to count monthly users. Once the key is deleted, we can't link the hash to your IP, short of restoring a backup Cloudflare keeps for 30 days. The command line checks only when you run <code>version</code> or <code>--version</code>. To stop the check, turn off <em>Check for new versions at startup</em> in the app's Settings, or set <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> for the command line.",
+    "officialQ": "Is it on the App Store or Google Play?",
+    "officialA": "No. The mobile apps come only from the <a href=\"{{repo}}/releases\">GitHub releases</a> and this site. They aren't on the App Store or Google Play, so any listing there isn't ours.",
+    "iosQ": "How do I install the iPhone and iPad app?",
+    "iosA": "Use AltStore Classic or SideStore: both re-sign the app with your own Apple ID. Add <code>{{altstoreSource}}</code> as a source and install Manga Downloader from it, or use the links under <a href=\"#downloads\">All downloads</a>. AltStore PAL installs only apps Apple has notarized, which this one isn't, so use AltStore Classic or SideStore. With a free Apple ID the app expires after 7 days, so keep it refreshing or it stops opening. If the installer asks about app extensions, keep them: the Share extension is what puts the app in the Share sheet. Any tool that re-signs IPA files works too. Details are in the <a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">app guide</a>.",
+    "verifyQ": "How do I check that a download is genuine?",
+    "verifyA": "Check the file against <code>manga-downloader-mobile-&lt;tag&gt;-SHA256SUMS.txt</code> from the same release with <code>sha256sum -c --ignore-missing</code> (on macOS, <code>shasum -a 256 -c --ignore-missing</code>). Every APK and the IPA also has a build attestation: <code>gh attestation verify &lt;file&gt; -R elboletaire/manga-downloader</code>. The Android APKs are signed with a key whose SHA-256 fingerprint is <code>{{androidCert}}</code>. <code>apksigner verify --print-certs</code> prints it as lowercase hex without colons, so compare ignoring colons and case. Trust the fingerprint on this site or in the README, not the certificate file that comes with a release. Details are in the <a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">app guide</a>."
   },
   "theme": {
     "label": "Theme",
@@ -266,7 +278,8 @@
     "cliManual": "CLI manual",
     "appManual": "App manual",
     "releases": "Releases",
-    "issue": "Report an issue"
+    "issue": "Report an issue",
+    "privacy": "Privacy policy"
   },
   "languageBanner": {
     "en": {
@@ -296,7 +309,8 @@
       "genericDetail": "Pick your system in the downloads below",
       "forOS": "Download for {{os}}",
       "latest": "Latest release on GitHub",
-      "desktopApp": "Desktop app {{tag}}"
+      "desktopApp": "Desktop app {{tag}}",
+      "androidApp": "Android app {{tag}}"
     },
     "copy": {
       "label": "Copy command",

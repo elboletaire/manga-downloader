@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/core"
@@ -624,5 +625,66 @@ func TestApplyPackAsParts(t *testing.T) {
 	applyPackAs(s, PackChapters)
 	if s.Volumes != "" || s.Bundle {
 		t.Errorf("chapters after parts: %q bundle %v", s.Volumes, s.Bundle)
+	}
+}
+
+// an iPhone or iPad starts with EPUB, which Apple Books reads; the other platforms keep CBZ
+func TestDefaultFormatFollowsThePlatform(t *testing.T) {
+	cases := map[string]string{"ios": packer.FormatEPUB, "android": packer.FormatCBZ, "linux": packer.FormatCBZ}
+	for goos, want := range cases {
+		forceHost(t, goos)
+		if got := defaultSettings().Format; got != want {
+			t.Errorf("%s: default format = %q, want %q", goos, got, want)
+		}
+	}
+}
+
+// a format the user saved wins over the platform's default
+func TestLoadOptionsSavedFormatWinsOnIOS(t *testing.T) {
+	forceHost(t, "ios")
+	path := filepath.Join(t.TempDir(), "gui.json")
+	if err := os.WriteFile(path, []byte(`{"format":"cbz"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s := defaultSettings()
+	if err := loadOptions(path, s); err != nil {
+		t.Fatal(err)
+	}
+	if s.Format != packer.FormatCBZ {
+		t.Errorf("format = %q, want the saved cbz", s.Format)
+	}
+}
+
+// an unknown saved format falls back to the platform's default
+func TestLoadOptionsUnknownFormatFallsBackToThePlatformDefault(t *testing.T) {
+	forceHost(t, "ios")
+	path := filepath.Join(t.TempDir(), "gui.json")
+	if err := os.WriteFile(path, []byte(`{"format":"mobi"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s := defaultSettings()
+	if err := loadOptions(path, s); err != nil {
+		t.Fatal(err)
+	}
+	if s.Format != packer.FormatEPUB {
+		t.Errorf("format = %q, want epub", s.Format)
+	}
+}
+
+func TestRemovedBooksSettingIsDroppedOnTheNextSave(t *testing.T) {
+	a, _, prefs := newTestApp(t, 1)
+	if err := os.WriteFile(prefs, []byte(`{"removeAfterBooks": false, "uiLanguage": "ca"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := loadPrefs(prefs); got.UILanguage != "ca" {
+		t.Errorf("prefs %+v, want uiLanguage ca", got)
+	}
+	a.save()
+	data, err := os.ReadFile(prefs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "removeAfterBooks") {
+		t.Errorf("gui.json still holds the removed key: %s", data)
 	}
 }

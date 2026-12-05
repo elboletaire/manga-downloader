@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,6 +17,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
@@ -37,6 +39,20 @@ type sink interface {
 	Emit(event string, data any)
 	// ChooseDirectory shows the native folder picker titled title, "" when cancelled
 	ChooseDirectory(title, defaultDir string) (string, error)
+	// OpenURL opens link in the system's browser, or the phone's
+	OpenURL(link string) error
+	// Share opens the system's share sheet with the files at paths (phones only).
+	// The app never learns what was picked.
+	Share(paths []string) error
+	// OpenFiles opens the Files app at folderURL, or shares fallback when it can't
+	// (phones only). An empty folderURL goes straight to the share sheet.
+	OpenFiles(folderURL string, fallback []string) error
+	// KeepAlive keeps a phone running while a download goes: the screen stays on,
+	// and on Android a foreground service with the notification text holds the
+	// process. on=false ends both. The text is ignored when on is false.
+	KeepAlive(on bool, text string)
+	// KeepAliveText changes the text of the keep-alive that is on
+	KeepAliveText(text string)
 	// Close makes every later Emit a no-op; the window is going away
 	Close()
 }
@@ -77,6 +93,14 @@ type App struct {
 	// libraryNamed is set once the library's output-dir is named, so a later read
 	// doesn't write it back after the user removed it by hand
 	libraryNamed atomic.Bool
+	// keep is the keep-alive of the run in progress on a phone (see keepalive.go)
+	keep keepAlive
+
+	// sharedMu guards shared, the link a phone's share left for the window, and sharedSeq,
+	// the count of links shared so far (see shared.go)
+	sharedMu  sync.Mutex
+	shared    string
+	sharedSeq int
 
 	// saveMu serialises writes to gui.json, so two saves can't race a rename
 	saveMu sync.Mutex
@@ -92,9 +116,12 @@ type App struct {
 // the pushes once the window exists.
 func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 	updateCtx, cancelUpdate := context.WithCancel(context.Background())
-	// the library is read at session start, so the first State already counts its series
-	_, _ = ctrl.lib.refresh(false)
-	return &App{
+	// the library is read at session start, so the first State already counts its
+	// series; a phone has no Library, so nothing is read there
+	if !isMobile() {
+		_, _ = ctrl.lib.refresh(false)
+	}
+	app := &App{
 		ctrl:         ctrl,
 		sink:         s,
 		prefsPath:    prefsPath,
@@ -103,7 +130,9 @@ func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 		updateSource: update.Default,
 		updateCtx:    updateCtx,
 		cancelUpdate: cancelUpdate,
-		installed:    installedCopy(),
+		// a phone or tablet never has a copy to update in place (the store or the
+		// release page does it), whatever installedCopy says
+		installed: installedCopy() && !isMobile(),
 		fetch: func(ctx context.Context, pkg, sums *Asset) (string, error) {
 			ctx, cancel := context.WithTimeout(ctx, updateTimeout)
 			defer cancel()
@@ -114,7 +143,11 @@ func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 		interval: refreshInterval,
 		dirty:    make(chan struct{}, 1),
 		stop:     make(chan struct{}),
+		keep:     keepAlive{running: keepAliveRunning, progress: keepAliveProgress},
 	}
+	ctrl.keepRun = app.keepRunning
+
+	return app
 }
 
 // notify is the controller's change signal. It's called from any goroutine.
@@ -145,6 +178,7 @@ func (a *App) pump() {
 		}
 
 		a.sink.Emit("state", a.State())
+		a.refreshKeepAlive()
 		// read each generation before its content, so a change that lands in
 		// between is sent again on the next push rather than lost
 		if g := a.ctrl.SelectionGen(); g != sentSel {
@@ -177,10 +211,17 @@ func (a *App) pump() {
 	}
 }
 
+// startHooks run once the window is up, after the pushes start. The test-only
+// mobilee2e build registers its driver here (e2e_mobile.go).
+var startHooks []func(*App)
+
 // start is called once the window is up. It starts the pushes.
 func (a *App) start() {
 	go sweepUpdateDirs(os.TempDir())
 	a.launch()
+	for _, hook := range startHooks {
+		hook(a)
+	}
 }
 
 // SetSystemLocale is called by the window once it's up, with the system's
@@ -246,6 +287,8 @@ type State struct {
 	Languages  *FilterDTO `json:"languages"`
 	Scanlators *FilterDTO `json:"scanlators"`
 	Version    string     `json:"version"`
+	// Platform is the platform the window runs on: "desktop", "android" or "ios"
+	Platform string `json:"platform"`
 	// ReleaseURL is the GitHub release of this build, "" for a dev build
 	ReleaseURL string `json:"releaseURL"`
 	// Update is the newer release the update check found, null when there's none
@@ -264,6 +307,16 @@ type State struct {
 	// FilenameTemplateWarning what is wrong with the current one, "" when nothing
 	FilenameTemplateDefault string `json:"filenameTemplateDefault"`
 	FilenameTemplateWarning string `json:"filenameTemplateWarning"`
+	// CanShare is set on a phone once the last run saved files, which ShareLast shares
+	CanShare bool `json:"canShare"`
+	// CanOpenFiles is set on a phone once a run has finished, raw output included,
+	// as OpenInFiles opens the folder either way
+	CanOpenFiles bool `json:"canOpenFiles"`
+	// SharedPending is set while a link a phone shared waits for the window (TakeSharedURL)
+	SharedPending bool `json:"sharedPending"`
+	// SharedSeq counts the links a phone has shared; the window takes one each time it moves,
+	// so a second share is seen even when the push that carries it still shows the first
+	SharedSeq int `json:"sharedSeq"`
 }
 
 // VolumesDTO is the Volumes box ("" for the site's own volumes), the site's
@@ -322,6 +375,11 @@ type JobDTO struct {
 	StatusMsg *Message `json:"statusMsg,omitempty"`
 	// Volume is set on the row of a volume
 	Volume bool `json:"volume"`
+	// File is the row's file in the summary's Dir, saved or already there (phones only)
+	File string `json:"file,omitempty"`
+	// Books is set when File is an EPUB or PDF the row's button can offer to Books
+	// (iOS only)
+	Books bool `json:"books,omitempty"`
 }
 
 // FailureDTO is a line of the run summary's failures
@@ -386,6 +444,8 @@ type LogDTO struct {
 // State returns the window's state
 func (a *App) State() State {
 	c := a.ctrl
+	// one snapshot: a run ending between reads must not mix two summaries
+	sum := c.Summary()
 	st := State{
 		URL:                c.URL(),
 		Loading:            c.Loading(),
@@ -400,10 +460,11 @@ func (a *App) State() State {
 		Cancelling:         c.Cancelling(),
 		Run:                runDTO(c.Run()),
 		Jobs:               []JobDTO{},
-		Summary:            summaryDTO(c.Summary()),
+		Summary:            summaryDTO(sum),
 		Options:            optionsOf(c.Settings()),
 		Prefs:              c.Prefs(),
 		Version:            a.version,
+		Platform:           platformName(),
 		ReleaseURL:         releaseURL(a.tag),
 		Update:             updateDTO(c.Update(), a.installed),
 
@@ -417,6 +478,11 @@ func (a *App) State() State {
 	if st.Options.PackAs == PackChapters || st.Options.PackAs == PackParts {
 		st.FilenameTemplateWarning = packer.TemplateWarning(st.Options.FilenameTemplate)
 	}
+	if sum != nil && isMobile() {
+		st.CanOpenFiles = true
+		st.CanShare = len(sum.Files) > 0
+	}
+	st.SharedPending, st.SharedSeq = a.sharedState()
 	st.LoadedLanguage, st.LoadedScanlator = c.LoadedFilters()
 	st.Volumes.Text, st.Volumes.Site, st.Volumes.Listed = c.Volumes()
 	language, scanlator := c.Filters()
@@ -427,8 +493,13 @@ func (a *App) State() State {
 	if alert := c.BrowserAlert(); alert != nil {
 		st.BrowserAlert, st.BrowserAlertMsg = alert.Text, alert
 	}
+	var inApp map[string]bool
+	if sum != nil && isMobile() {
+		inApp = setOf(append(sum.Files, sum.ExistingFiles...))
+	}
+	ios := platformName() == "ios"
 	for _, j := range c.Jobs() {
-		st.Jobs = append(st.Jobs, JobDTO{
+		dto := JobDTO{
 			Title:     j.Title,
 			TitleMsg:  j.TitleMsg,
 			Tags:      j.Tags,
@@ -441,7 +512,12 @@ func (a *App) State() State {
 			Status:    j.Status,
 			StatusMsg: j.StatusMsg,
 			Volume:    j.Volume,
-		})
+		}
+		if inApp[j.File] {
+			dto.File = j.File
+		}
+		dto.Books = ios && dto.File != "" && booksFormat(dto.File)
+		st.Jobs = append(st.Jobs, dto)
 	}
 
 	return st
@@ -634,6 +710,9 @@ func (a *App) SetSimpleStart(on bool) error {
 // it on turns the simple view off, as that view hides the Library switch. It's
 // never refused while busy.
 func (a *App) SetStartOnLibrary(on bool) error {
+	if isMobile() {
+		return nil
+	}
 	a.ctrl.SetPrefs(func(p *PrefsDTO) {
 		p.StartOnLibrary = on
 		if on {
@@ -678,6 +757,9 @@ func (a *App) save() {
 // and starting at the current one. A picked folder becomes the output folder; "" means the
 // picker was cancelled.
 func (a *App) ChooseFolder(title string) (string, error) {
+	if isMobile() {
+		return "", uiErr("errors.mobileFolder", nil, nil)
+	}
 	if a.ctrl.Busy() {
 		return "", a.ctrl.busyError()
 	}
@@ -710,9 +792,35 @@ func existingDir(dir string) string {
 	return ""
 }
 
+// OpenURL opens an http or https link (a release or a log's link) in the
+// system's browser. Other schemes are refused, so the window can't open a file
+// or an app's own link.
+func (a *App) OpenURL(link string) error {
+	encoded, ok := webURL(link)
+	if !ok {
+		return uiErr("errors.badURL", nil, nil)
+	}
+
+	return a.sink.OpenURL(encoded)
+}
+
+// webURL returns link as an absolute http or https URL with a host, its path
+// percent-encoded (iOS's URL parser rejects a raw space), and whether it is one
+func webURL(link string) (string, bool) {
+	u, err := url.Parse(link)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", false
+	}
+
+	return u.String(), true
+}
+
 // OpenFolder opens the folder of the last run's output, or the output folder
 // when no run has finished, in the system's file manager
 func (a *App) OpenFolder() error {
+	if isMobile() {
+		return uiErr("errors.mobileFolder", nil, nil)
+	}
 	dir := optionsOf(a.ctrl.Settings()).OutputDir
 	if s := a.ctrl.Summary(); s != nil && s.Dir != "" {
 		dir = s.Dir
@@ -723,6 +831,45 @@ func (a *App) OpenFolder() error {
 	}
 
 	return openPath(abs)
+}
+
+// ShareLast opens the share sheet with the files the last run saved, the phone's
+// stand-in for OpenFolder. It's refused on desktop, and fails when no saved file
+// is still on disk.
+func (a *App) ShareLast() error {
+	if !isMobile() {
+		return uiErr("errors.shareDesktop", nil, nil)
+	}
+	paths := a.savedPaths()
+	if len(paths) == 0 {
+		return uiErr("errors.nothingToShare", nil, nil)
+	}
+
+	return a.sink.Share(paths)
+}
+
+// setOf returns the set of names
+func setOf(names []string) map[string]bool {
+	set := make(map[string]bool, len(names))
+	for _, n := range names {
+		set[n] = true
+	}
+
+	return set
+}
+
+// savedPaths returns the last run's saved files that are still on disk
+func (a *App) savedPaths() []string {
+	var paths []string
+	if s := a.ctrl.Summary(); s != nil {
+		for _, name := range s.Files {
+			if path := filepath.Join(s.Dir, name); regularFile(path) {
+				paths = append(paths, path)
+			}
+		}
+	}
+
+	return paths
 }
 
 // openPath opens a folder in the system's file manager, or a file in its
@@ -834,6 +981,10 @@ func loadMessage(err error) (string, *Message) {
 	switch {
 	case errors.As(err, &ue):
 		m := ue.Message
+		return m.Text, &m
+	// before the title and chapters cases: a browser-only site fails inside them, and their reason is English
+	case errors.Is(err, browser.ErrMobileNoBrowser):
+		m := msg("errors.mobileBrowser", nil)
 		return m.Text, &m
 	case errors.As(err, &titleErr):
 		m := msg("errors.loadTitle", map[string]any{"reason": titleErr.Err.Error()})

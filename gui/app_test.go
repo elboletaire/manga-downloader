@@ -26,6 +26,61 @@ type fakeSink struct {
 	pick   string
 	picked []string
 	titles []string
+	opened []string
+	shared [][]string
+	// filesOpened are the OpenFiles calls, in order
+	filesOpened []openFilesCall
+	// keeps are the KeepAlive calls, in order
+	keeps []keepAliveCall
+}
+
+// openFilesCall is one OpenFiles call the fake sink got
+type openFilesCall struct {
+	folderURL string
+	fallback  []string
+}
+
+// OpenFiles records the call
+func (f *fakeSink) OpenFiles(folderURL string, fallback []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.filesOpened = append(f.filesOpened, openFilesCall{folderURL, fallback})
+	return nil
+}
+
+// keepAliveCall is one KeepAlive call the fake sink got
+type keepAliveCall struct {
+	on   bool
+	text string
+}
+
+// Share records the files shared
+func (f *fakeSink) Share(paths []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.shared = append(f.shared, paths)
+	return nil
+}
+
+// KeepAlive records the call
+func (f *fakeSink) KeepAlive(on bool, text string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.keeps = append(f.keeps, keepAliveCall{on, text})
+}
+
+// KeepAliveText records an update as a call that's on
+func (f *fakeSink) KeepAliveText(text string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.keeps = append(f.keeps, keepAliveCall{true, text})
+}
+
+// keepAliveCalls returns the KeepAlive calls so far
+func (f *fakeSink) keepAliveCalls() []keepAliveCall {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]keepAliveCall(nil), f.keeps...)
 }
 
 type fakeEvent struct {
@@ -37,6 +92,13 @@ func (f *fakeSink) Emit(event string, data any) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.events = append(f.events, fakeEvent{event, data})
+}
+
+func (f *fakeSink) OpenURL(link string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.opened = append(f.opened, link)
+	return nil
 }
 
 func (f *fakeSink) Close() {}
@@ -698,5 +760,34 @@ func TestSetSelectedManyThroughTheApp(t *testing.T) {
 	}
 	if err := a.SetSelectedMany([]int{7}, true); err == nil {
 		t.Error("App accepted an index out of range")
+	}
+}
+
+func TestOpenURLOnlyOpensWebLinks(t *testing.T) {
+	a, sink, _ := newTestApp(t, 1)
+
+	for _, link := range []string{"https://example.com/series", "http://example.com/x?y=1"} {
+		if err := a.OpenURL(link); err != nil {
+			t.Errorf("OpenURL(%q) = %v, want nil", link, err)
+		}
+	}
+	for _, link := range []string{"", "file:///etc/passwd", "javascript:alert(1)", "mangadl://x", "example.com/series", "https://", "https:/x"} {
+		if err := a.OpenURL(link); messageKey(err) != "errors.badURL" {
+			t.Errorf("OpenURL(%q) error = %v, want errors.badURL", link, err)
+		}
+	}
+	if want := []string{"https://example.com/series", "http://example.com/x?y=1"}; !reflect.DeepEqual(sink.opened, want) {
+		t.Errorf("opened = %v, want %v", sink.opened, want)
+	}
+}
+
+func TestOpenURLEncodesTheLinkForTheBrowser(t *testing.T) {
+	a, sink, _ := newTestApp(t, 1)
+
+	if err := a.OpenURL("https://example.com/manga/one piece/ñ"); err != nil {
+		t.Fatalf("OpenURL = %v, want nil", err)
+	}
+	if want := []string{"https://example.com/manga/one%20piece/%C3%B1"}; !reflect.DeepEqual(sink.opened, want) {
+		t.Errorf("opened = %v, want %v", sink.opened, want)
 	}
 }

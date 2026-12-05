@@ -6,7 +6,7 @@ import { avifEpubHint, convertPdfHint } from './convertImages';
 import { createT } from './i18n';
 import { I18nProvider } from './i18n/react';
 import { OptionsPanel, packHints } from './OptionsPanel';
-import type { State } from './types';
+import type { Options, PackAs, Platform, State } from './types';
 
 const en = createT('en');
 const PACK_HINTS = packHints(en);
@@ -65,6 +65,41 @@ describe('Pack as volumes hint', () => {
     const markup = options(state);
     expect(markup).toContain(PACK_HINTS.bundle);
     expect(markup).not.toContain('(when loaded)');
+  });
+});
+
+describe('Books hint', () => {
+  const BOOKS_HINT = en('options.packHint.booksPerChapter');
+
+  async function epubState(platform: Platform, packAs: PackAs, format: Options['format'] = 'epub'): Promise<State> {
+    const base = await createMockApi({ scenario: 'empty', freeze: true }).state();
+    return { ...base, platform, options: { ...base.options, format, packAs } };
+  }
+
+  it('shows on iOS for EPUB packed per chapter, merged or a saved One file', async () => {
+    expect(options(await epubState('ios', 'chapters'))).toContain(BOOKS_HINT);
+    expect(options(await epubState('ios', 'parts'))).toContain(BOOKS_HINT);
+    // a saved bundle packs as chapters on a phone, so it gets the hint too
+    expect(options(await epubState('ios', 'bundle'))).toContain(BOOKS_HINT);
+  });
+
+  it('stays away from volumes, other formats, Android and the desktop', async () => {
+    expect(options(await epubState('ios', 'volumes'))).not.toContain(BOOKS_HINT);
+    expect(options(await epubState('ios', 'chapters', 'cbz'))).not.toContain(BOOKS_HINT);
+    expect(options(await epubState('android', 'chapters'))).not.toContain(BOOKS_HINT);
+    expect(options(await epubState('desktop', 'chapters'))).not.toContain(BOOKS_HINT);
+  });
+});
+
+describe('Save folder', () => {
+  it('shows the Files place of the folder on a phone', async () => {
+    const phone = options({ ...(await createMockApi('loaded').state()), platform: 'android' });
+    expect(phone).toContain('Download › Manga Downloader');
+    expect(phone).not.toContain('/home/reader/Downloads');
+  });
+
+  it('keeps the path on the desktop', async () => {
+    expect(options(await createMockApi('loaded').state())).toContain('/home/reader/Downloads');
   });
 });
 
