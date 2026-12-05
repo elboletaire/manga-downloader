@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -1487,5 +1488,33 @@ func TestDownloadOutputDirUnderAFileWithSeriesFolderFailsBeforeFetching(t *testi
 	}
 	if site.fetches != 0 {
 		t.Errorf("FetchChapter called %d times, want none", site.fetches)
+	}
+}
+
+// chapters announce Fetching in listing order with every slot free, though
+// their goroutines don't first run in the order they're started (#620)
+func TestDownloadFetchingInListingOrder(t *testing.T) {
+	var chapters []fakeChapter
+	var want []string
+	for n := 1; n <= 5; n++ {
+		chapters = append(chapters, fakeChapter{number: float64(n), pages: 1})
+		want = append(want, fmt.Sprintf("fetching %d", n))
+	}
+	site := newFakeSite(t, chapters...)
+	site.Settings.MaxConcurrency.Chapters = 5
+	series, _ := newSeries(t, site, false)
+	rec := &recorder{withFetch: true}
+
+	if _, err := series.Download(context.Background(), listed(site), nil, "", rec); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+	var got []string
+	for _, e := range rec.events {
+		if strings.HasPrefix(e, "fetching ") {
+			got = append(got, e)
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("fetching order %q, want %q", got, want)
 	}
 }

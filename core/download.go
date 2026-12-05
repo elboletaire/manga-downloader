@@ -463,6 +463,11 @@ loop:
 		case g <- struct{}{}:
 		}
 		wg.Add(1)
+		// announced here, in listing order: goroutines don't first run in the
+		// order they're started (the newest usually runs first)
+		if !grabber.LockedOf(chap) {
+			ev.Fetching(chap)
+		}
 
 		go func(chap grabber.Filterable) {
 			defer wg.Done()
@@ -485,7 +490,6 @@ loop:
 				ev.FetchFailed(chap, ErrLocked)
 				return
 			}
-			ev.Fetching(chap)
 			chapter, err := s.Site.FetchChapter(chap)
 			if err != nil {
 				ev.FetchFailed(chap, err)
