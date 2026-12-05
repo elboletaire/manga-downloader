@@ -19,9 +19,9 @@ func booksFormat(name string) bool {
 	return false
 }
 
-// regularFile reports whether path is a regular file on disk
+// regularFile reports whether path is a regular file, never a symlink to one
 func regularFile(path string) bool {
-	info, err := os.Stat(path)
+	info, err := os.Lstat(path)
 
 	return err == nil && info.Mode().IsRegular()
 }

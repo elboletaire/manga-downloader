@@ -172,13 +172,21 @@ func TestAddToBooksRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.ctrl.mu.Lock()
-	a.ctrl.cur.summary.ExistingFiles = []string{"x.epub"}
+	a.ctrl.cur.summary.ExistingFiles = []string{"x.epub", "../escape.epub", "link.epub"}
 	a.ctrl.mu.Unlock()
+	// a real file outside Dir, and a symlink inside it pointing at one
+	outside := filepath.Join(filepath.Dir(sum.Dir), "escape.epub")
+	if err := os.WriteFile(outside, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(sum.Dir, "link.epub")); err != nil {
+		t.Fatal(err)
+	}
 	gone := sum.Files[1]
 	if err := os.Remove(filepath.Join(sum.Dir, gone)); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"other.epub", "../x.epub", filepath.Join(sum.Dir, sum.Files[0]), "nope.epub", gone, "", "x.epub"} {
+	for _, name := range []string{"other.epub", "../x.epub", "../escape.epub", "link.epub", filepath.Join(sum.Dir, sum.Files[0]), "nope.epub", gone, "", "x.epub"} {
 		if err := a.AddToBooks(name); messageKey(err) != "errors.nothingToShare" {
 			t.Errorf("AddToBooks(%q) = %v, want nothingToShare", name, err)
 		}

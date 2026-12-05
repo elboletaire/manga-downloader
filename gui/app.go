@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -496,7 +495,7 @@ func (a *App) State() State {
 	}
 	var inApp map[string]bool
 	if sum != nil && isMobile() {
-		inApp = setOf(append(slices.Clone(sum.Files), sum.ExistingFiles...))
+		inApp = setOf(append(sum.Files, sum.ExistingFiles...))
 	}
 	ios := platformName() == "ios"
 	for _, j := range c.Jobs() {
