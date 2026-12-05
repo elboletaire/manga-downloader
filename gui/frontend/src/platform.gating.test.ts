@@ -210,7 +210,8 @@ describe('the activity on a phone', () => {
       share: { ...share, error: en('errors.nothingToShare') },
     });
     expect(refused).toContain(`role="alert">${en('errors.filesDesktop')}`);
-    expect(refused).toContain(`role="alert">${en('errors.nothingToShare')}`);
+    // renderToStaticMarkup escapes the message's apostrophe
+    expect(refused).toContain(`role="alert">${en('errors.nothingToShare').replaceAll("'", '&#x27;')}`);
   });
 });
 
