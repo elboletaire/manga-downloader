@@ -31,8 +31,8 @@ type ManhwaWeb struct {
 	listed map[string]bool
 }
 
-// manhwaWebSeriesRe captures the id of a series URL, /manhwa/{id}
-var manhwaWebSeriesRe = regexp.MustCompile(`^/manhwa/([^/?#]+)/?$`)
+// manhwaWebSeriesRe captures the id of a series URL, /manhwa/{id} or /manga/{id}
+var manhwaWebSeriesRe = regexp.MustCompile(`^/(?:manhwa|manga)/([^/?#]+)/?$`)
 
 // manhwaWebReaderRe captures the series id and the release token of a reader
 // URL, /leer/{id}-{number}_{version} (erotico series use /leer_18/). The id
@@ -54,8 +54,24 @@ type ManhwaWebChapter struct {
 // manhwaWebSeries is the API's /manhwa/see/{id} answer. Each number lists its
 // versions, and each version is one release, with the groups that made it
 type manhwaWebSeries struct {
+	// ID is the series' own id, and RealID the one the site reads its releases
+	// by: the listing's links are written with ID, the chapter API answers
+	// only RealID (the same as ID on most series)
+	ID       string             `json:"_id"`
+	RealID   string             `json:"real_id"`
 	Title    string             `json:"the_real_name"`
 	Chapters []manhwaWebListing `json:"chapters"`
+}
+
+// releaseToken returns the token the chapter API reads a release link by: the
+// link's last segment, with the series' ID prefix swapped for its RealID, as
+// the site does before using one of its links
+func (s *manhwaWebSeries) releaseToken(link string) string {
+	token := manhwaWebToken(link)
+	if s.RealID != "" && s.ID != "" && strings.HasPrefix(token, s.ID) {
+		return s.RealID + token[len(s.ID):]
+	}
+	return token
 }
 
 type manhwaWebListing struct {
@@ -118,18 +134,22 @@ func manhwaWebToken(link string) string {
 }
 
 // LinkedID returns the release token of a reader link, "" for any other URL.
-// The token is read as pasted and given only when the listing holds it, so a
-// link to a release the series lacks names nothing
+// A link the site shows carries the series' RealID and one from the listing its
+// ID, so both are read; the token is given only when the listing holds it, so
+// a link to a release the series lacks names nothing
 func (m *ManhwaWeb) LinkedID() string {
-	path := m.pastedURL().Path
-	if !manhwaWebReaderRe.MatchString(path) {
+	p := m.pastedURL().Path
+	if !manhwaWebReaderRe.MatchString(p) || m.record == nil {
 		return ""
 	}
-	token := manhwaWebToken(path)
-	if token == "" || !m.listed[token] {
-		return ""
+	token := manhwaWebToken(p)
+	if m.listed[token] {
+		return token
 	}
-	return token
+	if token = m.record.releaseToken(p); m.listed[token] {
+		return token
+	}
+	return ""
 }
 
 // series returns the series as its API answers it, fetching it once
@@ -188,7 +208,7 @@ func (m *ManhwaWeb) FetchChapters() (chapters Filterables, errs []error) {
 			if err != nil {
 				continue
 			}
-			id := manhwaWebToken(link.Path)
+			id := record.releaseToken(link.Path)
 			if id == "" || id == "/" || id == "." {
 				continue
 			}
