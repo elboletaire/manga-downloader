@@ -456,6 +456,7 @@ grabber: \
 	grabber/spanishseraphicdeviltry \
 	grabber/spyxfamilymanga \
 	grabber/stonescape \
+	grabber/submanhwa \
 	grabber/sundaywebry \
 	grabber/taiyo \
 	grabber/takecomic \
@@ -890,6 +891,11 @@ grabber/toonkotsu:
 # plain HTTP only, the reader renders every page in the markup (no browser)
 grabber/leercapitulo:
 	go run . https://www.leercapitulo.co/manga/0cj9hhn6di/kingdom/ 883
+
+# plain HTTP; the series page embeds the chapter-list endpoint, which returns
+# its rows as an HTML fragment (offset-paginated JSON)
+grabber/submanhwa:
+	go run . https://submanhwa.com/serie/el-mesias-y-sus-seguidoras-sin-censura 1
 
 grabber/lelscans:
 	go run . https://lelscan.net/lecture-en-ligne-one-piece 1100

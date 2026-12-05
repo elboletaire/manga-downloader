@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[595 supported sites](#supported-sites)**, from big aggregators to small
+- **[596 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 595 supported sites</b></summary>
+<summary><b>Show all 596 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -839,6 +839,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [spyxfamilymanga.com](https://spyxfamilymanga.com) | English, single series, use a chapter URL | 2026-11-30 |
 | [stonescape.xyz](https://stonescape.xyz) |  | 2026-11-30 |
 | [studio.booklista.co.jp](https://studio.booklista.co.jp) | Japanese (Comici), mostly NSFW | 2026-11-30 |
+| [submanhwa.com](https://submanhwa.com) | Spanish | 2026-12-04 |
 | [sunday-webry.com](https://www.sunday-webry.com) | Japanese, Sunday Webry (GigaViewer) | 2026-11-23 |
 | [sushiscan.net](https://sushiscan.net) \* |  | 2026-10-15 |
 | [sxfmanga.net](https://www.sxfmanga.net) | English, single series | 2026-11-29 |
