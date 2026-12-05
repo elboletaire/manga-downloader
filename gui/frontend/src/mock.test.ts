@@ -587,7 +587,6 @@ describe('mockSetupFrom', () => {
       fetching: false,
       epub: false,
       format: null,
-      books: false,
       prompt: false,
       simpleStart: true,
       startOnLibrary: false,
@@ -668,81 +667,39 @@ describe('mockSetupFrom', () => {
 
   const rejectKey = async (p: Promise<unknown>) => JSON.parse(String(await p.catch((e: string) => e))).key;
 
-  it('gives each done row its file on a phone, and a Books state on an iPhone with EPUB or PDF', async () => {
-    const epub = await createMockApi({ scenario: 'done', platform: 'ios' }).state();
+  it('gives each done row its file on a phone, and a book button on an iPhone with EPUB or PDF', async () => {
+    const epub = await createMockApi({ scenario: 'done', platform: 'ios', exists: true }).state();
     const done = epub.jobs.filter((j) => j.state === 'done');
+    const exists = epub.jobs.filter((j) => j.reasonMsg?.key === 'job.reason.exists');
     expect(done.length).toBeGreaterThan(1);
-    expect(done.every((j) => !!j.file && j.books === 'ready')).toBe(true);
+    expect(exists).toHaveLength(2);
+    expect(done.every((j) => !!j.file && j.books === true)).toBe(true);
+    expect(exists.every((j) => j.file === j.reasonMsg!.args!.name && j.books === true)).toBe(true);
     expect(new Set(done.map((j) => j.file)).size).toBe(done.length);
     expect(epub.canShare).toBe(true);
 
     const pdf = await createMockApi({ scenario: 'done', platform: 'ios', format: 'pdf' }).state();
-    expect(pdf.jobs.filter((j) => j.state === 'done').every((j) => j.books === 'ready')).toBe(true);
+    expect(pdf.jobs.filter((j) => j.state === 'done').every((j) => j.books === true)).toBe(true);
 
-    const cbz = await createMockApi({ scenario: 'done', platform: 'ios', format: 'cbz' }).state();
-    expect(cbz.jobs.some((j) => !!j.file)).toBe(true);
+    const cbz = await createMockApi({ scenario: 'done', platform: 'ios', format: 'cbz', exists: true }).state();
+    expect(cbz.jobs.filter((j) => !!j.file).length).toBeGreaterThan(2);
     expect(cbz.jobs.some((j) => j.books !== undefined)).toBe(false);
 
-    const android = await createMockApi({ scenario: 'done', platform: 'android' }).state();
+    const android = await createMockApi({ scenario: 'done', platform: 'android', exists: true }).state();
     expect(android.jobs.some((j) => !!j.file)).toBe(true);
     expect(android.jobs.some((j) => j.books !== undefined)).toBe(false);
 
-    const desktop = await createMockApi('done').state();
+    const desktop = await createMockApi({ scenario: 'done', exists: true }).state();
     expect(desktop.jobs.some((j) => !!j.file || j.books !== undefined)).toBe(false);
   });
 
-  it('adds one row to Books with &books, and removes only its file', async () => {
-    const api = createMockApi({ scenario: 'done', platform: 'ios', books: true });
-    const [first, second] = (await api.state()).jobs.filter((j) => j.state === 'done');
-    await api.addToBooks(first.file!);
-    let state = await api.state();
-    expect(state.summary!.booksRemoved).toBe(1);
-    const row = state.jobs.find((j) => j.title === first.title && j.number === first.number)!;
-    expect(row.books).toBe('added');
-    expect(row.file).toBeUndefined();
-    expect(state.canShare).toBe(true);
-    expect((await api.log()).some((l) => l.text.startsWith(`Added ${first.file} to Books`))).toBe(true);
-
-    await api.addToBooks(second.file!);
-    state = await api.state();
-    expect(state.summary!.booksRemoved).toBe(2);
-    expect(state.jobs.find((j) => j.number === second.number)!.books).toBe('added');
-  });
-
-  it('empties canShare once Books has every file', async () => {
-    const api = createMockApi({ scenario: 'done', platform: 'ios', books: true });
-    for (const j of (await api.state()).jobs.filter((j) => j.state === 'done')) {
-      await api.addToBooks(j.file!);
-    }
-    const state = await api.state();
-    expect(state.canShare).toBe(false);
-    expect(state.canOpenFiles).toBe(true);
-  });
-
-  it('keeps the file when the setting is off, and still marks the row as in Books', async () => {
-    const api = createMockApi({ scenario: 'done', platform: 'ios', books: true });
-    await api.setRemoveAfterBooks(false);
-    const first = (await api.state()).jobs.find((j) => j.state === 'done')!;
-    await api.addToBooks(first.file!);
-    const state = await api.state();
-    expect(state.summary!.booksRemoved).toBe(0);
-    expect(state.canShare).toBe(true);
-    const row = state.jobs.find((j) => j.number === first.number && j.title === first.title)!;
-    expect(row.books).toBe('added');
-    expect(row.file).toBe(first.file);
-  });
-
-  it('keeps two groups\' releases of one chapter apart when adding one to Books', async () => {
-    const api = createMockApi({ scenario: 'done', platform: 'ios', site: 'groups', books: true });
+  it('keeps two groups\' releases of one chapter apart', async () => {
+    const api = createMockApi({ scenario: 'done', platform: 'ios', site: 'groups' });
     const done = (await api.state()).jobs.filter((j) => j.state === 'done');
     const first = done.find((j) => j.number === 600 && j.tags === ' [Alpha]')!;
     const twin = done.find((j) => j.number === 600 && j.tags === ' [Delta]')!;
     expect(twin.file).not.toBe(first.file);
-    await api.addToBooks(first.file!);
-    const jobs = (await api.state()).jobs;
-    const other = jobs.find((j) => j.number === twin.number && j.tags === twin.tags)!;
-    expect(other.books).toBe('ready');
-    expect(other.file).toBe(twin.file);
+    expect(twin.books).toBe(true);
   });
 
   it('keeps no file of a raw run', async () => {
@@ -751,44 +708,39 @@ describe('mockSetupFrom', () => {
     expect(state.jobs.some((j) => !!j.file)).toBe(false);
   });
 
-  it('only logs addToBooks without &books', async () => {
-    const api = createMockApi({ scenario: 'done', platform: 'ios' });
+  it('only logs addToBooks, for a saved row or one already in the folder', async () => {
+    const api = createMockApi({ scenario: 'done', platform: 'ios', exists: true });
     const before = await api.state();
-    const name = before.jobs.find((j) => j.state === 'done')!.file!;
-    await api.addToBooks(name);
+    const names = [
+      before.jobs.find((j) => j.state === 'done')!.file!,
+      before.jobs.find((j) => j.reasonMsg?.key === 'job.reason.exists')!.file!,
+    ];
+    for (const name of names) {
+      await api.addToBooks(name);
+      expect((await api.log()).map((l) => l.text)).toContain(`would share ${name} for Books (mock)`);
+    }
     const after = await api.state();
     expect(after.jobs).toEqual(before.jobs);
-    expect(after.summary!.booksRemoved).toBe(0);
-    expect((await api.log()).map((l) => l.text)).toContain(`would offer ${name} to Books (mock)`);
+    expect(after.summary).toEqual(before.summary);
+    expect(after.canShare).toBe(before.canShare);
   });
 
   it('refuses addToBooks for an unknown file, another platform or a format Books cannot take', async () => {
-    const ios = createMockApi({ scenario: 'done', platform: 'ios', books: true });
+    const ios = createMockApi({ scenario: 'done', platform: 'ios' });
     expect(await rejectKey(ios.addToBooks('other.epub'))).toBe('errors.nothingToShare');
-    const android = createMockApi({ scenario: 'done', platform: 'android', books: true });
+    const android = createMockApi({ scenario: 'done', platform: 'android' });
     const name = (await android.state()).jobs.find((j) => j.state === 'done')!.file!;
     expect(await rejectKey(android.addToBooks(name))).toBe('errors.booksUnavailable');
-    const cbz = createMockApi({ scenario: 'done', platform: 'ios', format: 'cbz', books: true });
+    const cbz = createMockApi({ scenario: 'done', platform: 'ios', format: 'cbz' });
     const cbzName = (await cbz.state()).jobs.find((j) => j.state === 'done')!.file!;
     expect(await rejectKey(cbz.addToBooks(cbzName))).toBe('errors.booksUnavailable');
   });
 
   it('shares an iPhone run normally, whatever its format', async () => {
-    const api = createMockApi({ scenario: 'done', platform: 'ios', books: true });
+    const api = createMockApi({ scenario: 'done', platform: 'ios' });
     await api.shareLast();
-    const state = await api.state();
-    expect(state.summary!.booksRemoved).toBe(0);
-    expect(state.canShare).toBe(true);
+    expect((await api.state()).canShare).toBe(true);
     expect((await api.log()).map((l) => l.text)).toContain("would share the last run's files (mock)");
-  });
-
-  it('turns the Books setting on by default, and saves it', async () => {
-    const api = createMockApi({ scenario: 'empty', platform: 'ios' });
-    expect((await api.state()).prefs.removeAfterBooks).toBe(true);
-    await api.setRemoveAfterBooks(false);
-    expect((await api.state()).prefs.removeAfterBooks).toBe(false);
-    await api.setRemoveAfterBooks(true);
-    expect((await api.state()).prefs.removeAfterBooks).toBe(true);
   });
 
   it('reads the site, defaulting to multi', () => {
@@ -1010,7 +962,6 @@ describe('mock app preferences', () => {
       checkUpdates: true,
       simpleStart: true,
       startOnLibrary: false,
-      removeAfterBooks: true,
     });
     expect((await createMockApi({ uiLanguage: 'es' }).state()).prefs.uiLanguage).toBe('es');
   });
