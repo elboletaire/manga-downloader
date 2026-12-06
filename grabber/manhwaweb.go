@@ -35,8 +35,9 @@ type ManhwaWeb struct {
 var manhwaWebSeriesRe = regexp.MustCompile(`^/(?:manhwa|manga)/([^/?#]+)/?$`)
 
 // manhwaWebReaderRe captures the series id and the release token of a reader
-// URL, /leer/{id}-{number}_{version} (erotico series use /leer_18/). The id
-// may hold hyphens and digits of its own, so the greedy part takes them all
+// URL, /leer/{id}-{number}_{version}, which the site's router also serves
+// under /leer_18/. The id may hold hyphens and digits of its own, so the
+// greedy part takes them all
 var manhwaWebReaderRe = regexp.MustCompile(`^/leer(?:_18)?/(.+)-([0-9]+(?:\.[0-9]+)?)_([0-9]+)/?$`)
 
 // manhwaWebTitle is the shell's title, the only thing every page of the site says
