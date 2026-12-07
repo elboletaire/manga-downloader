@@ -27,6 +27,15 @@ import (
 // This list is used by both Test() (to identify sites on series pages) and
 // resolveSeriesURL() (to test chapter URLs and find working series pages).
 var plainHTMLSelectors = []SiteSelector{
+	// jjmhw.cc (Chinese, dm5 template): the series page lists every chapter
+	// in #detail-list-select and the reader's pages sit in .comiclist.
+	{
+		Title:      ".detail-main-info-title, h1",
+		Rows:       "ul#detail-list-select li a",
+		Image:      "div.comiclist img.lazy",
+		SeriesLink: `a[href^="/book/"]`,
+		NoReferer:  true,
+	},
 	// lelscanfr.com (French): the series page lists its chapters in
 	// #chapters-list, split over ?page=N (One Piece: six pages). The reader
 	// renders every page in #chapter-container, lazy ones in data-src.
@@ -1411,6 +1420,10 @@ var turkishSuffixChapterNumberRe = regexp.MustCompile(`(?i)#?(\d+\.?\d*)\s*\.?\s
 // thaiChapterNumberRe matches the Thai "ตอนที่ 12" ("ตอน 12" too).
 var thaiChapterNumberRe = regexp.MustCompile(`ตอน(?:ที่)?\s*(\d+\.?\d*)`)
 
+// cjkChapterNumberRe matches the Chinese/Japanese "第12話", "第12话" and
+// "第12回".
+var cjkChapterNumberRe = regexp.MustCompile(`第\s*(\d+\.?\d*)\s*[話话回]`)
+
 // chapterMatch returns the submatch indices of a chapter number in a title,
 // nil when the title names no chapter
 func chapterMatch(text string) []int {
@@ -1426,6 +1439,9 @@ func chapterMatch(text string) []int {
 	}
 	if match == nil {
 		match = thaiChapterNumberRe.FindStringSubmatchIndex(text)
+	}
+	if match == nil {
+		match = cjkChapterNumberRe.FindStringSubmatchIndex(text)
 	}
 	return match
 }

@@ -297,6 +297,7 @@ grabber: \
 	grabber/jellycomics \
 	grabber/jnbooks \
 	grabber/jestful \
+	grabber/jjmhw \
 	grabber/jojolands \
 	grabber/jujutsukaisenmanga \
 	grabber/jujutsukaisenonline \
@@ -1870,6 +1871,8 @@ grabber/nyxscans:
 	go run . https://nyxscans.com/series/the-princess-kidnapped-to-a-land-without-women 11
 grabber/octopusmanga:
 	go run . https://octopusmanga.com/manga/jinx-uncensor-38d2ed-octou/ 61.5
+grabber/jjmhw:
+	go run . https://jjmhw.cc/book/1070 1
 # uses a real (visible) browser: the cloudflare challenge never passes headless;
 # the reader's images download over plain HTTP afterwards
 grabber/paradisebl:
