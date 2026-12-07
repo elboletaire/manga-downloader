@@ -1187,10 +1187,10 @@ grabber/turkcemanga:
 grabber/yurionair:
 	go run . https://yurionair.top/manga/adachi-to-shimamura/ 46
 
-# plain HTTP, chapters from a paginated JSON api, images in data-src
 grabber/zaimanhua:
 	go run . https://manhua.zaimanhua.com/details/81759 1
 
+# plain HTTP, chapters from a paginated JSON api, images in data-src
 grabber/zinmanga:
 	go run . https://www.zinmanga.net/manga/academy-idolmaster-gold-rush 12
 

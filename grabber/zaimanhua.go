@@ -14,22 +14,9 @@ import (
 	"github.com/elboletaire/manga-downloader/http"
 )
 
-// Zaimanhua is a grabber for the 再漫画 (Zaimanhua) platform: the mainland-China
-// originals site manhua.zaimanhua.com (www.zaimanhua.com / zaimanhua.com alias
-// the same content). The series pages are a Nuxt thin shell, but the backing
-// JSON API (v4api.zaimanhua.com) is completely open to plain HTTP with no
-// cookies or tokens, and the page images are plain JPEG/WebP/AVIF files on
-// images.zaimanhua.com that download over plain HTTP with the site as referer.
-//
-// The site is geo-routed but this API host is not: manhua.zaimanhua.com (the
-// mainland host) and www.zaimanhua.com (traditional-script) both talk to the
-// same v4api backend and the same image CDN, so no per-script handling is
-// needed like baozimh has.
-//
-// It needs its own grabber instead of a PlainHTML selector because the site is
-// a JS app (no server-rendered chapter rows to scrape) and because chapter
-// numbers live in Chinese titles ("第N话"), which chapterNumberRe doesn't
-// recognise - as with Baozimh.
+// Zaimanhua is a grabber for the 再漫画 platform: a JS-only Nuxt shell over an
+// open JSON API (v4api.zaimanhua.com) whose pages are plain images. It needs a
+// grabber because chapter numbers live in Chinese titles ("第N话").
 type Zaimanhua struct {
 	*Grabber
 	title string
@@ -51,10 +38,8 @@ type ZaimanhuaChapter struct {
 	comicID   int64
 }
 
-// the content api lives on v4api.zaimanhua.com (the site's own API host). The
-// channel/app_name/version/uid params the site's JS adds are not required: an
-// anonymous `id=` (detail) or `chapter_id=&comic_id=` (content) call answers
-// with errno 0.
+// the content api lives on v4api.zaimanhua.com; an anonymous `id=` or
+// `chapter_id=&comic_id=` call answers with errno 0.
 const zaimanhuaAPI = "https://v4api.zaimanhua.com/api/v1/comic2/"
 
 // zaimanhuaIDRe pulls the comic id out of any of the site's series-url shapes:
@@ -62,10 +47,7 @@ const zaimanhuaAPI = "https://v4api.zaimanhua.com/api/v1/comic2/"
 // /view/{comicPy}/{id}/{chapterId} (all on the same content platform).
 var zaimanhuaIDRe = regexp.MustCompile(`/(?:details2?|detail|view/[^/]+)/(\d+)`)
 
-// Test returns true if the URL points at the zainmanhua platform. Like every
-// domain-match grabber it does no fetch; the URL shapes are precise enough
-// (the comic id route prefixes are zainmanhua-specific) that a lookalike
-// domain is not a real concern on top of the host check.
+// Test matches by domain only: the v4api JSON API serves no markup to check.
 func (m *Zaimanhua) Test() (bool, error) {
 	u, err := url.Parse(m.URL)
 	if err != nil {
@@ -246,7 +228,7 @@ func (m *Zaimanhua) FetchChapter(f Filterable) (*Chapter, error) {
 	return &chapter, nil
 }
 
-// zainmanhuaComicInfo mirrors the data.comicInfo of the comic/detail feed
+// zaimanhuaComicInfo mirrors the data.comicInfo of the comic/detail feed
 type zaimanhuaComicInfo struct {
 	Id          int64  `json:"id"`
 	Title       string `json:"title"`
@@ -255,7 +237,6 @@ type zaimanhuaComicInfo struct {
 		Data  []struct {
 			ChapterID    int64  `json:"chapter_id"`
 			ChapterTitle string `json:"chapter_title"`
-			ChapterOrder int    `json:"chapter_order"`
 			IsFee        bool   `json:"is_fee"`
 		} `json:"data"`
 	} `json:"chapterList"`
