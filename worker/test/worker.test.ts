@@ -351,3 +351,88 @@ describe("other requests", () => {
     expect(points).toHaveLength(0);
   });
 });
+
+describe("macOS stepping stone", () => {
+  const LATEST = '{"tag_name":"v28.2.0","name":"latest"}';
+  const STEP = '{"tag_name":"v28.1.0","name":"step"}';
+  const primeTag = (tag: string, body: string) =>
+    runInDurableObject(stub(), (_, state) => state.storage.put(`release:${tag}`, { body, fetchedAt: Date.now() }));
+  const stepKey = "release:v28.1.0";
+  const notFound = async () => new Response("Not Found", { status: 404 });
+
+  // Answers with the body the Worker serves, for a check sent as query params or as headers.
+  const check = async (query: string, headers: Record<string, string> = {}) => {
+    const res = await worker.fetch(
+      new Request(`${BASE}/v1/latest${query}`, { headers: { "CF-Connecting-IP": IP, ...headers } }),
+      testEnv,
+    );
+    return res.text();
+  };
+  const darwinGui = (version: string) => ({ "X-MD-Client": "gui", "X-MD-Version": version, "X-MD-OS": "darwin", "X-MD-Arch": "arm64" });
+
+  beforeEach(async () => {
+    await primeCache(LATEST);
+    await primeTag("v28.1.0", STEP);
+  });
+
+  it("serves the step to an older macOS app", async () => {
+    expect(await check("", darwinGui("28.0.0"))).toBe(STEP);
+    expect(await check("", darwinGui("27.9.12"))).toBe(STEP);
+  });
+
+  it("serves the step to older clients that send query params", async () => {
+    expect(await check("?client=gui&version=28.0.0&os=darwin&arch=arm64")).toBe(STEP);
+  });
+
+  it("serves the latest to a macOS app at or after the step", async () => {
+    expect(await check("", darwinGui("28.1.0"))).toBe(LATEST);
+    expect(await check("", darwinGui("29.0.0"))).toBe(LATEST);
+  });
+
+  it("serves the latest to the CLI, other OSes and other clients", async () => {
+    expect(await check("", { ...darwinGui("28.0.0"), "X-MD-Client": "cli" })).toBe(LATEST);
+    expect(await check("", { ...darwinGui("28.0.0"), "X-MD-OS": "windows" })).toBe(LATEST);
+    expect(await check("", { ...darwinGui("28.0.0"), "X-MD-OS": "linux" })).toBe(LATEST);
+    expect(await check("", { ...darwinGui("28.0.0"), "X-MD-Client": "web" })).toBe(LATEST);
+  });
+
+  it("serves the latest when the version doesn't parse", async () => {
+    expect(await check("", darwinGui("dev"))).toBe(LATEST);
+    expect(await check("", darwinGui("28.0.0-5-gabc"))).toBe(LATEST);
+    expect(await check("", { "X-MD-Client": "gui", "X-MD-OS": "darwin" })).toBe(LATEST);
+  });
+
+  it("serves the latest without fetching the step when the latest is no newer than it", async () => {
+    await primeCache(STEP);
+    await runInDurableObject(stub(), (_, state) => state.storage.delete(stepKey));
+    expect(await check("", darwinGui("28.0.0"))).toBe(STEP);
+    expect(await runInDurableObject(stub(), (_, state) => state.storage.get(stepKey))).toBeUndefined();
+  });
+
+  it("serves the latest when the step isn't published yet, and remembers the 404", async () => {
+    await runInDurableObject(stub(), (_, state) => state.storage.delete(stepKey));
+    expect(await runInDurableObject(stub(), (instance) => instance.tagged("v28.1.0", notFound))).toBeNull();
+    expect(await check("", darwinGui("28.0.0"))).toBe(LATEST);
+
+    // Within the TTL the 404 isn't asked again, so the step's absence can't add GitHub calls.
+    const ok = await runInDurableObject(stub(), (instance) => instance.tagged("v28.1.0", async () => new Response(STEP)));
+    expect(ok).toBeNull();
+  });
+
+  it("serves the latest when the step can't be fetched and nothing is cached", async () => {
+    await runInDurableObject(stub(), (_, state) => state.storage.delete(stepKey));
+    // A stub for the Durable Object, so the fallback doesn't reach GitHub.
+    const down = {
+      ...testEnv,
+      UPDATE_STATE: { getByName: () => ({ identify: async () => ({ day: today(), hash: "x" }), latest: async () => LATEST, tagged: async () => null }) },
+    } as unknown as Cloudflare.Env;
+    const res = await worker.fetch(new Request(`${BASE}/v1/latest`, { headers: darwinGui("28.0.0") }), down);
+    expect(await res.text()).toBe(LATEST);
+  });
+
+  it("stores nothing for a failed step fetch with no cached copy", async () => {
+    await runInDurableObject(stub(), (_, state) => state.storage.delete(stepKey));
+    expect(await runInDurableObject(stub(), (instance) => instance.tagged("v28.1.0", fail))).toBeNull();
+    expect(await runInDurableObject(stub(), (_, state) => state.storage.get(stepKey))).toBeUndefined();
+  });
+});

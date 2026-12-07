@@ -1,7 +1,8 @@
 # Update-check Worker
 
 `manga-downloader-updates` answers the desktop app's and the CLI's update check. It serves GitHub's
-`releases/latest` JSON unchanged, caches it for five minutes, and counts checks without keeping who made them.
+`releases/latest` JSON unchanged (macOS apps older than the pinned stepping stone get that release instead, see
+below), caches it for five minutes, and counts checks without keeping who made them.
 
 ## Endpoint
 
@@ -10,6 +11,7 @@
 Clients up to 23.0.1 sent the same fields as query params (`?client=…&version=…&os=…&arch=…&lang=…&syslang=…`). The Worker still reads them when a header is missing, and a header wins when both are there.
 
 - `200` with GitHub's release JSON, byte-for-byte, as `application/json`.
+- A macOS app (`X-MD-Client` `gui`, `X-MD-OS` `darwin`) older than `DARWIN_STEP` (`src/index.ts`, v28.1.0) gets that release instead of the latest, since the Wails 3 build needs macOS 12. A newer macOS app, every other client, and any version that isn't plain `MAJOR.MINOR.PATCH` get the latest. The step is served only when it's older than the latest, and the latest is served while the step isn't published yet.
 - `502` when GitHub fails and nothing is cached. Clients fall back to GitHub directly, so this is never fatal for them.
 - Missing or odd fields are fine: each one keeps `[A-Za-z0-9._-]` characters, is cut to 32, and becomes `unknown` when empty (`lang` and `syslang`: `""`).
 - `HEAD` answers like `GET` without a body and without counting. `OPTIONS` gets `204`. Other methods get `405`, other paths `404`.
