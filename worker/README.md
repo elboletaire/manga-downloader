@@ -1,7 +1,8 @@
 # Update-check Worker
 
 `manga-downloader-updates` answers the desktop app's and the CLI's update check. It serves GitHub's
-`releases/latest` JSON unchanged, caches it for five minutes, and counts checks without keeping who made them.
+`releases/latest` JSON unchanged (macOS apps older than the pinned stepping stone get that release instead, see
+below), caches it for five minutes, and counts checks without keeping who made them.
 
 ## Endpoint
 
