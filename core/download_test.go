@@ -171,6 +171,8 @@ type fakeSite struct {
 	mu      sync.Mutex
 	fetches int
 	served  map[float64]int
+	// order holds each FetchChapter call's chapter number, in call order
+	order []float64
 }
 
 func (f *fakeSite) Test() (bool, error)                           { return true, nil }
@@ -183,6 +185,7 @@ func (f *fakeSite) FetchChapters() (grabber.Filterables, []error) { return nil, 
 func (f *fakeSite) FetchChapter(l grabber.Filterable) (*grabber.Chapter, error) {
 	f.mu.Lock()
 	f.fetches++
+	f.order = append(f.order, l.GetNumber())
 	f.mu.Unlock()
 
 	for _, c := range f.chapters {
@@ -1491,14 +1494,17 @@ func TestDownloadOutputDirUnderAFileWithSeriesFolderFailsBeforeFetching(t *testi
 	}
 }
 
-// chapters announce Fetching in listing order with every slot free, though
-// their goroutines don't first run in the order they're started (#620)
+// chapters announce Fetching and fetch their pages in listing order with every
+// slot free, though their goroutines don't first run in the order they're
+// started (#620)
 func TestDownloadFetchingInListingOrder(t *testing.T) {
 	var chapters []fakeChapter
 	var want []string
+	var wantOrder []float64
 	for n := 1; n <= 5; n++ {
 		chapters = append(chapters, fakeChapter{number: float64(n), pages: 1})
 		want = append(want, fmt.Sprintf("fetching %d", n))
+		wantOrder = append(wantOrder, float64(n))
 	}
 	site := newFakeSite(t, chapters...)
 	site.Settings.MaxConcurrency.Chapters = 5
@@ -1516,5 +1522,8 @@ func TestDownloadFetchingInListingOrder(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("fetching order %q, want %q", got, want)
+	}
+	if !slices.Equal(site.order, wantOrder) {
+		t.Errorf("FetchChapter order %v, want %v", site.order, wantOrder)
 	}
 }
