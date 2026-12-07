@@ -1867,15 +1867,14 @@ grabber/nyxscans:
 	go run . https://nyxscans.com/series/the-princess-kidnapped-to-a-land-without-women 11
 grabber/octopusmanga:
 	go run . https://octopusmanga.com/manga/jinx-uncensor-38d2ed-octou/ 61.5
+grabber/jjmhw:
+	go run . https://jjmhw.cc/book/1070 1
 # uses a real (visible) browser: the cloudflare challenge never passes headless;
 # the reader's images download over plain HTTP afterwards
 grabber/paradisebl:
 	go run . --browser-visible https://paradise-bl.com/manga/under-the-green-light/ 39
 # rendered in Chrome: Vercel's Security Checkpoint answers plain HTTP with a
 # 429 challenge; the reader's images download over plain HTTP afterwards
-grabber/jjmhw:
-	go run . https://jjmhw.cc/book/1070 1
-
 grabber/joilmang:
 	go run . https://joilmang.com/manga/pererozhdenie-dyadi 80
 grabber/piacomic:

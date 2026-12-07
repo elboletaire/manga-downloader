@@ -230,7 +230,6 @@ func registeredSites(g *Grabber, plainHTML *PlainHTML) []Site {
 		// (e.g. mangahere's #chapterlist wrapper vs the themesia theme's).
 		NewPlainHTMLBrowser(g),
 		NewBaozimh(g),
-		NewJjmhw(g),
 		NewWeebCentral(g),
 		NewLeerCapitulo(g),
 		NewMangak(g),
