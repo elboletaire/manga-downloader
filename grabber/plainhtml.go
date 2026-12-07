@@ -1194,6 +1194,13 @@ func seriesURLCandidates(doc *goquery.Document, pageURL, servedURL string, selec
 	if parsedURL == nil {
 		return candidates
 	}
+	// the page's links are relative to where it was served, as in a browser
+	hosts := []string{strings.TrimPrefix(parsedURL.Host, "www.")}
+	base := parsedURL
+	if served, _ := url.Parse(servedURL); served != nil && served.Host != "" {
+		hosts = append(hosts, strings.TrimPrefix(served.Host, "www."))
+		base = served
+	}
 
 	// URL rewrites first: they need no link on the page, which free chapters
 	// of some readers don't carry
@@ -1230,7 +1237,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL, servedURL string, selec
 		}
 		doc.Find(selector.SeriesLink).Each(func(i int, s *goquery.Selection) {
 			if href, ok := s.Attr("href"); ok {
-				resolvedURL := resolveURLRelative(href, parsedURL)
+				resolvedURL := resolveURLRelative(href, base)
 				if resolvedURL != "" && resolvedURL != pageURL {
 					candidates = append(candidates, resolvedURL)
 				}
@@ -1248,7 +1255,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL, servedURL string, selec
 	for _, sel := range breadcrumbSelectors {
 		doc.Find(sel).Each(func(i int, s *goquery.Selection) {
 			if href, ok := s.Attr("href"); ok {
-				resolvedURL := resolveURLRelative(href, parsedURL)
+				resolvedURL := resolveURLRelative(href, base)
 				if resolvedURL != "" && resolvedURL != pageURL {
 					candidates = append(candidates, resolvedURL)
 				}
@@ -1264,7 +1271,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL, servedURL string, selec
 	for _, sel := range backLinkSelectors {
 		doc.Find(sel).Each(func(i int, s *goquery.Selection) {
 			if href, ok := s.Attr("href"); ok {
-				resolvedURL := resolveURLRelative(href, parsedURL)
+				resolvedURL := resolveURLRelative(href, base)
 				if resolvedURL != "" && resolvedURL != pageURL {
 					candidates = append(candidates, resolvedURL)
 				}
@@ -1273,17 +1280,13 @@ func seriesURLCandidates(doc *goquery.Document, pageURL, servedURL string, selec
 	}
 
 	// Same-host parent paths: links whose path is a parent of current path
-	hosts := []string{strings.TrimPrefix(parsedURL.Host, "www.")}
-	if served, _ := url.Parse(servedURL); served != nil && served.Host != "" {
-		hosts = append(hosts, strings.TrimPrefix(served.Host, "www."))
-	}
-	normalizedCurrentPath := strings.TrimSuffix(parsedURL.Path, "/")
+	normalizedCurrentPath := strings.TrimSuffix(base.Path, "/")
 	doc.Find("a").Each(func(i int, s *goquery.Selection) {
 		if href, ok := s.Attr("href"); ok {
 			linkURL, _ := url.Parse(href)
 			if linkURL == nil || linkURL.Host == "" {
 				// Root-relative or relative path: resolve against the page URL.
-				linkURL, _ = parsedURL.Parse(href)
+				linkURL, _ = base.Parse(href)
 				if linkURL == nil {
 					return
 				}
@@ -1307,7 +1310,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL, servedURL string, selec
 	seen := make(map[string]bool)
 	var unique []string
 	for _, c := range candidates {
-		if !seen[c] && !isListingPath(c) && isValidSeriesCandidate(c, hosts) {
+		if !seen[c] && c != servedURL && !isListingPath(c) && isValidSeriesCandidate(c, hosts) {
 			seen[c] = true
 			unique = append(unique, c)
 		}

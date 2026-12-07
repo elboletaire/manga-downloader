@@ -891,6 +891,19 @@ func TestSeriesURLCandidatesMovedHost(t *testing.T) {
 	}
 }
 
+// TestSeriesURLCandidatesMovedPath resolves a relative back link against the
+// URL the page was served from, as a browser does, when the move changed the path
+// too, and leaves out a link to the served page itself
+func TestSeriesURLCandidatesMovedPath(t *testing.T) {
+	doc := docFromHTML(t, `<html><body><div class="allc">Manga <a href="./">Series</a>
+		<a href="https://new.example/series/comic/slug/chapter-5">This chapter</a></div></body></html>`)
+	got := seriesURLCandidates(doc, "https://old.example/series/slug/chapter-5",
+		"https://new.example/series/comic/slug/chapter-5", plainHTMLSelectors)
+	if want := []string{"https://new.example/series/comic/slug/"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("seriesURLCandidates() = %v, want %v", got, want)
+	}
+}
+
 // TestIsListingPath verifies that paths like /manga/, /series/, /comics/ are
 // rejected as listing pages rather than series pages.
 func TestIsListingPath(t *testing.T) {
