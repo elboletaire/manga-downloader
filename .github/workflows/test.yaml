@@ -25,6 +25,10 @@ jobs:
       - name: Test
         run: make test/race
 
+      # the browser lifecycle tests, against the runner's preinstalled Google Chrome
+      - name: Test the browser
+        run: make test/browser
+
       # the demo build's fake grabber only builds with the demo tag
       - name: Test the demo tapes' fake grabber
         run: make test/demo

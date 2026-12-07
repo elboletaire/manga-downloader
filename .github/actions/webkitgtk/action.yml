@@ -1,27 +1,33 @@
 name: Install WebKitGTK
-description: Installs the WebKitGTK and GTK headers, from cached .debs when the runner image hasn't changed
+description: Installs the WebKitGTK and GTK headers, reusing cached .debs when the runner image hasn't changed
 runs:
   using: composite
   steps:
   - id: image
     shell: bash
-    run: echo "key=webkitgtk-$ImageOS-$ImageVersion-$(uname -m)" >> "$GITHUB_OUTPUT"
+    # bump the prefix when the install flow changes, so an old snapshot isn't reused
+    run: echo "key=webkitgtk-v2-$ImageOS-$ImageVersion-$(uname -m)" >> "$GITHUB_OUTPUT"
   - id: restore
     uses: actions/cache/restore@v6
     with:
       path: ~/webkitgtk-debs
       key: ${{ steps.image.outputs.key }}
-  # installed through apt either way, so dpkg sets up the .so symlinks the linker needs
+  # apt reuses a .deb it finds in its archive when the version matches the candidate,
+  # so only the packages newer than the cached ones are downloaded
   - shell: bash
     run: |
-      if [ "${{ steps.restore.outputs.cache-hit }}" = true ] && sudo apt-get install -y ~/webkitgtk-debs/*.deb; then
-        exit 0
-      fi
       sudo apt-get update -o Acquire::Retries=3
-      sudo apt-get install -y --download-only -o Acquire::Retries=3 libgtk-3-dev libwebkit2gtk-4.1-dev
-      mkdir -p ~/webkitgtk-debs
-      find /var/cache/apt/archives -maxdepth 1 -name "*.deb" -exec cp {} ~/webkitgtk-debs/ \;
-      sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      # an empty entry is skipped, so a restore that holds no debs installs normally
+      if [ "${{ steps.restore.outputs.cache-hit }}" = true ] && compgen -G "$HOME/webkitgtk-debs/*.deb" >/dev/null; then
+        sudo cp ~/webkitgtk-debs/*.deb /var/cache/apt/archives/
+      fi
+      sudo apt-get install -y -o Acquire::Retries=3 libgtk-3-dev libwebkit2gtk-4.1-dev
+      if [ "${{ steps.restore.outputs.cache-hit }}" != true ]; then
+        mkdir -p ~/webkitgtk-debs
+        find /var/cache/apt/archives -maxdepth 1 -name "*.deb" -exec cp {} ~/webkitgtk-debs/ \;
+        # an empty save would poison every later run, so fail before the save step
+        compgen -G "$HOME/webkitgtk-debs/*.deb" >/dev/null || { echo "::error::no .debs in /var/cache/apt/archives"; exit 1; }
+      fi
   - if: steps.restore.outputs.cache-hit != 'true'
     uses: actions/cache/save@v6
     with:

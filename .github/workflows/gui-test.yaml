@@ -36,13 +36,21 @@ jobs:
     # cached .debs: the Ubuntu mirror can take 20+ minutes on a bad day
     - name: Install WebKitGTK
       uses: ./.github/actions/webkitgtk
+    # setup-go's cache is keyed on the go.sum files alone and saved once, so the build cache
+    # would stay a snapshot of the first run that changed them: this one is saved on every push
     - uses: actions/setup-go@v7
       with:
         go-version: "1.26"
         check-latest: true
-        cache-dependency-path: |
-          go.sum
-          gui/go.sum
+        cache: false
+    - uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-gui-${{ runner.os }}-${{ hashFiles('go.sum', 'gui/go.sum') }}-${{ github.sha }}
+        restore-keys: |
+          go-gui-${{ runner.os }}-${{ hashFiles('go.sum', 'gui/go.sum') }}-
     - uses: pnpm/action-setup@v6
       with:
         package_json_file: gui/frontend/package.json
@@ -53,6 +61,13 @@ jobs:
         cache-dependency-path: gui/frontend/pnpm-lock.yaml
     - name: Test the GUI
       run: make test/gui
+    - if: github.event_name == 'push'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-gui-${{ runner.os }}-${{ hashFiles('go.sum', 'gui/go.sum') }}-${{ github.sha }}
 
   linux-install:
     name: Linux install script

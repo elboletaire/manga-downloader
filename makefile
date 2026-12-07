@@ -126,6 +126,11 @@ endif
 test/race:
 	go test $(GOTAGS) -race -v ./...
 
+# the browser lifecycle tests, which fail rather than skip without a browser. -count=1
+# because their result depends on the installed browser, which the test cache can't see
+test/browser:
+	log=$$(mktemp); MANGA_DOWNLOADER_BROWSER_TESTS=1 go test $(GOTAGS) -count=1 -v -run '^TestIntegration' ./browser/ > $$log; status=$$?; cat $$log; passed=$$(grep -c -- '--- PASS: TestIntegration' $$log || true); rm -f $$log; test $$status -eq 0 && test $$passed -ge 8 || { echo "test/browser: $$passed browser tests passed, want 8"; exit 1; }
+
 # gofmt over every tracked .go file, then vet of the root module for Linux and
 # Windows (the Windows-only files are compiled nowhere else until a release) and
 # the demo build. The GUI's vet is in test/gui

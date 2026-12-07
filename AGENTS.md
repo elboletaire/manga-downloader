@@ -32,6 +32,7 @@ GOOS=windows GOARCH=386 make build/release   # one release binary, built as rele
 make vet                # gofmt over every tracked .go file, then go vet for Linux and Windows and the demo build (the GUI's vet is in test/gui)
 make test               # go test -v ./... (uses richgo if installed)
 make test/race          # the same tests under -race (needs cgo; test.yaml runs it)
+make test/browser       # the browser lifecycle tests, which fail without a browser (test.yaml runs them)
 go test ./ranges -run TestParse   # run a single test
 make clean              # remove built binaries and *.cbz, *.cbr, *.epub and *.pdf files
 ```
