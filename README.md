@@ -436,7 +436,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [comix.to](https://comix.to) \* |  | 2026-10-15 |
 | [covendasbruxonas.com](https://covendasbruxonas.com) | Coven Scan, Portuguese, mostly NSFW | 2026-11-30 |
 | [csmmangafree.com](https://www.csmmangafree.com) | English, single series | 2026-11-30 |
-| [cucumbermanga.com](https://cucumbermanga.com) | English | 2026-11-23 |
+| [cucumbermanga.com](https://cucumbermanga.com) | English | 2026-12-07 |
 | [dandadanmangas.online](https://dandadanmangas.online) | English, single series | 2026-11-23 |
 | [danke.moe](https://danke.moe) | Danke fürs Lesen | 2026-11-23 |
 | [datgarscanlation.blogspot.com](https://datgarscanlation.blogspot.com) | Spanish | 2026-11-30 |
@@ -836,7 +836,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [siikomik.com](https://siikomik.com) | Indonesian | 2026-11-29 |
 | [silentquill.net](https://silentquill.net) | Armageddon Scanlation | 2026-11-11 |
 | [sing-manga.com](https://www.sing-manga.com) | Thai | 2026-11-30 |
-| [slow-manga.net](https://www.slow-manga.net) | Thai | 2026-11-30 |
+| [slowmanga.net](https://www.slowmanga.net) | Thai | 2026-12-07 |
 | [snscoeurturkey.blogspot.com](https://snscoeurturkey.blogspot.com) | Turkish, mostly NSFW | 2026-11-30 |
 | [solooscan.blogspot.com](https://solooscan.blogspot.com) | Portuguese | 2026-11-23 |
 | [spanish.seraphic-deviltry.com](https://spanish.seraphic-deviltry.com) | Spanish, NSFW | ❌ failing since 2026-11-30 (checked 2026-11-30) |
@@ -878,7 +878,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [tritinia.org](https://tritinia.org) | Tritinia Scans | 2026-11-16 |
 | [trmanga.com](https://trmanga.com) |  | 2026-11-16 |
 | [trmangaoku.com](https://trmangaoku.com) | Turkish | 2026-11-16 |
-| [truyentranhdammyy.site](https://truyentranhdammyy.site) | Vietnamese, mostly NSFW | 2026-11-16 |
+| [truyentranhdammy.site](https://truyentranhdammy.site) | Vietnamese, mostly NSFW, only the newest two chapters without an account | 2026-12-07 |
 | [tsundoku.com.br](https://tsundoku.com.br) | Portuguese | 2026-11-16 |
 | [tumanga.net](https://tumanga.net) | Spanish | 2026-11-30 |
 | [turkcemanga.com](https://turkcemanga.com) | Turkce Manga, Turkish | 2026-11-16 |

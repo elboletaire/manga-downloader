@@ -1787,7 +1787,7 @@ grabber/comicroombase:
 grabber/comirela:
 	go run . https://comirela.com/series/0cafb95cfbd4e 1
 grabber/cucumbermanga:
-	go run . https://cucumbermanga.com/manga/dog-and-bird-cucumber/ 49
+	go run . https://cucumbermanga.com/manga/temporarily-fostering-a-melon/ 5
 grabber/divascans:
 	go run . https://divascans.org/series/comic/a-naughty-girl 29
 grabber/dragontranslation:
@@ -1919,7 +1919,7 @@ grabber/topcomicporno:
 grabber/trmangaoku:
 	go run . https://trmangaoku.com/manga/takimyildizlari-benim-ogrencilerimdi/ 36
 grabber/truyentranhdammyy:
-	go run . https://truyentranhdammyy.site/manga/yeu-mot-ke-ngoc/ 83
+	go run . https://truyentranhdammy.site/manga/cap-tren-co-muu-do-lam-loan-voi-toi/ 19
 grabber/valirscans:
 	go run . https://valirscans.org/series/comic/i-saved-my-favorite-from-exile-but-now-i-cant-escape-his-love 8
 grabber/yaoihub:
@@ -2057,7 +2057,7 @@ grabber/shijiescans:
 grabber/singmanga:
 	go run . https://www.sing-manga.com/manga/your-throne/ 129
 grabber/slowmanga:
-	go run . https://www.slow-manga.net/manga/i-took-over-the-academy-with-a-single-sashimi-knife/ 46
+	go run . https://www.slowmanga.net/manga/eternally-regressing-knight/ 108
 grabber/speedmanga:
 	go run . https://speed-manga.net/manga/the-eternal-supreme/ 257
 grabber/tanukimanga:
