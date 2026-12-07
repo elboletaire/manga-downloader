@@ -330,6 +330,7 @@ grabber: \
 	grabber/luascans \
 	grabber/lunatoons \
 	grabber/lupiteam \
+	grabber/m440 \
 	grabber/magcomi \
 	grabber/magustoon \
 	grabber/mahoushoujobu \
@@ -599,6 +600,9 @@ grabber/mangalib:
 	go run . https://mangalib.me/ru/manga/206--one-piece 1188
 grabber/mangadenizi:
 	go run . https://www.mangadenizi.net/manga/one-piece 1188
+
+grabber/m440:
+	go run . https://m440.in/manga/sakamoto-days 283
 
 # Manga Plus talks to the app API, which rate limits hard (see AGENTS.md).
 # Any chapter of this series is free; an old one keeps the target stable.

@@ -607,6 +607,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [lunatoons.net](https://lunatoons.net) | English, some NSFW | 2026-11-23 |
 | [lupiteam.net](https://lupiteam.net) | LupiTeam, Italian | 2026-11-23 |
 | [m1.manhwalist.my.id](https://m1.manhwalist.my.id) | Indonesian | 2026-11-30 |
+| [m440.in](https://m440.in) | Spanish, former mangas.in | 2026-12-07 |
 | [madaradex.org](https://madaradex.org) | some NSFW | ❌ failing since 2026-11-30 (checked 2026-11-30) |
 | [madarascans.net](https://madarascans.net) | former madarascans.org/.com | 2026-11-30 |
 | [magcomi.com](https://magcomi.com) | Japanese, Mag Garden (GigaViewer) | 2026-11-23 |

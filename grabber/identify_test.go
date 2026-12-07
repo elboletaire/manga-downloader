@@ -281,6 +281,24 @@ func TestIdentifySiteOrder(t *testing.T) {
 			want: (*Coffeemanga)(nil),
 		},
 		{
+			name:   "m440 series page",
+			origin: "https://m440.in",
+			path:   "/manga/sakamoto-days",
+			routes: map[string]string{
+				"/manga/sakamoto-days": "m440_series.html",
+			},
+			want: (*M440)(nil),
+		},
+		{
+			name:   "m440 reader page",
+			origin: "https://m440.in",
+			path:   "/manga/sakamoto-days/284-4dua0",
+			routes: map[string]string{
+				"/manga/sakamoto-days/284-4dua0": "m440_reader.html",
+			},
+			want: (*M440)(nil),
+		},
+		{
 			name:   "pizzareader series page",
 			origin: "https://lupiteam.net",
 			path:   "/comics/area-no-kishi",
