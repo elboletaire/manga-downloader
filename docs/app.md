@@ -397,7 +397,9 @@ links to it. If the app was installed by the Windows installer or the Linux
 `install.sh`, or on macOS sits in a folder you can write to, the *!* opens a
 dialog instead that updates the app in one click, after checking the download
 against the release's checksums. The Homebrew cask's copy keeps the link, since
-`brew upgrade` updates it.
+`brew upgrade` updates it. If the new version needs a newer macOS than yours,
+the update stops before anything is replaced, says which macOS it needs, and the
+current app stays installed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/10-update-dark.webp">

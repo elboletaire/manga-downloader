@@ -807,6 +807,11 @@ func (a *App) Update() error {
 		return err
 	} else if err != nil {
 		_ = removeUpdateDir(filepath.Dir(path))
+		var ue *uiError
+		if errors.As(err, &ue) {
+			return a.failUpdate(err)
+		}
+
 		return a.failUpdate(uiErr("errors.updateInstaller", map[string]any{"reason": err.Error()}, err))
 	}
 	if a.quit != nil {

@@ -11,6 +11,7 @@
   "updateMeanwhile": "a download or library update started meanwhile: finish or cancel it, then update again",
   "updateRestart": "Updated to {{version}}, but couldn't restart; open Manga Downloader again",
   "updateInstaller": "couldn't start the installer: {{reason}}",
+  "updateSystem": "the new version needs macOS {{minimum}} or newer, and this Mac runs {{system}}: the current app stays installed",
   "notReady": "the window isn't ready yet",
   "siteUnknown": "site not recognised",
   "chapterMissing": "chapter {{index}} is not in the list",

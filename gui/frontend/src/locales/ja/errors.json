@@ -11,6 +11,7 @@
   "updateMeanwhile": "その間にダウンロードまたはライブラリの更新が始まりました。完了するかキャンセルしてから、もう一度アップデートしてください",
   "updateRestart": "{{version}}にアップデートしましたが、再起動できませんでした。Manga Downloaderをもう一度開いてください",
   "updateInstaller": "インストーラーを起動できませんでした: {{reason}}",
+  "updateSystem": "新しいバージョンには macOS {{minimum}} 以降が必要です（このMacは {{system}}）。現在のアプリはそのまま残ります",
   "notReady": "ウィンドウの準備がまだ整っていません",
   "siteUnknown": "対応していないサイトです",
   "chapterMissing": "{{index}}番目の話は一覧にありません",

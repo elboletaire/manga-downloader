@@ -11,6 +11,7 @@
   "updateMeanwhile": "s'ha iniciat mentrestant una descàrrega o una actualització de la biblioteca: acaba-la o cancel·la-la i actualitza de nou",
   "updateRestart": "Actualitzat a {{version}}, però no s'ha pogut reiniciar; obre Manga Downloader un altre cop",
   "updateInstaller": "no s'ha pogut iniciar l'instal·lador: {{reason}}",
+  "updateSystem": "la nova versió necessita macOS {{minimum}} o posterior, i aquest Mac té {{system}}: l'app actual continua instal·lada",
   "notReady": "la finestra encara no és a punt",
   "siteUnknown": "lloc no reconegut",
   "chapterMissing": "el capítol {{index}} no és a la llista",

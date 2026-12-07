@@ -5,13 +5,16 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -25,7 +28,12 @@ const (
 	darwinBundleID = "com.github.elboletaire.mangadownloader"
 	// darwinExe is the executable's path inside the bundle
 	darwinExe = "Contents/MacOS/manga-downloader-gui"
+	// darwinMinSystemKey is the Info.plist key naming the oldest macOS the bundle runs on
+	darwinMinSystemKey = "LSMinimumSystemVersion"
 )
+
+// systemVersion is the running macOS version, a variable so the tests can pick one
+var systemVersion = macOSVersion
 
 // caskroomDirs are the Caskroom folders of the Homebrew casks that install
 // this app. While one exists a cask is installed, and brew's upgrade owns the
@@ -136,6 +144,9 @@ func installBundle(zip, target string) error {
 	if err := validateBundle(app); err != nil {
 		return fmt.Errorf("the update isn't this app: %w", err)
 	}
+	if err := checkSystem(app); err != nil {
+		return err
+	}
 
 	fresh, err := siblingPath(parent, name, "new")
 	if err != nil {
@@ -171,6 +182,118 @@ func installBundle(zip, target string) error {
 	_ = os.RemoveAll(old)
 
 	return nil
+}
+
+// checkSystem refuses a bundle that needs a newer macOS than this one, before
+// anything is swapped, so the installed app stays. A bundle without a readable
+// minimum, or a system whose version can't be read, is not refused.
+func checkSystem(app string) error {
+	plist, _ := os.ReadFile(filepath.Join(app, "Contents", "Info.plist"))
+	need := minimumSystemVersion(plist)
+	system, err := systemVersion()
+	if err != nil || !systemTooOld(system, need) {
+		return nil
+	}
+
+	return uiErr("errors.updateSystem", map[string]any{"minimum": displayVersion(need), "system": system}, nil)
+}
+
+// displayVersion drops the trailing ".0" parts of a version for the message:
+// Wails 3's bundles say 12.0.0, which reads as 12
+func displayVersion(v string) string {
+	parts := strings.Split(v, ".")
+	for len(parts) > 1 && parts[len(parts)-1] == "0" {
+		parts = parts[:len(parts)-1]
+	}
+
+	return strings.Join(parts, ".")
+}
+
+// minimumSystemVersion returns the LSMinimumSystemVersion of an XML Info.plist,
+// "" when it has none or the file isn't XML
+func minimumSystemVersion(plist []byte) string {
+	dec := xml.NewDecoder(bytes.NewReader(plist))
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return ""
+		}
+		start, ok := tok.(xml.StartElement)
+		if !ok || start.Name.Local != "key" {
+			continue
+		}
+		var key string
+		if err := dec.DecodeElement(&key, &start); err != nil {
+			return ""
+		}
+		if key != darwinMinSystemKey {
+			continue
+		}
+		// the value is the element after the key
+		for {
+			tok, err := dec.Token()
+			if err != nil {
+				return ""
+			}
+			if value, ok := tok.(xml.StartElement); ok {
+				var v string
+				if value.Name.Local != "string" || dec.DecodeElement(&v, &value) != nil {
+					return ""
+				}
+
+				return strings.TrimSpace(v)
+			}
+		}
+	}
+}
+
+// systemTooOld reports whether system is older than need, comparing the
+// numbers part by part: 10.15 is older than 12, 11.7 than 12.0. An unreadable
+// version is not older.
+func systemTooOld(system, need string) bool {
+	sys, okSys := parseVersion(system)
+	want, okWant := parseVersion(need)
+	if !okSys || !okWant {
+		return false
+	}
+	for i := range max(len(sys), len(want)) {
+		if s, w := versionPart(sys, i), versionPart(want, i); s != w {
+			return s < w
+		}
+	}
+
+	return false
+}
+
+// parseVersion reads a dotted version such as "12", "10.15" or "11.7.1"
+func parseVersion(v string) ([]int, bool) {
+	parts := strings.Split(v, ".")
+	nums := make([]int, len(parts))
+	for i, p := range parts {
+		n, err := strconv.Atoi(p)
+		if err != nil || n < 0 {
+			return nil, false
+		}
+		nums[i] = n
+	}
+
+	return nums, true
+}
+
+// versionPart is the i-th number of v, 0 past its end, so 12 and 12.0 are equal
+func versionPart(v []int, i int) int {
+	if i < len(v) {
+		return v[i]
+	}
+
+	return 0
+}
+
+// macOSVersion asks sw_vers, which every macOS release has, for the running version
+func macOSVersion() (string, error) {
+	out, err := exec.Command("/usr/bin/sw_vers", "-productVersion").Output()
+
+	return strings.TrimSpace(string(out)), err
 }
 
 // sweepSiblings removes the hidden copies and moved-aside bundles of name that

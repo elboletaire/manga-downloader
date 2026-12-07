@@ -387,6 +387,18 @@ func TestAppUpdate(t *testing.T) {
 	if last.Level != LogError || !strings.Contains(last.Text, "denied") {
 		t.Errorf("last log line = %+v, want the error", last)
 	}
+
+	a, calls = newTest(true, &inst, &sums)
+	a.install = func(string) error {
+		return uiErr("errors.updateSystem", map[string]any{"minimum": "12", "system": "10.13"}, nil)
+	}
+	var ue *uiError
+	if err := a.Update(); !errors.As(err, &ue) || ue.Key != "errors.updateSystem" {
+		t.Errorf("refused install: %v, want the errors.updateSystem message", err)
+	}
+	if strings.Join(*calls, ",") != "fetch" {
+		t.Errorf("refused install calls = %v, want no quit", *calls)
+	}
 }
 
 func TestRemoveUpdateDirRefusesOthers(t *testing.T) {
