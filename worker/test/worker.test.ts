@@ -421,6 +421,18 @@ describe("macOS stepping stone", () => {
 
   it("serves the latest when the step can't be fetched and nothing is cached", async () => {
     await runInDurableObject(stub(), (_, state) => state.storage.delete(stepKey));
-    expect(await check("", darwinGui("28.0.0"))).toBe(LATEST);
+    // A stub for the Durable Object, so the fallback doesn't reach GitHub.
+    const down = {
+      ...testEnv,
+      UPDATE_STATE: { getByName: () => ({ identify: async () => ({ day: today(), hash: "x" }), latest: async () => LATEST, tagged: async () => null }) },
+    } as unknown as Cloudflare.Env;
+    const res = await worker.fetch(new Request(`${BASE}/v1/latest`, { headers: darwinGui("28.0.0") }), down);
+    expect(await res.text()).toBe(LATEST);
+  });
+
+  it("stores nothing for a failed step fetch with no cached copy", async () => {
+    await runInDurableObject(stub(), (_, state) => state.storage.delete(stepKey));
+    expect(await runInDurableObject(stub(), (instance) => instance.tagged("v28.1.0", fail))).toBeNull();
+    expect(await runInDurableObject(stub(), (_, state) => state.storage.get(stepKey))).toBeUndefined();
   });
 });

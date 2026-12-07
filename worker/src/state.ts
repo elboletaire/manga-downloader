@@ -13,7 +13,7 @@ interface Salt {
   value: string;
 }
 
-// A null body is a remembered 404, so a release that isn't published yet isn't asked for on every check.
+// A null body is a remembered 404 of a tagged release, so one that isn't published yet isn't asked for on every check.
 interface CachedRelease {
   body: string | null;
   fetchedAt: number;
@@ -55,21 +55,21 @@ export class UpdateState extends DurableObject {
   // Serves the cached latest GitHub release, and the last good copy when GitHub fails; null if there is none.
   // Concurrent callers share one upstream request.
   latest(upstream: typeof fetch = fetch): Promise<string | null> {
-    return this.release(RELEASE_URL, "release", upstream);
+    return this.release(RELEASE_URL, "release", upstream, false);
   }
 
   // Same as latest, for the release published under one tag.
   tagged(tag: string, upstream: typeof fetch = fetch): Promise<string | null> {
-    return this.release(`${REPO_RELEASES}/tags/${tag}`, `release:${tag}`, upstream);
+    return this.release(`${REPO_RELEASES}/tags/${tag}`, `release:${tag}`, upstream, true);
   }
 
-  private release(url: string, key: string, upstream: typeof fetch): Promise<string | null> {
-    const pending = this.inFlight.get(key) ?? this.load(url, key, upstream).finally(() => this.inFlight.delete(key));
+  private release(url: string, key: string, upstream: typeof fetch, cacheMissing: boolean): Promise<string | null> {
+    const pending = this.inFlight.get(key) ?? this.load(url, key, upstream, cacheMissing).finally(() => this.inFlight.delete(key));
     this.inFlight.set(key, pending);
     return pending;
   }
 
-  private async load(url: string, key: string, upstream: typeof fetch): Promise<string | null> {
+  private async load(url: string, key: string, upstream: typeof fetch, cacheMissing: boolean): Promise<string | null> {
     const cached = await this.ctx.storage.get<CachedRelease>(key);
     if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached.body;
     try {
@@ -86,7 +86,7 @@ export class UpdateState extends DurableObject {
         await this.ctx.storage.put(key, { body, fetchedAt: Date.now() });
         return body;
       }
-      if (res.status === 404 && !cached?.body) {
+      if (res.status === 404 && cacheMissing && !cached?.body) {
         await this.ctx.storage.put(key, { body: null, fetchedAt: Date.now() });
         return null;
       }
