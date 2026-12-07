@@ -119,7 +119,7 @@ check/gui/bindings:
 # manifest and version are a .syso that go build picks up from gui/, so the
 # trap removes it. NSIS=1 also makes build/bin/<name>-<arch>-installer.exe
 build/gui/windows: build/gui/frontend
-	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp" wails_windows_$(GOARCH).syso' EXIT && \
+	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp" wails_windows_$(GOARCH).syso' EXIT && trap 'exit 130' INT TERM && \
 	sed 's/@VERSION@/$(GUI_VERSION)/g' build/windows/info.json > "$$tmp/info.json" && \
 	$(WAILS) generate syso -arch $(GOARCH) -icon build/windows/icon.ico \
 		-manifest build/windows/wails.exe.manifest -info "$$tmp/info.json" -out wails_windows_$(GOARCH).syso && \
@@ -127,7 +127,7 @@ build/gui/windows: build/gui/frontend
 	GOOS=windows CGO_ENABLED=0 GOARCH=$(GOARCH) go build -trimpath -tags $(GUI_GO_TAGS) \
 		-ldflags="$(GUI_GO_LDFLAGS) -H windowsgui" -o build/bin/manga-downloader-gui.exe .
 ifneq ($(NSIS),)
-	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && trap 'exit 130' INT TERM && \
 	$(WAILS) update build-assets -name manga-downloader-gui -dir "$$tmp" -config build/config.yml -silent && \
 	cp "$$tmp/windows/nsis/wails_tools.nsh" build/windows/installer/ && \
 	$(WAILS) generate webview2bootstrapper -dir build/windows/installer && \
