@@ -936,7 +936,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [xsano-manga.com](https://www.xsano-manga.com) | Arabic | 2026-11-23 |
 | [yakshacomics.com](https://yakshacomics.com) | English | 2026-11-16 |
 | [yaoiflix.nl](https://yaoiflix.nl) | Turkish, mostly NSFW | 2026-11-29 |
-| [yaoihub.org](https://yaoihub.org) | English, mostly NSFW | 2026-11-16 |
+| [yaoihub.io](https://yaoihub.io) | English, mostly NSFW | 2026-12-07 |
 | [yaoiscan.me](https://yaoiscan.me) | English, NSFW | 2026-11-23 |
 | [yaoiscan.org](https://yaoiscan.org) | English, mostly NSFW, BL | 2026-11-16 |
 | [yokai-team.blogspot.com](https://yokai-team.blogspot.com) | Arabic | 2026-11-25 |

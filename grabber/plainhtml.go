@@ -121,6 +121,17 @@ var plainHTMLSelectors = []SiteSelector{
 		ChapterTitleStrip: `^Bölüm\s*\d+(\.\d+)?$`,
 		Image:             `img[src*="yaoicdn.xyz"]`,
 	},
+	// yaoihub.io (Next.js, former yaoihub.org): yaoiflix's rows, linking to
+	// /read/{slug}/chapter-N with "Chapter N" in span.font-semibold; the row's
+	// other span is its view count, which mangavault's bare "span" would append.
+	{
+		Title:             "h1",
+		Rows:              `ul.divide-y li.group > a[href^="/read/"][href*="/chapter-"]`,
+		Chapter:           "span.font-semibold",
+		ChapterTitle:      "span.font-semibold",
+		ChapterTitleStrip: `^Chapter\s*\d+(\.\d+)?$`,
+		Image:             `img[alt*=" chapter "][alt*=" image "]`,
+	},
 	// zonatmo.org (TuMangaOnline, former zonatmo.com). A chapter row lists
 	// each upload in its own sub-row, with the uploader's group in a badge
 	// (none on some uploads), so every upload is its own release.

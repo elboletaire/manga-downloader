@@ -494,7 +494,6 @@ grabber: \
 	grabber/witchtoons \
 	grabber/wolfscanbr \
 	grabber/xsanomanga \
-	grabber/yaoihub \
 	grabber/yaoiscan \
 	grabber/yokaiteam \
 	grabber/younganimal \
@@ -1558,6 +1557,7 @@ grabber/html: \
 	grabber/sodsaime \
 	grabber/yakshacomics \
 	grabber/yaoiflix \
+	grabber/yaoihub \
 	grabber/yaoiscanme \
 	grabber/zenithscans \
 	grabber/zonatmo
@@ -1923,7 +1923,7 @@ grabber/truyentranhdammyy:
 grabber/valirscans:
 	go run . https://valirscans.org/series/comic/i-saved-my-favorite-from-exile-but-now-i-cant-escape-his-love 8
 grabber/yaoihub:
-	go run . https://yaoihub.org/manga/my-sadistic-master/ 48
+	go run . https://yaoihub.io/read/my-sadistic-master-official 45
 grabber/youngchampion:
 	go run . https://youngchampion.jp/series/0cdd7013b23d7 1
 grabber/yurionline:
