@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
-export const RELEASE_URL = "https://api.github.com/repos/elboletaire/manga-downloader/releases/latest";
+const REPO_RELEASES = "https://api.github.com/repos/elboletaire/manga-downloader/releases";
+export const RELEASE_URL = `${REPO_RELEASES}/latest`;
 export const CACHE_TTL_MS = 5 * 60 * 1000;
 // Shorter than the client's own 5 s timeout, so a slow GitHub never outlasts the client.
 const UPSTREAM_TIMEOUT_MS = 2500;
@@ -12,8 +13,9 @@ interface Salt {
   value: string;
 }
 
+// A null body is a remembered 404, so a release that isn't published yet isn't asked for on every check.
 interface CachedRelease {
-  body: string;
+  body: string | null;
   fetchedAt: number;
 }
 
@@ -24,9 +26,9 @@ const nextUtcMonth = (now: number) => {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
 };
 
-// One instance for the whole app: it holds the month's salt and the cached release.
+// One instance for the whole app: it holds the month's salt and the cached releases.
 export class UpdateState extends DurableObject {
-  private inFlight: Promise<string | null> | null = null;
+  private inFlight = new Map<string, Promise<string | null>>();
 
   // Keeps a single salt key, so a new UTC month replaces last month's salt; an alarm drops it at the month's start even without traffic.
   // A salt in the old per-day shape has no month, so it's replaced here too.
@@ -50,17 +52,25 @@ export class UpdateState extends DurableObject {
     if (salt && salt.month !== new Date().toISOString().slice(0, 7)) await this.ctx.storage.delete("salt");
   }
 
-  // Serves the cached GitHub release, and the last good copy when GitHub fails; null if there is none.
+  // Serves the cached latest GitHub release, and the last good copy when GitHub fails; null if there is none.
   // Concurrent callers share one upstream request.
   latest(upstream: typeof fetch = fetch): Promise<string | null> {
-    this.inFlight ??= this.load(upstream).finally(() => {
-      this.inFlight = null;
-    });
-    return this.inFlight;
+    return this.release(RELEASE_URL, "release", upstream);
   }
 
-  private async load(upstream: typeof fetch): Promise<string | null> {
-    const cached = await this.ctx.storage.get<CachedRelease>("release");
+  // Same as latest, for the release published under one tag.
+  tagged(tag: string, upstream: typeof fetch = fetch): Promise<string | null> {
+    return this.release(`${REPO_RELEASES}/tags/${tag}`, `release:${tag}`, upstream);
+  }
+
+  private release(url: string, key: string, upstream: typeof fetch): Promise<string | null> {
+    const pending = this.inFlight.get(key) ?? this.load(url, key, upstream).finally(() => this.inFlight.delete(key));
+    this.inFlight.set(key, pending);
+    return pending;
+  }
+
+  private async load(url: string, key: string, upstream: typeof fetch): Promise<string | null> {
+    const cached = await this.ctx.storage.get<CachedRelease>(key);
     if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached.body;
     try {
       const headers: Record<string, string> = {
@@ -70,11 +80,15 @@ export class UpdateState extends DurableObject {
       // Anonymous calls share Cloudflare's IPs and GitHub's 60/hour limit; a token gets its own.
       const token = (this.env as { GITHUB_TOKEN?: string }).GITHUB_TOKEN;
       if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await upstream(RELEASE_URL, { headers, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+      const res = await upstream(url, { headers, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
       if (res.ok) {
         const body = await res.text();
-        await this.ctx.storage.put("release", { body, fetchedAt: Date.now() });
+        await this.ctx.storage.put(key, { body, fetchedAt: Date.now() });
         return body;
+      }
+      if (res.status === 404 && !cached?.body) {
+        await this.ctx.storage.put(key, { body: null, fetchedAt: Date.now() });
+        return null;
       }
       // Only GitHub's answer is logged, never anything about the client; `wrangler tail` shows it.
       console.warn("github release fetch failed", res.status, "remaining", res.headers.get("x-ratelimit-remaining"), "reset", res.headers.get("x-ratelimit-reset"));
@@ -82,9 +96,9 @@ export class UpdateState extends DurableObject {
       // Network error or timeout: fall through to the stale copy.
       console.warn("github release fetch error", String(err));
     }
-    if (!cached) return null;
+    if (!cached?.body) return null;
     // Backdates the copy so it reads as stale only after the retry delay.
-    await this.ctx.storage.put("release", { body: cached.body, fetchedAt: Date.now() - CACHE_TTL_MS + RETRY_AFTER_FAILURE_MS });
+    await this.ctx.storage.put(key, { body: cached.body, fetchedAt: Date.now() - CACHE_TTL_MS + RETRY_AFTER_FAILURE_MS });
     return cached.body;
   }
 }

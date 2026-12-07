@@ -15,6 +15,8 @@ declare global {
 
 const MAX_PARAM_LENGTH = 32;
 const ALLOW = "GET, HEAD";
+// The Wails 3 build needs macOS 12, and the macOS app's updater refuses such a bundle only from this release on.
+const DARWIN_STEP = "v28.1.0";
 
 const text = (body: string, status: number, headers: HeadersInit = {}) =>
   new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", ...headers } });
@@ -28,6 +30,30 @@ const clean = (value: string | null, missing = "unknown") =>
 const field = (request: Request, url: URL, name: string, missing = "unknown") =>
   clean(request.headers.get(`X-MD-${name}`) || url.searchParams.get(name.toLowerCase()), missing);
 
+// Only plain MAJOR.MINOR.PATCH counts; dev builds and prereleases don't parse, so they get the latest.
+const semver = (value: string): number[] | null => {
+  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(value);
+  return match ? match.slice(1).map(Number) : null;
+};
+
+const olderThan = (version: string, than: string) => {
+  const a = semver(version);
+  const b = semver(than);
+  if (!a || !b) return false;
+  const i = a.findIndex((n, k) => n !== b[k]);
+  return i !== -1 && a[i] < b[i];
+};
+
+// The tag_name of a release body, "" when there isn't one.
+const tagOf = (body: string): string => {
+  try {
+    const tag = JSON.parse(body).tag_name;
+    return typeof tag === "string" ? tag : "";
+  } catch {
+    return "";
+  }
+};
+
 export default {
   async fetch(request: Request, env: Cloudflare.Env): Promise<Response> {
     const url = new URL(request.url);
@@ -38,6 +64,9 @@ export default {
     }
 
     const state = env.UPDATE_STATE.getByName("updates");
+    const client = field(request, url, "Client");
+    const version = field(request, url, "Version");
+    const os = field(request, url, "OS");
     if (request.method === "GET") {
       // Recording must never fail the update check, so errors are dropped on purpose.
       try {
@@ -45,9 +74,9 @@ export default {
         env.UPDATE_CHECKS.writeDataPoint({
           indexes: [hash],
           blobs: [
-            field(request, url, "Client"),
-            field(request, url, "Version"),
-            field(request, url, "OS"),
+            client,
+            version,
+            os,
             field(request, url, "Arch"),
             day,
             field(request, url, "Lang", ""),
@@ -58,8 +87,14 @@ export default {
       } catch {}
     }
 
-    const release = await state.latest();
-    if (release === null) return text("Update check unavailable", 502);
+    const latest = await state.latest();
+    if (latest === null) return text("Update check unavailable", 502);
+    // A macOS app older than the step is walked through it, unless the latest is no newer than the step.
+    const step =
+      client === "gui" && os === "darwin" && olderThan(version, DARWIN_STEP) && olderThan(DARWIN_STEP, tagOf(latest))
+        ? await state.tagged(DARWIN_STEP)
+        : null;
+    const release = step ?? latest;
     const headers = { "Content-Type": "application/json", "Cache-Control": "no-store" };
     return new Response(request.method === "HEAD" ? null : release, { headers });
   },
