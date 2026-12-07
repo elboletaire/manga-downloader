@@ -109,8 +109,8 @@ func TestWordPressCategoryHiddenImages(t *testing.T) {
 	}
 }
 
-// The reader's loading spinner sits in the post body as an SVG, which must never
-// be packed as a page
+// TestWordPressCategoryLoadingImageSkipped: the reader's loading spinner sits in
+// the post body as an SVG, which must never be packed as a page
 func TestWordPressCategoryLoadingImageSkipped(t *testing.T) {
 	tests := []struct {
 		name string
@@ -127,6 +127,11 @@ func TestWordPressCategoryLoadingImageSkipped(t *testing.T) {
 		{
 			name: "SVG outside the loader is skipped too",
 			html: `<div class="entry-content"><img src="https://cdn.test/spinner.svg"><img src="https://cdn.test/01.jpg"></div>`,
+			want: []string{"https://cdn.test/01.jpg"},
+		},
+		{
+			name: "SVG placeholder with the real page in data-src",
+			html: `<div class="entry-content"><img src="https://cdn.test/ph.svg?ver=1" data-src="https://cdn.test/01.jpg"></div>`,
 			want: []string{"https://cdn.test/01.jpg"},
 		},
 		{

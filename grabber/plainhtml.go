@@ -727,6 +727,8 @@ type PlainHTML struct {
 	// so a link the listing lacks is a release of it rather than another page
 	linkedID   string
 	linkShaped bool
+	// servedURL is the URL the page was served from after redirects
+	servedURL string
 }
 
 func NewPlainHTML(g *Grabber) *PlainHTML {
@@ -839,10 +841,11 @@ func (c *PlainHTMLChapter) VolumeOnly() bool {
 
 // Test returns true if the URL is a valid grabber URL
 func (m *PlainHTML) Test() (bool, error) {
-	body, err := m.identifyPage(m.URL)
+	body, servedURL, err := m.identifyPageFinal(m.URL)
 	if err != nil {
 		return false, err
 	}
+	m.servedURL = servedURL
 	m.doc, err = goquery.NewDocumentFromReader(strings.NewReader(body))
 	if err != nil {
 		return false, err
@@ -919,7 +922,7 @@ func (m *PlainHTML) Test() (bool, error) {
 // the site selectors. If a candidate works, updates m.URL, m.doc, m.rows and
 // m.site, and returns true.
 func (m *PlainHTML) resolveSeriesURL() bool {
-	candidates := seriesURLCandidates(m.doc, m.URL, plainHTMLSelectors)
+	candidates := seriesURLCandidates(m.doc, m.URL, m.servedURL, plainHTMLSelectors)
 	for i, candidate := range candidates {
 		if i >= 3 {
 			// Cap fetches at 3
@@ -1183,8 +1186,9 @@ func textWithoutNoise(s *goquery.Selection) string {
 // seriesURLCandidates extracts potential series URLs from a reader/chapter page.
 // It tries: guarded ChapterPath rewrites, SeriesLink selector (if any), breadcrumb
 // links, reader back-links, and same-host parent paths. Returns the ordered list
-// of candidates for testCandidateSeriesURL to verify.
-func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []SiteSelector) []string {
+// of candidates for testCandidateSeriesURL to verify. servedURL is where the page
+// was served after redirects; its host counts as the page's own, next to the pasted one.
+func seriesURLCandidates(doc *goquery.Document, pageURL, servedURL string, selectors []SiteSelector) []string {
 	var candidates []string
 	parsedURL, _ := url.Parse(pageURL)
 	if parsedURL == nil {
@@ -1269,7 +1273,10 @@ func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []Site
 	}
 
 	// Same-host parent paths: links whose path is a parent of current path
-	hosts := servedHosts(doc, parsedURL)
+	hosts := []string{strings.TrimPrefix(parsedURL.Host, "www.")}
+	if served, _ := url.Parse(servedURL); served != nil && served.Host != "" {
+		hosts = append(hosts, strings.TrimPrefix(served.Host, "www."))
+	}
 	normalizedCurrentPath := strings.TrimSuffix(parsedURL.Path, "/")
 	doc.Find("a").Each(func(i int, s *goquery.Selection) {
 		if href, ok := s.Attr("href"); ok {
@@ -1352,21 +1359,8 @@ func resolveURLRelative(href string, base *url.URL) string {
 	return resolved.String()
 }
 
-// servedHosts returns the hosts a page's links may point at: the pasted URL's
-// and the page's canonical one, where a moved domain's redirect lands (the
-// fetched URL isn't kept, so the canonical link stands in for it)
-func servedHosts(doc *goquery.Document, pageURL *url.URL) []string {
-	hosts := []string{strings.TrimPrefix(pageURL.Host, "www.")}
-	if canonical := doc.Find(`link[rel="canonical"]`).AttrOr("href", ""); canonical != "" {
-		if u, _ := pageURL.Parse(canonical); u != nil && u.Host != "" {
-			hosts = append(hosts, strings.TrimPrefix(u.Host, "www."))
-		}
-	}
-	return hosts
-}
-
 // isValidSeriesCandidate checks basic validity: not root, not listing path, and
-// on one of the page's served hosts
+// on one of the hosts the page was reached or served from
 func isValidSeriesCandidate(urlStr string, hosts []string) bool {
 	u, _ := url.Parse(urlStr)
 	if u == nil {

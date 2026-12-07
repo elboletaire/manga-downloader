@@ -190,7 +190,7 @@ func SetRoundTripper(rt http.RoundTripper) {
 // exponential backoff. Both GET and POST are retried safely: POST bodies are
 // rebuilt from params on each attempt so the body reader is never exhausted.
 // Retrying is skipped when RequestParams.DisableRetry is true.
-func request(t string, params Params) (io.ReadCloser, http.Header, error) {
+func request(t string, params Params) (io.ReadCloser, http.Header, string, error) {
 	rp, _ := params.(RequestParams)
 	attempts := maxAttempts
 	if rp.DisableRetry {
@@ -210,13 +210,13 @@ func request(t string, params Params) (io.ReadCloser, http.Header, error) {
 			}
 		}
 
-		body, header, retryAfterDelay, retryable, err := doRequest(t, params)
+		body, header, finalURL, retryAfterDelay, retryable, err := doRequest(t, params)
 		if err == nil {
-			return body, header, nil
+			return body, header, finalURL, nil
 		}
 		lastErr = err
 		if !retryable {
-			return nil, nil, err
+			return nil, nil, "", err
 		}
 		// honour a Retry-After delay if the server sent one; it replaces
 		// the exponential delay for the next attempt. This loop can't be
@@ -228,9 +228,9 @@ func request(t string, params Params) (io.ReadCloser, http.Header, error) {
 
 	// with a single attempt nothing was retried, so don't claim otherwise
 	if attempts == 1 {
-		return nil, nil, lastErr
+		return nil, nil, "", lastErr
 	}
-	return nil, nil, fmt.Errorf("giving up after %d attempts: %w", attempts, lastErr)
+	return nil, nil, "", fmt.Errorf("giving up after %d attempts: %w", attempts, lastErr)
 }
 
 // maxRedirects is the limit http.Client applies by default
@@ -321,7 +321,7 @@ func collectCookies(resp *http.Response, host string) {
 // doRequest performs a single attempt and reports whether to retry, plus any
 // server-requested delay (Retry-After). The request is built fresh on every
 // call so the body reader is never exhausted across retries.
-func doRequest(t string, params Params) (body io.ReadCloser, header http.Header, retryAfter time.Duration, retryable bool, err error) {
+func doRequest(t string, params Params) (body io.ReadCloser, header http.Header, finalURL string, retryAfter time.Duration, retryable bool, err error) {
 	tr := roundTripper
 	if tr == nil {
 		tr = transport
@@ -338,7 +338,7 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 	req, err := http.NewRequest(t, params.GetURL(), reqBody)
 	if err != nil {
 		// malformed URL: never going to succeed
-		return nil, nil, 0, false, err
+		return nil, nil, "", 0, false, err
 	}
 	req.Header.Set("User-Agent", sessionUserAgent(UserAgent))
 	if cookies := sessionCookies(req.URL.Hostname()); cookies != "" {
@@ -379,7 +379,7 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 			// url.Error names the URL, so this only adds that it timed out
 			err = fmt.Errorf("timed out: %w", uerr)
 		}
-		return nil, nil, 0, true, err
+		return nil, nil, "", 0, true, err
 	}
 
 	// harvest any session cookies the server sets (e.g. a PHPSESSID tied to
@@ -395,8 +395,8 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 		resp.Body.Close()
 
 		ra := ParseRetryAfter(resp.Header.Get("Retry-After"))
-		return nil, nil, ra, isRetryableStatus(resp.StatusCode), &StatusError{Code: resp.StatusCode, RetryAfter: ra}
+		return nil, nil, "", ra, isRetryableStatus(resp.StatusCode), &StatusError{Code: resp.StatusCode, RetryAfter: ra}
 	}
 
-	return resp.Body, resp.Header, 0, false, nil
+	return resp.Body, resp.Header, resp.Request.URL.String(), 0, false, nil
 }

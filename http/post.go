@@ -9,7 +9,7 @@ import (
 
 // Post sends a POST request to the given URL
 func Post(params Params) (body io.ReadCloser, err error) {
-	body, _, err = request("POST", params)
+	body, _, _, err = request("POST", params)
 	return
 }
 

@@ -392,11 +392,11 @@ func wpPageImages(doc *goquery.Document) []Page {
 			return
 		}
 		src := strings.TrimSpace(s.AttrOr("src", ""))
-		if strings.HasPrefix(src, "data:") {
+		if isLazyPlaceholder(src) {
 			src = wpLazyURL(s)
 		}
 		// an SVG is never a page: the sniffer can't name it, so it would pack as .jpg
-		if src == "" || strings.HasPrefix(src, "data:") || seen[src] || strings.HasSuffix(src, ".svg") {
+		if src == "" || isLazyPlaceholder(src) || seen[src] {
 			return
 		}
 		seen[src] = true
