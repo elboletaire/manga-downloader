@@ -14,14 +14,19 @@ import (
 	"github.com/elboletaire/manga-downloader/http"
 )
 
-// meowingSites lists the newer Meowing theme's hosts (Luna Toons). Add a domain
-// here plus makefile and README to support a new site.
+// meowingSites lists the newer Meowing theme's hosts (Luna Toons, Genz Toon). Add
+// a domain here plus makefile and README to support a new site.
 var meowingSites = []string{
 	"lunatoons.net",
+	"genztoons.net",
 }
 
+// meowingMoves are Genz Toon's old hosts, which redirect to genztoons.net. Test
+// rewrites their URLs in code, so a bookmarked link keeps working.
+var meowingMoves = []string{"genztoons.org", "genzupdates.com"}
+
 // meowingMarker is the JSON block every page of the newer theme carries, series
-// and reader pages alike; the older theme (genztoons, writerscans) has none
+// and reader pages alike; the older theme (writerscans) has none
 const meowingMarker = `id="series-offline-data"`
 
 // meowingDataRe captures the JSON block of a page
@@ -29,6 +34,9 @@ var meowingDataRe = regexp.MustCompile(`(?s)<script id="series-offline-data"[^>]
 
 // meowingChapterPathRe matches a reader path, /{slug}-chapter-{n}
 var meowingChapterPathRe = regexp.MustCompile(`(?i)^/[^/]+-chapter-[^/]+$`)
+
+// meowingOldChapterPathRe matches an old Genz Toon chapter path, /chapter/{series uid}-{row uid}
+var meowingOldChapterPathRe = regexp.MustCompile(`(?i)^/chapter/[^/]+$`)
 
 // Meowing is a grabber for the meowing.org platform's newer theme. The series
 // page renders an empty chapter list that its script fills from a fragment
@@ -66,9 +74,15 @@ type MeowingChapter struct {
 	URL string
 }
 
-// Test returns true if the URL is a listed host (no fetch). The NewMeowingByMarkup
-// instance also fetches any other URL once and checks its markup.
+// Test returns true if the URL is a listed host (no fetch), rewriting an old
+// Genz Toon host's URL first. The NewMeowingByMarkup instance also fetches any
+// other URL once and checks its markup.
 func (m *Meowing) Test() (bool, error) {
+	for _, d := range meowingMoves {
+		if hostMatchesDomain(m.URL, d) {
+			return true, m.moveURL()
+		}
+	}
 	for _, d := range meowingSites {
 		if hostMatchesDomain(m.URL, d) {
 			return true, nil
@@ -78,6 +92,22 @@ func (m *Meowing) Test() (bool, error) {
 		return false, nil
 	}
 	return pageHasMarkup(m.Grabber, m.URL, meowingMarker), nil
+}
+
+// moveURL points an old Genz Toon URL at genztoons.net, dropping the /series/
+// segment of a series URL; any other path, a chapter's included, is kept
+func (m *Meowing) moveURL() error {
+	uri, err := url.Parse(m.URL)
+	if err != nil {
+		return err
+	}
+	uri.Scheme = "https"
+	uri.Host = "genztoons.net"
+	if rest, ok := strings.CutPrefix(uri.Path, "/series/"); ok {
+		uri.Path = "/" + rest
+	}
+	m.URL = uri.String()
+	return nil
 }
 
 // meowingData is the JSON block of a page: its series' slug and title
@@ -101,10 +131,15 @@ func meowingDataOf(body string) (meowingData, error) {
 // reader's JSON block names. A series URL is left as it is, without a fetch.
 func (m *Meowing) resolveSeriesURL() error {
 	u, err := url.Parse(m.URL)
-	if err != nil || !meowingChapterPathRe.MatchString(strings.TrimRight(u.Path, "/")) {
+	if err != nil {
+		return nil
+	}
+	path := strings.TrimRight(u.Path, "/")
+	if !meowingChapterPathRe.MatchString(path) && !meowingOldChapterPathRe.MatchString(path) {
 		return nil
 	}
 
+	// an old chapter path redirects to the reader, whose JSON block names the series
 	body, err := http.GetText(http.RequestParams{URL: m.URL, Referer: m.BaseUrl() + "/"})
 	if err != nil {
 		return fmt.Errorf("meowing reader %s: %w", m.URL, err)
@@ -246,16 +281,29 @@ func (m *Meowing) FetchChapters() (Filterables, []error) {
 	return chapters, errs
 }
 
-// LinkedID returns the release a reader link (/{slug}-chapter-{n}) names, by its listed row's uid
+// LinkedID returns the release a reader link (/{slug}-chapter-{n}) or an old Genz Toon
+// /chapter/{series uid}-{row uid} link names, by its listed row's uid
 func (m *Meowing) LinkedID() string {
 	link := m.pasted()
-	if u, err := url.Parse(link); err != nil || !meowingChapterPathRe.MatchString(strings.TrimRight(u.Path, "/")) {
+	u, err := url.Parse(link)
+	if err != nil {
 		return ""
 	}
-	return listedID(m.chapters, func(f Filterable) bool {
-		c, ok := f.(*MeowingChapter)
-		return ok && samePath(link, c.URL)
-	})
+	path := strings.TrimRight(u.Path, "/")
+	switch {
+	case meowingChapterPathRe.MatchString(path):
+		return listedID(m.chapters, func(f Filterable) bool {
+			c, ok := f.(*MeowingChapter)
+			return ok && samePath(link, c.URL)
+		})
+	case meowingOldChapterPathRe.MatchString(path) && m.series != nil:
+		// an old link is /chapter/{series uid}-{row uid}, the row uid being the listed ID
+		return listedID(m.chapters, func(f Filterable) bool {
+			c, ok := f.(*MeowingChapter)
+			return ok && c.ID != "" && strings.EqualFold(path, "/chapter/"+m.series.uid+"-"+c.ID)
+		})
+	}
+	return ""
 }
 
 // FetchChapter fetches a chapter and returns its pages

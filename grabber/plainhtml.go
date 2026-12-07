@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -726,6 +727,8 @@ type PlainHTML struct {
 	// so a link the listing lacks is a release of it rather than another page
 	linkedID   string
 	linkShaped bool
+	// servedURL is the URL the page was served from after redirects
+	servedURL string
 }
 
 func NewPlainHTML(g *Grabber) *PlainHTML {
@@ -838,10 +841,11 @@ func (c *PlainHTMLChapter) VolumeOnly() bool {
 
 // Test returns true if the URL is a valid grabber URL
 func (m *PlainHTML) Test() (bool, error) {
-	body, err := m.identifyPage(m.URL)
+	body, servedURL, err := m.identifyPageFinal(m.URL)
 	if err != nil {
 		return false, err
 	}
+	m.servedURL = servedURL
 	m.doc, err = goquery.NewDocumentFromReader(strings.NewReader(body))
 	if err != nil {
 		return false, err
@@ -918,7 +922,7 @@ func (m *PlainHTML) Test() (bool, error) {
 // the site selectors. If a candidate works, updates m.URL, m.doc, m.rows and
 // m.site, and returns true.
 func (m *PlainHTML) resolveSeriesURL() bool {
-	candidates := seriesURLCandidates(m.doc, m.URL, plainHTMLSelectors)
+	candidates := seriesURLCandidates(m.doc, m.URL, m.servedURL, plainHTMLSelectors)
 	for i, candidate := range candidates {
 		if i >= 3 {
 			// Cap fetches at 3
@@ -1182,12 +1186,20 @@ func textWithoutNoise(s *goquery.Selection) string {
 // seriesURLCandidates extracts potential series URLs from a reader/chapter page.
 // It tries: guarded ChapterPath rewrites, SeriesLink selector (if any), breadcrumb
 // links, reader back-links, and same-host parent paths. Returns the ordered list
-// of candidates for testCandidateSeriesURL to verify.
-func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []SiteSelector) []string {
+// of candidates for testCandidateSeriesURL to verify. servedURL is where the page
+// was served after redirects; its host counts as the page's own, next to the pasted one.
+func seriesURLCandidates(doc *goquery.Document, pageURL, servedURL string, selectors []SiteSelector) []string {
 	var candidates []string
 	parsedURL, _ := url.Parse(pageURL)
 	if parsedURL == nil {
 		return candidates
+	}
+	// the page's links are relative to where it was served, as in a browser
+	hosts := []string{strings.TrimPrefix(parsedURL.Host, "www.")}
+	base := parsedURL
+	if served, _ := url.Parse(servedURL); served != nil && served.Host != "" {
+		hosts = append(hosts, strings.TrimPrefix(served.Host, "www."))
+		base = served
 	}
 
 	// URL rewrites first: they need no link on the page, which free chapters
@@ -1225,7 +1237,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []Site
 		}
 		doc.Find(selector.SeriesLink).Each(func(i int, s *goquery.Selection) {
 			if href, ok := s.Attr("href"); ok {
-				resolvedURL := resolveURLRelative(href, parsedURL)
+				resolvedURL := resolveURLRelative(href, base)
 				if resolvedURL != "" && resolvedURL != pageURL {
 					candidates = append(candidates, resolvedURL)
 				}
@@ -1243,7 +1255,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []Site
 	for _, sel := range breadcrumbSelectors {
 		doc.Find(sel).Each(func(i int, s *goquery.Selection) {
 			if href, ok := s.Attr("href"); ok {
-				resolvedURL := resolveURLRelative(href, parsedURL)
+				resolvedURL := resolveURLRelative(href, base)
 				if resolvedURL != "" && resolvedURL != pageURL {
 					candidates = append(candidates, resolvedURL)
 				}
@@ -1259,7 +1271,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []Site
 	for _, sel := range backLinkSelectors {
 		doc.Find(sel).Each(func(i int, s *goquery.Selection) {
 			if href, ok := s.Attr("href"); ok {
-				resolvedURL := resolveURLRelative(href, parsedURL)
+				resolvedURL := resolveURLRelative(href, base)
 				if resolvedURL != "" && resolvedURL != pageURL {
 					candidates = append(candidates, resolvedURL)
 				}
@@ -1268,20 +1280,18 @@ func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []Site
 	}
 
 	// Same-host parent paths: links whose path is a parent of current path
-	normalizedCurrentPath := strings.TrimSuffix(parsedURL.Path, "/")
+	normalizedCurrentPath := strings.TrimSuffix(base.Path, "/")
 	doc.Find("a").Each(func(i int, s *goquery.Selection) {
 		if href, ok := s.Attr("href"); ok {
 			linkURL, _ := url.Parse(href)
 			if linkURL == nil || linkURL.Host == "" {
 				// Root-relative or relative path: resolve against the page URL.
-				linkURL, _ = parsedURL.Parse(href)
+				linkURL, _ = base.Parse(href)
 				if linkURL == nil {
 					return
 				}
 			}
-			normalizedLinkHost := strings.TrimPrefix(linkURL.Host, "www.")
-			normalizedCurrentHost := strings.TrimPrefix(parsedURL.Host, "www.")
-			if normalizedLinkHost == normalizedCurrentHost && linkURL.Path != "" {
+			if slices.Contains(hosts, strings.TrimPrefix(linkURL.Host, "www.")) && linkURL.Path != "" {
 				normalizedLinkPath := strings.TrimSuffix(linkURL.Path, "/")
 				// Is this a parent path? Current must start with link path + "/"
 				if normalizedLinkPath != normalizedCurrentPath &&
@@ -1300,7 +1310,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []Site
 	seen := make(map[string]bool)
 	var unique []string
 	for _, c := range candidates {
-		if !seen[c] && !isListingPath(c) && isValidSeriesCandidate(c, parsedURL) {
+		if !seen[c] && c != servedURL && !isListingPath(c) && isValidSeriesCandidate(c, hosts) {
 			seen[c] = true
 			unique = append(unique, c)
 		}
@@ -1352,8 +1362,9 @@ func resolveURLRelative(href string, base *url.URL) string {
 	return resolved.String()
 }
 
-// isValidSeriesCandidate checks basic validity: not root, not listing path
-func isValidSeriesCandidate(urlStr string, pageURL *url.URL) bool {
+// isValidSeriesCandidate checks basic validity: not root, not listing path, and
+// on one of the hosts the page was reached or served from
+func isValidSeriesCandidate(urlStr string, hosts []string) bool {
 	u, _ := url.Parse(urlStr)
 	if u == nil {
 		return false
@@ -1361,12 +1372,7 @@ func isValidSeriesCandidate(urlStr string, pageURL *url.URL) bool {
 	if u.Path == "/" || u.Path == "" {
 		return false
 	}
-	normalizedPageHost := strings.TrimPrefix(pageURL.Host, "www.")
-	normalizedURLHost := strings.TrimPrefix(u.Host, "www.")
-	if normalizedURLHost != normalizedPageHost {
-		return false
-	}
-	return true
+	return slices.Contains(hosts, strings.TrimPrefix(u.Host, "www."))
 }
 
 // isListingPath checks if a path looks like a series listing page

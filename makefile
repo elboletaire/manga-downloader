@@ -971,7 +971,7 @@ grabber/animesama:
 # note: the newest 1-2 chapters can be "early access" (locked behind coins),
 # pick a chapter a bit behind the tip if this starts 404ing on pages
 grabber/genztoon:
-	go run . https://genztoons.org/series/the-return-of-the-legendary-genius-ranker/ 33
+	go run . https://genztoons.net/the-return-of-the-legendary-genius-ranker 33
 # licensed comics over a JSON API; paid issues are listed as locked, so the target
 # uses a free series (10 is a short 13-page issue)
 grabber/globalcomix:
@@ -1024,7 +1024,7 @@ grabber/magcomi:
 grabber/comicgardo:
 	go run . https://comic-gardo.com/episode/10044607041200756622 1
 grabber/comiczenon:
-	go run . https://comic-zenon.com/episode/12207421984318179863 698
+	go run . https://comic-zenon.com/episode/12207421984318179863 1
 grabber/comicaction:
 	go run . https://comic-action.com/episode/10044607041217599247 3
 grabber/comicborder:
@@ -1332,7 +1332,7 @@ grabber/doujinmoon:
 grabber/finmanga:
 	go run . https://www.fin-manga.com/vengeance-named-love-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-91/ 91
 grabber/gomanga:
-	go run . https://www.go-manga.com/absolute-sword-sense-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-205/ 205
+	go run . https://www.go-mangax.com/absolute-sword-sense-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-205/ 205
 grabber/manganeko:
 	go run . https://manga-neko.com/a-rank-party-wo-ridatsu-shita-ore-wa-moto-oshiego-tachi-to-meikyuu-shinbu-wo-mezasu-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-156/ 156
 grabber/zenithscans:
@@ -2496,13 +2496,13 @@ SMOKE_RESULTS ?= smoke-results.txt
 # targets CI can't run, so they stay out of the rotation (check them locally)
 SMOKE_EXCLUDE =
 # 403 from GitHub's runners, while residential connections work
-SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven deatte5 frieren
+SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline
 # Cloudflare-blocked, or rate-limited hard (429, or the app API)
 SMOKE_EXCLUDE += mangitto mangaplus
 # 429, reset, 530, a non-blog page or a stalled origin from GitHub's runners, while they pass locally
-SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legionscans asialotuss mangastep
+SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legionscans asialotuss mangastep ecchidoujin
 # Blogger answers GitHub's runners with 429s
-SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1
+SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)

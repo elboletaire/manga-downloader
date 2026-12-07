@@ -10,14 +10,22 @@ import (
 
 // Get is a helper method for obtaining online files via GET call
 func Get(params Params) (body io.ReadCloser, err error) {
-	body, _, err = request("GET", params)
+	body, _, _, err = request("GET", params)
 	return
 }
 
 // GetWithHeader is Get that also returns the response headers, for a page that
 // states something in one (a chapter list's X-Pages count)
 func GetWithHeader(params Params) (io.ReadCloser, http.Header, error) {
-	return request("GET", params)
+	body, header, _, err := request("GET", params)
+	return body, header, err
+}
+
+// GetFinal is Get that also returns the URL the body came from after redirects,
+// for a page whose host a redirect moved
+func GetFinal(params Params) (io.ReadCloser, string, error) {
+	body, _, finalURL, err := request("GET", params)
+	return body, finalURL, err
 }
 
 // GetText is a helper method for obtaining online files as string via GET call
