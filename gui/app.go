@@ -203,12 +203,15 @@ func (a *App) checkUpdates() {
 // shutdown stops the pushes before the window goes away, then cancels any run
 // and closes the browser, as the controller's Shutdown does
 func (a *App) shutdown() {
-	a.stopOnce.Do(func() { close(a.stop) })
-	a.cancelUpdate()
-	// events still in flight (a load finishing, a push) must not reach a
-	// window that's going away
-	a.sink.Close()
-	a.ctrl.Shutdown()
+	// once: a second call would wait on the browser's close again
+	a.stopOnce.Do(func() {
+		close(a.stop)
+		a.cancelUpdate()
+		// events still in flight (a load finishing, a push) must not reach a
+		// window that's going away
+		a.sink.Close()
+		a.ctrl.Shutdown()
+	})
 }
 
 // State is everything the window shows except the chapter list, the

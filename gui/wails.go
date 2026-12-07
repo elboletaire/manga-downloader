@@ -10,8 +10,8 @@ import (
 )
 
 // wailsRuntime is the sink on top of Wails' runtime, the only file that calls
-// it. Its app and window are set once the app starts; before that (and after
-// Close) it drops events instead of calling into a window that isn't there.
+// it. main sets its app and window before Run; before that (and after Close)
+// it drops events instead of calling into a window that isn't there.
 type wailsRuntime struct {
 	mu     sync.Mutex
 	app    *application.App
@@ -64,7 +64,13 @@ func (r *wailsRuntime) ChooseDirectory(title, defaultDir string) (string, error)
 		dialog = dialog.AttachToWindow(window)
 	}
 
-	return dialog.PromptForSingleSelection()
+	dir, err := dialog.PromptForSingleSelection()
+	// Windows reports a cancel as cfd's internal ErrorCancelled, known by its text
+	if err != nil && err.Error() == "cancelled by user" {
+		return "", nil
+	}
+
+	return dir, err
 }
 
 // installMenu sets the macOS menu to App, Edit and Window. Wails' defaults add
