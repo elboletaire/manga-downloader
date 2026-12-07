@@ -15,7 +15,8 @@ const manhwaWebShell = `<!DOCTYPE html><html lang="es"><head><title>ManhwaWeb - 
 	`<script type="module" src="/assets/index-00b5fbdf.js"></script></head><body><div id="root"></div></body></html>`
 
 // manhwaWebTestServer answers the site's shell and the two API routes its app
-// reads, under one host: the test points the API at the same server
+// reads, under one host: the test points the API at the same server. A series
+// is answered under its RealID only, as the API serves it
 func manhwaWebTestServer(t *testing.T, series manhwaWebSeries, readers map[string]manhwaWebReader) *httptest.Server {
 	t.Helper()
 
@@ -24,6 +25,10 @@ func manhwaWebTestServer(t *testing.T, series manhwaWebSeries, readers map[strin
 		case strings.HasPrefix(r.URL.Path, "/manhwa/see/"):
 			if r.Header.Get("Accept") != "application/json" {
 				http.Error(w, "expected the app's JSON requests", http.StatusBadRequest)
+				return
+			}
+			if id := strings.TrimPrefix(r.URL.Path, "/manhwa/see/"); series.RealID != "" && id != series.RealID {
+				http.NotFound(w, r)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -271,14 +276,16 @@ func TestManhwaWebRealID(t *testing.T) {
 	})
 	manhwaWebTestAPI(t, srv)
 
-	// the series is read under either id, as the site links both
+	// the series is read under the real_id, from a series link and a /manga/ one
 	for _, prefix := range []string{"manhwa", "manga"} {
-		for _, sid := range []string{id, realID} {
-			m := NewManhwaWeb(&Grabber{URL: srv.URL + "/" + prefix + "/" + sid, Settings: &Settings{}})
-			if got, err := m.FetchTitle(); err != nil || got != "¿Realmente me estás diciendo que lo haga?" {
-				t.Errorf("FetchTitle(%s/%s) = %q, %v", prefix, sid, got, err)
-			}
+		m := NewManhwaWeb(&Grabber{URL: srv.URL + "/" + prefix + "/" + realID, Settings: &Settings{}})
+		if got, err := m.FetchTitle(); err != nil || got != "¿Realmente me estás diciendo que lo haga?" {
+			t.Errorf("FetchTitle(%s/%s) = %q, %v", prefix, realID, got, err)
 		}
+	}
+	// the API serves no series under the id the listing's links carry
+	if _, err := NewManhwaWeb(&Grabber{URL: srv.URL + "/manhwa/" + id, Settings: &Settings{}}).FetchTitle(); err == nil {
+		t.Errorf("FetchTitle(manhwaweb/%s) = nil error, want the API's 404", id)
 	}
 
 	m := NewManhwaWeb(&Grabber{URL: srv.URL + "/manhwa/" + realID, Settings: &Settings{}})
@@ -301,22 +308,16 @@ func TestManhwaWebRealID(t *testing.T) {
 		t.Errorf("FetchChapter(chapter 2) error = %v", err)
 	}
 
-	// a link the site shows carries the real_id, a listing link the id: both
-	// land on the same release
-	for _, link := range []string{
-		srv.URL + "/leer/" + realID + "-2_01",
-		srv.URL + "/leer/" + id + "-2_01",
-	} {
-		pasted, errs := NewSite(link, &Settings{})
-		if len(errs) > 0 {
-			t.Fatalf("NewSite(%q) errors = %v", link, errs)
-		}
-		listed, errs := pasted.FetchChapters()
-		if len(errs) > 0 {
-			t.Fatalf("FetchChapters(%q) errors = %v", link, errs)
-		}
-		if index, named := LinkedIndex(pasted, listed); !named || index != 2 {
-			t.Errorf("LinkedIndex(%q) = %d, %v, want 2, true", link, index, named)
-		}
+	// the link the site shows carries the real_id, and lands on its release
+	pasted, errs := NewSite(srv.URL+"/leer/"+realID+"-2_01", &Settings{})
+	if len(errs) > 0 {
+		t.Fatalf("NewSite() errors = %v", errs)
+	}
+	listed, errs := pasted.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatalf("FetchChapters() errors = %v", errs)
+	}
+	if index, named := LinkedIndex(pasted, listed); !named || index != 2 {
+		t.Errorf("LinkedIndex(reader link) = %d, %v, want 2, true", index, named)
 	}
 }

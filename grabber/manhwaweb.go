@@ -23,7 +23,7 @@ var manhwaWebAPI = "https://api.manhwaweb.com"
 // the listing and the pages are read from its JSON API, which needs no account.
 type ManhwaWeb struct {
 	*Grabber
-	// id is the series id (/manhwa/{id}), set by resolveSeriesURL
+	// id is the series id (/manhwa/{id}, or /manga/{id}), set by resolveSeriesURL
 	id string
 	// record is the series as its API answered it, fetched once
 	record *manhwaWebSeries
@@ -34,10 +34,9 @@ type ManhwaWeb struct {
 // manhwaWebSeriesRe captures the id of a series URL, /manhwa/{id} or /manga/{id}
 var manhwaWebSeriesRe = regexp.MustCompile(`^/(?:manhwa|manga)/([^/?#]+)/?$`)
 
-// manhwaWebReaderRe captures the series id and the release token of a reader
-// URL, /leer/{id}-{number}_{version}, which the site's router also serves
-// under /leer_18/. The id may hold hyphens and digits of its own, so the
-// greedy part takes them all
+// manhwaWebReaderRe captures the series id and the release token of a reader URL,
+// /leer/{id}-{number}_{version}, also served under /leer_18/. The id may hold
+// hyphens and digits of its own, so the greedy part takes them all
 var manhwaWebReaderRe = regexp.MustCompile(`^/leer(?:_18)?/(.+)-([0-9]+(?:\.[0-9]+)?)_([0-9]+)/?$`)
 
 // manhwaWebTitle is the shell's title, the only thing every page of the site says
@@ -69,7 +68,7 @@ type manhwaWebSeries struct {
 // the site does before using one of its links
 func (s *manhwaWebSeries) releaseToken(link string) string {
 	token := manhwaWebToken(link)
-	if s.RealID != "" && s.ID != "" && strings.HasPrefix(token, s.ID) {
+	if s.RealID != "" && s.ID != "" && strings.HasPrefix(token, s.ID+"-") {
 		return s.RealID + token[len(s.ID):]
 	}
 	return token
@@ -134,20 +133,13 @@ func manhwaWebToken(link string) string {
 	return strings.Trim(path.Base(link), "/")
 }
 
-// LinkedID returns the release token of a reader link, "" for any other URL.
-// A link the site shows carries the series' RealID and one from the listing its
-// ID, so both are read; the token is given only when the listing holds it, so
-// a link to a release the series lacks names nothing
+// LinkedID returns the release token of a reader link, "" for any other URL or
+// for a release the listing lacks: the site writes its links by the series'
+// RealID, the token FetchChapters listed
 func (m *ManhwaWeb) LinkedID() string {
 	p := m.pastedURL().Path
-	if !manhwaWebReaderRe.MatchString(p) || m.record == nil {
-		return ""
-	}
 	token := manhwaWebToken(p)
-	if m.listed[token] {
-		return token
-	}
-	if token = m.record.releaseToken(p); m.listed[token] {
+	if manhwaWebReaderRe.MatchString(p) && m.listed[token] {
 		return token
 	}
 	return ""
