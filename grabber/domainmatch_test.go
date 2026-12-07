@@ -85,6 +85,7 @@ var domainMatchedGrabbers = map[string]string{
 	"Utoon":             "predates the rule; a markup tester is owed",
 	"Webtoons":          "single-service API (its own site API)",
 	"WeebCentral":       "predates the rule; a markup tester is owed",
+	"Zaimanhua":         "single-service API (v4api.zaimanhua.com)",
 	"Zinmanga":          "predates the rule; a markup tester is owed",
 }
 
