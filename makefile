@@ -1105,6 +1105,7 @@ grabber/browser: \
 	grabber/japscan \
 	grabber/joilmang \
 	grabber/kappabeast \
+	grabber/lectorxd \
 	grabber/linkmanga \
 	grabber/mangakakalot \
 	grabber/mangamoins \
@@ -1141,6 +1142,15 @@ grabber/toonx:
 grabber/mangamoins:
 	go run . https://mangamoins.com/manga/one_piece 1150
 	go run . https://mangamoins.com/scan/OP01 1
+
+# uses a real (visible) browser: headless never passes the Cloudflare check. The chapter
+# list comes from the ChapterList island's props (the DOM pages it 20 at a time), readers
+# over plain HTTP with the browser's clearance; the second run is a group release's link
+grabber/lectorxd:
+	go run . https://lectorxd.com/manhwa/overgeared 340
+	go run . 'https://lectorxd.com/manhwa/oda-de-los-valientes/leer/18?g=112'
+	go run . https://lectorxd.com/manga/junket-bank 50
+	go run . https://lectorxd.com/one_shot/gokurakugai-sanbandoori-no-ken 1
 
 # uses a real (visible) browser: the Cloudflare challenge never passes headless
 grabber/vermanhwa:

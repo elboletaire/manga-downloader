@@ -585,6 +585,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [lector.pzykosis666hfansub.com](https://lector.pzykosis666hfansub.com) | Spanish, NSFW | 2026-11-23 |
 | [lectorhades.latamtoon.com](https://lectorhades.latamtoon.com) | Spanish | 2026-11-30 |
 | [lectortaurus.com](https://lectortaurus.com) | Spanish | 2026-11-30 |
+| [lectorxd.com](https://lectorxd.com) \* | Spanish | 2026-12-07 |
 | [lecturacelestialmoon.site](https://lecturacelestialmoon.site) \* | Spanish, former celestialmoonscan.es | 2026-11-25 |
 | [leercapitulo.co](https://www.leercapitulo.co) |  | 2026-11-30 |
 | [leermanhwas.com](https://leermanhwas.com) | Spanish, mostly NSFW | 2026-11-30 |

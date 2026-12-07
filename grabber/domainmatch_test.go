@@ -43,6 +43,7 @@ var domainMatchedGrabbers = map[string]string{
 	"Japscan":           "browser-gated (Chrome renders the page)",
 	"Jestful":           "predates the rule; a markup tester is owed",
 	"Komikmanga":        "single-service API (its own site API)",
+	"LectorXD":          "browser-gated (Chrome renders the page)",
 	"LeerCapitulo":      "predates the rule; a markup tester is owed",
 	"LelScans":          "predates the rule; a markup tester is owed",
 	"Luascans":          "no-fetch fast path next to its markup tester",
