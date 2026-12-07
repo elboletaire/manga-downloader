@@ -36,13 +36,23 @@ func makeApp(t *testing.T, dir, body, bundleID string) string {
 	if err := os.WriteFile(filepath.Join(app, darwinExe), []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	plist := `<?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>` + bundleID + `</string></dict></plist>`
-	if err := os.WriteFile(filepath.Join(app, "Contents", "Info.plist"), []byte(plist), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(app, "Contents", "Info.plist"), []byte(infoPlist(bundleID, "")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	return app
+}
+
+// infoPlist is an Info.plist naming bundleID, with minimum as its
+// LSMinimumSystemVersion when it isn't empty
+func infoPlist(bundleID, minimum string) string {
+	min := ""
+	if minimum != "" {
+		min = `<key>LSMinimumSystemVersion</key><string>` + minimum + `</string>`
+	}
+
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>` + bundleID + `</string>` + min + `</dict></plist>`
 }
 
 // zipBundle zips app the way the release does, into a new directory of its own
@@ -263,6 +273,130 @@ func TestInstallBundleSweepsStaleCopies(t *testing.T) {
 	for _, k := range keep {
 		if _, err := os.Stat(filepath.Join(parent, k)); err != nil {
 			t.Errorf("%s was swept: %v", k, err)
+		}
+	}
+}
+
+func TestSystemTooOld(t *testing.T) {
+	cases := []struct {
+		system, need string
+		want         bool
+	}{
+		{"10.13.6", "12", true},
+		{"10.15", "12", true},
+		{"11.7", "12.0", true},
+		{"11.7.10", "11.7.1", false},
+		{"10.15.7", "10.9", false},
+		{"12", "12.0", false},
+		{"12.0.1", "12.0", false},
+		{"13.2", "12", false},
+		{"10.13.6", "10.13.6.1", true},
+		{"10.13", "", false},
+		{"", "12", false},
+		{"12.0", "12.0-beta", false},
+	}
+	for _, tc := range cases {
+		if got := systemTooOld(tc.system, tc.need); got != tc.want {
+			t.Errorf("systemTooOld(%q, %q) = %v, want %v", tc.system, tc.need, got, tc.want)
+		}
+	}
+}
+
+func TestMinimumSystemVersion(t *testing.T) {
+	cases := map[string]struct {
+		plist string
+		want  string
+	}{
+		"present":     {infoPlist(darwinBundleID, "12"), "12"},
+		"with spaces": {"<plist><dict><key>LSMinimumSystemVersion</key>\n  <string> 11.7 </string></dict></plist>", "11.7"},
+		"missing":     {infoPlist(darwinBundleID, ""), ""},
+		"not xml":     {"bplist00\x00\x01", ""},
+		"empty":       {"", ""},
+		"truncated":   {"<plist><dict><key>LSMinimumSystemVersion</key>", ""},
+	}
+	for name, tc := range cases {
+		if got := minimumSystemVersion([]byte(tc.plist)); got != tc.want {
+			t.Errorf("%s: minimumSystemVersion = %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+// olderSystem makes the system report version for the rest of the test
+func olderSystem(t *testing.T, version string) {
+	t.Helper()
+	systemVersion = func() (string, error) { return version, nil }
+	t.Cleanup(func() { systemVersion = macOSVersion })
+}
+
+func TestInstallBundleRefusesNewerMinimum(t *testing.T) {
+	root := tempRoot(t)
+	parent := filepath.Join(root, "Applications")
+	target := makeApp(t, parent, "old", darwinBundleID)
+	src := makeApp(t, t.TempDir(), "new", darwinBundleID)
+	if err := os.WriteFile(filepath.Join(src, "Contents", "Info.plist"), []byte(infoPlist(darwinBundleID, "12.0.0")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	zip := zipBundle(t, src)
+
+	olderSystem(t, "10.13.6")
+	err := installBundle(zip, target)
+	var ue *uiError
+	if !errors.As(err, &ue) || ue.Key != "errors.updateSystem" {
+		t.Fatalf("installBundle = %v, want a errors.updateSystem message", err)
+	}
+	if ue.Args["minimum"] != "12" || ue.Args["system"] != "10.13.6" {
+		t.Errorf("args = %v, want minimum 12 and system 10.13.6", ue.Args)
+	}
+	if data, _ := os.ReadFile(filepath.Join(target, darwinExe)); string(data) != "old" {
+		t.Errorf("the target changed to %q, want the installed app", data)
+	}
+	if entries, _ := os.ReadDir(parent); len(entries) != 1 {
+		t.Errorf("the parent holds %d entries after a refusal, want the app only", len(entries))
+	}
+
+	// a system new enough installs it
+	olderSystem(t, "12.0")
+	if err := installBundle(zipBundle(t, src), target); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(target, darwinExe)); string(data) != "new" {
+		t.Errorf("the target holds %q, want the new app", data)
+	}
+}
+
+func TestInstallBundleIgnoresUnreadableMinimum(t *testing.T) {
+	root := tempRoot(t)
+	target := makeApp(t, filepath.Join(root, "Applications"), "old", darwinBundleID)
+	src := makeApp(t, t.TempDir(), "new", darwinBundleID)
+	// the bundle id is there, the minimum's value is cut off
+	plist := `<plist><dict><key>CFBundleIdentifier</key><string>` + darwinBundleID + `</string><key>LSMinimumSystemVersion</key>`
+	if err := os.WriteFile(filepath.Join(src, "Contents", "Info.plist"), []byte(plist), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	olderSystem(t, "10.13.6")
+	if err := installBundle(zipBundle(t, src), target); err != nil {
+		t.Fatalf("a bundle without a readable minimum was refused: %v", err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(target, darwinExe)); string(data) != "new" {
+		t.Errorf("the target holds %q, want the new app", data)
+	}
+}
+
+func TestDisplayVersion(t *testing.T) {
+	cases := map[string]string{
+		"12.0.0": "12",
+		"11.7":   "11.7",
+		"11.7.0": "11.7",
+		"12":     "12",
+		"10.15":  "10.15",
+		"12.0.1": "12.0.1",
+		"0":      "0",
+		"":       "",
+	}
+	for in, want := range cases {
+		if got := displayVersion(in); got != want {
+			t.Errorf("displayVersion(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
