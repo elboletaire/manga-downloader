@@ -1,6 +1,6 @@
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AddEntry, LibraryEntry, type AddProps, type EntryProps } from './LibraryEntry';
 import { I18nProvider } from './i18n/react';
 import { createT } from './i18n';
@@ -277,8 +277,12 @@ describe('a row of an update', () => {
 });
 
 describe('an entry with no update running', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('says when it was last updated, in words', async () => {
     const [entry] = await entries('library');
+    // the mock's time is fixed, so the clock is pinned two days after it
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(entry.updated) + 2 * 86_400_000 });
     expect(row({ entry })).toMatch(/updated \d+ (day|hour|minute)s? ago|updated (yesterday|today)|updated (just now|now)/);
   });
 
