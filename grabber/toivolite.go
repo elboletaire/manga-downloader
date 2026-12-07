@@ -22,8 +22,9 @@ var toivoLiteSites = []string{
 }
 
 // ToivoLite is a grabber for single-manga WordPress blogs running the "Toivo
-// Lite" theme. The "#Chapters_List" sidebar widget lists every released
-// chapter; pages are plain <img> tags in div.entry-content.
+// Lite" theme. The "#Chapters_List" sidebar widget, or the "All Chapters" table
+// some sites put on their root instead, lists every released chapter; pages
+// are plain <img> tags in div.entry-content.
 type ToivoLite struct {
 	*Grabber
 	// byMarkup also matches the hosts not in toivoLiteSites (NewToivoLiteByMarkup)
@@ -38,6 +39,9 @@ type ToivoLite struct {
 const (
 	toivoLiteThemeMarker  = "/wp-content/themes/toivo-lite/"
 	toivoLiteWidgetMarker = "Chapters_List"
+	// toivoLiteTableMarker is the "All Chapters" table some Toivo Lite sites list
+	// instead of the widget (fireforcemanga.org); its CSS is on every page.
+	toivoLiteTableMarker = "comics-table-wrap"
 )
 
 // NewToivoLite creates a new ToivoLite grabber, matching the listed hosts.
@@ -66,7 +70,8 @@ func (t *ToivoLite) LinkedID() string {
 
 // Test returns true if the URL is a listed Toivo Lite host (no fetch). The
 // NewToivoLiteByMarkup instance also fetches any other URL once and checks its
-// markup, with no URL gate: the blog's root and every post carry the theme.
+// markup for the theme and a chapter list, with no URL gate as every page has
+// the theme.
 func (t *ToivoLite) Test() (bool, error) {
 	for _, d := range toivoLiteSites {
 		if hostMatchesDomain(t.URL, d) {
@@ -76,7 +81,12 @@ func (t *ToivoLite) Test() (bool, error) {
 	if !t.byMarkup {
 		return false, nil
 	}
-	return pageHasMarkup(t.Grabber, t.URL, toivoLiteThemeMarker, toivoLiteWidgetMarker), nil
+	page, err := t.identifyPage(t.URL)
+	if err != nil {
+		return false, nil
+	}
+	return strings.Contains(page, toivoLiteThemeMarker) &&
+		(strings.Contains(page, toivoLiteWidgetMarker) || strings.Contains(page, toivoLiteTableMarker)), nil
 }
 
 // fetchRoot fetches the site root, parses the title and chapter list, and
@@ -209,15 +219,19 @@ func toivoLiteColonNum(raw string) (num, title string, ok bool) {
 	return m[2], m[3], true
 }
 
-// toivoLiteChapterList parses the "All Chapters" sidebar widget shared by
-// every Toivo Lite page. Numbers come from the link text ("Chapter 63.2"),
-// not the slug (which uses hyphens indistinguishable from WP duplicate-slug
-// suffixes). The selector scopes to the inner <ul> to avoid matching the
-// outer #Chapters_List <li> scaffold. A post with no number (extras, specials)
-// is kept unnumbered rather than failing the list.
+// toivoLiteChapterList reads the widget's inner <ul> (not the outer <li>), or
+// the root's "All Chapters" table when the widget has no rows. Numbers come
+// from the link text, not the slug; a post with none stays unnumbered.
 func toivoLiteChapterList(doc *goquery.Document, baseURL string) (entries []toivoLiteChapterEntry) {
-	doc.Find("#Chapters_List .ceo_latest_comics_widget ul li").Each(func(i int, s *goquery.Selection) {
+	rows := doc.Find("#Chapters_List .ceo_latest_comics_widget ul li")
+	if rows.Length() == 0 {
+		rows = doc.Find(".comics-table-wrap td")
+	}
+	rows.Each(func(i int, s *goquery.Selection) {
 		link := s.Find("a")
+		if link.HasClass("disabled-link") { // greyed-out row a reader can't open
+			return
+		}
 		rawTitle := strings.TrimSpace(link.Text())
 
 		u := link.AttrOr("href", "")

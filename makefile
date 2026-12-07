@@ -252,6 +252,7 @@ grabber: \
 	grabber/fanfox \
 	grabber/fansubscat \
 	grabber/feelweb \
+	grabber/fireforce \
 	grabber/flamecomics \
 	grabber/fmteam \
 	grabber/frieren \
@@ -2284,6 +2285,9 @@ grabber/doujinxh:
 
 grabber/duoscanlators:
 	go run . https://duoscanlators.blogspot.com/2024/10/the-house-without-time.html 15
+
+grabber/fireforce:
+	go run . https://fireforcemanga.org 150
 
 grabber/grabberzone:
 	go run . https://grabber.zone/comics/sonic-bad-guys-espanol/ 3

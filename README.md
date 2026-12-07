@@ -477,6 +477,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [feelweb.jp](https://feelweb.jp) | Japanese, Feel Web (GigaViewer) | 2026-11-23 |
 | [fenixproject.website](https://fenixproject.website) | Portuguese | 2026-11-23 |
 | [fin-manga.com](https://www.fin-manga.com) | Thai, some NSFW | 2026-11-30 |
+| [fireforcemanga.org](https://fireforcemanga.org) | English, single series | — |
 | [flamecomics.xyz](https://flamecomics.xyz) | Flame Comics, former Flame Scans | 2026-12-02 |
 | [flash-manga.net](https://www.flash-manga.net) | Thai | 2026-11-23 |
 | [fmteam.fr](https://fmteam.fr) |  | 2026-11-23 |

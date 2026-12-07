@@ -22,6 +22,8 @@ func TestToivoLiteTestByMarkup(t *testing.T) {
 		want    bool
 	}{
 		{"toivolite_home.html", true},
+		{"toivolite_table_home.html", true},
+		{"toivolite_table_chapter.html", true},
 		{"madara_series.html", false},
 		{"themesia_series.html", false},
 		{"wp_blog_post.html", false},
@@ -53,6 +55,29 @@ func TestToivoLiteIdentifySiteOneGet(t *testing.T) {
 		"/manga/jojolands-chapter-1/": "toivolite_home.html",
 	}
 	base, hits := newFixtureServer(t, toivoLiteOrigin, routes)
+
+	for path := range routes {
+		t.Run(path, func(t *testing.T) {
+			site, errs := NewSite(base+path, &Settings{})
+			if _, ok := site.(*ToivoLite); !ok {
+				t.Fatalf("IdentifySite() = %T, want *ToivoLite (errs %v)", site, errs)
+			}
+			if n := hits.count(path); n != 1 {
+				t.Errorf("GET %s made %d requests, want 1", path, n)
+			}
+		})
+	}
+}
+
+// TestToivoLiteTableIdentifySite checks that a Toivo Lite site listing its
+// chapters in the "All Chapters" table is identified with one GET per page
+func TestToivoLiteTableIdentifySite(t *testing.T) {
+	const origin = "https://w1.fireforcemanga.org"
+	routes := map[string]string{
+		"/":                              "toivolite_table_home.html",
+		"/manga/fire-force-chapter-150/": "toivolite_table_chapter.html",
+	}
+	base, hits := newFixtureServer(t, origin, routes)
 
 	for path := range routes {
 		t.Run(path, func(t *testing.T) {
