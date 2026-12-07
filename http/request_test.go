@@ -687,3 +687,23 @@ func TestRequestSendsDefaultUserAgent(t *testing.T) {
 		t.Errorf("User-Agent = %q, want %q", got, UserAgent)
 	}
 }
+
+func TestGetFinalReturnsRedirectedURL(t *testing.T) {
+	final := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, "page")
+	}))
+	defer final.Close()
+	moved := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, final.URL+"/new"+r.URL.Path, http.StatusMovedPermanently)
+	}))
+	defer moved.Close()
+
+	body, finalURL, err := GetFinal(RequestParams{URL: moved.URL + "/old"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	body.Close()
+	if want := final.URL + "/new/old"; finalURL != want {
+		t.Errorf("GetFinal() final URL = %q, want %q", finalURL, want)
+	}
+}

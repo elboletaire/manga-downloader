@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -105,6 +106,55 @@ func TestWordPressCategoryHiddenImages(t *testing.T) {
 	pages := wpPageImages(doc)
 	if len(pages) != 1 || pages[0].URL != "https://cdn.test/01.jpg" {
 		t.Fatalf("got %+v, want only 01.jpg", pages)
+	}
+}
+
+// TestWordPressCategoryLoadingImageSkipped: the reader's loading spinner sits in
+// the post body as an SVG, which must never be packed as a page
+func TestWordPressCategoryLoadingImageSkipped(t *testing.T) {
+	tests := []struct {
+		name string
+		html string
+		want []string
+	}{
+		{
+			name: "spinner in #readerarea-loading",
+			html: `<div class="entry-content"><div id="readerarea"></div>
+				<div id="readerarea-loading"><img src="https://cdn.test/themes/readerarea.svg"/></div>
+				<img src="https://cdn.test/01.jpg"></div>`,
+			want: []string{"https://cdn.test/01.jpg"},
+		},
+		{
+			name: "SVG outside the loader is skipped too",
+			html: `<div class="entry-content"><img src="https://cdn.test/spinner.svg"><img src="https://cdn.test/01.jpg"></div>`,
+			want: []string{"https://cdn.test/01.jpg"},
+		},
+		{
+			name: "SVG placeholder with the real page in data-src",
+			html: `<div class="entry-content"><img src="https://cdn.test/ph.svg?ver=1" data-src="https://cdn.test/01.jpg"></div>`,
+			want: []string{"https://cdn.test/01.jpg"},
+		},
+		{
+			name: "pages without a loader are untouched",
+			html: `<div class="entry-content"><img src="https://cdn.test/01.jpg"><img src="https://cdn.test/02.png"></div>`,
+			want: []string{"https://cdn.test/01.jpg", "https://cdn.test/02.png"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc, err := goquery.NewDocumentFromReader(strings.NewReader(tt.html))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, p := range wpPageImages(doc) {
+				got = append(got, p.URL)
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("wpPageImages() = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }
 

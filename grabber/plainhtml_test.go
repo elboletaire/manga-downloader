@@ -825,9 +825,67 @@ func TestSeriesURLCandidates(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			doc := docFromHTML(t, tt.html)
-			candidates := seriesURLCandidates(doc, tt.pageURL, tt.selectors)
+			candidates := seriesURLCandidates(doc, tt.pageURL, "", tt.selectors)
 			if !tt.check(candidates) {
 				t.Errorf("seriesURLCandidates check failed. Got: %v", candidates)
+			}
+		})
+	}
+}
+
+// TestSeriesURLCandidatesMovedHost pastes a chapter on a domain that redirects
+// to the new one: the back link on the host it was served from is the series,
+// and an unrelated host's back link still gets nothing.
+func TestSeriesURLCandidatesMovedHost(t *testing.T) {
+	tests := []struct {
+		name     string
+		backLink string
+		want     []string
+	}{
+		{
+			name:     "back link on the redirected host is accepted",
+			backLink: "{new}/absolute-sword-sense/",
+			want:     []string{"{new}/absolute-sword-sense/"},
+		},
+		{
+			name:     "back link on an unrelated host is rejected",
+			backLink: "https://elsewhere.example/absolute-sword-sense/",
+			want:     nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// the new domain serves the chapter page, linking back to its series
+			var newSite *httptest.Server
+			newSite = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				fmt.Fprintf(w, `<html><body><div class="allc">Manga <a href="%s">Series</a></div></body></html>`,
+					strings.ReplaceAll(tt.backLink, "{new}", newSite.URL))
+			}))
+			defer newSite.Close()
+			// the old domain redirects every page to the new one
+			oldSite := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, newSite.URL+r.URL.Path, http.StatusMovedPermanently)
+			}))
+			defer oldSite.Close()
+
+			pasted := oldSite.URL + "/absolute-sword-sense-205/"
+			body, served, err := fetchPageFinal(pasted)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if served != newSite.URL+"/absolute-sword-sense-205/" {
+				t.Fatalf("served from %q, want the redirected URL", served)
+			}
+
+			doc := docFromHTML(t, body)
+			got := seriesURLCandidates(doc, pasted, served, plainHTMLSelectors)
+			var want []string
+			for _, w := range tt.want {
+				want = append(want, strings.ReplaceAll(w, "{new}", newSite.URL))
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("seriesURLCandidates() = %v, want %v", got, want)
 			}
 		})
 	}
