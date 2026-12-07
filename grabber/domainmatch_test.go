@@ -62,7 +62,7 @@ var domainMatchedGrabbers = map[string]string{
 	"Mangatown":         "Mangahere family; other markup than its siblings; mobile hosts rewritten",
 	"Mangitto":          "predates the rule; a markup tester is owed",
 	"Manhwa18":          "predates the rule; a markup tester is owed",
-	"Meowing":           "no-fetch fast path next to its markup tester",
+	"Meowing":           "no-fetch fast path and URL rewrite (old Genz Toon hosts) next to its markup tester",
 	"Mgeko":             "predates the rule; a markup tester is owed",
 	"Mkissa":            "browser-gated (Chrome renders the page)",
 	"Naver":             "single-service API (its own site API)",
