@@ -57,9 +57,10 @@ func (r RequestParams) GetReferer() string {
 	return r.Referer
 }
 
-// userAgent is sent with every request: some sites block Go's default
-// "Go-http-client" user agent with a 403/500
-const userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+// UserAgent is sent with every request: some sites block Go's default
+// "Go-http-client" user agent with a 403/500. Chrome sends its version as
+// four parts (major.0.0.0); zonatmo.org's Cloudflare 403s a two-part "Chrome/126.0".
+const UserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 
 // defaultAccept is sent unless RequestParams.Accept overrides it
 const defaultAccept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
@@ -339,7 +340,7 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 		// malformed URL: never going to succeed
 		return nil, nil, 0, false, err
 	}
-	req.Header.Set("User-Agent", sessionUserAgent(userAgent))
+	req.Header.Set("User-Agent", sessionUserAgent(UserAgent))
 	if cookies := sessionCookies(req.URL.Hostname()); cookies != "" {
 		req.Header.Set("Cookie", cookies)
 	}

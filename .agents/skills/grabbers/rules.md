@@ -11,3 +11,4 @@
 - **A wait selector matching the first element isn't proof the rest loaded** — readers that append images progressively need `BrowserSiteSelector.Settle`. Verify by re-counting matches at increasing `PROBE_SLEEP` until the count stops growing.
 - **A CF challenge timing out on a rich selector may just be too specific too early** — wait on `"body"`, dump, then find the real selectors.
 - **Use a temp dir namespaced to your agent/worktree** when investigating — generic `/tmp/series.html` paths collide across parallel agents and get overwritten mid-investigation.
+- **A 403 "Just a moment…" for plain HTTP may be our User-Agent, not a JS challenge.** zonatmo.org's Cloudflare 403'd "Chrome/126.0" and served "Chrome/126.0.0.0" (Dec 2026); try the request with a well-formed browser UA before reaching for a browser grabber.

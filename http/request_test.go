@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -734,5 +735,30 @@ func TestRequestSlowBodyNotTimedOut(t *testing.T) {
 	}
 	if want := strings.Repeat("chunk", 4); string(got) != want {
 		t.Errorf("body = %q, want %q", got, want)
+	}
+}
+
+// TestUserAgentIsChromeShaped guards the four-part Chrome version (see UserAgent).
+func TestUserAgentIsChromeShaped(t *testing.T) {
+	if !regexp.MustCompile(`Chrome/\d+\.0\.0\.0 Safari/537\.36$`).MatchString(UserAgent) {
+		t.Errorf("UserAgent = %q, want a four-part Chrome version", UserAgent)
+	}
+}
+
+func TestRequestSendsDefaultUserAgent(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, r.UserAgent())
+	}))
+	defer srv.Close()
+
+	body, err := Get(RequestParams{URL: srv.URL})
+	if err != nil {
+		t.Fatalf("expected success, got %v", err)
+	}
+	defer body.Close()
+
+	got, _ := io.ReadAll(body)
+	if string(got) != UserAgent {
+		t.Errorf("User-Agent = %q, want %q", got, UserAgent)
 	}
 }

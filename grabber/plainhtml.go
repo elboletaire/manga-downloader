@@ -136,7 +136,7 @@ var plainHTMLSelectors = []SiteSelector{
 	// each upload in its own sub-row, with the uploader's group in a badge
 	// (none on some uploads), so every upload is its own release.
 	{
-		Title:        "h1.element-title",
+		Title:        "h1.element-title, h1.zt-hd__title",
 		Rows:         "li.upload-link",
 		Chapter:      ".chapter-number",
 		ChapterTitle: ".chapter-number",

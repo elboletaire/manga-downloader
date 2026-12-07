@@ -1938,3 +1938,18 @@ func TestChapterFromImagesNoReferer(t *testing.T) {
 		}
 	}
 }
+
+// TestPageTitleZonatmo reads the series title from both zonatmo.org markups: the
+// older h1.element-title and the redesign's h1.zt-hd__title, never the <title> fallback.
+func TestPageTitleZonatmo(t *testing.T) {
+	for name, h1 := range map[string]string{
+		"element-title": `<h1 class="element-title">One Piece</h1>`,
+		"zt-hd__title":  `<h1 class="zt-hd__title">One Piece</h1>`,
+	} {
+		html := `<html><head><title>Ver One Piece Online Gratis | ZonaTMO</title></head><body>` + h1 + `</body></html>`
+		m := PlainHTML{doc: docFromHTML(t, html), site: zonatmoSelector(t)}
+		if got := m.pageTitle(); got != "One Piece" {
+			t.Errorf("%s: pageTitle() = %q, want %q", name, got, "One Piece")
+		}
+	}
+}

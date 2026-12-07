@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	mhttp "github.com/elboletaire/manga-downloader/http"
 )
 
 // globalcomixAPI is a var so tests can point it at a local server
@@ -147,7 +149,7 @@ func (g *Globalcomix) get(path string) (results json.RawMessage, cookie string, 
 	if err != nil {
 		return nil, "", err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36")
+	req.Header.Set("User-Agent", mhttp.UserAgent)
 	req.Header.Set("X-Gc-Client", g.apiKey())
 	req.Header.Set("X-Gc-Identmode", "cookie")
 	req.Header.Set("Accept", "application/json")
