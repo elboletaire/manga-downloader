@@ -3,10 +3,10 @@
 package grabber
 
 import (
-	"strings"
+	"slices"
 	"testing"
 
-	"github.com/PuerkitoBio/goquery"
+	mhttp "github.com/elboletaire/manga-downloader/http"
 )
 
 func TestMangaparkLang(t *testing.T) {
@@ -178,63 +178,53 @@ func TestParseMangaparkChaptersBatch(t *testing.T) {
 	}
 }
 
-func TestParseMangaparkLanguages(t *testing.T) {
-	// HTML fixture: series page language tabs
-	html := `<html><body>
+func TestMangaparkFetchSeriesData(t *testing.T) {
+	rt := &countingRoundTripper{body: `<html><body><h1>Shonan Junai Gumi</h1>
 <a class="dropdown-item active" href="#" data-code="EN" data-flag="EN">English</a>
 <a class="dropdown-item " href="#" data-code="IT" data-flag="IT">Italian</a>
 <a class="dropdown-item " href="#" data-code="PT-BR" data-flag="PT-BR">Portuguese (Br)</a>
-</body></html>`
+</body></html>`}
+	mhttp.SetRoundTripper(rt)
+	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
 
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
-	if err != nil {
-		t.Fatalf("parse failed: %v", err)
+	m := NewMangapark(&Grabber{URL: "https://mangapark.cc/manga/shonan-junai-gumi", Settings: &Settings{}})
+	title, err := m.FetchTitle()
+	if err != nil || title != "Shonan Junai Gumi" {
+		t.Errorf("FetchTitle() = %q, %v, want Shonan Junai Gumi", title, err)
 	}
-
-	var langs []string
-	doc.Find("a.dropdown-item[data-code]").Each(func(_ int, s *goquery.Selection) {
-		if code := s.AttrOr("data-code", ""); code != "" {
-			langs = append(langs, code)
-		}
-	})
-
-	want := []string{"EN", "IT", "PT-BR"}
-	if len(langs) != len(want) {
-		t.Fatalf("got %d languages, want %d: %v", len(langs), len(want), langs)
+	if got, want := m.LanguageOptions().Values, []string{"EN", "IT", "PT-BR"}; !slices.Equal(got, want) {
+		t.Errorf("LanguageOptions() = %v, want %v", got, want)
 	}
-	for i, w := range want {
-		if langs[i] != w {
-			t.Errorf("lang[%d] = %q, want %q", i, langs[i], w)
-		}
+	if hits := rt.hits.Load(); hits != 1 {
+		t.Errorf("series page requests = %d, want 1", hits)
 	}
 }
 
-func TestParseMangaparkReaderImages(t *testing.T) {
-	html := `<section class="chapter-reader">
+func TestMangaparkFetchChapter(t *testing.T) {
+	rt := &countingRoundTripper{body: `<section class="chapter-reader">
 <img src="https://c.imgeu2.lol/chapter/abc/1-def.jpg" alt="Page 1">
 <img src="https://c.imgeu2.lol/chapter/abc/2-ghi.png" alt="Page 2">
 <img src="not-a-url" alt="Invalid">
-</section>`
+</section>`}
+	mhttp.SetRoundTripper(rt)
+	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
 
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	m := NewMangapark(&Grabber{URL: "https://mangapark.cc/manga/shonan-junai-gumi", Settings: &Settings{}})
+	chapter, err := m.FetchChapter(&MangaparkChapter{Chapter: Chapter{Number: 1, Language: "EN"}, Link: "/read/x/en/chapter-1"})
 	if err != nil {
-		t.Fatalf("parse failed: %v", err)
+		t.Fatalf("FetchChapter() error = %v", err)
 	}
-
-	var pages []string
-	doc.Find("section.chapter-reader img").Each(func(i int, s *goquery.Selection) {
-		src := s.AttrOr("src", "")
-		if !strings.HasPrefix(src, "http") {
-			return
-		}
-		pages = append(pages, src)
-	})
-
-	if len(pages) != 2 {
-		t.Fatalf("got %d pages, want 2", len(pages))
+	if len(chapter.Pages) != 2 {
+		t.Fatalf("got %d pages, want 2", len(chapter.Pages))
 	}
-	if pages[0] != "https://c.imgeu2.lol/chapter/abc/1-def.jpg" {
-		t.Errorf("page 0 = %q", pages[0])
+	if chapter.Pages[0].URL != "https://c.imgeu2.lol/chapter/abc/1-def.jpg" {
+		t.Errorf("page 0 URL = %q", chapter.Pages[0].URL)
+	}
+	if chapter.Pages[1].Number != 2 {
+		t.Errorf("page 1 Number = %d, want 2", chapter.Pages[1].Number)
+	}
+	if chapter.ID != "/read/x/en/chapter-1" {
+		t.Errorf("ID = %q, want its reader path", chapter.ID)
 	}
 }
 

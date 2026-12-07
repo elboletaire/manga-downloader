@@ -3,11 +3,10 @@
 package grabber
 
 import (
-	"strings"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
-
-	"github.com/PuerkitoBio/goquery"
 )
 
 func TestSiikomikTest(t *testing.T) {
@@ -85,25 +84,39 @@ func TestSiikomikChaptersMissing(t *testing.T) {
 	}
 }
 
+// TestSiikomikReaderPages checks that a chapter's pages are the "Halaman" images
+// of its reader page, and not the logo next to them
 func TestSiikomikReaderPages(t *testing.T) {
 	const reader = `<html><body>
 <img src="https://siikomik.com/api/media/legacy/manga/1-1.webp?exp=1&amp;sig=a" alt="Halaman 1" class="block">
 <img src="https://siikomik.com/api/media/legacy/manga/1-2.webp?exp=1&amp;sig=b" alt="Halaman 2" class="block">
 <img src="https://siikomik.com/logo.png" alt="Logo">
 </body></html>`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/komik/reverse-try/chapter-1" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(reader))
+	}))
+	t.Cleanup(srv.Close)
 
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(reader))
+	s := &Siikomik{Grabber: &Grabber{URL: srv.URL + "/komik/reverse-try/", Settings: &Settings{}}}
+	ch, err := s.FetchChapter(&SiikomikChapter{Chapter: Chapter{Number: 1, ID: "id-1", Label: Label{Style: LabelNumbered}}, Slug: "chapter-1"})
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("FetchChapter() error: %v", err)
 	}
-
-	pages := doc.Find(`img[alt^="Halaman"]`)
-	if pages.Length() != 2 {
-		t.Fatalf("pages = %d, want 2", pages.Length())
+	if len(ch.Pages) != 2 {
+		t.Fatalf("pages = %d, want 2", len(ch.Pages))
 	}
-	src, _ := pages.Eq(0).Attr("src")
-	if src != "https://siikomik.com/api/media/legacy/manga/1-1.webp?exp=1&sig=a" {
-		t.Errorf("first page src = %q", src)
+	if got := ch.Pages[0].URL; got != "https://siikomik.com/api/media/legacy/manga/1-1.webp?exp=1&sig=a" {
+		t.Errorf("first page URL = %q", got)
+	}
+	if ch.Pages[0].Number != 1 {
+		t.Errorf("first page Number = %d, want 1", ch.Pages[0].Number)
+	}
+	if ch.ID != "id-1" {
+		t.Errorf("ID = %q, want id-1", ch.ID)
 	}
 }
 

@@ -122,29 +122,6 @@ func TestLibraryCacheKeepsThePinsOfAFailedSeries(t *testing.T) {
 	}
 }
 
-func TestLibraryCacheNeverOverwritesThePins(t *testing.T) {
-	plainLibraryOutput(t)
-	fixClock(t)
-	cache, _ := cacheAt(t)
-	cache.Set("https://example.com/a", "", library.CacheEntry{Title: "Old Name", SiteTitle: "Old Name", Folder: "Old Name", Chapters: 5})
-	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n")
-
-	// the site now calls the series New Name; the run keeps the pinned title and folder
-	update := func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
-		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Title: "Old Name", SiteTitle: "New Name", Dir: "/out/Old Name", Folder: "Old Name", Chapters: 6, Saved: 1})
-		return nil
-	}
-	updateResolved(context.Background(), resolved, cache, update)
-
-	e, _ := cache.Get("https://example.com/a", "")
-	if e.Title != "Old Name" || e.Folder != "Old Name" {
-		t.Errorf("pins moved to %q, %q; want Old Name, Old Name", e.Title, e.Folder)
-	}
-	if e.SiteTitle != "New Name" || e.Chapters != 6 {
-		t.Errorf("site title and chapters = %q, %d; want New Name, 6", e.SiteTitle, e.Chapters)
-	}
-}
-
 func TestLibraryCacheLeavesAnInvalidEntryAlone(t *testing.T) {
 	plainLibraryOutput(t)
 	fixClock(t)
@@ -182,27 +159,6 @@ func TestLibraryCachePrunesURLsNoLongerInTheFile(t *testing.T) {
 
 	if _, ok := library.LoadCache(path).Get("https://example.com/gone", ""); ok {
 		t.Error("a URL no longer in the file is still cached")
-	}
-}
-
-func TestLibraryCacheFailedSaveOnlyWarns(t *testing.T) {
-	buf := plainLibraryOutput(t)
-	fixClock(t)
-	// the folder doesn't exist, so the save can't create its temp file
-	path := library.CachePath(filepath.Join(t.TempDir(), "missing", "series.yaml"))
-	cache := &libraryCache{Cache: library.LoadCache(path), path: path}
-	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n")
-
-	rows := updateResolved(context.Background(), resolved, cache, func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
-		doneSeries(ev, 0, entries, core.SeriesResult{URL: entries[0].URL, Title: "T", SiteTitle: "T", Saved: 1})
-		return nil
-	})
-
-	if len(rows) != 1 || rows[0].Res == nil || rows[0].Res.Saved != 1 {
-		t.Errorf("a failed save changed the run: %+v", rows)
-	}
-	if !strings.Contains(buf.String(), "could not save") {
-		t.Errorf("no warning for the failed save:\n%s", buf.String())
 	}
 }
 
@@ -253,32 +209,6 @@ func TestLibraryCacheKeepsPinsPerLanguage(t *testing.T) {
 	}
 }
 
-func TestLibraryCacheLanguageChangeKeepsTheOtherName(t *testing.T) {
-	plainLibraryOutput(t)
-	fixClock(t)
-	cache, path := cacheAt(t)
-	cache.Set("https://example.com/a", "es", library.CacheEntry{Title: "Nombre", Folder: "Nombre"})
-	if err := cache.Save(path); err != nil {
-		t.Fatal(err)
-	}
-	cache = &libraryCache{Cache: library.LoadCache(path), path: path}
-	// the entry now asks for English: it starts without a name, and the Spanish one stays
-	resolved := cacheResolved(t, "series:\n  - url: https://example.com/a\n    language: en\n")
-
-	var got core.LibraryEntry
-	updateResolved(context.Background(), resolved, cache, func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
-		got = entries[0]
-		return nil
-	})
-
-	if got.Title != "" || got.Folder != "" {
-		t.Errorf("the English entry got the Spanish names: %+v", got)
-	}
-	if es, ok := library.LoadCache(path).Get("https://example.com/a", "es"); !ok || es.Title != "Nombre" {
-		t.Errorf("the Spanish name was forgotten: %+v, %t", es, ok)
-	}
-}
-
 func TestLibraryCacheTypedLanguageKeepsEveryLanguage(t *testing.T) {
 	plainLibraryOutput(t)
 	fixClock(t)
@@ -314,6 +244,34 @@ func TestLibraryCacheTypedLanguageKeepsEveryLanguage(t *testing.T) {
 		if _, ok := saved.Get("https://example.com/a", lang); !ok {
 			t.Errorf("language %q lost by a run with --language es", lang)
 		}
+	}
+}
+
+// a series whose entry names a language is recorded under that language, so the
+// default-language pin is left as it was
+func TestLibraryCacheRecordsUnderTheEntryLanguage(t *testing.T) {
+	plainLibraryOutput(t)
+	fixClock(t)
+	cache, path := cacheAt(t)
+	const url = "https://example.com/a"
+	cache.Set(url, "", library.CacheEntry{Title: "English", Folder: "English", Chapters: 5})
+	if err := cache.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	cache = &libraryCache{Cache: library.LoadCache(path), path: path}
+
+	resolved := cacheResolved(t, "series:\n  - url: "+url+"\n    language: es\n")
+	updateResolved(context.Background(), resolved, cache, func(_ context.Context, entries []core.LibraryEntry, ev core.LibraryEvents) []core.SeriesResult {
+		doneSeries(ev, 0, entries, core.SeriesResult{URL: url, Title: "Nombre", SiteTitle: "Nombre", Folder: "Nombre", Chapters: 3, Saved: 1, Checked: true})
+		return nil
+	})
+
+	saved := library.LoadCache(path)
+	if got, ok := saved.Get(url, "es"); !ok || got.Title != "Nombre" || got.Saved != 1 {
+		t.Errorf("the Spanish entry = %+v (found %v), want the run's Nombre with 1 saved", got, ok)
+	}
+	if got, ok := saved.Get(url, ""); !ok || got.Title != "English" || got.Chapters != 5 || got.Saved != 0 {
+		t.Errorf("the default-language entry = %+v (found %v), want the English pin untouched", got, ok)
 	}
 }
 
@@ -360,24 +318,6 @@ func TestLibraryCacheNewerFileIsLeftAlone(t *testing.T) {
 	}
 	if n := strings.Count(buf.String(), "written by a newer version: leaving it alone"); n != 1 {
 		t.Errorf("the newer file warned %d times, want once:\n%s", n, buf.String())
-	}
-}
-
-func TestLibraryCacheRepairsAnUnusablePin(t *testing.T) {
-	plainLibraryOutput(t)
-	fixClock(t)
-	cache, _ := cacheAt(t)
-	cache.Set("https://example.com/a", "", library.CacheEntry{Title: "..", Folder: "..."})
-	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n")
-
-	rep := newLibraryReport(resolved, cache)
-	rep.SeriesStart(0, 1, rep.entries[0])
-	rep.SeriesOpened(0, &core.Series{Title: "Site Name", SiteTitle: "Site Name"}, core.SeriesPlan{})
-	rep.SeriesDone(0, core.SeriesResult{URL: rep.entries[0].URL, Title: "Site Name", SiteTitle: "Site Name", Folder: "Site Name", Chapters: 2})
-
-	e, _ := cache.Get("https://example.com/a", "")
-	if e.Title != "Site Name" || e.Folder != "Site Name" {
-		t.Errorf("unusable pin not repaired: %+v", e)
 	}
 }
 

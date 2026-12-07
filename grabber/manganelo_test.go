@@ -104,7 +104,9 @@ func TestManganeloFetchChaptersMidWalkFailure(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		if calls > 1 {
-			w.WriteHeader(http.StatusInternalServerError)
+			// a 403 is not retried, so the shared HTTP backoff isn't spent
+			// (the 5xx retry is covered by http's own tests)
+			w.WriteHeader(http.StatusForbidden)
 			return
 		}
 		_, _ = w.Write([]byte(`{"success":true,"data":{"chapters":[
@@ -415,12 +417,5 @@ func TestManganeloGetMaxConcurrency(t *testing.T) {
 		if got := m.GetMaxConcurrency(); got != c.want {
 			t.Errorf("GetMaxConcurrency() with %+v = %+v, want %+v", c.set, got, c.want)
 		}
-	}
-}
-
-func TestManganeloIsPagePacer(t *testing.T) {
-	var site Site = NewManganelo(&Grabber{})
-	if _, ok := site.(PagePacer); !ok {
-		t.Fatal("*Manganelo doesn't implement PagePacer")
 	}
 }

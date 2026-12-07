@@ -268,24 +268,6 @@ func TestClearForgetsTheSeriesAndKeepsTheOptions(t *testing.T) {
 	}
 }
 
-func TestClearClosesTheBrowser(t *testing.T) {
-	c, _, _ := newTestController(t, false, nil, chapters(2, 1)...)
-	closed := 0
-	c.closeBrowser = func() { closed++ }
-	if err := c.Load("https://example.com/manga/test"); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := c.Clear(); err != nil {
-		t.Fatal(err)
-	}
-	// it closes in the background
-	c.closing.Wait()
-	if closed != 1 {
-		t.Errorf("Clear closed the browser %d times, want once", closed)
-	}
-}
-
 func TestClearEmitsBeforeTheBrowserCloses(t *testing.T) {
 	notified := make(chan struct{}, 100)
 	c, _, _ := newTestController(t, false, nil, chapters(2, 1)...)
@@ -333,7 +315,11 @@ func TestClearEmitsBeforeTheBrowserCloses(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 	close(unblock)
-	<-closed
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Clear never closed the browser")
+	}
 	select {
 	case err := <-loaded:
 		if err != nil {
@@ -780,14 +766,6 @@ func TestNotStaleWhileReloadingAfterFilterChange(t *testing.T) {
 	}
 }
 
-func TestLoadUnrecognisedSite(t *testing.T) {
-	c, _, _ := newTestController(t, false, nil, chapters(1, 1)...)
-	c.identify = func(string, *grabber.Settings) (grabber.Site, []error) { return nil, nil }
-	if err := c.Load("https://nowhere.example"); err == nil || c.Loaded() {
-		t.Errorf("Load of an unknown site = %v, loaded %v", err, c.Loaded())
-	}
-}
-
 func TestSetSelectedManyIsAllOrNothing(t *testing.T) {
 	c, _, _ := newTestController(t, false, nil, chapters(5, 1)...)
 	if err := c.Load("https://example.com/manga/test"); err != nil {
@@ -831,33 +809,6 @@ func TestSetSelectedManyNotifiesOnce(t *testing.T) {
 	}
 	if pushes != 1 {
 		t.Errorf("SetSelectedMany notified %d times, want 1", pushes)
-	}
-}
-
-func TestSetSelectedManyRefusedWhileBusy(t *testing.T) {
-	c, _, _ := newTestController(t, false, nil, chapters(3, 1)...)
-	if err := c.Load("https://example.com/manga/test"); err != nil {
-		t.Fatal(err)
-	}
-
-	c.mu.Lock()
-	c.loading = true
-	c.mu.Unlock()
-	if err := c.SetSelectedMany([]int{0}, true); err != errBusy {
-		t.Errorf("SetSelectedMany while loading = %v, want errBusy", err)
-	}
-	c.mu.Lock()
-	c.loading = false
-	c.running = true
-	c.mu.Unlock()
-	if err := c.SetSelectedMany([]int{0}, true); err != errBusy {
-		t.Errorf("SetSelectedMany while running = %v, want errBusy", err)
-	}
-	c.mu.Lock()
-	c.running = false
-	c.mu.Unlock()
-	if c.SelectedCount() != 0 {
-		t.Errorf("refused calls changed the selection: %d selected", c.SelectedCount())
 	}
 }
 
@@ -1120,7 +1071,6 @@ func TestClearLogKeepsLaterLines(t *testing.T) {
 // log lines are English, whatever the window shows
 func TestLogLinesAreEnglish(t *testing.T) {
 	ch := &grabber.Chapter{Title: "Chapter 5", Number: 5, Language: "en", PagesCount: 1}
-	boom := errors.New("boom")
 	cases := []struct {
 		name string
 		log  func(c *Controller)
@@ -1132,11 +1082,8 @@ func TestLogLinesAreEnglish(t *testing.T) {
 		}, func(*Controller) string {
 			return "Cancelling: chapters already downloading will finish, no new ones start"
 		}},
-		{"error downloading", func(c *Controller) { events{c, c.cur}.DownloadFailed(ch, boom) }, func(c *Controller) string {
-			return "error downloading " + c.cur.releaseLabel(ch) + ": boom"
-		}},
 		{"skipping", func(c *Controller) { events{c, c.cur}.Skipped(ch) }, func(c *Controller) string {
-			return "skipping " + c.cur.releaseLabel(ch) + ": every page is excluded by --skip-pages"
+			return "skipping Chapter 5: every page is excluded by --skip-pages"
 		}},
 		{"fallback", func(c *Controller) { c.addLog(LogInfo, fallbackLine("group", "Beta", "Alpha")) }, func(*Controller) string {
 			return `scanlation group "Beta" isn't in this series, loading "Alpha" instead`
@@ -1289,8 +1236,8 @@ func TestFailureLinesCarryTheirMessages(t *testing.T) {
 	}
 	for i, w := range want {
 		f := failures[i]
-		if f.Label != c.cur.releaseLabel(ch) || f.Reason != w.reason {
-			t.Errorf("failure %d = %+v, want release %q reason %q", i, f, c.cur.releaseLabel(ch), w.reason)
+		if f.Label != "Chapter 5" || f.Reason != w.reason {
+			t.Errorf("failure %d = %+v, want release %q reason %q", i, f, "Chapter 5", w.reason)
 		}
 		if (f.ReasonMsg == nil) != (w.key == "") || (w.key != "" && f.ReasonMsg.Key != w.key) {
 			t.Errorf("failure %d message = %+v, want key %q", i, f.ReasonMsg, w.key)

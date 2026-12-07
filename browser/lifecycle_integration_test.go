@@ -41,7 +41,8 @@ func integration(t *testing.T) *httptest.Server {
 		t.Skip("the real browser tests run on Linux only")
 	}
 	if _, err := findBrowser(systemHost()); err != nil {
-		t.Skip("no browser installed:", err)
+		// opting in means a browser is required: a skip here would hide a CI lane testing nothing
+		t.Fatal("no browser installed:", err)
 	}
 	t.Setenv("DISPLAY", "")
 	t.Setenv("WAYLAND_DISPLAY", "")
@@ -227,7 +228,8 @@ func TestIntegrationClosesPopupTabs(t *testing.T) {
 		t.Skip("the real browser tests run on Linux only")
 	}
 	if _, err := findBrowser(systemHost()); err != nil {
-		t.Skip("no browser installed:", err)
+		// opting in means a browser is required: a skip here would hide a CI lane testing nothing
+		t.Fatal("no browser installed:", err)
 	}
 	t.Setenv("DISPLAY", "")
 	t.Setenv("WAYLAND_DISPLAY", "")

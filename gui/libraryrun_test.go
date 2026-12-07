@@ -416,17 +416,6 @@ func TestLibraryRowProgressNeverGoesBack(t *testing.T) {
 	}
 }
 
-// SeriesProgress stores the chapters ended and left to download on the row
-func TestLibraryProgressIsStoredOnTheRow(t *testing.T) {
-	c := NewController(&grabber.Settings{}, nil)
-	run := &libraryRun{rows: []*libraryRowState{{id: 1, state: libDownloading}}}
-	c.libRun = run
-	libEvents{c: c, run: run}.SeriesProgress(0, 12, 40)
-	if row := run.rows[0]; row.done != 12 || row.total != 40 {
-		t.Errorf("row has done %d, total %d; want 12 and 40", row.done, row.total)
-	}
-}
-
 // the window reads a row's done and total from the run's DTO
 func TestLibraryRowDTOCarriesProgress(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
@@ -495,7 +484,7 @@ func TestUpdateLibrarySummaryCountsFailures(t *testing.T) {
 	server := libraryServer(t)
 	serveLibrary(t, server, "https://library-a.test/one", &fakeSite{chapters: chapters(1, 1)})
 	serveLibrary(t, server, "https://library-b.test/two", &fakeSite{chapters: []fakeChapter{{number: 1, pages: 1, fail: map[int]bool{0: true}}}})
-	writeLibraryFile(t, c, dir, "https://library-a.test/one", "https://library-b.test/two")
+	writeLibraryFile(t, c, dir, "https://library-a.test/one", "url: https://library-b.test/two\n    retry: 0")
 
 	if err := c.UpdateLibrary(nil, false); err != nil {
 		t.Fatal(err)

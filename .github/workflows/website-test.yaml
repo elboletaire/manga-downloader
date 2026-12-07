@@ -8,14 +8,22 @@ on:
       - "website/**"
       # the supported sites list is generated from it
       - "README.md"
-      # the site bundles the demo GIFs from it
-      - "assets/demos/**"
+      # the manuals and their media (screenshots, demo GIFs) are build inputs
+      - "docs/**"
+      - "assets/**"
+      # check/website is defined here
+      - "makefile"
       - ".github/workflows/website-test.yaml"
   pull_request:
     paths:
       - "website/**"
+      # the supported sites list is generated from it
       - "README.md"
-      - "assets/demos/**"
+      # the manuals and their media (screenshots, demo GIFs) are build inputs
+      - "docs/**"
+      - "assets/**"
+      # check/website is defined here
+      - "makefile"
       - ".github/workflows/website-test.yaml"
 
 jobs:

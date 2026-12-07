@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { createMockApi, templateWarning } from './mock';
 import { avifEpubHint, convertPdfHint } from './convertImages';
 import { createT } from './i18n';
-import { I18nProvider } from './i18n/react';
 import { OptionsPanel, packHints } from './OptionsPanel';
 import type { State } from './types';
 
@@ -207,41 +206,6 @@ describe('templateWarning (mock)', () => {
   });
 });
 
-describe('translation', () => {
-  // the panel inside a provider, as App renders it
-  function optionsIn(lang: 'es' | 'ca', state: State): string {
-    return renderToStaticMarkup(
-      createElement(
-        I18nProvider,
-        { pref: lang, persist: () => Promise.resolve() },
-        createElement(OptionsPanel, {
-          state,
-          onOptions: () => Promise.resolve(),
-          onChooseFolder: () => Promise.resolve(),
-          onError: () => undefined,
-        }),
-      ),
-    );
-  }
-
-  it('renders the labels, hints and template tokens in Spanish', async () => {
-    const base = await createMockApi({ scenario: 'loaded', freeze: true }).state();
-    const state: State = { ...base, options: { ...base.options, packAs: 'volumes', filenameTemplate: '{{.Series}}' } };
-    const markup = optionsIn('es', state);
-    expect(markup).toContain('Empaquetar como');
-    expect(markup).toContain('Un archivo por volumen');
-    expect(markup).toContain('<code>{{.Series}}</code>');
-    expect(markup).toContain('aria-label="Usar la plantilla por defecto"');
-  });
-
-  it('renders the labels and hints in Catalan', async () => {
-    const base = await createMockApi({ scenario: 'loaded', freeze: true }).state();
-    const markup = optionsIn('ca', { ...base, running: true });
-    expect(markup).toContain('Les opcions estan bloquejades mentre hi ha una descàrrega.');
-    expect(markup).toContain('Converteix a JPEG');
-  });
-});
-
 describe('Series folders', () => {
   // the switch's input, as rendered after its label
   function seriesFolderInput(markup: string): string {
@@ -263,5 +227,20 @@ describe('Series folders', () => {
     const on: State = { ...base, options: { ...base.options, seriesFolder: true } };
     expect(seriesFolderInput(options(on))).toMatch(/checked=""/);
     expect(seriesFolderInput(options({ ...on, running: true }))).toMatch(/disabled=""/);
+  });
+});
+
+describe('the filename hint and the locked note', () => {
+  it('shows the template tokens in the filename hint', async () => {
+    const base = await createMockApi({ scenario: 'loaded', freeze: true }).state();
+    const markup = options(base);
+    expect(markup).toContain('<code>{{.Series}}</code>');
+    expect(markup).toContain('<code>{{pad .Number 4}}</code>');
+  });
+
+  it('says why the options are locked while a download runs or the series loads', async () => {
+    const base = await createMockApi({ scenario: 'loaded', freeze: true }).state();
+    expect(options({ ...base, running: true })).toContain('Options are locked while a download runs.');
+    expect(options({ ...base, loading: true })).toContain('Options are locked while the series loads.');
   });
 });

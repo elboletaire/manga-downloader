@@ -482,33 +482,6 @@ func TestShutdownDuringAProbeReturnsPromptly(t *testing.T) {
 	}
 }
 
-func TestAddLoadedToLibraryNeedsNoProbe(t *testing.T) {
-	a, _, _ := newTestApp(t, 3)
-	c := a.ctrl
-	const url = "https://probe.test/loaded"
-	calls := serveProbes(c, map[string]probeSite{url: fakeLanguages("Loaded Title", "en", "en", "en")}, nil, nil)
-
-	if err := a.Load(url); err != nil {
-		t.Fatal(err)
-	}
-	waitUntil(t, "the load", func() bool { return !a.State().Loading })
-	if _, err := a.AddLoadedToLibrary(); err != nil {
-		t.Fatal(err)
-	}
-	waitProbes(t, c)
-
-	if n := calls.count(); n != 1 {
-		t.Errorf("%d identifications, want only the load's", n)
-	}
-	e, ok := cacheOf(t, c, url, "")
-	if !ok || e.Title != "Loaded Title" || e.Chapters != 3 {
-		t.Errorf("cache = %+v (found %v), want the loaded listing's title and count", e, ok)
-	}
-	if view := entryOf(t, c, url); view.Probing || view.Title != "Loaded Title" {
-		t.Errorf("entry = %+v", view)
-	}
-}
-
 // listedLanguages is a site whose chapters report the languages in order, one each
 type listedLanguages struct {
 	*fakeSite
@@ -597,6 +570,12 @@ func TestAddLoadedToLibraryLanguage(t *testing.T) {
 			e, ok := cacheOf(t, c, url, tc.want)
 			if !ok || e.Chapters != len(tc.languages) {
 				t.Errorf("cache under %q = %+v (found %v), want the count of %d", tc.want, e, ok, len(tc.languages))
+			}
+			if e.Title != "Title" {
+				t.Errorf("cache title = %q, want the listing's", e.Title)
+			}
+			if v := entryOf(t, c, url); v.Probing || v.Title != "Title" {
+				t.Errorf("entry = %+v", v)
 			}
 			want := 1
 			if !tc.cached {

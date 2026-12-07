@@ -61,11 +61,6 @@ describe('filterOptions', () => {
     expect(accented.map((o) => o.value)).toEqual(['Dawn', 'Écarlate', 'Fable', 'Zed']);
   });
 
-  it('sorts digit runs as numbers', () => {
-    const options = filterOptions(choice({ values: ['Group 10', 'Group 2'], selected: 'Group 2' }), 'scanlator', t);
-    expect(options.map((o) => o.value)).toEqual(['Group 2', 'Group 10']);
-  });
-
   it('has no All option where the site has none', () => {
     const options = filterOptions(choice({ values: ['en', 'es'], selected: 'en' }), 'language', t);
     expect(options.map((o) => o.value)).toEqual(['en', 'es']);

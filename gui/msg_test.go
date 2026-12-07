@@ -88,25 +88,6 @@ func TestMsgUnknownKeyIsText(t *testing.T) {
 	}
 }
 
-func TestUIErr(t *testing.T) {
-	base := errors.New("boom")
-	err := uiErr("errors.enterURL", nil, base)
-
-	if want := "enter the URL of a series first"; err.Error() != want {
-		t.Errorf("Error() = %q, want %q", err.Error(), want)
-	}
-	if !errors.Is(err, base) {
-		t.Error("errors.Is does not reach the wrapped error")
-	}
-	if errors.Unwrap(err) != base {
-		t.Errorf("Unwrap() = %v, want %v", errors.Unwrap(err), base)
-	}
-	var ue *uiError
-	if !errors.As(err, &ue) || ue.Key != "errors.enterURL" {
-		t.Errorf("errors.As gave %v", ue)
-	}
-}
-
 func TestWindowError(t *testing.T) {
 	t.Run("uiError", func(t *testing.T) {
 		want := msg("errors.enterURL", map[string]any{"n": 1})
@@ -145,6 +126,7 @@ func TestUIErrKeysAndTexts(t *testing.T) {
 		{uiErr("errors.folderMissing", map[string]any{"path": "/x"}, nil), "errors.folderMissing", "the folder /x doesn't exist"},
 		{uiErr("errors.chapterMissing", map[string]any{"index": 3}, nil), "errors.chapterMissing", "chapter 3 is not in the list"},
 		{uiErr("errors.updateDownload", map[string]any{"reason": "boom"}, base), "errors.updateDownload", "couldn't download the update: boom"},
+		{uiErr("errors.enterURL", nil, base), "errors.enterURL", "enter the URL of a series first"},
 	}
 	for _, c := range cases {
 		var ue *uiError
@@ -158,6 +140,9 @@ func TestUIErrKeysAndTexts(t *testing.T) {
 	}
 	if !errors.Is(uiErr("errors.updateDownload", nil, base), base) {
 		t.Error("errors.Is does not reach the wrapped error")
+	}
+	if errors.Unwrap(uiErr("errors.enterURL", nil, base)) != base {
+		t.Error("Unwrap does not return the wrapped error")
 	}
 }
 
@@ -225,23 +210,13 @@ func inCatalog(key string) bool {
 	return false
 }
 
-func TestScanMessageKeys(t *testing.T) {
-	src := `msg("a.b", nil)
-uiErr("c.d", nil, err)
-msg(key, nil)
-other("e.f")`
-	got := scanMessageKeys(src)
-	if want := []string{"a.b", "c.d"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("scanMessageKeys = %v, want %v", got, want)
-	}
-}
-
 func TestMessageKeysExistInEnglish(t *testing.T) {
 	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	checked := 0
+	seen := map[string]bool{}
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
@@ -252,9 +227,19 @@ func TestMessageKeysExistInEnglish(t *testing.T) {
 		}
 		for _, key := range scanMessageKeys(string(src)) {
 			checked++
+			seen[key] = true
 			if !inCatalog(key) {
 				t.Errorf("%s uses message key %q, missing from frontend/src/locales/en", file, key)
 			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no message keys found in the sources: the scan is broken")
+	}
+	// one key per call form, so a scan that matches only msg or only uiErr fails
+	for _, key := range []string{"errors.loadTitle", "errors.enterURL"} {
+		if !seen[key] {
+			t.Errorf("the scan found no %q, a key the sources pass to msg or uiErr", key)
 		}
 	}
 	t.Logf("checked %d message keys", checked)

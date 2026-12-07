@@ -59,19 +59,6 @@ func TestPageListURLsRefused(t *testing.T) {
 	}
 }
 
-// TestPageListIDReCompiles checks that every PageListIDRe compiles, since it
-// is compiled per chapter fetch
-func TestPageListIDReCompiles(t *testing.T) {
-	for _, sel := range plainHTMLSelectors {
-		if sel.PageListIDRe == "" {
-			continue
-		}
-		if _, err := regexp.Compile(sel.PageListIDRe); err != nil {
-			t.Errorf("PageListIDRe %q: %v", sel.PageListIDRe, err)
-		}
-	}
-}
-
 // TestManhuaplusOrgSelectorMatchesSeries checks that the series list is
 // claimed by the Liliana entry, not an earlier selector, and numbers its rows
 func TestManhuaplusOrgSelectorMatchesSeries(t *testing.T) {

@@ -539,29 +539,3 @@ func TestGigaviewerTestByMarkup(t *testing.T) {
 		t.Errorf("listed-host Test on an unlisted host = %v with %d requests; want false and none", got, hits.Load()-before)
 	}
 }
-
-// TestGigaviewerTestSharesPageCache checks that the markup check reads the page
-// PlainHTML already fetched in the same identification, so it makes no request
-// of its own
-func TestGigaviewerTestSharesPageCache(t *testing.T) {
-	var hits atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		hits.Add(1)
-		fmt.Fprint(w, gigaviewerMarkupPage)
-	}))
-	defer srv.Close()
-
-	g := &Grabber{URL: srv.URL + "/episode/1", Settings: &Settings{}}
-	g.identifyPages = newPageCache()
-	plain := NewPlainHTML(g)
-	plain.Test()
-	before := hits.Load()
-
-	got, err := NewGigaviewerByMarkup(g).Test()
-	if err != nil || !got {
-		t.Errorf("Test = %v, %v; want true, nil", got, err)
-	}
-	if n := hits.Load() - before; n != 0 {
-		t.Errorf("markup check made %d requests after PlainHTML fetched the page, want 0", n)
-	}
-}

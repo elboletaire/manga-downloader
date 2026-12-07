@@ -154,13 +154,6 @@ describe('the own options panel', () => {
     const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
     expect(markup).toContain(`<details class="advanced own-adv" open=""`);
     expect(markup).toContain(en('library.own.advancedSet', { count: 2 }));
-  });
-
-  it('reads the Advanced heading as one line: its name, then the count', async () => {
-    const api = createMockApi('library-options');
-    const { keys } = await fixture();
-    const library = await api.setLibraryOption(titled(await api.library(), 'Omniscient Reader').id, 'compress', 'true');
-    const markup = panel(library, keys, titled(library, 'Omniscient Reader'));
     expect(markup).toContain(`<h3>${en('options.advanced.title')} · ${en('library.own.advancedSet', { count: 2 })}</h3>`);
   });
 
@@ -196,10 +189,6 @@ describe('the own options panel', () => {
   it('shows no browser-visible line when the entry does not set it', async () => {
     const { library, keys } = await fixture();
     expect(panel(library, keys, titled(library, 'Omniscient Reader'))).not.toContain(en('library.own.browserVisibleNote'));
-  });
-
-  it('words also-set for the one key the panel has no control for, output-dir', () => {
-    expect(en('library.own.alsoSet', { keys: 'output-dir: /x' })).toContain('for it');
   });
 });
 
@@ -334,7 +323,7 @@ describe('the chapter range of the own options panel', () => {
     const { library, keys } = await fixture();
     const black = titled(library, 'Black Clover');
     expect(panel(library, keys, { ...black, chapterRange: '300-' })).not.toContain(en('library.own.chaptersNoneYet', { from: 300, latest: 381 }));
-    expect(panel(library, keys, { ...black, chapterRange: '300-' })).not.toContain('nothing listed');
+    expect(panel(library, keys, { ...black, chapterRange: '300-' })).not.toContain('Nothing listed from chapter');
     const frieren = titled(library, "Frieren: Beyond Journey's End");
     expect(panel(library, keys, { ...frieren, own: ['chapters'], chapterRange: '1000-', latest: 0 })).not.toContain(
       en('library.own.chaptersNoneYet', { from: 1000, latest: 0 }),

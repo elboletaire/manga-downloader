@@ -82,7 +82,16 @@ func TestManhwaonline(t *testing.T) {
 }
 
 func TestManhwaonlineReaderImages(t *testing.T) {
-	m := PlainHTML{site: SiteSelector{Image: ".reading-content img"}}
+	var site SiteSelector
+	for _, s := range plainHTMLSelectors {
+		if s.Rows == "ul.chapter-list li a" {
+			site = s
+		}
+	}
+	if site.Rows == "" {
+		t.Fatal("no manhwaonline.org selector in plainHTMLSelectors")
+	}
+	m := PlainHTML{site: site}
 	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 1}}, docFromHTML(t, manhwaonlineReaderHTML))
 
 	want := []string{
@@ -153,7 +162,16 @@ func TestManhwaonlinees(t *testing.T) {
 }
 
 func TestManhwaonlineesReaderImages(t *testing.T) {
-	m := PlainHTML{site: SiteSelector{Image: "img.reader-page"}}
+	var site SiteSelector
+	for _, s := range plainHTMLSelectors {
+		if s.Rows == "div.chapter-row-full a.chapter-link" {
+			site = s
+		}
+	}
+	if site.Rows == "" {
+		t.Fatal("no manhwa-online.com selector in plainHTMLSelectors")
+	}
+	m := PlainHTML{site: site}
 	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 1}}, docFromHTML(t, manhwaonlineesReaderHTML))
 
 	want := []string{

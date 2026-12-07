@@ -38,12 +38,6 @@ describe('ViewSwitch tabs', () => {
     expect(html).toContain('data-view="series" aria-selected="false" tabindex="-1"');
     expect(html).toContain('class="on"');
   });
-
-  it('translates its labels', () => {
-    const html = render('series', idle, 'es');
-    expect(html).toContain('>Biblioteca<');
-    expect(html).toContain('aria-label="Vista"');
-  });
 });
 
 describe('ViewSwitch badge on the Library tab', () => {

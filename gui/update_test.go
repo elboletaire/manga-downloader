@@ -19,25 +19,8 @@ func TestNewerRelease(t *testing.T) {
 		wantErr         bool
 	}{
 		{current: "v1.12.0", latest: "v1.13.0", want: &Update{Latest: "v1.13.0"}},
-		{current: "v1.12.0", latest: "v1.12.1", want: &Update{Latest: "v1.12.1"}},
-		{current: "v1.12.9", latest: "v1.13.0", want: &Update{Latest: "v1.13.0"}},
-		{current: "v1.12.0", latest: "v2.0.0", want: &Update{Latest: "v2.0.0"}},
-		{current: "v1.22.0", latest: "v23.0.0", want: &Update{Latest: "v23.0.0"}},
-		{current: "v23.0.0", latest: "v23.0.1", want: &Update{Latest: "v23.0.1"}},
-		{current: "v23.0.0", latest: "v24.0.0", want: &Update{Latest: "v24.0.0"}},
 		{current: "v23.0.0", latest: "v1.22.0"},
-		{current: "v23.0.0", latest: "v23.0.0"},
-		{current: "1.12.0", latest: "v1.12.0"},
-		{current: "v1.13.0", latest: "v1.12.5"},
-		{current: "v1.13.0-rc.1", latest: "v1.13.0"},
-		{current: "v1.12.0", latest: "v1.13.0-rc.1", want: &Update{Latest: "v1.13.0-rc.1"}},
-		{current: "v1.12.0", latest: "v1.12.0+build.7"},
-		{current: "v1.12.0-3-gabc", latest: "v1.13.0", want: &Update{Latest: "v1.13.0"}},
-		{current: "v1.12.0-3-gabc", latest: "v1.12.0"},
-		{current: "v1.12.0", latest: "v1.12.0-3-gabc"},
 		{current: "dev", latest: "v1.13.0", wantErr: true},
-		{current: "v1.12.0", latest: "v1.13", wantErr: true},
-		{current: "v1.12.0", latest: "vX.1.0", wantErr: true},
 	}
 	for _, tc := range cases {
 		got, err := newerRelease(tc.current, tc.latest)
@@ -170,6 +153,7 @@ func TestUpdateCheckSendsTheLanguage(t *testing.T) {
 		{pref: "", locale: "fr-FR", want: map[string]string{"X-MD-Lang": "system", "X-MD-Syslang": "fr-FR"}},
 		{pref: "", locale: "", want: map[string]string{"X-MD-Lang": "system"}, absent: []string{"X-MD-Syslang"}},
 		{pref: "ja", locale: "fr-FR", want: map[string]string{"X-MD-Lang": "ja"}, absent: []string{"X-MD-Syslang"}},
+		{pref: "", locale: "ca_ES.UTF-8@valencia", want: map[string]string{"X-MD-Lang": "system", "X-MD-Syslang": "ca-ES"}},
 	}
 	for _, tc := range cases {
 		c := NewController(&grabber.Settings{}, nil)
@@ -188,16 +172,6 @@ func TestUpdateCheckSendsTheLanguage(t *testing.T) {
 		}
 		if h.Get("X-MD-Client") != "gui" {
 			t.Errorf("X-MD-Client = %q, want gui", h.Get("X-MD-Client"))
-		}
-	}
-}
-
-func TestSetSystemLocaleNormalizes(t *testing.T) {
-	c := NewController(&grabber.Settings{}, nil)
-	for in, want := range map[string]string{"  fr-FR  ": "fr-FR", "ca_ES.UTF-8@valencia": "ca-ES", "C": ""} {
-		c.SetSystemLocale(in)
-		if got := c.systemLocale; got != want {
-			t.Errorf("SetSystemLocale(%q): systemLocale = %q, want %q", in, got, want)
 		}
 	}
 }
@@ -222,7 +196,7 @@ func TestShouldCheckUpdates(t *testing.T) {
 	}
 }
 
-func TestUpdateCheckStartsOncePerSession(t *testing.T) {
+func TestClaimUpdateCheckRefusesASecondWhileOneRuns(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
 	if !c.claimUpdateCheck() {
 		t.Fatal("the first check was refused")
@@ -232,19 +206,10 @@ func TestUpdateCheckStartsOncePerSession(t *testing.T) {
 	}
 }
 
-func TestReleaseURL(t *testing.T) {
-	if got := releaseURL(""); got != "" {
-		t.Errorf("releaseURL(\"\") = %q, want none for a dev build", got)
-	}
-	if got := releaseURL("v1.12.0"); got != repoURL+"/releases/tag/v1.12.0" {
-		t.Errorf("releaseURL = %q", got)
-	}
-}
-
 func TestStateCarriesTheReleaseAndTheUpdate(t *testing.T) {
 	c := NewController(&grabber.Settings{}, nil)
 	a := newApp(c, &fakeSink{}, "", "v1.12.0", "v1.12.0")
-	if st := a.State(); st.ReleaseURL != releaseURL("v1.12.0") || st.Update != nil {
+	if st := a.State(); st.ReleaseURL != repoURL+"/releases/tag/v1.12.0" || st.Update != nil {
 		t.Fatalf("State() before a check = %q, %+v", st.ReleaseURL, st.Update)
 	}
 

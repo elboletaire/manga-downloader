@@ -211,7 +211,17 @@ func TestMhscansReaderPages(t *testing.T) {
 	}
 	wantPages := doc.Find("img.page-img").Length()
 	m := NewPlainHTML(&Grabber{URL: srv.URL, Settings: &Settings{}})
-	m.site = plainHTMLSelectors[len(plainHTMLSelectors)-1]
+	found := false
+	for _, sel := range plainHTMLSelectors {
+		if sel.ChaptersPath == "/chapters" {
+			m.site = sel
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("no mhscans entry")
+	}
 	f := &PlainHTMLChapter{Chapter: Chapter{Number: 1}, URL: srv.URL + "/leer/GyFaKf4HeGpDIOydb7V2q"}
 	chapter, err := m.FetchChapter(f)
 	if err != nil {

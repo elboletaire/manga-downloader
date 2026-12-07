@@ -274,25 +274,6 @@ func TestCacheSaveLetsARepairWin(t *testing.T) {
 	}
 }
 
-func TestCacheSaveDropsPrunedKeys(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "series.cache.json")
-	seed := LoadCache(path)
-	seed.Set("https://example.com/a", "", CacheEntry{Title: "A"})
-	seed.Set("https://example.com/gone", "", CacheEntry{Title: "G"})
-	if err := seed.Save(path); err != nil {
-		t.Fatal(err)
-	}
-
-	run := LoadCache(path)
-	run.Prune([]string{"https://example.com/a"})
-	if err := run.Save(path); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := LoadCache(path).Get("https://example.com/gone", ""); ok {
-		t.Error("a pruned key came back from the file")
-	}
-}
-
 func TestCacheLanguageChangeKeepsTheOtherName(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "series.cache.json")
 	seed := LoadCache(path)

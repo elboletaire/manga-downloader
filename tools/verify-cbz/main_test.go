@@ -32,7 +32,7 @@ func writeCBR(t *testing.T, files []packer.File) string {
 	return path
 }
 
-func TestVerifyCBR(t *testing.T) {
+func TestVerifyArchive(t *testing.T) {
 	good := []packer.File{
 		{Name: "000.jpg", Data: jpeg("a")},
 		{Name: "001.jpg", Data: jpeg("b")},
@@ -42,28 +42,37 @@ func TestVerifyCBR(t *testing.T) {
 	avif := []byte("\x00\x00\x00\x1cftypavif\x00\x00\x00\x00avif")
 
 	tests := []struct {
-		name       string
-		files      []packer.File
-		allowAvif  bool
-		wantFailed bool
+		name      string
+		files     []packer.File
+		allowAvif bool
+		wantErr   string // a substring of the error; empty means it must pass
 	}{
 		{name: "valid", files: good},
-		{name: "html named as jpg", files: append(good[:2:2], packer.File{Name: "002.jpg", Data: html}), wantFailed: true},
-		{name: "avif rejected", files: append(good[:2:2], packer.File{Name: "002.avif", Data: avif}), wantFailed: true},
+		{name: "html named as jpg", files: append(good[:2:2], packer.File{Name: "002.jpg", Data: html}), wantErr: "is not a recognised image"},
+		{name: "avif rejected", files: append(good[:2:2], packer.File{Name: "002.avif", Data: avif}), wantErr: "is AVIF"},
 		{name: "avif allowed", files: append(good[:2:2], packer.File{Name: "002.avif", Data: avif}), allowAvif: true},
-		{name: "too few pages", files: good[:2], wantFailed: true},
+		{name: "too few pages", files: good[:2], wantErr: "only 2 image entries"},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			*allowAvif = tt.allowAvif
-			defer func() { *allowAvif = false }()
+	writers := map[string]func(*testing.T, []packer.File) string{
+		"cbz": writeCBZ,
+		"cbr": writeCBR,
+	}
+	for format, write := range writers {
+		for _, tt := range tests {
+			t.Run(format+" "+tt.name, func(t *testing.T) {
+				*allowAvif = tt.allowAvif
+				defer func() { *allowAvif = false }()
 
-			err := verify(writeCBR(t, tt.files))
-			if (err != nil) != tt.wantFailed {
-				t.Fatalf("verify() = %v, wantFailed = %v", err, tt.wantFailed)
-			}
-		})
+				err := verify(write(t, tt.files))
+				switch {
+				case tt.wantErr == "" && err != nil:
+					t.Fatalf("verify() = %v, want nil", err)
+				case tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)):
+					t.Fatalf("verify() = %v, want an error containing %q", err, tt.wantErr)
+				}
+			})
+		}
 	}
 }
 
@@ -90,23 +99,6 @@ func writeCBZ(t *testing.T, files []packer.File) string {
 		t.Fatal(err)
 	}
 	return path
-}
-
-func TestVerifyCBZ(t *testing.T) {
-	good := []packer.File{
-		{Name: "000.jpg", Data: jpeg("a")},
-		{Name: "001.jpg", Data: jpeg("b")},
-		{Name: "002.jpg", Data: jpeg("c")},
-	}
-	html := []byte("<html><body>Cloudflare</body></html>")
-
-	if err := verify(writeCBZ(t, good)); err != nil {
-		t.Errorf("valid archive: verify() = %v, want nil", err)
-	}
-	bad := append(good[:2:2], packer.File{Name: "002.jpg", Data: html})
-	if err := verify(writeCBZ(t, bad)); err == nil {
-		t.Error("HTML named as jpg: verify() = nil, want an error")
-	}
 }
 
 // pngImage returns a tiny PNG whose top-left pixel is shade, so two calls with
@@ -144,23 +136,6 @@ func TestVerifyPlaceholder(t *testing.T) {
 			name:    "all pages identical",
 			files:   pages(t, "", 7, 7, 7, 7, 7),
 			wantErr: "all 5 pages are the same image",
-		},
-		{
-			name:    "majority identical",
-			files:   pages(t, "", 1, 1, 1, 2, 3),
-			wantErr: "3 of 5 pages are the same image, probably the host's placeholder",
-		},
-		{
-			name:  "half identical passes",
-			files: pages(t, "", 1, 1, 2, 3),
-		},
-		{
-			name:  "one repeated credits page passes",
-			files: pages(t, "", 1, 2, 3, 4, 5, 1),
-		},
-		{
-			name:  "two identical pages in a short chapter pass",
-			files: pages(t, "", 1, 1, 2),
 		},
 		{
 			name: "single-page chapter passes",

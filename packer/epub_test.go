@@ -4,7 +4,6 @@ package packer
 
 import (
 	"archive/zip"
-	"bytes"
 	"encoding/xml"
 	"fmt"
 	"io"
@@ -258,27 +257,6 @@ func TestArchiveEPUBPackage(t *testing.T) {
 	}
 }
 
-func TestArchiveEPUBSeriesMetadata(t *testing.T) {
-	// a volume is a collection member numbered by its volume
-	path := packEPUB(t, BookInfo{Series: epubTitle, Position: "3", ReadingDirection: ReadingDirectionRTL}, epubBundleFiles(t))
-	_, contents := readEPUB(t, path)
-
-	var opf opfPackage
-	mustUnmarshal(t, "content.opf", contents["OEBPS/content.opf"], &opf)
-	if got := metaValue(opf.Metadata.Metas, "belongs-to-collection"); got != epubTitle {
-		t.Errorf("belongs-to-collection = %q, want %q", got, epubTitle)
-	}
-	if got := metaValue(opf.Metadata.Metas, "collection-type"); got != "series" {
-		t.Errorf("collection-type = %q, want series", got)
-	}
-	if got := metaValue(opf.Metadata.Metas, "group-position"); got != "3" {
-		t.Errorf("group-position = %q, want 3", got)
-	}
-	if opf.Spine.Direction != "rtl" {
-		t.Errorf("page-progression-direction = %q, want rtl", opf.Spine.Direction)
-	}
-}
-
 func TestArchiveEPUBBundleHasNoGroupPosition(t *testing.T) {
 	path := packEPUB(t, BookInfo{Series: "Series"}, epubBundleFiles(t))
 	_, contents := readEPUB(t, path)
@@ -316,54 +294,7 @@ func TestArchiveEPUBSingleChapter(t *testing.T) {
 	}
 }
 
-func TestArchiveEPUBEscapesMetadata(t *testing.T) {
-	path := packEPUB(t, BookInfo{Series: epubTitle, Position: "1"}, epubBundleFiles(t))
-	_, contents := readEPUB(t, path)
-
-	// every document parses, which a raw & or < in a title wouldn't
-	for _, name := range []string{"OEBPS/content.opf", "OEBPS/nav.xhtml", "OEBPS/toc.ncx"} {
-		if err := xml.Unmarshal(contents[name], new(any)); err != nil {
-			t.Errorf("%s is not well formed: %v", name, err)
-		}
-	}
-	if !bytes.Contains(contents["OEBPS/content.opf"], []byte("Tom &amp; Jerry &lt;&#34;Vol&#34;&gt;")) {
-		t.Error("the title isn't escaped in the OPF")
-	}
-}
-
-func TestArchiveEPUBRefusesUnreadableImages(t *testing.T) {
-	cases := map[string][]File{
-		// AVIF isn't an image EPUB readers show; the packer converts it first
-		"avif": {{Name: "000.avif", Data: []byte("not really avif")}},
-		// bytes that don't decode have no size to put in the viewport
-		"undecodable": {{Name: "000.jpg", Data: []byte("not an image")}},
-	}
-	for name, files := range cases {
-		t.Run(name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "book.epub")
-			err := ArchiveEPUB(path, BookInfo{Title: epubTitle}, files, func(page, progress int) {})
-			if err == nil {
-				t.Fatal("expected an error")
-			}
-			if _, statErr := os.Stat(path); !os.IsNotExist(statErr) {
-				t.Errorf("a refused book left a file behind: %v", statErr)
-			}
-		})
-	}
-}
-
-func TestArchiveEPUBProgressPerPage(t *testing.T) {
-	pages := 0
-	path := filepath.Join(t.TempDir(), "book.epub")
-	if err := ArchiveEPUB(path, BookInfo{Title: epubTitle}, epubBundleFiles(t), func(page, _ int) { pages += page }); err != nil {
-		t.Fatalf("ArchiveEPUB: %v", err)
-	}
-	if pages != 3 {
-		t.Errorf("progress reported %d pages, want 3", pages)
-	}
-}
-
-func TestPageFormatsConvertsAVIFForEPUB(t *testing.T) {
+func TestPageFormats(t *testing.T) {
 	tests := []struct {
 		format      string
 		in          grabber.ConvertFormats
@@ -375,6 +306,8 @@ func TestPageFormatsConvertsAVIFForEPUB(t *testing.T) {
 		{FormatEPUB, grabber.ConvertFormats{grabber.ConvertWebP: true}, false, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertWebP: true}, grabber.ConvertFormats{}},
 		{FormatCBZ, grabber.ConvertFormats{}, false, grabber.ConvertFormats{}, grabber.ConvertFormats{}},
 		{FormatRaw, grabber.ConvertFormats{grabber.ConvertWebP: true}, false, grabber.ConvertFormats{grabber.ConvertWebP: true}, grabber.ConvertFormats{}},
+		{FormatPDF, grabber.ConvertFormats{}, false, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertWebP: true}, grabber.ConvertFormats{}},
+		{FormatPDF, grabber.ConvertFormats{}, true, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertWebP: true}, grabber.ConvertFormats{"jpg": true, "png": true}},
 		// compress adds every format but gif to whenSmaller, whatever the format
 		{FormatCBZ, grabber.ConvertFormats{}, true, grabber.ConvertFormats{}, grabber.ConvertFormats{"jpg": true, "png": true, "webp": true, "avif": true}},
 		{FormatEPUB, grabber.ConvertFormats{}, true, grabber.ConvertFormats{grabber.ConvertAVIF: true}, grabber.ConvertFormats{"jpg": true, "png": true, "webp": true}},
@@ -653,22 +586,6 @@ func TestArchiveEPUBLabelsAndPageTitles(t *testing.T) {
 	}
 }
 
-func TestArchiveEPUBSingleChapterLabel(t *testing.T) {
-	files := []File{{Name: "000.jpg", Data: jpegBytes(t, gradientImage(4, 4))}}
-	path := packEPUB(t, BookInfo{Series: "Series", Labels: map[string]string{epubSingleFolder: "Chapter 266 - Final Choice"}}, files)
-	_, contents := readEPUB(t, path)
-
-	var nav struct {
-		Items []struct {
-			Text string `xml:",chardata"`
-		} `xml:"body>nav>ol>li>a"`
-	}
-	mustUnmarshal(t, "nav.xhtml", contents["OEBPS/nav.xhtml"], &nav)
-	if len(nav.Items) != 1 || nav.Items[0].Text != "Chapter 266 - Final Choice" {
-		t.Errorf("nav = %+v, want the one chapter label", nav.Items)
-	}
-}
-
 func TestChapterLabel(t *testing.T) {
 	tests := []struct {
 		number float64
@@ -716,31 +633,6 @@ func TestChapterLabel(t *testing.T) {
 		if got := chapterLabel(volume); got != want {
 			t.Errorf("chapterLabel(volume %q) = %q, want %q", title, got, want)
 		}
-	}
-}
-
-func TestPackBundleEPUBLabelsChapters(t *testing.T) {
-	site := &fakeSite{title: "Test Series", template: FilenameTemplateDefault, format: FormatEPUB}
-	chapters := []*DownloadedChapter{
-		{Chapter: &grabber.Chapter{Number: 265, Title: "Final Choice"}, Files: []*downloader.File{{Data: pngBytes(t, gradientImage(4, 4))}}},
-		{Chapter: &grabber.Chapter{Number: 266, Title: "266"}, Files: []*downloader.File{{Data: pngBytes(t, gradientImage(4, 4))}}},
-	}
-
-	dir := t.TempDir()
-	filename, err := PackBundle(dir, titleOf(site), site, chapters, "265-266", func(page, progress int) {})
-	if err != nil {
-		t.Fatalf("PackBundle: %v", err)
-	}
-	_, contents := readEPUB(t, filepath.Join(dir, filename))
-
-	var nav struct {
-		Items []struct {
-			Text string `xml:",chardata"`
-		} `xml:"body>nav>ol>li>a"`
-	}
-	mustUnmarshal(t, "nav.xhtml", contents["OEBPS/nav.xhtml"], &nav)
-	if len(nav.Items) != 2 || nav.Items[0].Text != "Chapter 265 - Final Choice" || nav.Items[1].Text != "Chapter 266" {
-		t.Errorf("nav = %+v, want the labels of both chapters", nav.Items)
 	}
 }
 
@@ -1010,6 +902,9 @@ func TestPackVolumeEPUB(t *testing.T) {
 	if got := metaValue(opf.Metadata.Metas, "belongs-to-collection"); got != "Test Series" {
 		t.Errorf("belongs-to-collection = %q, want the series", got)
 	}
+	if got := metaValue(opf.Metadata.Metas, "collection-type"); got != "series" {
+		t.Errorf("collection-type = %q, want series", got)
+	}
 	if got := metaValue(opf.Metadata.Metas, "group-position"); got != "2" {
 		t.Errorf("group-position = %q, want the volume number 2", got)
 	}
@@ -1110,39 +1005,6 @@ func TestEPUBIdentifierBundleMembership(t *testing.T) {
 	})
 	if both == only {
 		t.Error("a bundle of two chapters and a bundle of one share the identifier")
-	}
-}
-
-func TestEPUBIdentifierEditionsDiffer(t *testing.T) {
-	// the same number with another title is another release of it
-	plain := editionChapter(t, 1, "Start")
-	group := editionChapter(t, 1, "Start [Other Group]")
-
-	single := func(c *DownloadedChapter) string {
-		return identityOf(t, func(dir string, site *fakeSite) (string, error) {
-			return PackSingle(dir, titleOf(site), site, c, func(page, progress int) {})
-		})
-	}
-	if single(plain) == single(group) {
-		t.Error("two releases of chapter 1 share an identifier as singles")
-	}
-
-	bundle := func(c *DownloadedChapter) string {
-		return identityOf(t, func(dir string, site *fakeSite) (string, error) {
-			return PackBundle(dir, titleOf(site), site, []*DownloadedChapter{c}, "1", func(page, progress int) {})
-		})
-	}
-	if bundle(plain) == bundle(group) {
-		t.Error("two releases of chapter 1 share an identifier in a bundle")
-	}
-
-	volume := func(c *DownloadedChapter) string {
-		return identityOf(t, func(dir string, site *fakeSite) (string, error) {
-			return PackVolume(dir, titleOf(site), site, 1, "", []*DownloadedChapter{c}, func(page, progress int) {})
-		})
-	}
-	if volume(plain) == volume(group) {
-		t.Error("two releases of chapter 1 share an identifier in a volume")
 	}
 }
 

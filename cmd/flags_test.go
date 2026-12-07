@@ -4,8 +4,6 @@ package cmd
 
 import (
 	"testing"
-
-	"github.com/elboletaire/manga-downloader/core"
 )
 
 // --skip-pages takes a negative position as its value, with or without "=",
@@ -28,62 +26,33 @@ func TestSkipPagesTakesNegativePositions(t *testing.T) {
 	}
 }
 
-// --skip-existing is off unless the flag is given
-func TestSkipExistingFlag(t *testing.T) {
+// the flags a run reads from settings are bound to them; --volumes keeps "no"
+// as typed, and core.Validate normalises it (core's TestValidateNoVolumes)
+func TestRootFlagsSetTheirSettings(t *testing.T) {
 	flags := rootCmd.Flags()
-	t.Cleanup(func() {
-		settings.SkipExisting = false
-		flags.Lookup("skip-existing").Changed = false
-	})
-
-	if settings.SkipExisting {
-		t.Fatal("SkipExisting is on before the flag")
-	}
-	if err := flags.Parse([]string{"--skip-existing"}); err != nil {
-		t.Fatal(err)
-	}
-	if !settings.SkipExisting {
-		t.Error("--skip-existing didn't set SkipExisting")
-	}
-}
-
-// --series-folder is off unless the flag is given
-func TestSeriesFolderFlag(t *testing.T) {
-	flags := rootCmd.Flags()
-	t.Cleanup(func() {
-		settings.SeriesFolder = false
-		flags.Lookup("series-folder").Changed = false
-	})
-
-	if settings.SeriesFolder {
-		t.Fatal("SeriesFolder is on before the flag")
-	}
-	if err := flags.Parse([]string{"--series-folder"}); err != nil {
-		t.Fatal(err)
-	}
-	if !settings.SeriesFolder {
-		t.Error("--series-folder didn't set SeriesFolder")
-	}
-}
-
-// --volumes no parses, and Validate turns it into the empty value
-func TestVolumesNoFlag(t *testing.T) {
-	flags := rootCmd.Flags()
-	t.Cleanup(func() {
-		settings.Volumes = ""
-		flags.Lookup("volumes").Changed = false
-	})
-
-	if err := flags.Parse([]string{"--volumes", "no"}); err != nil {
-		t.Fatal(err)
-	}
-	if settings.Volumes != "no" {
-		t.Errorf("--volumes no: Volumes = %q, want no", settings.Volumes)
-	}
-	if _, err := core.Validate(&settings); err != nil {
-		t.Fatalf("Validate with --volumes no: %v", err)
-	}
-	if settings.Volumes != "" {
-		t.Errorf("Validate left Volumes = %q, want the empty value", settings.Volumes)
+	for _, tc := range []struct {
+		flag string
+		args []string
+		set  func() bool
+	}{
+		{"skip-existing", []string{"--skip-existing"}, func() bool { return settings.SkipExisting }},
+		{"series-folder", []string{"--series-folder"}, func() bool { return settings.SeriesFolder }},
+		{"volumes", []string{"--volumes", "no"}, func() bool { return settings.Volumes == "no" }},
+	} {
+		t.Run(tc.flag, func(t *testing.T) {
+			t.Cleanup(func() {
+				settings.SkipExisting, settings.SeriesFolder, settings.Volumes = false, false, ""
+				flags.Lookup(tc.flag).Changed = false
+			})
+			if tc.set() {
+				t.Fatalf("--%s is set before parsing", tc.flag)
+			}
+			if err := flags.Parse(tc.args); err != nil {
+				t.Fatal(err)
+			}
+			if !tc.set() {
+				t.Errorf("parsing %v didn't set its setting", tc.args)
+			}
+		})
 	}
 }

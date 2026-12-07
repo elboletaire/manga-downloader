@@ -50,45 +50,33 @@ func TestToivoLiteTestByMarkup(t *testing.T) {
 // host is identified with a single GET, the one the markup check makes and
 // PlainHTML would have made too
 func TestToivoLiteIdentifySiteOneGet(t *testing.T) {
-	routes := map[string]string{
-		"/":                           "toivolite_home.html",
-		"/manga/jojolands-chapter-1/": "toivolite_home.html",
-	}
-	base, hits := newFixtureServer(t, toivoLiteOrigin, routes)
+	for _, c := range []struct {
+		origin string
+		routes map[string]string
+	}{
+		{toivoLiteOrigin, map[string]string{
+			"/":                           "toivolite_home.html",
+			"/manga/jojolands-chapter-1/": "toivolite_home.html",
+		}},
+		// a site listing its chapters in the "All Chapters" table
+		{"https://w1.fireforcemanga.org", map[string]string{
+			"/":                              "toivolite_table_home.html",
+			"/manga/fire-force-chapter-150/": "toivolite_table_chapter.html",
+		}},
+	} {
+		base, hits := newFixtureServer(t, c.origin, c.routes)
 
-	for path := range routes {
-		t.Run(path, func(t *testing.T) {
-			site, errs := NewSite(base+path, &Settings{})
-			if _, ok := site.(*ToivoLite); !ok {
-				t.Fatalf("IdentifySite() = %T, want *ToivoLite (errs %v)", site, errs)
-			}
-			if n := hits.count(path); n != 1 {
-				t.Errorf("GET %s made %d requests, want 1", path, n)
-			}
-		})
-	}
-}
-
-// TestToivoLiteTableIdentifySite checks that a Toivo Lite site listing its
-// chapters in the "All Chapters" table is identified with one GET per page
-func TestToivoLiteTableIdentifySite(t *testing.T) {
-	const origin = "https://w1.fireforcemanga.org"
-	routes := map[string]string{
-		"/":                              "toivolite_table_home.html",
-		"/manga/fire-force-chapter-150/": "toivolite_table_chapter.html",
-	}
-	base, hits := newFixtureServer(t, origin, routes)
-
-	for path := range routes {
-		t.Run(path, func(t *testing.T) {
-			site, errs := NewSite(base+path, &Settings{})
-			if _, ok := site.(*ToivoLite); !ok {
-				t.Fatalf("IdentifySite() = %T, want *ToivoLite (errs %v)", site, errs)
-			}
-			if n := hits.count(path); n != 1 {
-				t.Errorf("GET %s made %d requests, want 1", path, n)
-			}
-		})
+		for path := range c.routes {
+			t.Run(c.origin+path, func(t *testing.T) {
+				site, errs := NewSite(base+path, &Settings{})
+				if _, ok := site.(*ToivoLite); !ok {
+					t.Fatalf("IdentifySite() = %T, want *ToivoLite (errs %v)", site, errs)
+				}
+				if n := hits.count(path); n != 1 {
+					t.Errorf("GET %s made %d requests, want 1", path, n)
+				}
+			})
+		}
 	}
 }
 

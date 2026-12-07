@@ -83,33 +83,15 @@ func TestAtsumaruFetchChaptersListsEveryRelease(t *testing.T) {
 		if ac.GetGroup() != want.group {
 			t.Errorf("chapter 1 #%d group = %q, want %q", i, ac.GetGroup(), want.group)
 		}
+		if !reflect.DeepEqual(ac.GetGroups(), []string{want.group}) {
+			t.Errorf("chapter 1 #%d groups = %v, want [%s]", i, ac.GetGroups(), want.group)
+		}
 		if ac.GetTitle() != "Episode 1" {
 			t.Errorf("chapter 1 #%d title = %q, want the site's own", i, ac.GetTitle())
 		}
 	}
-}
-
-// the listing is what --scanlator is applied to, through the generic layer
-func TestAtsumaruListingFiltersByGroup(t *testing.T) {
-	a := newTestAtsumaru(
-		atsumaruScanlator{Id: "alpha-id", Name: "Alpha"},
-		atsumaruScanlator{Id: "delta-id", Name: "Delta"},
-	)
-	a.info = testInfo()
-
-	chapters, errs := a.FetchChapters()
-	if len(errs) > 0 {
-		t.Fatalf("unexpected errors: %v", errs)
-	}
-	got, err := SelectGroup(chapters, "alpha")
-	if err != nil {
-		t.Fatalf("SelectGroup error = %v", err)
-	}
-	if len(got) != 3 {
-		t.Errorf("Alpha kept %d chapters, want its 3", len(got))
-	}
-	if options := GroupOptions(chapters); options == nil || !reflect.DeepEqual(options.Values, []string{"Alpha", "Delta"}) {
-		t.Errorf("GroupOptions() = %+v, want Alpha then Delta", options)
+	if alpha := chapters.Filter(func(f Filterable) bool { return f.(*AtsumaruChapter).GetGroup() == "Alpha" }); len(alpha) != 3 {
+		t.Errorf("Alpha has %d releases, want its 3", len(alpha))
 	}
 }
 

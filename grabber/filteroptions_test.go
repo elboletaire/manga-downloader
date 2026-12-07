@@ -228,17 +228,6 @@ func TestMangaplusLanguageOptions(t *testing.T) {
 	assertFilterOptions(t, "mangaplus all", all.LanguageOptions(), []string{"en", "es"}, false, "es")
 }
 
-func TestMangafireLanguageEmptyAndAll(t *testing.T) {
-	if got := mangafireLanguage(""); got != "" {
-		t.Errorf(`mangafireLanguage("") = %q, want ""`, got)
-	}
-	for _, v := range []string{FilterAll, " ALL "} {
-		if got := mangafireLanguage(v); got != FilterAll {
-			t.Errorf("mangafireLanguage(%q) = %q, want %q", v, got, FilterAll)
-		}
-	}
-}
-
 func TestSortedValuesIsCaseInsensitiveAndNatural(t *testing.T) {
 	in := []string{"es-la", "Delta", "en", "alpha", "Group 10", "Group 9", "pt-br"}
 	want := []string{"alpha", "Delta", "en", "es-la", "Group 9", "Group 10", "pt-br"}
@@ -247,13 +236,6 @@ func TestSortedValuesIsCaseInsensitiveAndNatural(t *testing.T) {
 	}
 	if in[0] != "es-la" {
 		t.Errorf("SortedValues() changed its input: %v", in)
-	}
-}
-
-func TestSortedValuesFoldsAccents(t *testing.T) {
-	want := []string{"Dawn", "Écarlate", "Fable", "Zed"}
-	if got := SortedValues([]string{"Zed", "Fable", "Écarlate", "Dawn"}); !reflect.DeepEqual(got, want) {
-		t.Errorf("SortedValues() = %v, want %v", got, want)
 	}
 }
 

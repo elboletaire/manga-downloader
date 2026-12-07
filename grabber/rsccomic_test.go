@@ -159,6 +159,18 @@ func TestParseRSCComicSeriesPageLocked(t *testing.T) {
 	if len(page.Chapters) != 2 || !page.Chapters[0].IsLocked || page.Chapters[1].IsLocked {
 		t.Errorf("chapters = %+v, want [locked free]", page.Chapters)
 	}
+
+	r := &RSCComic{Grabber: &Grabber{URL: "https://witchtoons.net/series/comic/s"}, pages: map[int]*rscComicSeriesPage{1: page}}
+	chapters, errs := r.FetchChapters()
+	if len(errs) != 0 {
+		t.Fatalf("FetchChapters() errors: %v", errs)
+	}
+	if len(chapters) != 2 {
+		t.Fatalf("FetchChapters() = %d chapters, want 2", len(chapters))
+	}
+	if !LockedOf(chapters[0]) || LockedOf(chapters[1]) {
+		t.Errorf("LockedOf() = %v, %v; want the locked chapter then the free one", LockedOf(chapters[0]), LockedOf(chapters[1]))
+	}
 }
 
 func TestFormatChapterNumber(t *testing.T) {

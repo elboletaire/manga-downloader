@@ -69,12 +69,6 @@ describe('the Defaults form', () => {
     }
   });
 
-  it('writes each count to the file key its control shows', async () => {
-    const { keys } = await fixture();
-    const field = Object.fromEntries(keys.map((k) => [k.name, k.field]));
-    expect(field).toMatchObject({ concurrency: 'concurrency', 'concurrency-pages': 'concurrencyPages', retry: 'retry' });
-  });
-
   it('says how many series set an option of their own', async () => {
     const { library, keys } = await fixture();
     expect(form(library, keys)).toContain(en('library.defaults.othersOwn', { count: 1 }));
@@ -102,15 +96,11 @@ describe('the Defaults form', () => {
     expect(markup).not.toContain('class="locked-note"');
   });
 
-  it('shows no lock note while the file is readable and no update runs', async () => {
-    const { library, keys } = await fixture();
-    expect(form(library, keys)).not.toContain('class="locked-note"');
-  });
-
   it('leaves the controls open when nothing locks them', async () => {
     const { library, keys } = await fixture();
     const markup = form(library, keys);
     expect(markup).not.toContain(en('library.defaults.lockedUpdating'));
     expect(markup).not.toContain('aria-disabled="true"');
+    expect(markup).not.toContain('class="locked-note"');
   });
 });

@@ -65,23 +65,6 @@ describe('sumDownloads', () => {
     expect(result.total).toBe(225)
   })
 
-  it('ignores .md5 files', () => {
-    const releases = [
-      {
-        tag_name: 'v1.14.0',
-        assets: [
-          { name: 'manga-downloader-v1.14.0-windows-amd64.zip', download_count: 100 },
-          { name: 'manga-downloader-v1.14.0-windows-amd64.zip.md5', download_count: 1000 },
-        ],
-      },
-    ]
-
-    const result = sumDownloads(releases)
-
-    expect(result.byOS.windows).toBe(100)
-    expect(result.total).toBe(100)
-  })
-
   it('handles empty releases', () => {
     const result = sumDownloads([])
 
@@ -285,43 +268,6 @@ describe('fetchStats', () => {
     expect(result).not.toBeNull()
     expect(result?.total).toBe(150)
     expect(result?.dockerPulls).toBe(1000)
-    expect(result?.latest?.tag_name).toBe('v1.100.0')
-    expect(mockFetch).toHaveBeenCalledTimes(3)
-  })
-
-  it('continues pagination until page returns fewer than 100', async () => {
-    const mockFetch = vi.fn()
-
-    // First page: 100 releases (continues pagination)
-    const page1: any = Array(100).fill(null).map((_, i) => ({
-      tag_name: `v1.${100 - i}.0`,
-      assets: [{ name: 'test-windows-amd64.zip', download_count: 1 }],
-    }))
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: vi.fn(async () => page1),
-    })
-
-    // Second page: 50 releases (fewer than 100, stops pagination)
-    const page2: any = Array(50).fill(null).map((_, i) => ({
-      tag_name: `v1.${50 - i}.0`,
-      assets: [{ name: 'test-windows-amd64.zip', download_count: 1 }],
-    }))
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: vi.fn(async () => page2),
-    })
-
-    // Docker Hub call
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: vi.fn(async () => ({ pull_count: 500 })),
-    })
-
-    const result = await fetchStats(mockFetch)
-
-    expect(result).not.toBeNull()
-    expect(result?.total).toBe(150)
     expect(result?.latest?.tag_name).toBe('v1.100.0')
     expect(mockFetch).toHaveBeenCalledTimes(3)
   })

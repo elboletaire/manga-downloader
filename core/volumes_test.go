@@ -145,33 +145,6 @@ func TestGroupVolumesParts(t *testing.T) {
 	}
 }
 
-// TestGroupVolumesPartsUnnumbered keeps the chapters without a number apart,
-// where they'd all share the number 0, and still merges a numbered 0's parts
-func TestGroupVolumesPartsUnnumbered(t *testing.T) {
-	unnumbered := func(title string) *grabber.Chapter {
-		c := part(0, "", "A")
-		c.Title = title
-		c.Label.Style = grabber.LabelUnnumbered
-		return c
-	}
-	list := grabber.Filterables{
-		unnumbered("特別イラスト"),
-		unnumbered("単行本告知"),
-		part(0, "1", "A"),
-		part(0, "2", "A"),
-	}
-	vols, loose, err := GroupVolumes(list, &VolumeSpec{Parts: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(vols) != 1 || !reflect.DeepEqual(numbers(vols[0].Chapters), []float64{0, 0}) {
-		t.Errorf("volumes = %v, want the numbered 0's two parts", vols)
-	}
-	if len(loose) != 2 || loose[0] != list[0] || loose[1] != list[1] {
-		t.Errorf("loose = %v, want the two unnumbered chapters", loose)
-	}
-}
-
 // TestGroupVolumesPartsShared runs the parts cases gui/frontend/src/volumes.test.ts
 // runs too
 func TestGroupVolumesPartsShared(t *testing.T) {
@@ -375,37 +348,6 @@ func TestParseVolumesHint(t *testing.T) {
 	}
 	if _, err := ParseVolumes("1-5/5-9"); err == nil || err.Error() != "volumes 1 and 2 overlap (1-5 and 5-9)" {
 		t.Errorf("ParseVolumes(overlap) = %v", err)
-	}
-}
-
-// --volumes no packs one file per chapter, exactly as the empty value does
-func TestDownloadVolumesNo(t *testing.T) {
-	var written [][]string
-	for _, volumes := range []string{"", "no", " None ", "off", "FALSE"} {
-		site := newFakeSite(t,
-			fakeChapter{number: 1, pages: 2},
-			fakeChapter{number: 2, pages: 1},
-			fakeChapter{number: 3, pages: 1},
-		)
-		series, dir := newSeries(t, site, false)
-		site.Settings.Volumes = volumes
-		if _, err := Validate(site.Settings); err != nil {
-			t.Fatalf("Validate(volumes %q): %v", volumes, err)
-		}
-		rec := &recorder{}
-		if _, err := series.Download(context.Background(), listed(site), nil, "", rec); err != nil {
-			t.Fatalf("Download(volumes %q): %v", volumes, err)
-		}
-		if rec.count("volume-") != 0 {
-			t.Errorf("volume events for volumes %q: %q", volumes, rec.events)
-		}
-		written = append(written, basenames(cbzFiles(t, dir)))
-	}
-	want := []string{"Test Series 1 - Chapter 1.cbz", "Test Series 2 - Chapter 2.cbz", "Test Series 3 - Chapter 3.cbz"}
-	for i, files := range written {
-		if !reflect.DeepEqual(files, want) {
-			t.Errorf("spelling %d wrote %q, want %q", i, files, want)
-		}
 	}
 }
 

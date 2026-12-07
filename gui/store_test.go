@@ -31,6 +31,7 @@ func TestOptionsSaveAndLoadRoundTrip(t *testing.T) {
 		Compress:         true,
 		SkipPages:        "2,-1",
 		SkipExisting:     true,
+		SeriesFolder:     true,
 		FilenameTemplate: "{{.Series}} {{.Number}}",
 		BrowserVisible:   true,
 	}
@@ -48,68 +49,17 @@ func TestOptionsSaveAndLoadRoundTrip(t *testing.T) {
 }
 
 func TestPrefsSaveAndLoadRoundTrip(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	want := PrefsDTO{UILanguage: "ca", CheckUpdates: false, SimpleStart: false}
-	if err := saveOptions(path, OptionsDTO{Format: "raw"}, want); err != nil {
-		t.Fatal(err)
-	}
-	if got := loadPrefs(path); got != want {
-		t.Errorf("loaded prefs %+v, want %+v", got, want)
-	}
-}
-
-func TestLoadPrefsCheckUpdatesDefaultsToTrue(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"format":"cbz"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if got := loadPrefs(path); !got.CheckUpdates {
-		t.Error("a missing checkUpdates loaded as off")
-	}
-	if err := os.WriteFile(path, []byte(`{"checkUpdates":false}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if got := loadPrefs(path); got.CheckUpdates {
-		t.Error("an explicit false checkUpdates loaded as on")
-	}
-}
-
-// a gui.json from before the simple view opens on it; an explicit false stays off
-func TestLoadPrefsSimpleStartDefaultsToTrue(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"format":"cbz","checkUpdates":false}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if got := loadPrefs(path); !got.SimpleStart {
-		t.Error("a missing simpleStart loaded as off")
-	}
-	if err := os.WriteFile(path, []byte(`{"simpleStart":false}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if got := loadPrefs(path); got.SimpleStart {
-		t.Error("an explicit false simpleStart loaded as on")
-	}
-}
-
-// a gui.json from before the Library start view opens on Series; a missing key is off
-func TestLoadPrefsStartOnLibraryDefaultsToOff(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"format":"cbz"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if got := loadPrefs(path); got.StartOnLibrary {
-		t.Error("a missing startOnLibrary loaded as on")
-	}
-}
-
-func TestPrefsStartOnLibraryRoundTrip(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	want := PrefsDTO{CheckUpdates: true, StartOnLibrary: true}
-	if err := saveOptions(path, OptionsDTO{Format: "raw"}, want); err != nil {
-		t.Fatal(err)
-	}
-	if got := loadPrefs(path); got != want {
-		t.Errorf("loaded prefs %+v, want %+v", got, want)
+	for _, want := range []PrefsDTO{
+		{UILanguage: "ca", CheckUpdates: false, SimpleStart: false},
+		{CheckUpdates: true, StartOnLibrary: true},
+	} {
+		path := filepath.Join(t.TempDir(), "gui.json")
+		if err := saveOptions(path, OptionsDTO{Format: "raw"}, want); err != nil {
+			t.Fatal(err)
+		}
+		if got := loadPrefs(path); got != want {
+			t.Errorf("loaded prefs %+v, want %+v", got, want)
+		}
 	}
 }
 
@@ -158,7 +108,7 @@ func TestOldGUIFileLoadsWithDefaultPrefs(t *testing.T) {
 	if s.OutputDir != "/books" || s.Format != "raw" || s.Language != "es" || !s.Bundle {
 		t.Errorf("old options not loaded: %+v", optionsOf(*s))
 	}
-	if got := loadPrefs(path); got != defaultPrefs() {
+	if got := loadPrefs(path); got != (PrefsDTO{CheckUpdates: true, SimpleStart: true}) {
 		t.Errorf("prefs = %+v, want the defaults", got)
 	}
 }
@@ -242,66 +192,6 @@ func TestConvertImagesValuesSurviveSaving(t *testing.T) {
 	}
 }
 
-// a convert-images value the parser rejects must not reach the settings: it
-// falls back to the default with a warning, instead of failing at Start
-func TestLoadOptionsRejectsConvertImagesFallsBackToDefault(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"convertImages":"jpeg","format":"raw"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	var warnings []string
-	notice.SetHandler(func(level notice.Level, msg string) {
-		if level == notice.LevelWarn {
-			warnings = append(warnings, msg)
-		}
-	})
-	defer notice.SetHandler(nil)
-
-	s := defaultSettings()
-	if err := loadOptions(path, s); err != nil {
-		t.Fatalf("an invalid convert-images is not a load error: %v", err)
-	}
-	if s.ConvertImages != grabber.ConvertImagesDefault {
-		t.Errorf("convert-images %q, want the default %q", s.ConvertImages, grabber.ConvertImagesDefault)
-	}
-	if s.Format != "raw" {
-		t.Errorf("the other keys were not loaded: format %q", s.Format)
-	}
-	if len(warnings) != 1 {
-		t.Errorf("got %d warnings, want 1: %q", len(warnings), warnings)
-	}
-	if _, err := grabber.ParseConvertFormats(s.ConvertImages); err != nil {
-		t.Errorf("the fallback is rejected by the parser: %v", err)
-	}
-}
-
-// a jpeg-quality outside 1-100 (a saved 0, say) falls back to the default
-// with a warning, instead of failing at Start
-func TestLoadOptionsRejectsJPEGQualityFallsBackToDefault(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"jpegQuality":0,"format":"raw"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	var warnings []string
-	notice.SetHandler(func(level notice.Level, msg string) {
-		if level == notice.LevelWarn {
-			warnings = append(warnings, msg)
-		}
-	})
-	defer notice.SetHandler(nil)
-
-	s := defaultSettings()
-	if err := loadOptions(path, s); err != nil {
-		t.Fatalf("an invalid jpeg-quality is not a load error: %v", err)
-	}
-	if s.JPEGQuality != grabber.JPEGQualityDefault {
-		t.Errorf("jpeg-quality %d, want the default %d", s.JPEGQuality, grabber.JPEGQualityDefault)
-	}
-	if len(warnings) != 1 {
-		t.Errorf("got %d warnings, want 1: %q", len(warnings), warnings)
-	}
-}
-
 func TestLoadOptionsConcurrencyAndRetry(t *testing.T) {
 	tests := []struct {
 		name                   string
@@ -322,13 +212,7 @@ func TestLoadOptionsConcurrencyAndRetry(t *testing.T) {
 			if err := os.WriteFile(path, []byte(tt.file), 0600); err != nil {
 				t.Fatal(err)
 			}
-			var warnings []string
-			notice.SetHandler(func(level notice.Level, msg string) {
-				if level == notice.LevelWarn {
-					warnings = append(warnings, msg)
-				}
-			})
-			defer notice.SetHandler(nil)
+			warnings := captureWarnings(t)
 
 			s := defaultSettings()
 			if err := loadOptions(path, s); err != nil {
@@ -338,8 +222,92 @@ func TestLoadOptionsConcurrencyAndRetry(t *testing.T) {
 				t.Errorf("got concurrency %d, pages %d, retry %d; want %d, %d, %d",
 					s.MaxConcurrency.Chapters, s.MaxConcurrency.Pages, s.Retry, tt.chapters, tt.pages, tt.retry)
 			}
-			if len(warnings) != tt.warnings {
-				t.Errorf("got %d warnings, want %d: %q", len(warnings), tt.warnings, warnings)
+			if len(*warnings) != tt.warnings {
+				t.Errorf("got %d warnings, want %d: %q", len(*warnings), tt.warnings, *warnings)
+			}
+		})
+	}
+}
+
+// captureWarnings collects the warnings loadOptions reports for the rest of t
+func captureWarnings(t *testing.T) *[]string {
+	t.Helper()
+	var warnings []string
+	notice.SetHandler(func(level notice.Level, msg string) {
+		if level == notice.LevelWarn {
+			warnings = append(warnings, msg)
+		}
+	})
+	t.Cleanup(func() { notice.SetHandler(nil) })
+	return &warnings
+}
+
+func TestLoadOptionsNormalisesOrFallsBack(t *testing.T) {
+	tests := []struct {
+		name     string
+		file     string
+		check    func(t *testing.T, s *grabber.Settings)
+		warnings int
+	}{
+		{"convert-images rejected", `{"convertImages":"jpeg","format":"raw"}`, func(t *testing.T, s *grabber.Settings) {
+			if s.ConvertImages != grabber.ConvertImagesDefault || s.Format != "raw" {
+				t.Errorf("convert-images %q, format %q; want the default and raw", s.ConvertImages, s.Format)
+			}
+			if _, err := grabber.ParseConvertFormats(s.ConvertImages); err != nil {
+				t.Errorf("the fallback is rejected by the parser: %v", err)
+			}
+		}, 1},
+		{"jpeg-quality rejected", `{"jpegQuality":0,"format":"raw"}`, func(t *testing.T, s *grabber.Settings) {
+			if s.JPEGQuality != grabber.JPEGQualityDefault {
+				t.Errorf("jpeg-quality %d, want the default %d", s.JPEGQuality, grabber.JPEGQualityDefault)
+			}
+		}, 1},
+		{"reading-direction rejected", `{"readingDirection":"ttb","format":"epub"}`, func(t *testing.T, s *grabber.Settings) {
+			if s.ReadingDirection != "rtl" || s.Format != "epub" {
+				t.Errorf("reading-direction %q, format %q; want the default rtl and epub", s.ReadingDirection, s.Format)
+			}
+		}, 1},
+		{"unknown format", `{"format":"mobi","readingDirection":"ltr"}`, func(t *testing.T, s *grabber.Settings) {
+			if s.Format != "cbz" || s.ReadingDirection != "ltr" {
+				t.Errorf("format %q, reading-direction %q; want cbz and ltr", s.Format, s.ReadingDirection)
+			}
+		}, 1},
+		{"pdf accepted", `{"format":" PDF ","readingDirection":"ltr"}`, func(t *testing.T, s *grabber.Settings) {
+			if s.Format != "pdf" {
+				t.Errorf("format %q, want pdf", s.Format)
+			}
+		}, 0},
+		{"cbr normalised", `{"format":" CBR "}`, func(t *testing.T, s *grabber.Settings) {
+			if s.Format != "cbr" {
+				t.Errorf("format %q, want cbr", s.Format)
+			}
+		}, 0},
+		{"reading-direction case", `{"readingDirection":" LTR ","format":"epub"}`, func(t *testing.T, s *grabber.Settings) {
+			if s.ReadingDirection != "ltr" {
+				t.Errorf("reading-direction %q, want ltr", s.ReadingDirection)
+			}
+		}, 0},
+		{"old file keeps defaults", `{"format":"raw"}`, func(t *testing.T, s *grabber.Settings) {
+			if s.JPEGQuality != 90 || s.Compress || s.SkipExisting {
+				t.Errorf("jpeg-quality %d, compress %v, skip-existing %v; want 90, off, off", s.JPEGQuality, s.Compress, s.SkipExisting)
+			}
+		}, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "gui.json")
+			if err := os.WriteFile(path, []byte(tt.file), 0600); err != nil {
+				t.Fatal(err)
+			}
+			warnings := captureWarnings(t)
+
+			s := defaultSettings()
+			if err := loadOptions(path, s); err != nil {
+				t.Fatalf("loadOptions: %v", err)
+			}
+			tt.check(t, s)
+			if len(*warnings) != tt.warnings {
+				t.Errorf("got %d warnings, want %d: %q", len(*warnings), tt.warnings, *warnings)
 			}
 		})
 	}
@@ -357,170 +325,6 @@ func TestApplyOptionsKeepsCountsOutsideTheLimits(t *testing.T) {
 	applyOptions(s, o)
 	if s.MaxConcurrency.Chapters != 2 || s.MaxConcurrency.Pages != 3 || s.Retry != 0 {
 		t.Errorf("out-of-range counts changed the settings: %+v, retry %d", s.MaxConcurrency, s.Retry)
-	}
-}
-
-func TestLoadOptionsOldFileKeepsDefaults(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"format":"raw"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	var warnings []string
-	notice.SetHandler(func(level notice.Level, msg string) {
-		if level == notice.LevelWarn {
-			warnings = append(warnings, msg)
-		}
-	})
-	defer notice.SetHandler(nil)
-
-	s := defaultSettings()
-	if err := loadOptions(path, s); err != nil {
-		t.Fatal(err)
-	}
-	if s.JPEGQuality != 90 {
-		t.Errorf("jpeg-quality %d, want the default 90", s.JPEGQuality)
-	}
-	if s.Compress {
-		t.Error("a missing compress loaded as on, want off")
-	}
-	if len(warnings) != 0 {
-		t.Errorf("got warnings %q, want none", warnings)
-	}
-}
-
-func TestLoadOptionsMissingSkipExistingIsOff(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"format":"cbz"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-
-	s := defaultSettings()
-	if err := loadOptions(path, s); err != nil {
-		t.Fatal(err)
-	}
-	if s.SkipExisting {
-		t.Error("a missing skipExisting loaded as on, want off")
-	}
-}
-
-func TestLoadOptionsRejectsReadingDirectionFallsBackToDefault(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"readingDirection":"ttb","format":"epub"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	var warnings []string
-	notice.SetHandler(func(level notice.Level, msg string) {
-		if level == notice.LevelWarn {
-			warnings = append(warnings, msg)
-		}
-	})
-	defer notice.SetHandler(nil)
-
-	s := defaultSettings()
-	if err := loadOptions(path, s); err != nil {
-		t.Fatalf("an invalid reading-direction is not a load error: %v", err)
-	}
-	if s.ReadingDirection != "rtl" {
-		t.Errorf("reading-direction %q, want the default rtl", s.ReadingDirection)
-	}
-	if s.Format != "epub" {
-		t.Errorf("the other keys were not loaded: format %q", s.Format)
-	}
-	if len(warnings) != 1 {
-		t.Errorf("got %d warnings, want 1: %q", len(warnings), warnings)
-	}
-}
-
-func TestLoadOptionsRejectsUnknownFormatFallsBackToCBZ(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"format":"mobi","readingDirection":"ltr"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	var warnings []string
-	notice.SetHandler(func(level notice.Level, msg string) {
-		if level == notice.LevelWarn {
-			warnings = append(warnings, msg)
-		}
-	})
-	defer notice.SetHandler(nil)
-
-	s := defaultSettings()
-	if err := loadOptions(path, s); err != nil {
-		t.Fatalf("an unknown format is not a load error: %v", err)
-	}
-	if s.Format != "cbz" {
-		t.Errorf("format %q, want the default cbz", s.Format)
-	}
-	if s.ReadingDirection != "ltr" {
-		t.Errorf("the other keys were not loaded: reading-direction %q", s.ReadingDirection)
-	}
-	if len(warnings) != 1 {
-		t.Errorf("got %d warnings, want 1: %q", len(warnings), warnings)
-	}
-}
-
-func TestLoadOptionsAcceptsPDFFormat(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"format":" PDF ","readingDirection":"ltr"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	var warnings []string
-	notice.SetHandler(func(level notice.Level, msg string) {
-		if level == notice.LevelWarn {
-			warnings = append(warnings, msg)
-		}
-	})
-	defer notice.SetHandler(nil)
-
-	s := defaultSettings()
-	if err := loadOptions(path, s); err != nil {
-		t.Fatalf("loadOptions(pdf): %v", err)
-	}
-	if s.Format != "pdf" {
-		t.Errorf("format %q, want pdf", s.Format)
-	}
-	if len(warnings) != 0 {
-		t.Errorf("got %d warnings, want 0: %q", len(warnings), warnings)
-	}
-}
-
-func TestLoadOptionsKeepsCBR(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"format":" CBR "}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-
-	s := defaultSettings()
-	if err := loadOptions(path, s); err != nil {
-		t.Fatal(err)
-	}
-	if s.Format != "cbr" {
-		t.Errorf("format %q, want the normalised cbr", s.Format)
-	}
-}
-
-func TestLoadOptionsReadingDirectionIgnoresCase(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "gui.json")
-	if err := os.WriteFile(path, []byte(`{"readingDirection":" LTR ","format":"epub"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	var warnings []string
-	notice.SetHandler(func(level notice.Level, msg string) {
-		if level == notice.LevelWarn {
-			warnings = append(warnings, msg)
-		}
-	})
-	defer notice.SetHandler(nil)
-
-	s := defaultSettings()
-	if err := loadOptions(path, s); err != nil {
-		t.Fatalf("loadOptions: %v", err)
-	}
-	if s.ReadingDirection != "ltr" {
-		t.Errorf("reading-direction %q, want the normalised ltr", s.ReadingDirection)
-	}
-	if len(warnings) != 0 {
-		t.Errorf("got %d warnings, want none: %q", len(warnings), warnings)
 	}
 }
 

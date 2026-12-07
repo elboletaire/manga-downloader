@@ -61,12 +61,11 @@ func TestUzaymanga(t *testing.T) {
 	if first.GetNumber() != 2 || first.URL != srv.URL+"/manga/kunlun-daginin-seytani-ustasi/2-bolum-oku" {
 		t.Errorf("unexpected first chapter: %v %q", first.GetNumber(), first.URL)
 	}
-}
 
-func TestUzaymangaReaderImages(t *testing.T) {
-	m := PlainHTML{site: SiteSelector{Image: `img[alt*="sayfa"]`}}
-	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 2}}, docFromHTML(t, uzaymangaReaderHTML))
-
+	if m.site.Image != `img[alt*="sayfa"]` {
+		t.Errorf("Test() matched with Image %q, want the uzaymanga entry's", m.site.Image)
+	}
+	chapter := m.chapterFromDoc(first, docFromHTML(t, uzaymangaReaderHTML))
 	want := []string{
 		"https://cdn-u.example.can.re/_manga/25/2/1.avif",
 		"https://cdn-u.example.can.re/_manga/25/2/2.avif",

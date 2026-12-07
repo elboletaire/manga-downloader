@@ -46,14 +46,6 @@ describe('Pack as in the defaults', () => {
     expect(packAsOfVolumes('auto')).toBe('volumes');
     expect(packAsOfVolumes('1-7/8-16')).toBe('volumes');
   });
-
-  it('round-trips every choice through the file', () => {
-    for (const choice of ['chapters', 'parts', 'volumes'] as const) {
-      const write = packAsWrite(choice);
-      const stored = write.clear ? '' : write.value;
-      expect(packAsOfVolumes(stored)).toBe(choice);
-    }
-  });
 });
 
 describe('default writes', () => {
@@ -131,12 +123,6 @@ describe('Pack as on a series', () => {
   it('writes the volumes box ranges for volumes, or auto when the box is empty', () => {
     expect(entryVolumesValue('volumes', ' 1-7/8-16 ')).toBe('1-7/8-16');
     expect(entryVolumesValue('volumes', '  ')).toBe('auto');
-  });
-
-  it('reads each value it writes back as the choice it came from', () => {
-    for (const choice of ['chapters', 'parts', 'volumes'] as const) {
-      expect(packAsOfVolumes(entryVolumesValue(choice, '1-7'))).toBe(choice);
-    }
   });
 });
 

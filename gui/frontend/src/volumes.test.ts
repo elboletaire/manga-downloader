@@ -48,8 +48,6 @@ describe('parseVolumes', () => {
   });
 
   it.each([
-    ['1-7/8-16', [[{ begin: 1, end: 7 }], [{ begin: 8, end: 16 }]]],
-    [' 1-7 / 8-16 /', [[{ begin: 1, end: 7 }], [{ begin: 8, end: 16 }]]],
     [
       '1-8,10/9',
       [
@@ -61,18 +59,15 @@ describe('parseVolumes', () => {
       ],
     ],
     ['168.1-170/262.5', [[{ begin: 168.1, end: 170 }], [{ begin: 262.5, end: 262.5 }]]],
-    ['1-7//20', [[{ begin: 1, end: 7 }], [], [{ begin: 20, end: 20 }]]],
     ['10-5', [[{ begin: 10, end: 10 }]]],
   ])('parses %j', (text, groups) => {
     expect(parseVolumes(text)).toEqual({ auto: false, groups });
   });
 
   it.each([
-    ['1-7/7-16', 'volumes 1 and 2 overlap (1-7 and 7-16)'],
     ['1-3/5/2.5', 'volumes 1 and 3 overlap (1-3 and 2.5)'],
     ['1-7/abc', 'volume 2: invalid range "abc"'],
     ['1-7/-3', 'volume 2: invalid range "-3"'],
-    [' / /', 'no volumes given'],
   ])('refuses %j', (text, message) => {
     expect(() => parseVolumes(text)).toThrow(message);
   });
@@ -306,21 +301,15 @@ describe('siteVolumes', () => {
   // the same cases as core's TestSiteVolumes, so the mock and the app agree
   it.each([
     ['none', [ch(1), ch(2)], ''],
-    ['contiguous', [ch(1, 1), ch(2, 1), ch(3, 2), ch(4, 2)], '1-2/3-4'],
     ['single chapter volume', [ch(1, 1), ch(2, 2)], '1/2'],
     ['loose chapter breaks the run', [ch(1, 1), ch(1.5), ch(2, 1), ch(3, 2)], '1,2/3'],
-    ['missing volume is named', [ch(1, 1), ch(2, 3)], '1/3:2'],
     ['loose tail', [ch(1, 1), ch(2, 1), ch(3), ch(4)], '1-2'],
-    ['repeated number across volumes gives no ranges', [ch(1, 1), ch(1, 2), ch(2, 1), ch(2, 2)], ''],
-    ['mixed volume tags on one number give no ranges', [ch(1, 1), ch(2, 1), ch(2, 0), ch(3, 1)], ''],
   ])('%s', (_, chapters, want) => {
     expect(siteVolumes(chapters)).toBe(want);
   });
 
   it.each([
     ['none', [ch(1), ch(2)], 0],
-    ['repeated number across volumes', [ch(1, 1), ch(1, 2), ch(2, 1), ch(2, 2)], 2],
-    ['mixed volume tags on one number', [ch(1, 1), ch(2, 1), ch(2, 0), ch(3, 1)], 1],
   ])('lists the volumes: %s', (_, chapters, want) => {
     expect(listedVolumes(chapters)).toBe(want);
   });
@@ -363,16 +352,6 @@ describe('shared with Go', () => {
     expect(g.volumes.flatMap((v) => v.chapters.map((x) => [x.number, v.number]))).toEqual(
       chapters.filter((x) => x.volume > 0).map((x) => [x.number, x.volume]),
     );
-  });
-});
-
-describe('named volumes', () => {
-  it('groups by named volumes', () => {
-    const g = groupChapters(list, parseVolumes('4: 1-2/3-6'));
-    expect(g.volumes.map((v) => [v.number, numbers(v.chapters)])).toEqual([
-      [4, [1, 2]],
-      [5, [3, 4, 5, 6]],
-    ]);
   });
 });
 

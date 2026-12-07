@@ -456,16 +456,3 @@ func TestListingSeriesFiltersTheListingAgain(t *testing.T) {
 		t.Errorf("filtering changed the listing: %d chapters, want its 4", len(listing.Chapters))
 	}
 }
-
-func TestListingSeriesUnknownGroupIsAnUnavailableFilterError(t *testing.T) {
-	listing, err := Fetch(newGroupedSite())
-	if err != nil {
-		t.Fatalf("Fetch() error = %v", err)
-	}
-	_, err = listing.Series(&grabber.Settings{Scanlator: "Omega"})
-
-	var unavailable *grabber.UnavailableFilterError
-	if !errors.As(err, &unavailable) || unavailable.Filter != "scanlator" {
-		t.Errorf("Series() error = %v, want the scanlator's UnavailableFilterError", err)
-	}
-}

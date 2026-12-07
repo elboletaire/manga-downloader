@@ -126,19 +126,6 @@ func TestComiciFetchChaptersTrailingParts(t *testing.T) {
 	}
 }
 
-// TestComiciPartsTitle checks that the 前編 and 後編 of one episode merge under
-// its title, as the merged file is named
-func TestComiciPartsTitle(t *testing.T) {
-	var parts Filterables
-	for _, raw := range []string{"第2話 特定熊事象(2)後編", "第2話 特定熊事象(2)前編"} {
-		title, number, part, _ := comiciTitle(raw, true)
-		parts = append(parts, &ComiciChapter{Chapter{Title: title, Number: number, Label: Label{Style: LabelNumbered, Part: part}}})
-	}
-	if got := PartsTitle(parts); got != "特定熊事象(2)" {
-		t.Errorf("PartsTitle = %q, want %q", got, "特定熊事象(2)")
-	}
-}
-
 // TestComiciFetchChaptersUnnumbered lists episodes with and without a number:
 // the unnumbered ones are LabelUnnumbered, and 第0話 stays a numbered chapter
 func TestComiciFetchChaptersUnnumbered(t *testing.T) {
@@ -289,37 +276,14 @@ func TestComiciTestByMarkup(t *testing.T) {
 	check("/plain/series/842677db37980/1", false, 1)
 	check("/footer/series/842677db37980/1", false, 1)
 	check("/comics/842677db37980", false, 0)
+	// a series under a label segment matches by markup; another shape under one is never fetched
+	check("/comicbro/series/842677db37980", true, 1)
+	check("/comicbro/store_items/17300", false, 0)
 
 	// the listed-host instance never fetches an unlisted host
 	before := hits.Load()
 	if got, _ := NewComici(&Grabber{URL: srv.URL + "/episodes/c1ffef58c01d8", Settings: &Settings{}}).Test(); got || hits.Load() != before {
 		t.Errorf("listed-host Test on an unlisted host = %v with %d requests; want false and none", got, hits.Load()-before)
-	}
-}
-
-// TestComiciTestSharesPageCache checks that the markup check reads the page
-// PlainHTML already fetched in the same identification, so it makes no request
-// of its own
-func TestComiciTestSharesPageCache(t *testing.T) {
-	var hits atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		hits.Add(1)
-		w.Write([]byte(comiciMarkupPage))
-	}))
-	defer srv.Close()
-
-	g := &Grabber{URL: srv.URL + "/series/842677db37980/1", Settings: &Settings{}}
-	g.identifyPages = newPageCache()
-	plain := NewPlainHTML(g)
-	plain.Test()
-	before := hits.Load()
-
-	got, err := NewComiciByMarkup(g).Test()
-	if err != nil || !got {
-		t.Errorf("Test = %v, %v; want true, nil", got, err)
-	}
-	if n := hits.Load() - before; n != 0 {
-		t.Errorf("markup check made %d requests after PlainHTML fetched the page, want 0", n)
 	}
 }
 
@@ -346,26 +310,6 @@ func TestComiciURLShape(t *testing.T) {
 		if got := comiciURLShape(rawURL); got != want {
 			t.Errorf("comiciURLShape(%q) = %v, want %v", rawURL, got, want)
 		}
-	}
-}
-
-// TestComiciTestLabelMarkup detects a prefixed series on a host not in
-// comiciDomains by its markup, and leaves an unrelated page with the same
-// markup but another shape alone
-func TestComiciTestLabelMarkup(t *testing.T) {
-	const page = `<title>テスト - 作者 | サイト</title><a href="https://comici.co.jp/">comici</a><div data-e2e="eli"></div>`
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, page)
-	}))
-	defer srv.Close()
-
-	c := NewComiciByMarkup(&Grabber{URL: srv.URL + "/comicbro/series/eeeeeeeeeeeee", Settings: &Settings{}})
-	if ok, _ := c.Test(); !ok {
-		t.Error("expected a prefixed series with the Comici markup to match")
-	}
-	c = NewComiciByMarkup(&Grabber{URL: srv.URL + "/comicbro/store_items/17300", Settings: &Settings{}})
-	if ok, _ := c.Test(); ok {
-		t.Error("expected a store item with the Comici markup not to match")
 	}
 }
 

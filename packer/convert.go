@@ -20,10 +20,9 @@ import (
 )
 
 // decodeImage decodes an encoded image, picking the decoder from its magic
-// bytes. It's the single seam every decoder is reached through, so the AVIF
-// backend can be swapped in one place (and stubbed out in tests), same as
-// downloader's retryDelay.
-var decodeImage = func(data []byte) (image.Image, error) {
+// bytes. Every decoder is reached through here, so the AVIF backend can be
+// swapped in one place.
+func decodeImage(data []byte) (image.Image, error) {
 	img, _, err := image.Decode(bytes.NewReader(data))
 	return img, err
 }

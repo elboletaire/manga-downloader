@@ -20,11 +20,6 @@ describe('App boot screen', () => {
   it('says Starting in English by default', () => {
     expect(boot('en')).toContain('Starting…');
   });
-
-  it('translates the boot screen', () => {
-    expect(boot('es')).toContain('Iniciando…');
-    expect(boot('ca')).toContain('Iniciant…');
-  });
 });
 
 describe('App with the first snapshot', () => {

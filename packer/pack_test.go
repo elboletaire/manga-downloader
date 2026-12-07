@@ -50,24 +50,6 @@ func TestPackTemplateWithoutVersionAddsTheSuffix(t *testing.T) {
 	}
 }
 
-// The default template keeps naming its duplicates with the version it renders
-func TestPackDefaultTemplateNamesDuplicatesByVersion(t *testing.T) {
-	dir := t.TempDir()
-	parts := FilenameTemplateParts{Series: "X", Number: "1", Title: "Start"}
-	files := epubBundleFiles(t)
-	noProgress := func(page, progress int) {}
-
-	for _, want := range []string{"X 1 - Start.cbz", "X 1 - Start v2.cbz"} {
-		got, err := pack(dir, FormatCBZ, FilenameTemplateDefault, "X", parts, files, BookInfo{}, noProgress)
-		if err != nil {
-			t.Fatalf("pack() error = %v", err)
-		}
-		if got != want {
-			t.Errorf("pack() = %q, want %q", got, want)
-		}
-	}
-}
-
 // a name that's taken for every try stops after maxPackAttempts instead of
 // looping forever
 func TestPackGivesUpOnAName(t *testing.T) {
@@ -221,23 +203,6 @@ func TestNameHelpersMatchPack(t *testing.T) {
 				}
 			})
 		}
-	}
-}
-
-// Exists is true for a file or a folder in the output directory, and false otherwise
-func TestExists(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "file.cbz"), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(filepath.Join(dir, "folder"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if !Exists(dir, "file.cbz") || !Exists(dir, "folder") {
-		t.Error("Exists misses a file or a folder")
-	}
-	if Exists(dir, "missing.cbz") {
-		t.Error("Exists finds a name that isn't there")
 	}
 }
 

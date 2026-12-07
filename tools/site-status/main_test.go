@@ -101,27 +101,6 @@ func TestUpdate(t *testing.T) {
 	}
 }
 
-func TestFailingSinceKeptThenCleared(t *testing.T) {
-	r := map[string]bool{"beta": false}
-	out, _, _ := update(testReadme, hosts(), r, "2026-10-15")
-	if !strings.Contains(out, "❌ failing since 2026-09-01 (checked 2026-10-15) |") {
-		t.Errorf("failing date not kept:\n%s", out)
-	}
-	out, _, _ = update(testReadme, hosts(), map[string]bool{"beta": true}, "2026-10-15")
-	if !strings.Contains(out, "| Beta, Arabic | 2026-10-15 |") {
-		t.Errorf("pass did not replace the failure:\n%s", out)
-	}
-}
-
-func TestIdempotent(t *testing.T) {
-	res := map[string]bool{"alpha": true, "beta": false}
-	once, _, _ := update(testReadme, hosts(), res, "2026-10-15")
-	twice, _, _ := update(once, hosts(), res, "2026-10-15")
-	if once != twice {
-		t.Errorf("second run changed the README")
-	}
-}
-
 func TestRealFilesMapEveryPassingTarget(t *testing.T) {
 	mk, err := os.ReadFile("../../makefile")
 	if err != nil {

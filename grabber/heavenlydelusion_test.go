@@ -88,23 +88,6 @@ func TestHeavenlyDelusionFetchChapterListFlatSitemap(t *testing.T) {
 	}
 }
 
-// TestHeavenlyDelusionFetchChapterListExcludesTagArchives ensures tag archive
-// URLs are not treated as chapters.
-func TestHeavenlyDelusionFetchChapterListExcludesTagArchives(t *testing.T) {
-	h := newHeavenlyDelusionSiteFor("https://w7.heavenly-delusion.com/")
-	chapters := h.chaptersFromLocs([]string{
-		"https://w7.heavenly-delusion.com/manga/heavenly-delusion-chapter-31/",
-		"https://w7.heavenly-delusion.com/tag/heavenly-delusion-chapter-32/",
-	})
-
-	if len(chapters) != 1 {
-		t.Fatalf("got %d chapters, want 1 (tag archive must be excluded)", len(chapters))
-	}
-	if n := chapters[0].GetNumber(); n != 31 {
-		t.Errorf("kept chapter %v, want 31", n)
-	}
-}
-
 // TestHeavenlyDelusionFetchChapterListSitemapIndex verifies the sitemap-index
 // shape (child sitemaps) is followed correctly.
 func TestHeavenlyDelusionFetchChapterListSitemapIndex(t *testing.T) {

@@ -73,12 +73,3 @@ func (c *Counter) Err() error {
 
 	return nil
 }
-
-// Check runs the rule over the pages' contents.
-func Check(pages [][]byte) error {
-	var c Counter
-	for _, p := range pages {
-		c.AddData(p)
-	}
-	return c.Err()
-}

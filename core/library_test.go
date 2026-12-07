@@ -137,34 +137,6 @@ type cancelOnStart struct {
 
 func (e cancelOnStart) Started(*grabber.Chapter) { e.cancel() }
 
-func TestUpdateLibraryContinuesAfterAFailure(t *testing.T) {
-	a := newFakeSite(t, fakeChapter{number: 1, pages: 1}, fakeChapter{number: 2, pages: 1})
-	b := newFakeSite(t, fakeChapter{number: 1, pages: 1})
-	useSites(t, map[string]libSite{
-		"https://example.com/a": {fakeSite: a},
-		"https://example.com/b": {fakeSite: b},
-	})
-	entries := []LibraryEntry{
-		libraryEntry("https://example.com/unknown", t.TempDir()),
-		libraryEntry("https://example.com/a", t.TempDir()),
-		libraryEntry("https://example.com/b", t.TempDir()),
-	}
-
-	results := UpdateLibrary(context.Background(), entries, &libRecorder{})
-	if len(results) != 3 {
-		t.Fatalf("got %d results, want 3", len(results))
-	}
-	if !errors.Is(results[0].Err, ErrSiteNotRecognised) || results[0].OK() {
-		t.Errorf("unknown site: %+v, want ErrSiteNotRecognised", results[0])
-	}
-	if !results[1].OK() || results[1].Saved != 2 || results[1].Dir == "" {
-		t.Errorf("first series: %+v, want 2 saved", results[1])
-	}
-	if !results[2].OK() || results[2].Saved != 1 {
-		t.Errorf("last series: %+v, want 1 saved", results[2])
-	}
-}
-
 func TestUpdateSeriesCountsChapterFailures(t *testing.T) {
 	site := newFakeSite(t,
 		fakeChapter{number: 1, pages: 2},
@@ -271,26 +243,6 @@ func TestUpdateSeriesCountsSkippedVolume(t *testing.T) {
 	}
 }
 
-func TestUpdateSeriesSecondRunFindsEverythingExisting(t *testing.T) {
-	site := newFakeSite(t, fakeChapter{number: 1, pages: 1}, fakeChapter{number: 2, pages: 1})
-	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
-	entry := libraryEntry("https://example.com/s", t.TempDir())
-
-	first := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
-	if !first.OK() || first.Saved != 2 {
-		t.Fatalf("first run: %+v, want 2 saved", first)
-	}
-
-	if !first.Checked {
-		t.Errorf("first run Checked = false, want true")
-	}
-
-	second := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
-	if !second.OK() || second.Saved != 0 || second.Existing != 2 {
-		t.Errorf("second run: %+v, want 0 saved and 2 existing", second)
-	}
-}
-
 // a bundle is one file: saved on the first run, existing on the second
 func TestUpdateSeriesBundle(t *testing.T) {
 	site := newFakeSite(t, fakeChapter{number: 1, pages: 1}, fakeChapter{number: 2, pages: 1})
@@ -344,20 +296,6 @@ func TestUpdateSeriesAllLocked(t *testing.T) {
 	}
 	if len(rec.plan.Locked) != 2 || site.fetches != 0 {
 		t.Errorf("SeriesOpened got %d locked, and %d fetches were made; want 2 and 0", len(rec.plan.Locked), site.fetches)
-	}
-}
-
-func TestUpdateSeriesNoChaptersIsAFailure(t *testing.T) {
-	site := newFakeSite(t)
-	useSites(t, map[string]libSite{"https://example.com/s": {fakeSite: site}})
-	rec := &libRecorder{}
-
-	r := UpdateSeries(context.Background(), libraryEntry("https://example.com/s", t.TempDir()), 0, 1, rec)
-	if r.Err == nil || r.OK() {
-		t.Errorf("got %+v, want an error", r)
-	}
-	if want := []string{"start 0", "done 0 false"}; !reflect.DeepEqual(rec.events, want) {
-		t.Errorf("events = %q, want %q", rec.events, want)
 	}
 }
 
@@ -536,6 +474,7 @@ func TestUpdateSeriesForwardsToSeriesEvents(t *testing.T) {
 	}
 }
 
+// UpdateLibrary goes on after a series fails: an unknown site and an empty one are failed results
 func TestUpdateLibraryEventOrder(t *testing.T) {
 	ok := newFakeSite(t, fakeChapter{number: 1, pages: 1}, fakeChapter{number: 2, pages: 1})
 	empty := newFakeSite(t)
@@ -550,7 +489,7 @@ func TestUpdateLibraryEventOrder(t *testing.T) {
 	}
 	rec := &libRecorder{}
 
-	UpdateLibrary(context.Background(), entries, rec)
+	results := UpdateLibrary(context.Background(), entries, rec)
 	// an unknown site and an empty one never open, so they get no opened event
 	want := []string{
 		"start 0", "opened 0 2", "done 0 true",
@@ -559,6 +498,18 @@ func TestUpdateLibraryEventOrder(t *testing.T) {
 	}
 	if !reflect.DeepEqual(rec.events, want) {
 		t.Errorf("events = %q, want %q", rec.events, want)
+	}
+	if len(results) != 3 {
+		t.Fatalf("got %d results, want 3", len(results))
+	}
+	if !results[0].OK() || results[0].Saved != 2 || results[0].Dir == "" {
+		t.Errorf("first series: %+v, want 2 saved", results[0])
+	}
+	if !errors.Is(results[1].Err, ErrSiteNotRecognised) || results[1].OK() {
+		t.Errorf("unknown site: %+v, want ErrSiteNotRecognised", results[1])
+	}
+	if results[2].Err == nil || results[2].OK() {
+		t.Errorf("empty series: %+v, want an error", results[2])
 	}
 }
 
@@ -690,6 +641,9 @@ func TestUpdateSeriesFillsLatestAndLastSaved(t *testing.T) {
 	first := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
 	if !first.OK() || first.Latest != 3 || first.Locked != 1 || first.Saved != 2 {
 		t.Fatalf("first run: %+v, want latest 3 with 1 locked and 2 saved", first)
+	}
+	if !first.Checked {
+		t.Errorf("first run Checked = false, want true")
 	}
 	files, err := os.ReadDir(first.Dir)
 	if err != nil {

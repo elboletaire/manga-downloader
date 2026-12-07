@@ -181,48 +181,6 @@ func TestTanstackComicSeriesSlug(t *testing.T) {
 	}
 }
 
-func TestTanstackComicResolveSeriesURL(t *testing.T) {
-	cases := []struct {
-		name   string
-		input  string
-		wanted string
-	}{
-		{
-			name:   "chapter URL resolves to series URL",
-			input:  "https://vortexscans.org/series/archmage-curriculum/chapter-46",
-			wanted: "https://vortexscans.org/series/archmage-curriculum",
-		},
-		{
-			name:   "chapter URL with query string",
-			input:  "https://hivetoons.org/series/eleceed/chapter-417?page=1",
-			wanted: "https://hivetoons.org/series/eleceed",
-		},
-		{
-			name:   "series URL unchanged",
-			input:  "https://vortexscans.org/series/archmage-curriculum",
-			wanted: "https://vortexscans.org/series/archmage-curriculum",
-		},
-		{
-			name:   "series URL with trailing slash unchanged",
-			input:  "https://vortexscans.org/series/archmage-curriculum/",
-			wanted: "https://vortexscans.org/series/archmage-curriculum/",
-		},
-		{
-			name:   "unrelated path unchanged",
-			input:  "https://vortexscans.org/",
-			wanted: "https://vortexscans.org/",
-		},
-	}
-
-	for _, c := range cases {
-		tc := &TanstackComic{Grabber: &Grabber{URL: c.input}}
-		tc.resolveSeriesURL()
-		if tc.URL != c.wanted {
-			t.Errorf("%s: got %q, want %q", c.name, tc.URL, c.wanted)
-		}
-	}
-}
-
 // a series page with free chapters, a coin-locked one, a permanently locked
 // one and one only a short link locks
 const tanstackLockedFixture = `$R[1]={id:1,slug:"series",postTitle:"Winning Shot"},` +
@@ -263,26 +221,6 @@ func TestTanstackListingLocks(t *testing.T) {
 // stays at the page's 252, as parseTanstackSeries does not check it.
 const hijalaSeriesFixture = `$R[52]={id:11,slug:"double-click",postTitle:"Double Click",postType:"SERIES",_count:$R[57]={bookmarks:4,ratings:0,chapters:252,covers:0}},initialChapters:$R[59]=[$R[60]={id:5935,slug:"chapter-252",number:252,title:null,featuredImage:null,createdAt:"2026-07-12T21:50:29.125Z",updatedAt:"2026-07-12T21:50:29.125Z",mangaPostId:11,unlockAt:null,becameFreeAt:null,isPermanentlyLocked:!1,price:0,isShortLinkLocked:!1,isLocked:!1,likesCount:0,mangaPost:$R[61]={id:void 0,slug:"double-click",featuredImage:"https://storage.en-hijala.com/upload/2025/06/24/9672b20b-a60a-47b9-aca7-d989fcabac4c.webp",saleActive:!1,salePercentage:null,saleEndDate:null}},$R[62]={id:5934,slug:"chapter-251",number:251,title:null,featuredImage:null,createdAt:"2026-07-12T21:50:28.923Z",updatedAt:"2026-07-12T21:50:28.923Z",mangaPostId:11,unlockAt:null,becameFreeAt:null,isPermanentlyLocked:!1,price:0,isShortLinkLocked:!1,isLocked:!1,likesCount:0,mangaPost:$R[63]={id:void 0,slug:"double-click",featuredImage:"https://storage.en-hijala.com/upload/2025/06/24/9672b20b-a60a-47b9-aca7-d989fcabac4c.webp",saleActive:!1,salePercentage:null,saleEndDate:null}},$R[562]={id:466,slug:"chapter-1",number:1,title:"",featuredImage:"https://storage.en-hijala.com/upload/2025/06/27/Double-Click_episode_1_3e5175f3.webp",createdAt:"2025-06-27T16:57:56.743Z",updatedAt:"2026-04-01T18:43:11.786Z",mangaPostId:11,unlockAt:null,becameFreeAt:null,isPermanentlyLocked:!1,price:0,isShortLinkLocked:!1,isLocked:!1,likesCount:0,mangaPost:$R[563]={id:void 0,slug:"double-click",featuredImage:"https://storage.en-hijala.com/upload/2025/06/24/9672b20b-a60a-47b9-aca7-d989fcabac4c.webp",saleActive:!1,salePercentage:null,saleEndDate:null}}],totalChapterCount:252,firstChapter:$R[564]={number:1,slug:"chapter-1"}`
 
-func TestHijalaTest(t *testing.T) {
-	cases := []struct {
-		url  string
-		want bool
-	}{
-		{"https://en-hijala.com/series/double-click", true},
-		{"https://EN-HIJALA.COM/series/double-click", true},
-		{"https://En-Hijala.Com/series/double-click", true},
-		{"https://www.en-hijala.com/series/double-click", true},
-		{"https://othermanga.com/series/double-click", false},
-	}
-	for _, c := range cases {
-		h := NewTanstackComic(&Grabber{URL: c.url})
-		got, _ := h.Test()
-		if got != c.want {
-			t.Errorf("Test(%q) = %v, want %v", c.url, got, c.want)
-		}
-	}
-}
-
 func TestHijalaParseSeries(t *testing.T) {
 	series, err := parseTanstackSeries(hijalaSeriesFixture)
 	if err != nil {
@@ -309,7 +247,7 @@ func TestHijalaParseSeries(t *testing.T) {
 	}
 }
 
-func TestHijalaResolveSeriesURL(t *testing.T) {
+func TestTanstackComicResolveSeriesURL(t *testing.T) {
 	cases := []struct {
 		in   string
 		want string
@@ -329,6 +267,10 @@ func TestHijalaResolveSeriesURL(t *testing.T) {
 		{"https://www.en-hijala.com/series/double-click?foo=bar", "https://www.en-hijala.com/series/double-click?foo=bar"},
 		// uppercase host: chapter stripped
 		{"https://EN-HIJALA.COM/series/double-click/chapter-248", "https://EN-HIJALA.COM/series/double-click"},
+		// other TanStack hosts share the resolver
+		{"https://hivetoons.org/series/eleceed/chapter-417?page=1", "https://hivetoons.org/series/eleceed"},
+		{"https://vortexscans.org/series/archmage-curriculum/", "https://vortexscans.org/series/archmage-curriculum/"},
+		{"https://vortexscans.org/", "https://vortexscans.org/"},
 	}
 
 	for _, c := range cases {
@@ -351,6 +293,9 @@ func TestTanstackDomains(t *testing.T) {
 		{"https://hivetoons.org/series/eleceed/chapter-3", true},
 		{"https://vortexscans.org/series/archmage-curriculum", true},
 		{"https://azorafly.com/series/a-ghostly-song/chapter-20", true},
+		{"https://en-hijala.com/series/double-click", true},
+		{"https://EN-HIJALA.COM/series/double-click", true},
+		{"https://www.en-hijala.com/series/double-click", true},
 		// the domain is the host: a mention in the query doesn't match
 		{"https://example.com/?ref=hivetoons.org", false},
 		{"https://example.com/series/eleceed", false},

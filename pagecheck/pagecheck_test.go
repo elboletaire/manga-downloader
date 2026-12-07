@@ -33,6 +33,11 @@ func TestCheck(t *testing.T) {
 			wantErr: "3 of 5 pages are the same image, probably the host's placeholder",
 		},
 		{
+			name:    "two identical pages fail",
+			pages:   pages(4, 4),
+			wantErr: "all 2 pages are the same image, probably the host's placeholder",
+		},
+		{
 			name:  "half identical passes",
 			pages: pages(1, 1, 2, 3),
 		},
@@ -56,15 +61,19 @@ func TestCheck(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := Check(tt.pages)
+			var c Counter
+			for _, p := range tt.pages {
+				c.AddData(p)
+			}
+			err := c.Err()
 			if tt.wantErr == "" {
 				if err != nil {
-					t.Fatalf("Check() = %v, want nil", err)
+					t.Fatalf("Err() = %v, want nil", err)
 				}
 				return
 			}
 			if err == nil || err.Error() != tt.wantErr {
-				t.Fatalf("Check() = %v, want %q", err, tt.wantErr)
+				t.Fatalf("Err() = %v, want %q", err, tt.wantErr)
 			}
 			if !errors.Is(err, ErrPlaceholder) {
 				t.Errorf("errors.Is(%v, ErrPlaceholder) = false, want true", err)

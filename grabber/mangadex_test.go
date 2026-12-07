@@ -12,6 +12,14 @@ import (
 	"time"
 )
 
+// unlimited lifts the /at-home limit (39 calls a minute) for a fake API.
+func unlimited(m *Mangadex) *Mangadex {
+	c := make(chan time.Time)
+	close(c)
+	m.rateLimiter = c
+	return m
+}
+
 func TestMangadexChapterURL(t *testing.T) {
 	tests := []struct {
 		name string
@@ -82,11 +90,16 @@ func TestMangadexGetMaxConcurrency(t *testing.T) {
 	}
 }
 
-// Mangadex paces its pages, through the interface the downloader looks for
-func TestMangadexIsPagePacer(t *testing.T) {
-	var site Site = NewMangadex(&Grabber{Settings: &Settings{}})
-	if _, ok := site.(PagePacer); !ok {
-		t.Fatal("*Mangadex doesn't implement PagePacer")
+// The sites that pace their pages, through the interface the downloader looks for
+func TestPagePacerSites(t *testing.T) {
+	for name, site := range map[string]Site{
+		"mangadex":  NewMangadex(&Grabber{Settings: &Settings{}}),
+		"mangaball": NewMangaball(&Grabber{}),
+		"manganelo": NewManganelo(&Grabber{}),
+	} {
+		if _, ok := site.(PagePacer); !ok {
+			t.Errorf("%s doesn't implement PagePacer", name)
+		}
 	}
 }
 
@@ -115,49 +128,9 @@ func TestPacerSpacesSlots(t *testing.T) {
 	}
 }
 
-// Each group's release of a chapter keeps its own id, from the listing to the
-// chapter FetchChapter returns
-func TestMangadexChapterIDs(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case strings.HasSuffix(r.URL.Path, "/feed"):
-			if r.URL.Query().Get("offset") != "0" {
-				_, _ = w.Write([]byte(`{"data":[]}`))
-				return
-			}
-			_, _ = w.Write([]byte(`{"data":[
-				{"id":"rel-a","attributes":{"chapter":"1","title":"Same","translatedLanguage":"en","pages":2}},
-				{"id":"rel-b","attributes":{"chapter":"1","title":"Same","translatedLanguage":"en","pages":2}}]}`))
-		case strings.HasPrefix(r.URL.Path, "/at-home/server/"):
-			_, _ = w.Write([]byte(`{"baseUrl":"https://cdn.test","chapter":{"hash":"h","data":["1.png","2.png"]}}`))
-		default:
-			http.NotFound(w, r)
-		}
-	}))
-	defer srv.Close()
-	old := mangadexAPI
-	mangadexAPI = srv.URL
-	defer func() { mangadexAPI = old }()
-
-	m := NewMangadex(&Grabber{URL: "https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f", Settings: &Settings{Language: "en"}})
-	chapters, errs := m.FetchChapters()
-	if len(errs) > 0 || len(chapters) != 2 {
-		t.Fatalf("FetchChapters = %d chapters, errs %v", len(chapters), errs)
-	}
-	for i, want := range []string{"rel-a", "rel-b"} {
-		got, err := m.FetchChapter(chapters[i])
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got.ID != want {
-			t.Errorf("chapter %d ID = %q, want %q", i, got.ID, want)
-		}
-	}
-}
-
 // A release names its scanlation groups from the feed's relationships, several
 // joined with ", "; an upload by a user alone names none. FetchChapter keeps
-// the group with the release it downloads.
+// each release's group, and two releases of one number keep their own ids.
 func TestMangadexChapterGroups(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -175,7 +148,7 @@ func TestMangadexChapterGroups(t *testing.T) {
 					"relationships":[{"id":"g1","type":"scanlation_group","attributes":{"name":"A"}},
 						{"id":"g2","type":"scanlation_group","attributes":{"name":"B"}},
 						{"id":"m","type":"manga"},{"id":"u","type":"user","attributes":{"username":"up"}}]},
-				{"id":"rel-b","attributes":{"chapter":"2","title":"","translatedLanguage":"en","pages":2},
+				{"id":"rel-b","attributes":{"chapter":"1","title":"","translatedLanguage":"en","pages":2},
 					"relationships":[{"id":"u","type":"user","attributes":{"username":"up"}},{"id":"m","type":"manga"}]},
 				{"id":"rel-c","attributes":{"chapter":"3","title":"","translatedLanguage":"en","pages":2},
 					"relationships":[{"id":"g1","type":"scanlation_group","attributes":{"name":"A"}}]}]}`))
@@ -190,7 +163,7 @@ func TestMangadexChapterGroups(t *testing.T) {
 	mangadexAPI = srv.URL
 	defer func() { mangadexAPI = old }()
 
-	m := NewMangadex(&Grabber{URL: "https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f", Settings: &Settings{Language: "en"}})
+	m := unlimited(NewMangadex(&Grabber{URL: "https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f", Settings: &Settings{Language: "en"}}))
 	chapters, errs := m.FetchChapters()
 	if len(errs) > 0 || len(chapters) != 3 {
 		t.Fatalf("FetchChapters = %d chapters, errs %v", len(chapters), errs)
@@ -212,6 +185,15 @@ func TestMangadexChapterGroups(t *testing.T) {
 	}
 	if got.ID != "rel-a" || got.Group != "A, B" {
 		t.Errorf("FetchChapter ID, Group = %q, %q, want rel-a, \"A, B\"", got.ID, got.Group)
+	}
+	for i, want := range []string{"rel-a", "rel-b", "rel-c"} {
+		got, err := m.FetchChapter(chapters[i])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.ID != want {
+			t.Errorf("chapter %d FetchChapter ID = %q, want %q", i, got.ID, want)
+		}
 	}
 }
 
@@ -239,7 +221,7 @@ func TestMangadexListedLabelMatchesFetched(t *testing.T) {
 	mangadexAPI = srv.URL
 	defer func() { mangadexAPI = old }()
 
-	m := NewMangadex(&Grabber{URL: "https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f", Settings: &Settings{Language: "en"}})
+	m := unlimited(NewMangadex(&Grabber{URL: "https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f", Settings: &Settings{Language: "en"}}))
 	chapters, errs := m.FetchChapters()
 	if len(errs) > 0 || len(chapters) != 2 {
 		t.Fatalf("FetchChapters = %d chapters, errs %v", len(chapters), errs)
@@ -435,7 +417,7 @@ func TestMangadexAPISendsUserAgent(t *testing.T) {
 	mangadexAPI = srv.URL
 	defer func() { mangadexAPI = old }()
 
-	m := NewMangadex(&Grabber{URL: "https://mangadex.org/chapter/c780a907-8cf7-4d64-97fd-750519f8ff79", Settings: &Settings{Language: "en"}})
+	m := unlimited(NewMangadex(&Grabber{URL: "https://mangadex.org/chapter/c780a907-8cf7-4d64-97fd-750519f8ff79", Settings: &Settings{Language: "en"}}))
 	if _, err := m.FetchTitle(); err != nil {
 		t.Fatal(err)
 	}

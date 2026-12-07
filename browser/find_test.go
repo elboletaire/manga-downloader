@@ -39,6 +39,8 @@ func TestFindBrowser(t *testing.T) {
 		host  browserHost
 		want  string
 		fails bool
+		// noBrowser also requires ErrNoBrowser, not just any error
+		noBrowser bool
 	}{
 		{
 			name: "linux chromium on PATH is picked before brave",
@@ -61,9 +63,10 @@ func TestFindBrowser(t *testing.T) {
 			want: "/usr/bin/google-chrome",
 		},
 		{
-			name:  "linux nothing installed",
-			host:  fakeHost("linux", nil),
-			fails: true,
+			name:      "linux nothing installed",
+			host:      fakeHost("linux", nil),
+			fails:     true,
+			noBrowser: true,
 		},
 		{
 			name: "darwin chromedp's chromium comes first",
@@ -137,9 +140,10 @@ func TestFindBrowser(t *testing.T) {
 			want: `C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe`,
 		},
 		{
-			name:  "windows nothing installed",
-			host:  fakeHost("windows", winEnv),
-			fails: true,
+			name:      "windows nothing installed",
+			host:      fakeHost("windows", winEnv),
+			fails:     true,
+			noBrowser: true,
 		},
 		{
 			name: "override wins over installed browsers",
@@ -166,6 +170,9 @@ func TestFindBrowser(t *testing.T) {
 				if err == nil {
 					t.Fatalf("expected an error, got %q", got)
 				}
+				if tt.noBrowser && !errors.Is(err, ErrNoBrowser) {
+					t.Errorf("error = %v, want ErrNoBrowser", err)
+				}
 				return
 			}
 			if err != nil {
@@ -175,13 +182,6 @@ func TestFindBrowser(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
-	}
-}
-
-func TestFindBrowserNoneIsErrNoBrowser(t *testing.T) {
-	_, err := findBrowser(fakeHost("linux", nil))
-	if !errors.Is(err, ErrNoBrowser) {
-		t.Fatalf("got %v, want ErrNoBrowser", err)
 	}
 }
 

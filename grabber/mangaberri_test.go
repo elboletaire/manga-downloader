@@ -87,9 +87,16 @@ func TestMangaberri(t *testing.T) {
 }
 
 func TestMangaberriReaderPages(t *testing.T) {
-	m := PlainHTML{
-		site: SiteSelector{Image: ".reader-pages img"},
+	var site SiteSelector
+	for _, s := range plainHTMLSelectors {
+		if s.Rows == "#chapters-panel a[data-chapter-group]" {
+			site = s
+		}
 	}
+	if site.Rows == "" {
+		t.Fatal("no mangaberri.com selector in plainHTMLSelectors")
+	}
+	m := PlainHTML{Grabber: &Grabber{URL: "https://mangaberri.com/title/dai-dark"}, site: site}
 	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 1, Title: "Chapter 1"}}, docFromHTML(t, mangaberriReaderHTML))
 
 	if chapter.PagesCount != 3 {
