@@ -85,15 +85,6 @@ func TestURLVolume(t *testing.T) {
 	}
 }
 
-func TestVolumeOf(t *testing.T) {
-	if got := VolumeOf(&Chapter{Volume: 4}); got != 4 {
-		t.Errorf("VolumeOf(Chapter) = %d, want 4", got)
-	}
-	if got := VolumeOf(&MangadexChapter{Chapter{Volume: 2}, "id"}); got != 2 {
-		t.Errorf("VolumeOf(MangadexChapter) = %d, want 2", got)
-	}
-}
-
 func TestMangadexFetchChaptersVolumes(t *testing.T) {
 	const id = "a1c7c817-4e59-43b7-9365-09675a149a6f"
 	mux := http.NewServeMux()

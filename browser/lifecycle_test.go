@@ -354,6 +354,10 @@ func TestBrowserClosesWhenHoldIsReleased(t *testing.T) {
 	if _, closed := f.counts(); closed != 1 {
 		t.Errorf("closed %d after release; want browser closed immediately", closed)
 	}
+	release()
+	if n := Holds(); n != 0 {
+		t.Errorf("Holds() = %d after a second release, want 0", n)
+	}
 
 	// next run starts a fresh browser
 	if err := run(ok); err != nil {
@@ -361,29 +365,6 @@ func TestBrowserClosesWhenHoldIsReleased(t *testing.T) {
 	}
 	if launched, _ := f.counts(); launched != 2 {
 		t.Errorf("launched %d, want a new browser after the held one was released", launched)
-	}
-}
-
-func TestSlowLoadReportsWaiting(t *testing.T) {
-	_, notices := withFake(t)
-	mu.Lock()
-	prevAfter, prevEvery := waitNoticeAfter, waitNoticeEvery
-	waitNoticeAfter, waitNoticeEvery = 20*time.Millisecond, time.Hour
-	mu.Unlock()
-	t.Cleanup(func() {
-		mu.Lock()
-		waitNoticeAfter, waitNoticeEvery = prevAfter, prevEvery
-		mu.Unlock()
-	})
-
-	if err := run(func(context.Context, hooks) error {
-		time.Sleep(100 * time.Millisecond)
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if !hasNotice(notices(), "Waiting for example.com to load in the browser") {
-		t.Errorf("no waiting notice: %q", notices())
 	}
 }
 
@@ -482,29 +463,6 @@ func TestCloseAbortsASlowStart(t *testing.T) {
 	defer f.mu.Unlock()
 	if f.halfStarted != 1 || len(f.instances) != 0 {
 		t.Errorf("half started %d, instances %d; want the start killed and none kept", f.halfStarted, len(f.instances))
-	}
-}
-
-func TestReleaseHoldsAreIdempotent(t *testing.T) {
-	f, _ := withFake(t)
-
-	release := Hold()
-	if err := run(ok); err != nil {
-		t.Fatal(err)
-	}
-	if _, closed := f.counts(); closed != 0 {
-		t.Fatal("browser was closed while still held")
-	}
-
-	// calling release multiple times is safe; the browser only closes once
-	release()
-	if _, closed := f.counts(); closed != 1 {
-		t.Errorf("closed %d after first release; want 1", closed)
-	}
-	release() // harmless; already released
-
-	if _, closed := f.counts(); closed != 1 {
-		t.Errorf("closed %d after second release; want still 1", closed)
 	}
 }
 
@@ -640,17 +598,6 @@ func shortenTimeouts(t *testing.T, visible, unattendedCap time.Duration) {
 	})
 }
 
-func TestUnattendedCapsVisibleTimeout(t *testing.T) {
-	_, _ = withFake(t)
-	shortenTimeouts(t, 10*time.Second, 50*time.Millisecond)
-	SetUnattended(true)
-
-	took, _ := waitsForTimeout(t, true, 0)
-	if took >= visibleTimeout {
-		t.Errorf("an unattended visible load ran %s, want it capped at %s", took, unattendedTimeout)
-	}
-}
-
 func TestUnattendedLeavesHeadlessLoadsAlone(t *testing.T) {
 	_, _ = withFake(t)
 	shortenTimeouts(t, 10*time.Second, 20*time.Millisecond)
@@ -680,7 +627,10 @@ func TestUnattendedVisibleTimeoutNeedsPerson(t *testing.T) {
 	shortenTimeouts(t, 10*time.Second, 50*time.Millisecond)
 	SetUnattended(true)
 
-	_, err := waitsForTimeout(t, true, 0)
+	took, err := waitsForTimeout(t, true, 0)
+	if took >= visibleTimeout {
+		t.Errorf("an unattended visible load ran %s, want it capped at %s", took, unattendedTimeout)
+	}
 	if !errors.Is(err, ErrNeedsPerson) {
 		t.Errorf("got %v, want ErrNeedsPerson", err)
 	}

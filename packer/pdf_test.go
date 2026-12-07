@@ -180,17 +180,8 @@ func TestPDFPageSizeScalesOversizedWebtoon(t *testing.T) {
 	}
 }
 
-func TestPageFormatsConvertsAVIFAndWebPForPDF(t *testing.T) {
-	always, whenSmaller := pageFormats(FormatPDF, grabber.ConvertFormats{}, false)
-	if !always.Has(grabber.ConvertAVIF) || !always.Has(grabber.ConvertWebP) {
-		t.Fatalf("pageFormats(FormatPDF) always = %v, want avif and webp", always)
-	}
-	if len(whenSmaller) != 0 {
-		t.Fatalf("whenSmaller = %v, want empty when compress=false", whenSmaller)
-	}
-}
-
 func TestPackSingleBundleVolumePDFWithAVIFAndWebP(t *testing.T) {
+	warnings := captureWarnings(t)
 	avif := avifBytes(t, gradientImage(8, 8))
 	png := pngBytes(t, gradientImage(8, 12))
 	chapters := []*DownloadedChapter{
@@ -241,6 +232,9 @@ func TestPackSingleBundleVolumePDFWithAVIFAndWebP(t *testing.T) {
 		t.Errorf("PackVolume = %q, want %q", volName, "Test Series Vol. 01 (1-2).pdf")
 	}
 	verifyPDF(t, filepath.Join(dir, volName))
+	if len(*warnings) != 0 {
+		t.Errorf("warnings = %q, want every page converted and embedded", *warnings)
+	}
 }
 
 func TestArchivePDFSkipsUnsupportedAndFailsWhenEmpty(t *testing.T) {

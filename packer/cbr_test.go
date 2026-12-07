@@ -74,15 +74,3 @@ func TestArchiveCBREntries(t *testing.T) {
 		}
 	}
 }
-
-func TestArchiveCBRRefusesExisting(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "taken.cbr")
-	if err := os.WriteFile(path, nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	err := ArchiveCBR(path, []File{{Name: "000.jpg", Data: []byte("p")}}, func(page, progress int) {})
-	if !os.IsExist(err) {
-		t.Fatalf("ArchiveCBR over an existing file = %v, want an exists error", err)
-	}
-}

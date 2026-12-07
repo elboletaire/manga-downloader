@@ -80,13 +80,6 @@ func TestResolveUntypedFlagsKeepFileDefaults(t *testing.T) {
 	}
 }
 
-func TestResolveSeriesFolderOnByDefault(t *testing.T) {
-	r := resolveOne(t, mustParse(t, "series:\n  - https://a.example\n"), nil)
-	if r.Err != nil || !r.Settings.SeriesFolder {
-		t.Errorf("entry = %+v, want series folder on", r)
-	}
-}
-
 func TestResolveSeriesFolderOff(t *testing.T) {
 	r := resolveOne(t, mustParse(t, "defaults:\n  series-folder: false\nseries:\n  - https://a.example\n"), nil)
 	if r.Err != nil || r.Settings.SeriesFolder {
@@ -337,14 +330,6 @@ func TestResolveOutputDirOfRelativeFileIsAbsolute(t *testing.T) {
 	}
 	if want := filepath.Join(wd, "out"); rs[0].Settings.OutputDir != want {
 		t.Errorf("output-dir = %q, want %q", rs[0].Settings.OutputDir, want)
-	}
-}
-
-func TestResolveEmptyOutputDirIsEntryError(t *testing.T) {
-	f := mustParse(t, "series:\n  - url: https://a.example\n    output-dir: \"\"\n")
-	r := resolveOne(t, f, nil)
-	if r.Err == nil || r.Err.Reason() != `setting "output-dir" has no value` {
-		t.Errorf("entry error = %+v", r.Err)
 	}
 }
 

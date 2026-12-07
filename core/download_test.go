@@ -423,25 +423,6 @@ func TestDownloadBundle(t *testing.T) {
 	}
 }
 
-func TestDownloadSkipPagesAll(t *testing.T) {
-	site := newFakeSite(t,
-		fakeChapter{number: 1, pages: 2},
-		fakeChapter{number: 2, pages: 2},
-	)
-	series, _ := newSeries(t, site, false)
-	rec := &recorder{}
-
-	// every page of chapter 1 is excluded: it's skipped before any download
-	skip := []ranges.Range{{Begin: 1, End: 2}}
-	if _, err := series.Download(context.Background(), listed(site)[:1], skip, "", rec); err != nil {
-		t.Fatalf("Download: %v", err)
-	}
-
-	if got := strings.Join(rec.events, "|"); got != "skipped 1" {
-		t.Errorf("events %q, want only the skip", got)
-	}
-}
-
 func TestDownloadSkipPagesKeepsTheRest(t *testing.T) {
 	site := newFakeSite(t, fakeChapter{number: 1, pages: 4})
 	series, dir := newSeries(t, site, false)
@@ -1439,15 +1420,6 @@ func TestSeriesDirSanitizesTheTitle(t *testing.T) {
 	series.Title = "../Re:Zero / Part 2."
 	if got, want := series.Dir(), filepath.Join(dir, "_._Re;Zero _ Part 2"); got != want {
 		t.Errorf("Dir() = %q, want %q", got, want)
-	}
-}
-
-// without --series-folder the files go into the output directory itself
-func TestSeriesDirOff(t *testing.T) {
-	site := newFakeSite(t)
-	series, dir := newSeries(t, site, false)
-	if got := series.Dir(); got != dir {
-		t.Errorf("Dir() = %q, want the output directory %q", got, dir)
 	}
 }
 

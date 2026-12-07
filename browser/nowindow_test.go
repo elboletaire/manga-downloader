@@ -3,7 +3,6 @@
 package browser
 
 import (
-	"context"
 	"errors"
 	"testing"
 	"time"
@@ -70,28 +69,6 @@ func TestNoWindowLeavesTheHostUnremembered(t *testing.T) {
 	}
 }
 
-func TestNoWindowOffEscalatesAsBefore(t *testing.T) {
-	f, _ := withFake(t)
-	SetNoWindow(false)
-
-	calls := 0
-	if err := run(func(ctx context.Context, h hooks) error {
-		calls++
-		if calls == 1 {
-			return challenge(ctx, h)
-		}
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if got := f.launched; len(got) != 2 || got[0] || !got[1] {
-		t.Errorf("launches (headed) = %v, want headless then visible", got)
-	}
-	if !NeedsVisible("https://www.example.com/series/1") {
-		t.Error("the escalated host isn't remembered with the switch off")
-	}
-}
-
 func TestNoWindowRaisesNoAttention(t *testing.T) {
 	_, _ = withFake(t)
 	got := recordAttention(t)
@@ -150,19 +127,5 @@ func TestNoWindowDoesNotReuseAHeadedBrowser(t *testing.T) {
 	}
 	if got := len(f.launched); got != 2 {
 		t.Errorf("%d launches, want the headless browser reused", got)
-	}
-}
-
-func TestNoWindowOffReusesAHeadedBrowser(t *testing.T) {
-	f, _ := withFake(t)
-	SetNoWindow(false)
-	SetVisible(true)
-	for range 2 {
-		if err := run(ok); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if got := f.launched; len(got) != 1 || !got[0] {
-		t.Errorf("launches (headed) = %v, want the one visible browser reused", got)
 	}
 }

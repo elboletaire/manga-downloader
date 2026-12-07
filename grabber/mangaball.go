@@ -40,11 +40,6 @@ var mangaballChapterRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?mangaball\.
 // mangaballNetRe matches the host of mangaball.net URLs
 var mangaballNetRe = regexp.MustCompile(`(?i)//(?:www\.)?mangaball\.net`)
 
-// mangaballChapterURL checks if the URL is a chapter URL.
-func mangaballChapterURL(url string) bool {
-	return mangaballChapterRe.MatchString(url)
-}
-
 // mangaballMaxConcurrency caps the user's concurrency: the image CDN answers
 // 429 to bursts, and these values downloaded whole series cleanly.
 var mangaballMaxConcurrency = MaxConcurrency{Chapters: 1, Pages: 2}

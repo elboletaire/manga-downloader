@@ -6,12 +6,20 @@ on:
     branches: [master]
     paths-ignore:
       - '**.md'
-      - 'assets/**'
+      # assets/brand is imported by the frontend (Mascot.tsx), so it stays a
+      # trigger; the other asset folders are not GUI inputs
+      - 'assets/demos/**'
+      - 'assets/screenshots/**'
+      - 'assets/sonor/**'
       - 'website/**'
   pull_request:
     paths-ignore:
       - '**.md'
-      - 'assets/**'
+      # assets/brand is imported by the frontend (Mascot.tsx), so it stays a
+      # trigger; the other asset folders are not GUI inputs
+      - 'assets/demos/**'
+      - 'assets/screenshots/**'
+      - 'assets/sonor/**'
       - 'website/**'
 
 permissions:

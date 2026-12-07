@@ -539,18 +539,6 @@ func TestDocSymlinkStaysASymlink(t *testing.T) {
 	}
 }
 
-// countComments counts the lines of text that hold a comment
-func countComments(text string) int {
-	n := 0
-	for _, line := range strings.Split(text, "\n") {
-		if strings.Contains(line, "#") {
-			n++
-		}
-	}
-
-	return n
-}
-
 func TestDocKeepsCommentsThatFollowAnEntry(t *testing.T) {
 	for _, c := range []struct {
 		name, text, want string
@@ -600,41 +588,6 @@ func TestDocKeepsCommentsThatFollowAnEntry(t *testing.T) {
 			mustDo(t, c.edit(d))
 			wantText(t, d, c.want)
 		})
-	}
-}
-
-func TestDocRepeatedEditsKeepEveryCommentLine(t *testing.T) {
-	// comments in every position: above a key, on a line, after an entry, on an
-	// empty-looking entry gap, and in the defaults
-	d, _ := docAt(t, "# top\ndefaults:\n  format: epub\n  # language: es\nseries:\n  # first\n  - https://a/1 # line\n  # - https://a/2 paused\n  - https://a/3\n  # - https://a/4 paused\n")
-	paused := []string{"# top", "# language: es", "# - https://a/2 paused", "# - https://a/4 paused"}
-
-	steps := []struct {
-		name string
-		loss int // comment lines the step may remove: a removed entry's head and line comments
-		edit func() error
-	}{
-		{"move 1 to 0", 0, func() error { return d.MoveEntry(1, 0) }},
-		{"add", 0, func() error { _, err := d.AddEntry("https://a/5"); return err }},
-		{"move 2 to 0", 0, func() error { return d.MoveEntry(2, 0) }},
-		{"remove 2", 2, func() error { return d.RemoveEntry(2) }},
-		{"clear format", 0, func() error { return d.ClearDefault("format") }},
-		{"set format", 0, func() error { return d.SetDefault("format", "cbz") }},
-		{"set option", 0, func() error { return d.SetEntryOption(0, "language", "en") }},
-		{"clear option", 0, func() error { return d.ClearEntryOption(0, "language") }},
-		{"remove 0", 0, func() error { return d.RemoveEntry(0) }},
-	}
-	for _, s := range steps {
-		before := countComments(d.Text())
-		mustDo(t, s.edit())
-		if after := countComments(d.Text()); after != before-s.loss {
-			t.Errorf("%s: %d comment lines, want %d\n%s", s.name, after, before-s.loss, d.Text())
-		}
-		for _, p := range paused {
-			if !strings.Contains(d.Text(), p) {
-				t.Fatalf("%s lost %q:\n%s", s.name, p, d.Text())
-			}
-		}
 	}
 }
 

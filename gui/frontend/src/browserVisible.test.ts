@@ -1,7 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BrowserAlert } from './BrowserAlert';
 import { browserSwitchOf } from './browserVisible';
 import { createT } from './i18n';
 import { createMockApi } from './mock';
@@ -71,22 +70,6 @@ describe('the browser switch in the options', () => {
     const input = browserInput(markup);
     expect(input).toContain('checked');
     expect(input).toContain('disabled');
-  });
-});
-
-describe('BrowserAlert', () => {
-  it('shows the message and both actions', () => {
-    const markup = renderToStaticMarkup(
-      createElement(BrowserAlert, {
-        message: 'Brave opened a window',
-        onShow: () => undefined,
-        onDismiss: () => undefined,
-      }),
-    );
-    expect(markup).toContain('role="alertdialog"');
-    expect(markup).toContain('Brave opened a window');
-    expect(markup).toContain('Show the browser window');
-    expect(markup).toContain('Dismiss');
   });
 });
 

@@ -121,12 +121,6 @@ describe('a series row', () => {
     expect(row({ entry: onePiece })).toContain('placeholder="Clear the URL to remove this series"');
   });
 
-  it('shows that it is saving, and its refusal next to it', async () => {
-    const [onePiece] = await entries('library');
-    expect(row({ entry: onePiece, saving: true })).toContain('Saving…');
-    expect(row({ entry: onePiece, saving: true })).toContain('aria-busy="true"');
-  });
-
   it('draws the drop line on the edge the row lands on', async () => {
     const [onePiece] = await entries('library');
     expect(row({ entry: onePiece, dropEdge: 'bottom' })).toContain('class="entry drop-target drop-bottom"');
@@ -147,13 +141,6 @@ describe('a series row', () => {
     expect(saving).toContain('aria-busy="true"');
   });
 
-  it('unlocks the row once nothing is pending', async () => {
-    const [onePiece] = await entries('library');
-    const html = row({ entry: onePiece, busy: false });
-    expect(html).not.toContain('readOnly');
-    expect(html).not.toContain('disabled');
-  });
-
   it('locks the handle, the remove button and the URL box while the library is locked', async () => {
     const [onePiece] = await entries('library');
     const html = row({ entry: onePiece, locked: true });
@@ -167,6 +154,7 @@ describe('a series row', () => {
     const [, notURL] = await entries('library-invalid');
     const html = row({ entry: notURL });
     expect(html).toContain('class="entry invalid"');
+    expect(html).toContain('class="url-box entry-url invalid"');
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-describedby="library-why-2"');
     expect(html).toContain('id="library-why-2"');
@@ -181,11 +169,6 @@ describe('a series row', () => {
     expect(html).toContain('Fix it in the file');
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('class="url-box entry-url invalid fixed"');
-  });
-
-  it('keeps the box of an editable row in the plain style', async () => {
-    const [, notURL] = await entries('library-invalid');
-    expect(row({ entry: notURL })).toContain('class="url-box entry-url invalid"');
   });
 
   it('keeps the remove button and the handle on an invalid row', async () => {

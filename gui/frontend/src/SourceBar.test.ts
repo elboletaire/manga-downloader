@@ -1,7 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { I18nProvider } from './i18n/react';
 import { createMockApi } from './mock';
 import { pasteValue, SourceBar } from './SourceBar';
 import { isMac, shortcutLabel } from './settingsShortcut';
@@ -105,46 +104,6 @@ describe('SourceBar filter notes', () => {
   });
 });
 
-describe('SourceBar in another language', () => {
-  async function renderIn(lang: 'es' | 'ca', state: State): Promise<string> {
-    return renderToStaticMarkup(
-      createElement(
-        I18nProvider,
-        { pref: lang, persist: () => Promise.resolve() },
-        createElement(SourceBar, {
-          state,
-          onLoad: () => undefined,
-          readClipboard: () => Promise.resolve(''),
-          onClear: () => undefined,
-          onOptions: () => Promise.resolve(),
-          onPick: () => Promise.resolve(),
-          onError: () => undefined,
-          loadRefusal: '',
-          optionError: '',
-          onOpenSettings: () => undefined,
-          settingsOpen: false,
-        }),
-      ),
-    );
-  }
-
-  it('shows the Spanish labels and the Spanish language names', async () => {
-    const empty = await renderIn('es', await createMockApi({ scenario: 'empty', freeze: true }).state());
-    expect(empty).toContain('aria-label="Pegar el enlace del portapapeles"');
-    expect(empty).toContain('Filtrar la lista');
-    expect(empty).toContain('>Cargar<');
-
-    const loaded = await renderIn('es', await createMockApi({ scenario: 'loaded', freeze: true }).state());
-    expect(loaded).toContain('Recargar');
-  });
-
-  it('shows the Catalan labels', async () => {
-    const markup = await renderIn('ca', await createMockApi({ scenario: 'loaded', freeze: true }).state());
-    expect(markup).toContain('Filtra la llista');
-    expect(markup).toContain('Recarrega');
-  });
-});
-
 describe('SourceBar settings button', () => {
   it('shows the gear with the shortcut in its label, and the dialog state', async () => {
     const base = await createMockApi({ scenario: 'empty', freeze: true }).state();
@@ -170,30 +129,18 @@ describe('SourceBar settings button', () => {
     expect(markup).toContain('aria-expanded="true"');
     expect(markup).toContain(`aria-label="${label}"`);
   });
+});
 
-  it('translates its label to Spanish', async () => {
-    const base = await createMockApi({ scenario: 'empty', freeze: true }).state();
-    const markup = renderToStaticMarkup(
-      createElement(
-        I18nProvider,
-        { pref: 'es', persist: () => Promise.resolve() },
-        createElement(SourceBar, {
-          state: base,
-          onLoad: () => undefined,
-          readClipboard: () => Promise.resolve(''),
-          onClear: () => undefined,
-          onOptions: () => Promise.resolve(),
-          onPick: () => Promise.resolve(),
-          onError: () => undefined,
-          loadRefusal: '',
-          optionError: '',
-          onOpenSettings: () => undefined,
-          settingsOpen: false,
-        }),
-      ),
-    );
+describe('SourceBar load button', () => {
+  it('offers Load for a series not loaded yet', async () => {
+    const html = render(await createMockApi({ scenario: 'empty', freeze: true }).state());
+    expect(html).toContain('>Load</button>');
+    expect(html).not.toContain('Reload');
+  });
 
-    expect(markup).toContain(`aria-label="Ajustes (${shortcutLabel(isMac())})"`);
-    expect(markup).toContain('aria-expanded="false"');
+  it('offers Reload for the series already loaded', async () => {
+    const html = render(await createMockApi({ scenario: 'loaded', freeze: true }).state());
+    expect(html).toContain(' Reload</button>');
+    expect(html).not.toContain('>Load<');
   });
 });

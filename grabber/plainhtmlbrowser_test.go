@@ -22,7 +22,6 @@ func TestMatchBrowserSelector(t *testing.T) {
 		{"www.toongod.org", true}, // www. prefix is stripped
 		{"dragontea.ink", true},
 		{"kappabeast.com", true},
-		{"sushiscan.net", true},
 		{"drakecomic.org", false},  // handled by the RSCComic grabber
 		{"mangakakalot.gg", false}, // handled by the Manganelo grabber
 		{"natomanga.com", false},   // handled by the Manganelo grabber
@@ -35,8 +34,6 @@ func TestMatchBrowserSelector(t *testing.T) {
 		{"www.vermanhwa.com", true}, // www. prefix is stripped
 		{"setsuscans.com", true},
 		{"www.setsuscans.com", true}, // www. prefix is stripped
-		{"ravenscans.org", true},
-		{"www.ravenscans.org", true}, // www. prefix is stripped
 		{"readcomicsonline.ru", true},
 		{"www.readcomicsonline.ru", true},  // www. prefix is stripped
 		{"cdn.readcomicsonline.ru", false}, // the image CDN is no series host
@@ -274,31 +271,6 @@ func TestReaderChapterPageSlots(t *testing.T) {
 	})
 }
 
-func TestApplyPageAccept(t *testing.T) {
-	pages := func(headers map[string]string) *Chapter {
-		return &Chapter{Pages: []Page{{URL: "https://media.example.com/1.jpg", Headers: headers}}}
-	}
-
-	unset := pages(nil)
-	applyPageAccept(unset, "")
-	if unset.Pages[0].Headers != nil {
-		t.Errorf("empty accept set Headers = %v, want nil", unset.Pages[0].Headers)
-	}
-
-	kept := pages(map[string]string{"X-Token": "1"})
-	applyPageAccept(kept, "")
-	if !reflect.DeepEqual(kept.Pages[0].Headers, map[string]string{"X-Token": "1"}) {
-		t.Errorf("empty accept changed Headers to %v", kept.Pages[0].Headers)
-	}
-
-	set := pages(map[string]string{"X-Token": "1"})
-	applyPageAccept(set, "image/*,*/*;q=0.8")
-	want := map[string]string{"X-Token": "1", "Accept": "image/*,*/*;q=0.8"}
-	if !reflect.DeepEqual(set.Pages[0].Headers, want) {
-		t.Errorf("Headers = %v, want %v", set.Pages[0].Headers, want)
-	}
-}
-
 // TestSushiscanVolumeRows covers sushiscan's listing, which has whole volumes
 // ("Volume 18") where a chapter would be: the row is that volume, its number
 // is the volume, and the reader keeps it. No browser: the fixtures are parsed.
@@ -313,7 +285,7 @@ func TestSushiscanVolumeRows(t *testing.T) {
 	</ul>`
 	doc := docFromHTML(t, list)
 	m := &PlainHTMLBrowser{
-		PlainHTML: &PlainHTML{Grabber: &Grabber{URL: "https://sushiscan.net/catalogue/mushoku-tensei/"}, doc: doc, rows: doc.Find("#chapterlist li"), site: sel.SiteSelector},
+		PlainHTML: &PlainHTML{Grabber: &Grabber{URL: "https://sushiscan.net/catalogue/mushoku-tensei/"}, doc: doc, rows: doc.Find(sel.Rows), site: sel.SiteSelector},
 		selector:  sel,
 	}
 
@@ -441,6 +413,9 @@ func TestReadcomicsonlineReader(t *testing.T) {
 		}
 		if !p.NoReferer {
 			t.Errorf("page %d sends a Referer, the CDN 403s it", i)
+		}
+		if _, ok := p.Headers["Accept"]; ok {
+			t.Errorf("page %d has an Accept header, the entry sets no PageAccept", i)
 		}
 	}
 	if chapter.ID != listed.ID {

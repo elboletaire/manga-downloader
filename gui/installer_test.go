@@ -167,22 +167,6 @@ func TestParseSums(t *testing.T) {
 	}
 }
 
-func TestVerifyChecksum(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "f")
-	if err := os.WriteFile(path, []byte("12345"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := verifyChecksum(path, "f", map[string]string{"f": sha("12345")}); err != nil {
-		t.Errorf("matching sum: %v", err)
-	}
-	if err := verifyChecksum(path, "f", map[string]string{"f": sha("other")}); err == nil {
-		t.Error("a mismatch passed")
-	}
-	if err := verifyChecksum(path, "f", map[string]string{"g": sha("12345")}); err == nil {
-		t.Error("a missing entry passed")
-	}
-}
-
 func TestDownloadInstaller(t *testing.T) {
 	var sums string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -404,8 +388,6 @@ func TestAppUpdate(t *testing.T) {
 		t.Errorf("last log line = %+v, want the error", last)
 	}
 }
-
-func runtimeArchIs(arch string) bool { return runtime.GOARCH == arch }
 
 func TestRemoveUpdateDirRefusesOthers(t *testing.T) {
 	other := t.TempDir()

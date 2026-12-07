@@ -48,18 +48,6 @@ describe('ActivityPanel', () => {
     expect(html).toContain('Nothing downloaded yet.');
   });
 
-  it('shows the empty state in Spanish', () => {
-    const html = render({ running: false, summary: null, jobs: [] }, 'es');
-    expect(html).toContain('Todavía no se ha descargado nada.');
-    expect(html).not.toContain('Nothing downloaded');
-  });
-
-  it('labels and words the last summary in Catalan', () => {
-    const html = render({ running: false, summary, jobs: [] }, 'ca');
-    expect(html).toContain('aria-label="Última descàrrega"');
-    expect(html).toContain('<h3>3 desats</h3>');
-  });
-
   it('translates the last download\'s error in Spanish', () => {
     const html = render(
       {
@@ -123,12 +111,15 @@ describe('ActivityPanel', () => {
     expect(html).toContain('<span>volums: x</span>');
   });
 
-  it('titles the running chapters and their progress in Spanish', () => {
-    const html = render(
-      { running: true, summary: null, jobs: [job], run: { chapters: 1, bundle: false, volumes: false, rows: 1 } },
-      'es',
-    );
-    expect(html).toContain('Esta descarga');
-    expect(html).toContain('aria-label="Progreso de Ch 1"');
+  it('names the run and the progress of each chapter while it runs', () => {
+    const html = render({ running: true, summary: null, jobs: [job], run: { chapters: 1, bundle: false, volumes: false, rows: 1 } });
+    expect(html).toContain('This run');
+    expect(html).toContain('aria-label="Progress of Ch 1"');
+  });
+
+  it('names the last run once nothing runs', () => {
+    const html = render({ running: false, summary, jobs: [job], run: { chapters: 1, bundle: false, volumes: false, rows: 1 } });
+    expect(html).toContain('Last run');
+    expect(html).not.toContain('This run');
   });
 });

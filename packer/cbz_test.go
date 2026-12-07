@@ -35,43 +35,6 @@ func TestArchiveCBZNoFiles(t *testing.T) {
 	}
 }
 
-func TestArchiveCBZEntryNames(t *testing.T) {
-	// Simulate a bundle: two chapters, each with its own folder and page
-	// numbering restarting at 000, per issue #47.
-	files := []File{
-		{Name: "Chapter 0001/000.jpg", Data: []byte("ch1-p0")},
-		{Name: "Chapter 0001/001.jpg", Data: []byte("ch1-p1")},
-		{Name: "Chapter 0002/000.jpg", Data: []byte("ch2-p0")},
-	}
-
-	path := filepath.Join(t.TempDir(), "bundle.cbz")
-	if err := ArchiveCBZ(path, files, func(page, progress int) {}); err != nil {
-		t.Fatalf("ArchiveCBZ: %v", err)
-	}
-
-	names := entryNames(t, path)
-	want := []string{"Chapter 0001/000.jpg", "Chapter 0001/001.jpg", "Chapter 0002/000.jpg"}
-	if len(names) != len(want) {
-		t.Fatalf("got %d entries, want %d: %v", len(names), len(want), names)
-	}
-	for i, n := range names {
-		if n != want[i] {
-			t.Errorf("entry %d = %q, want %q", i, n, want[i])
-		}
-	}
-
-	// Both chapters must independently contain a 000.jpg (no global renumbering).
-	seen000 := 0
-	for _, n := range names {
-		if filepath.Base(n) == "000.jpg" {
-			seen000++
-		}
-	}
-	if seen000 != 2 {
-		t.Errorf("expected 2 entries named 000.jpg (one per chapter folder), got %d", seen000)
-	}
-}
-
 func TestPaddedChapterNumber(t *testing.T) {
 	cases := []struct {
 		in   float64

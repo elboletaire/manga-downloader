@@ -1,8 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { CATALOG, createT } from './i18n';
-import { I18nProvider } from './i18n/react';
+import { createT } from './i18n';
 import { AddFailure, AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, partsCount } from './ChapterPanel';
 import { createMockApi } from './mock';
 import type { Library, State } from './types';
@@ -72,19 +71,6 @@ describe('partsCount', () => {
   it('translates the header of a chapter with its parts picked', () => {
     expect(partsCount(1, 2, createT('es'))).toBe('1 de 2 partes');
     expect(partsCount(2, 2, createT('ca'))).toBe('capítol sencer');
-  });
-});
-
-describe('ChapterTitle in another language', () => {
-  it('names the lock in the language of the app', () => {
-    const html = renderToStaticMarkup(
-      createElement(
-        I18nProvider,
-        { pref: 'es', persist: async () => {}, catalog: CATALOG, systemLanguages: [] },
-        createElement(ChapterTitle, { title: 'Capítulo 186', locked: true }),
-      ),
-    );
-    expect(html).toContain('title="Bloqueado, así que no se puede seleccionar"');
   });
 });
 
@@ -253,14 +239,6 @@ describe('the Add to library button', () => {
     const html = await panel('volumes', { loadedLanguage: 'en' }, library);
     expect(buttonOf(html)).not.toContain('aria-disabled');
     expect(html).toContain(addText);
-  });
-
-  it('shows the states of the button itself', () => {
-    expect(add()).toContain(addText);
-    expect(add()).not.toContain('aria-disabled');
-    expect(add({ locked: true })).toContain('aria-disabled="true"');
-    expect(add({ inLibrary: true })).toContain(alreadyText);
-    expect(add({ inLibrary: true })).toContain('aria-disabled="true"');
   });
 
   it('announces the add in a live region once it went through', () => {

@@ -198,6 +198,9 @@ func TestParseEntryWithoutURL(t *testing.T) {
 	if want := "series.yaml:2: series 1: has no url"; f.Series[0].Err.Error() != want {
 		t.Errorf("Error() = %q, want %q", f.Series[0].Err.Error(), want)
 	}
+	if want := "series.yaml:4: series 3: has no url"; f.Series[2].Err.Error() != want {
+		t.Errorf("null item Error() = %q, want %q", f.Series[2].Err.Error(), want)
+	}
 }
 
 func TestParseTrimsURL(t *testing.T) {
@@ -247,24 +250,6 @@ func TestParseDuplicateKey(t *testing.T) {
 	fileError(t, err, `series.yaml:2: duplicate key "series"`)
 }
 
-func TestParseOneBadEntryAmongGood(t *testing.T) {
-	data := "series:\n  - url: https://a.example\n    formt: epub\n  - https://b.example\n"
-	f, err := Parse([]byte(data), "series.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(f.Series) != 2 {
-		t.Fatalf("series = %d, want 2", len(f.Series))
-	}
-	if f.Series[1].Err != nil || f.Series[1].URL != "https://b.example" {
-		t.Errorf("good entry = %+v", f.Series[1])
-	}
-	bad := f.Series[0].Err
-	if bad == nil || bad.Index != 1 || bad.Line != 3 || bad.URL != "https://a.example" || bad.Key != "formt" {
-		t.Errorf("bad entry error = %+v", bad)
-	}
-}
-
 func TestParseSecondDocument(t *testing.T) {
 	_, err := Parse([]byte("series: []\n---\nseries: []\n"), "series.yaml")
 	// the line is the separator's: the second document starts there
@@ -297,16 +282,6 @@ func TestParseTrailingDocumentSeparator(t *testing.T) {
 		if err != nil || len(f.Series) != 1 {
 			t.Errorf("Parse(%q) = %+v, %v; want one entry", data, f, err)
 		}
-	}
-}
-
-func TestParseNullBareItemHasNoURL(t *testing.T) {
-	f, err := Parse([]byte("series:\n  - ~\n"), "series.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if e := f.Series[0].Err; e == nil || e.Error() != "series.yaml:2: series 1: has no url" {
-		t.Errorf("entry error = %v", e)
 	}
 }
 

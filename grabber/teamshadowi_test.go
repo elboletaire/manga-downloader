@@ -101,11 +101,15 @@ func TestTeamshadowiLinkedID(t *testing.T) {
 		if got := listedAt(ts, chapters); got != want {
 			t.Errorf("LinkedIndex(%s) names %q, want %q", link, got, want)
 		}
-		if want != "" {
-			chapter, err := ts.FetchChapter(chapters[0])
-			if err != nil || chapter.ID == "" {
-				t.Errorf("FetchChapter() ID %q, %v; want the listed ID", chapter.ID, err)
-			}
-		}
+	}
+
+	ts := &Teamshadowi{Grabber: &Grabber{URL: "https://team-shadowi.com" + series, Settings: &Settings{}}, data: data}
+	chapters, errs := ts.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	chapter, err := ts.FetchChapter(chapters[0])
+	if err != nil || chapter.ID != chapters[0].(*TeamshadowiChapter).ID || chapter.ID == "" {
+		t.Errorf("FetchChapter() ID %q, %v; want the listed ID", chapter.ID, err)
 	}
 }

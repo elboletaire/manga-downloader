@@ -4,6 +4,7 @@ package main
 
 import (
 	"errors"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -190,6 +191,8 @@ func TestUnmatchedFallback(t *testing.T) {
 		{"unlisted, all", "xx", listed, grabber.FilterAll, true},
 		{"unlisted, no current, no filter", "xx", plain, "", true},
 		{"unlisted, current", "xx", &grabber.FilterOptions{Values: []string{"en", "fr"}, Current: "fr"}, "fr", true},
+		// without a NoChaptersError the typed value is kept, as for a site that
+		// fails: only a load that matched nothing proves the language can't be used
 		{"site lists nothing", "xx", nil, "", false},
 		{"site lists no values", "xx", &grabber.FilterOptions{}, "", false},
 	}
@@ -436,14 +439,6 @@ func TestNoLanguageSiteLeavesTheSavedLanguageForTheNextSeries(t *testing.T) {
 	}
 	if got := len(a.ctrl.Chapters()); got != 3 {
 		t.Errorf("%d chapters for the next series, want 3", got)
-	}
-}
-
-func TestUnmatchedFallbackNeverDropsOnNoOptions(t *testing.T) {
-	// without a NoChaptersError the typed value is kept, as for a site that
-	// fails: only a load that matched nothing proves the language can't be used
-	if fallback, reset := unmatchedFallback("ca", nil); reset || fallback != "" {
-		t.Errorf("unmatchedFallback(ca, nil) = %q, %v, want no reset", fallback, reset)
 	}
 }
 
@@ -722,31 +717,6 @@ func TestLoadFiltersByGroupIgnoringCase(t *testing.T) {
 	}
 }
 
-// a group change on a site that lists every group re-filters the listing it
-// has, without asking the site for it again
-func TestGroupChangeIsAFilterOnAReusedSite(t *testing.T) {
-	c, identified := newGroupController(t)
-	if err := c.Load("https://example.com/manga/test"); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.Configure(func(s *grabber.Settings) { s.Scanlator = "Delta" }); err != nil {
-		t.Fatal(err)
-	}
-	if !c.Stale() {
-		t.Fatal("a changed group should make the list stale")
-	}
-
-	if err := c.Load("https://example.com/manga/test"); err != nil {
-		t.Fatal(err)
-	}
-	if *identified != 1 {
-		t.Errorf("the site was identified %d times, want 1: the group change reuses it", *identified)
-	}
-	if len(c.Chapters()) != 2 {
-		t.Errorf("%d chapters for Delta, want its 2", len(c.Chapters()))
-	}
-}
-
 func TestUnknownGroupFallsBackToAll(t *testing.T) {
 	c, _ := newGroupController(t)
 	if err := c.Configure(func(s *grabber.Settings) { s.Scanlator = "Omega" }); err != nil {
@@ -788,6 +758,23 @@ func TestChaptersCarryTheGroupWhenCopiesShareANumber(t *testing.T) {
 	for i, row := range rows {
 		if row.Group != want[i] {
 			t.Errorf("row %d group = %q, want %q", i, row.Group, want[i])
+		}
+	}
+
+	// a list without copies names no group
+	c, _, _ := newTestController(t, false, nil,
+		fakeChapter{number: 1, pages: 1, group: "Alpha"}, fakeChapter{number: 2, pages: 1, group: "Alpha"})
+	b := newApp(c, &fakeSink{}, filepath.Join(t.TempDir(), "gui.json"), "", "v1")
+	if err := b.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the load", func() bool { return !b.State().Loading })
+	if b.State().HasGroupDuplicates {
+		t.Error("a list without copies reports group copies")
+	}
+	for i, row := range b.Chapters() {
+		if row.Group != "" {
+			t.Errorf("row %d group = %q, want none without copies", i, row.Group)
 		}
 	}
 }

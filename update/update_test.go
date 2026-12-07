@@ -207,6 +207,17 @@ func TestNewer(t *testing.T) {
 		{current: "v1.12.0-3-gabc", latest: "v1.13.0", want: true},
 		{current: "develop", latest: "v1.13.0", wantErr: true},
 		{current: "v1.12.0", latest: "nightly", wantErr: true},
+		{current: "v1.12.9", latest: "v1.13.0", want: true},
+		{current: "v1.12.0", latest: "v2.0.0", want: true},
+		{current: "v23.0.0", latest: "v24.0.0", want: true},
+		{current: "1.12.0", latest: "v1.12.0"},
+		{current: "v1.13.0", latest: "v1.12.5"},
+		{current: "v1.12.0", latest: "v1.13.0-rc.1", want: true},
+		{current: "v1.12.0", latest: "v1.12.0+build.7"},
+		{current: "v1.12.0-3-gabc", latest: "v1.12.0"},
+		{current: "v1.12.0", latest: "v1.12.0-3-gabc"},
+		{current: "v1.12.0", latest: "v1.13", wantErr: true},
+		{current: "v1.12.0", latest: "vX.1.0", wantErr: true},
 	}
 	for _, tc := range cases {
 		got, err := Newer(tc.current, tc.latest)

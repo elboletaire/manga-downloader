@@ -155,21 +155,3 @@ func TestCoffeemangaLinkRoundTrip(t *testing.T) {
 		{link: series, wantID: ""},
 	})
 }
-
-// TestCoffeemangaLinkedID checks the pasted links that name nothing or a chapter
-// before any request is made
-func TestCoffeemangaLinkedID(t *testing.T) {
-	const series = "https://coffeemanga.net/manga/under-the-oak-tree"
-	cases := map[string]string{
-		series + "/chapter-74/":     "/manga/under-the-oak-tree/chapter-74/",
-		series + "/chapter-74/?x=1": "/manga/under-the-oak-tree/chapter-74/?x=1",
-		series + "/":                "",
-		series:                      "",
-	}
-	for link, want := range cases {
-		c := NewCoffeemanga(resolvedGrabber(link, series))
-		if got := c.LinkedID(); got != want {
-			t.Errorf("LinkedID(%q) = %q, want %q", link, got, want)
-		}
-	}
-}

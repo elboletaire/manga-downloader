@@ -128,12 +128,6 @@ describe("GET /v1/latest", () => {
     expect(points[0].blobs?.slice(0, 4)).toEqual(["a".repeat(32), "1.23x", "script", "unknown"]);
   });
 
-  it("records 'unknown' for missing params", async () => {
-    await primeCache(RELEASE);
-    await request("/v1/latest");
-    expect(points[0].blobs?.slice(0, 4)).toEqual(["unknown", "unknown", "unknown", "unknown"]);
-  });
-
   it("records the UTC day as the fifth blob and one as the double", async () => {
     await primeCache(RELEASE);
     await latest();

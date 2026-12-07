@@ -178,23 +178,15 @@ func TestMangadotScanlatorFromScanlatorName(t *testing.T) {
 	}
 }
 
-func TestMangadotChapterLabel(t *testing.T) {
-	srv := serve(t, mangadotServer(t))
-	overrideBase(t, &mangadotBase, srv.URL)
-
-	m := NewMangadot(&Grabber{URL: "https://mangadot.net/manga/229", Settings: &Settings{Language: "en"}})
-	chapters, _ := m.FetchChapters()
-	if got := ChapterLabel(chapters[1]); got != "Chapter 112" {
-		t.Errorf("ChapterLabel() = %q, want %q", got, "Chapter 112")
-	}
-}
-
 func TestMangadotFetchChapter(t *testing.T) {
 	srv := serve(t, mangadotServer(t))
 	overrideBase(t, &mangadotBase, srv.URL)
 
 	m := NewMangadot(&Grabber{URL: "https://mangadot.net/manga/229", Settings: &Settings{Language: FilterAll}})
 	chapters, _ := m.FetchChapters()
+	if got := ChapterLabel(chapters[2]); got != "Chapter 112" {
+		t.Errorf("listed label = %q, want %q", got, "Chapter 112")
+	}
 
 	// a group upload is read from the uploads table
 	chapter, err := m.FetchChapter(chapters[2])

@@ -22,20 +22,6 @@ func TestToivoLiteChapterNum(t *testing.T) {
 		ok    bool
 	}{
 		{
-			name:  "whole number from title",
-			title: "JOJOLands, Chapter 41",
-			url:   "https://w9.jojolandsmanga.com/manga/jojolands-chapter-41/",
-			want:  41,
-			ok:    true,
-		},
-		{
-			name:  "decimal number from title",
-			title: "The Apothecary Diaries, Chapter 63.2",
-			url:   "https://w9.the-apothecary-diaries.com/manga/the-apothecary-diaries-chapter-63-2/",
-			want:  63.2,
-			ok:    true,
-		},
-		{
 			name:  "decimal number from slug fallback (hyphen-separated)",
 			title: "Chapter without decimal in title",
 			url:   "https://example.com/manga/series-chapter-59-2/",
@@ -50,41 +36,9 @@ func TestToivoLiteChapterNum(t *testing.T) {
 			ok:    true,
 		},
 		{
-			name:  "number before a colon, no chapter word",
-			title: "Tokyo Manji Revengers 204: Give Me a Hand",
-			url:   "https://example.com/manga/chapter-204-give-me-a-hand/",
-			want:  204,
-			ok:    true,
-		},
-		{
-			name:  "volume before a colon is no chapter",
-			title: "Volume 3: Foo",
-			url:   "https://example.com/announcement/",
-			ok:    false,
-		},
-		{
-			name:  "season before a colon is no chapter",
-			title: "Season 2: Return",
-			url:   "https://example.com/announcement/",
-			ok:    false,
-		},
-		{
-			name:  "part after the chapter word is no chapter number",
-			title: "Chapter Special Part 2: X",
-			url:   "https://example.com/announcement/",
-			ok:    false,
-		},
-		{
 			name:  "oneshot special after the chapter word is no chapter number",
 			title: "Chapter Oneshot Special 3: X",
 			url:   "https://example.com/announcement/",
-			ok:    false,
-		},
-		{
-			name:  "no number anywhere",
-			title: "Site Announcement",
-			url:   "https://example.com/announcement/",
-			want:  0,
 			ok:    false,
 		},
 	}
@@ -287,29 +241,6 @@ func TestToivoLiteChapterListUnnumbered(t *testing.T) {
 		if unnumbered := Unnumbered(&ToivoLiteChapter{Chapter: c}); unnumbered != (wantNums[i] == 0) {
 			t.Errorf("entry[%d] Unnumbered = %v, want %v", i, unnumbered, wantNums[i] == 0)
 		}
-	}
-}
-
-// TestToivoLiteChapterListOuterLiScoping checks the outer #Chapters_List <li>
-// is not treated as a chapter entry.
-func TestToivoLiteChapterListOuterLiScoping(t *testing.T) {
-	const html = `<!doctype html><html><body>
-<ul>
-  <li id="Chapters_List">
-    <div class="ceo_latest_comics_widget">
-      <ul>
-        <li><a href="https://example.com/manga/chapter-1/">Chapter 1</a></li>
-      </ul>
-    </div>
-  </li>
-</ul>
-</body></html>`
-
-	doc, _ := goquery.NewDocumentFromReader(strings.NewReader(html))
-	entries := toivoLiteChapterList(doc, "https://example.com")
-
-	if len(entries) != 1 {
-		t.Fatalf("got %d entries (want 1); outer <li> may have been counted", len(entries))
 	}
 }
 

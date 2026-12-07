@@ -209,16 +209,13 @@ describe('urlCommit', () => {
     ['enter', TYPED, { do: 'set', url: TYPED }],
     ['blur', SAVED, { do: 'none', restore: false }],
     ['blur', '  ', { do: 'none', restore: true }],
+    ['blur', '', { do: 'none', restore: true }],
     ['blur', TYPED, { do: 'set', url: TYPED }],
     ['window', SAVED, { do: 'none', restore: false }],
     ['window', '  ', { do: 'none', restore: false }],
     ['window', TYPED, { do: 'none', restore: false }],
   ] as const)('on %s with %j does the right thing', (trigger, typed, expected) => {
     expect(urlCommit(SAVED, typed, trigger)).toEqual(expected);
-  });
-
-  it('never removes a series on a blur: leaving an empty box puts the saved URL back', () => {
-    expect(urlCommit(SAVED, '', 'blur')).toEqual({ do: 'none', restore: true });
   });
 
   it('commits nothing when the window lost focus, so the typed text stays in the box', () => {
@@ -585,17 +582,6 @@ describe('the progress of an update', () => {
     const next = run({ done: 0, fraction: 0 }, [row({ id: 1, state: 'queued', fraction: 0 })]);
     expect(keepProgress(ended, next).rows[0].fraction).toBe(0);
     expect(keepProgress(null, next)).toBe(next);
-  });
-});
-
-describe('the update rows of the mock library', () => {
-  it('shows a row for each series a finished update planned, and none before one', async () => {
-    const api = createMockApi('library-finished');
-    const finished = await api.libraryRun();
-    expect(finished.rows).toHaveLength(6);
-    expect(finished.running).toBe(false);
-    const idle = await createMockApi('library').libraryRun();
-    expect(idle.rows).toEqual([]);
   });
 });
 

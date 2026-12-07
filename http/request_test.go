@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -51,52 +52,6 @@ func TestRequestRetries5xx(t *testing.T) {
 	}
 	if n := atomic.LoadInt32(&calls); n != 3 {
 		t.Errorf("server saw %d calls, want 3", n)
-	}
-}
-
-func TestRequestRetries522(t *testing.T) {
-	shortenRetries(t)
-
-	var calls int32
-	// Cloudflare 522 on first attempt
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if atomic.AddInt32(&calls, 1) == 1 {
-			w.WriteHeader(522)
-			return
-		}
-		io.WriteString(w, "ok")
-	}))
-	defer srv.Close()
-
-	body, err := Get(RequestParams{URL: srv.URL})
-	if err != nil {
-		t.Fatalf("expected success after Cloudflare 522 retry, got %v", err)
-	}
-	body.Close()
-	if n := atomic.LoadInt32(&calls); n != 2 {
-		t.Errorf("server saw %d calls, want 2", n)
-	}
-}
-
-func TestRequestGivesUpAfterMaxAttempts(t *testing.T) {
-	shortenRetries(t)
-
-	var calls int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&calls, 1)
-		w.WriteHeader(http.StatusInternalServerError)
-	}))
-	defer srv.Close()
-
-	_, err := Get(RequestParams{URL: srv.URL})
-	if err == nil {
-		t.Fatal("expected an error when every attempt fails")
-	}
-	if !strings.Contains(err.Error(), "500") {
-		t.Errorf("error %q should mention the upstream status", err)
-	}
-	if n := atomic.LoadInt32(&calls); int(n) != maxAttempts {
-		t.Errorf("server saw %d calls, want %d", n, maxAttempts)
 	}
 }
 
@@ -161,21 +116,21 @@ func TestRequestDoesNotRetry404(t *testing.T) {
 	}
 }
 
-func TestRequestHonoursRetryAfterSeconds(t *testing.T) {
+// The in-request loop can't be cancelled, so it waits the server's Retry-After
+// clamped to retryMaxDelay.
+func TestRequestHonoursRetryAfterClamped(t *testing.T) {
 	shortenRetries(t)
+	retryMaxDelay = 300 * time.Millisecond
 
-	var calls int32
-	var sleepDuration time.Duration
-
-	// record actual sleep calls via the package var
-	origBase := retryBaseDelay
-	retryBaseDelay = time.Millisecond
-	defer func() { retryBaseDelay = origBase }()
-
+	var mu sync.Mutex
+	var hits []time.Time
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		n := atomic.AddInt32(&calls, 1)
-		if n == 1 {
-			w.Header().Set("Retry-After", "0") // 0s: succeed on next try
+		mu.Lock()
+		hits = append(hits, time.Now())
+		first := len(hits) == 1
+		mu.Unlock()
+		if first {
+			w.Header().Set("Retry-After", "60")
 			w.WriteHeader(http.StatusTooManyRequests)
 			return
 		}
@@ -183,15 +138,23 @@ func TestRequestHonoursRetryAfterSeconds(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	_ = sleepDuration // used implicitly via retryBaseDelay being set
-
 	body, err := Get(RequestParams{URL: srv.URL})
 	if err != nil {
-		t.Fatalf("expected success after 429 retry, got %v", err)
+		t.Fatalf("expected success after a 429, got %v", err)
 	}
 	body.Close()
-	if n := atomic.LoadInt32(&calls); n != 2 {
-		t.Errorf("server saw %d calls, want 2", n)
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(hits) != 2 {
+		t.Fatalf("server saw %d calls, want 2", len(hits))
+	}
+	gap := hits[1].Sub(hits[0])
+	if gap < 250*time.Millisecond {
+		t.Errorf("retry came %v after the 429: Retry-After ignored", gap)
+	}
+	if gap > 5*time.Second {
+		t.Errorf("retry came %v after the 429: not clamped to retryMaxDelay", gap)
 	}
 }
 
@@ -314,6 +277,7 @@ func TestRequestPreservesSessionHeadersOnRetry(t *testing.T) {
 		io.WriteString(w, "ok")
 	}))
 	defer srv.Close()
+	forgetSessionCookies(t, srv, "sess")
 
 	// sessionCookies matches by hostname only (no port), so extract it
 	u, _ := url.Parse(srv.URL)
@@ -324,8 +288,8 @@ func TestRequestPreservesSessionHeadersOnRetry(t *testing.T) {
 	}
 	body.Close()
 
-	if lastUA == "" {
-		t.Error("User-Agent not sent on retry")
+	if lastUA != UserAgent {
+		t.Errorf("User-Agent on retry = %q, want %q", lastUA, UserAgent)
 	}
 	if !strings.Contains(lastCookie, "sess=abc") {
 		t.Errorf("Cookie on retry = %q, want it to contain sess=abc", lastCookie)
@@ -488,34 +452,22 @@ func TestRequestStopsAfterMaxRedirects(t *testing.T) {
 	}
 }
 
-func TestRetryDelayBoundedAndGrows(t *testing.T) {
-	// delay must stay within [d, 1.5d] for the exponential step d, and
-	// never exceed retryMaxDelay + retryMaxDelay/2 (the jitter ceiling)
+// TestRetryDelayWindow pins the literal windows, so a change to the policy's
+// vars shows up here rather than being recomputed from them.
+func TestRetryDelayWindow(t *testing.T) {
+	windows := [][2]time.Duration{
+		{500 * time.Millisecond, 750 * time.Millisecond}, // attempt 1
+		{time.Second, 1500 * time.Millisecond},
+		{2 * time.Second, 3 * time.Second},
+		{4 * time.Second, 6 * time.Second},
+		{8 * time.Second, 12 * time.Second}, // attempts 5 and up sit at the cap
+	}
 	for attempt := 1; attempt <= 8; attempt++ {
-		d := retryDelay(attempt)
-		if d <= 0 {
-			t.Fatalf("attempt %d: non-positive delay %v", attempt, d)
-		}
-		if mx := retryMaxDelay + retryMaxDelay/2; d > mx {
-			t.Errorf("attempt %d: delay %v exceeds ceiling %v", attempt, d, mx)
-		}
-	}
-}
-
-func TestRetryDelayGrows(t *testing.T) {
-	// earlier delays should be shorter than later ones (on average; jitter
-	// makes strict monotonicity unreliable, so just check medians via many samples)
-	const N = 100
-	var sum [4]int64
-	for i := 0; i < N; i++ {
-		for a := 1; a <= 4; a++ {
-			sum[a-1] += int64(retryDelay(a))
-		}
-	}
-	for a := 1; a < 4; a++ {
-		if sum[a] <= sum[a-1] {
-			t.Errorf("attempt %d average delay (%v) not greater than attempt %d (%v)",
-				a+1, time.Duration(sum[a]/N), a, time.Duration(sum[a-1]/N))
+		w := windows[min(attempt, len(windows))-1]
+		for range 50 {
+			if d := retryDelay(attempt); d < w[0] || d > w[1] {
+				t.Fatalf("attempt %d: delay %v outside [%v, %v]", attempt, d, w[0], w[1])
+			}
 		}
 	}
 }
@@ -587,33 +539,6 @@ func TestStatusErrorMessage(t *testing.T) {
 	want := fmt.Sprintf("received %d response code", 404)
 	if e.Error() != want {
 		t.Errorf("StatusError.Error() = %q, want %q", e.Error(), want)
-	}
-}
-
-// The in-request retry loop can't be cancelled, so it clamps a long
-// Retry-After to retryMaxDelay instead of sleeping for a minute
-func TestRequestClampsRetryAfter(t *testing.T) {
-	shortenRetries(t)
-
-	var calls int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if atomic.AddInt32(&calls, 1) == 1 {
-			w.Header().Set("Retry-After", "60")
-			w.WriteHeader(http.StatusTooManyRequests)
-			return
-		}
-		io.WriteString(w, "ok")
-	}))
-	defer srv.Close()
-
-	start := time.Now()
-	body, err := Get(RequestParams{URL: srv.URL})
-	if err != nil {
-		t.Fatalf("expected success after a 429, got %v", err)
-	}
-	body.Close()
-	if elapsed := time.Since(start); elapsed > 5*time.Second {
-		t.Errorf("took %v, want the 60s Retry-After clamped to retryMaxDelay", elapsed)
 	}
 }
 

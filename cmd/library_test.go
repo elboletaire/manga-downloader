@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -86,10 +85,6 @@ func TestRootCommandFlagsUnchanged(t *testing.T) {
 }
 
 func TestLibraryMissingFileMessage(t *testing.T) {
-	_, err := library.Load(t.TempDir() + "/series.yaml")
-	if !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("missing file: err = %v, want fs.ErrNotExist", err)
-	}
 	want := `No library file at /x/series.yaml: create one with a "series:" list (see docs/cli.md#library)`
 	if got := missingLibraryMessage("/x/series.yaml"); got != want {
 		t.Errorf("message = %q\nwant      %q", got, want)

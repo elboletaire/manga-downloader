@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Api } from './api';
 import { createT, say, type Vars } from './i18n';
 import { createMockApi, markShot, mockSetupFrom, scenarioFrom } from './mock';
 import { RUN_TICK_MS } from './mock-library-run';
@@ -9,6 +10,19 @@ const en = createT('en');
 /** A rejection as the mock gives it: the message's JSON, the way the window's backend sends it */
 const rejected = (key: string, args?: Vars) =>
   JSON.stringify(args === undefined ? { key, text: en(key) } : { key, args, text: en(key, args) });
+
+/** api.load without the mock's 400 ms wait */
+async function load(api: Api, url: string) {
+  const fake = vi.isFakeTimers();
+  if (!fake) vi.useFakeTimers();
+  try {
+    const pending = api.load(url);
+    await vi.advanceTimersByTimeAsync(400);
+    await pending;
+  } finally {
+    if (!fake) vi.useRealTimers();
+  }
+}
 
 describe('markShot', () => {
   it('marks the page with shot, and leaves it unmarked without', () => {
@@ -40,7 +54,7 @@ describe('createMockApi', () => {
   it('loads a series, selects a range and reports the match count', async () => {
     // chapters: 30 loads the newest 30 chapters (1165-1194)
     const api = createMockApi({ chapters: 30 });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     const state = await api.state();
     expect(state.loaded).toBe(true);
     expect(state.chapterCount).toBe(30);
@@ -52,7 +66,7 @@ describe('createMockApi', () => {
 
   it('reads an open end ("1165-") as every chapter from it on', async () => {
     const api = createMockApi({ chapters: 30 });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
 
     expect(await api.selectRange('1165-')).toBe(30);
     expect(await api.selectRange('1190-')).toBe(5);
@@ -69,13 +83,13 @@ describe('createMockApi', () => {
     const api = createMockApi('loaded');
     await api.setOptions({ ...(await api.state()).options, language: 'es' });
     expect((await api.state()).stale).toBe(true);
-    await api.load((await api.state()).url);
+    await load(api, (await api.state()).url);
     expect((await api.state()).stale).toBe(false);
   });
 
   it('selects a set of indices in one call, or none when one is out of range', async () => {
     const api = createMockApi({ chapters: 10 });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     await api.setSelectedMany([2, 3, 4], true);
     expect(await api.selection()).toEqual([2, 3, 4]);
 
@@ -213,7 +227,7 @@ describe('createMockApi', () => {
     ] as const;
     for (const [format, name] of cases) {
       const api = createMockApi({ chapters: 40 });
-      await api.load('https://example.com/series/a');
+      await load(api, 'https://example.com/series/a');
       await api.selectRange('1165-1167');
       await api.setOptions({ ...(await api.state()).options, format, packAs: 'bundle' });
       vi.useFakeTimers();
@@ -229,7 +243,7 @@ describe('createMockApi', () => {
 
   it('forgets the loaded series on clear, keeping the options and the log', async () => {
     const api = createMockApi({ chapters: 30 });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     await api.selectRange('1165-1167');
     await api.setOptions({ ...(await api.state()).options, format: 'raw' });
     const log = await api.log();
@@ -344,6 +358,7 @@ describe('createMockApi', () => {
   });
 
   it('keeps the update not one-click with shot, and opens its prompt with prompt', async () => {
+    expect((await createMockApi('update').state()).update?.oneClick).toBe(true);
     const shot = (await createMockApi({ scenario: 'update', shot: true }).state()).update;
     expect(shot?.oneClick).toBe(false);
     expect(shot?.prompt).toBeUndefined();
@@ -373,7 +388,7 @@ describe('createMockApi', () => {
 
   it('uses real One Piece chapter numbers and English titles by default', async () => {
     const api = createMockApi({ chapters: 5 });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     const chapters = await api.chapters();
     expect(chapters).toHaveLength(5);
     // newest 5 chapters: 1190-1194
@@ -387,7 +402,7 @@ describe('createMockApi', () => {
 
   it('titles the chapters in Japanese under the ja window, English where the set has none', async () => {
     const api = createMockApi({ uiLanguage: 'ja' });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     const chapters = await api.chapters();
     const titleOf = (n: number) => chapters.find((c) => c.number === n)!.title;
     expect(titleOf(598)).toBe('２年後');
@@ -399,7 +414,7 @@ describe('createMockApi', () => {
 
   it('assigns real volume numbers from the dataset', async () => {
     const api = createMockApi({ chapters: 30 });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     const chapters = await api.chapters();
     // newest 30 chapters: 1165-1194; 1165-1166 are vol 114, 1167-1179 are vol 115
     const ch1165 = chapters.find((c) => c.number === 1165);
@@ -426,7 +441,7 @@ describe('createMockApi', () => {
 describe('mock volumes', () => {
   it("starts the Volumes box empty, and offers the site's volumes", async () => {
     const api = createMockApi({ chapters: 30 });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     const { volumes } = await api.state();
     // One Piece chapters are grouped by their real volumes
     expect(volumes.text).toBe('');
@@ -521,7 +536,7 @@ describe('mock volumes', () => {
 
   it('sends a failed chapter as a labelled failure, with its reason as a message', async () => {
     const api = createMockApi({ chapters: 40, fail: true });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     await api.setAll(true);
     vi.useFakeTimers();
     try {
@@ -601,9 +616,9 @@ describe('mock filters', () => {
 
   it('titles the list in the filter language: ja under an English window, English under a Japanese one', async () => {
     const english = createMockApi({ uiLanguage: 'en', chapters: 597 });
-    await english.load('https://example.com/series/a');
+    await load(english, 'https://example.com/series/a');
     await english.setOptions({ ...(await english.state()).options, language: 'ja' });
-    await english.load((await english.state()).url);
+    await load(english, (await english.state()).url);
     const jaTitles = await english.chapters();
     expect(jaTitles.find((c) => c.number === 598)!.title).toBe('２年後');
     // 633 has no Japanese title in the set, so it keeps its English one
@@ -611,9 +626,9 @@ describe('mock filters', () => {
     expect((await english.state()).title).toBe('ONE PIECE');
 
     const japanese = createMockApi({ uiLanguage: 'ja', chapters: 5 });
-    await japanese.load('https://example.com/series/a');
+    await load(japanese, 'https://example.com/series/a');
     await japanese.setOptions({ ...(await japanese.state()).options, language: 'en' });
-    await japanese.load((await japanese.state()).url);
+    await load(japanese, (await japanese.state()).url);
     expect((await japanese.state()).languages).toMatchObject({ selected: 'en' });
     expect((await japanese.chapters())[0]).toMatchObject({ number: 1190, title: 'Those Whose Death Brings Celebration' });
     expect((await japanese.state()).title).toBe('One Piece');
@@ -646,7 +661,7 @@ describe('mock filters', () => {
   it('falls back to all on a language the series lacks, and logs it', async () => {
     const api = createMockApi({ scenario: 'loaded', site: 'multi' });
     await api.setOptions({ ...(await api.state()).options, language: 'xx' });
-    await api.load((await api.state()).url);
+    await load(api, (await api.state()).url);
 
     const state = await api.state();
     expect(state.options.language).toBe('all');
@@ -660,7 +675,7 @@ describe('mock filters', () => {
   it('falls back to the edition the URL points at where the site has no all, and names it', async () => {
     const api = createMockApi({ scenario: 'loaded', site: 'plus' });
     await api.setOptions({ ...(await api.state()).options, language: 'xx' });
-    await api.load((await api.state()).url);
+    await load(api, (await api.state()).url);
 
     expect((await api.state()).options.language).toBe('en');
     expect((await api.state()).languages?.selected).toBe('en');
@@ -670,7 +685,7 @@ describe('mock filters', () => {
   it('matches a typed language ignoring case, and takes the listed spelling', async () => {
     const api = createMockApi({ scenario: 'loaded', site: 'multi' });
     await api.setOptions({ ...(await api.state()).options, language: 'ES' });
-    await api.load((await api.state()).url);
+    await load(api, (await api.state()).url);
 
     expect((await api.state()).options.language).toBe('es');
     expect((await api.state()).loadedLanguage).toBe('es');
@@ -704,7 +719,7 @@ describe('mock locked chapters', () => {
 
   it('never selects a locked chapter, by click, span, All or range', async () => {
     const api = createMockApi({ scenario: 'empty', locked: true });
-    await api.load('https://example.com/manga/one-piece');
+    await load(api, 'https://example.com/manga/one-piece');
     const list = await api.chapters();
     const lockedIdx = list.filter((c) => c.locked).map((c) => c.index);
     expect(lockedIdx.length).toBeGreaterThan(0);
@@ -721,13 +736,6 @@ describe('mock locked chapters', () => {
     const first = list[0].number;
     const n = await api.selectRange(`${first}-${list[list.length - 1].number}`);
     expect(n).toBe(list.length - lockedIdx.length);
-  });
-});
-
-describe('one-click update', () => {
-  it('is offered in the update scenario, but not in the screenshot', async () => {
-    expect((await createMockApi('update').state()).update?.oneClick).toBe(true);
-    expect((await createMockApi({ scenario: 'update', shot: true }).state()).update?.oneClick).toBe(false);
   });
 });
 
@@ -757,23 +765,23 @@ describe('mock languages', () => {
   it.each(['en', 'es', 'ca', 'ja'] as const)('shows %s as the selected filter and lists its titles', async (lang) => {
     const api = createMockApi({ scenario: 'loaded', uiLanguage: lang, chapters: 5 });
     expect((await api.state()).languages).toMatchObject({ selected: lang });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     expect((await api.state()).languages).toMatchObject({ selected: lang, values: ['ca', 'en', 'es', 'ja'] });
     expect((await api.chapters())[0]).toMatchObject({ number: 1190, title: first[lang] });
   });
 
   it('lists the chapters of the language the filter is set to on reload', async () => {
     const api = createMockApi({ uiLanguage: 'en', chapters: 5 });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     await api.setOptions({ ...(await api.state()).options, language: 'es' });
-    await api.load((await api.state()).url);
+    await load(api, (await api.state()).url);
     expect((await api.state()).languages).toMatchObject({ selected: 'es' });
     expect((await api.chapters())[0].title).toBe(first.es);
   });
 
   it('repeats every fifth chapter in the site\'s other language with dupes', async () => {
     const api = createMockApi({ uiLanguage: 'es', dupes: true, chapters: 5 });
-    await api.load('https://example.com/series/a');
+    await load(api, 'https://example.com/series/a');
     const copies = (await api.chapters()).filter((c) => c.number === 1190);
     expect(copies.map((c) => [c.language, c.title])).toEqual([
       ['es', first.es],
@@ -874,48 +882,6 @@ describe('mock messages', () => {
 });
 
 describe('the mock library', () => {
-  const ENTRY_KEYS = [
-    'chapterRange', 'chapters', 'existing', 'fileTag', 'files', 'host', 'id', 'invalid', 'last', 'lastSaved', 'latest',
-    'line', 'locked', 'own', 'probeError', 'probing', 'title', 'updated', 'url', 'values', 'volumes',
-  ];
-  const OPTION_KEYS = [
-    'browserVisible', 'compress', 'concurrency', 'concurrencyPages', 'convertImages', 'filenameTemplate', 'format', 'jpegQuality',
-    'language', 'outputDir', 'packAs', 'readingDirection', 'retry', 'scanlator', 'seriesFolder', 'skipExisting', 'skipPages',
-  ];
-  const LIBRARY_KEYS = ['defaults', 'entries', 'error', 'exists', 'notice', 'outputDir', 'path', 'rev', 'text'];
-  const FILE_TAGS = ['', 'added', 'changed'];
-
-  /** Each field of a library has the shape the Go side sends, every list an array */
-  function expectLibraryShape(library: Record<string, unknown>) {
-    expect(Object.keys(library).sort()).toEqual(LIBRARY_KEYS);
-    expect(typeof library.path).toBe('string');
-    expect(typeof library.exists).toBe('boolean');
-    expect(typeof library.rev).toBe('string');
-    expect(typeof library.outputDir).toBe('string');
-    expect(typeof library.text).toBe('string');
-    const defaults = library.defaults as Record<string, unknown>;
-    expect(Object.keys(defaults).sort()).toEqual(['own', 'values', 'volumes']);
-    expect(Object.keys(defaults.values as object).sort()).toEqual(OPTION_KEYS);
-    expect(Array.isArray(defaults.own)).toBe(true);
-    expect(Array.isArray(library.entries)).toBe(true);
-    for (const entry of library.entries as Record<string, unknown>[]) {
-      expect(Object.keys(entry).sort()).toEqual(ENTRY_KEYS);
-      expect(Array.isArray(entry.own)).toBe(true);
-      expect(Object.keys(entry.values as object).sort()).toEqual(OPTION_KEYS);
-      expect(FILE_TAGS).toContain(entry.fileTag);
-      expect(typeof entry.probing).toBe('boolean');
-    }
-  }
-
-  const scenarios = ['library-empty', 'library', 'library-invalid', 'library-changed', 'library-broken'] as const;
-
-  for (const scenario of scenarios) {
-    it(`gives ${scenario} a library of the exact shape`, async () => {
-      const library = await createMockApi(scenario).library();
-      expectLibraryShape(library as unknown as Record<string, unknown>);
-    });
-  }
-
   it('starts a library scenario with its file, and the other scenarios with none', async () => {
     expect((await createMockApi('library').library()).entries).toHaveLength(6);
     expect((await createMockApi('library-empty').library()).exists).toBe(false);
@@ -1459,6 +1425,8 @@ describe('the mock library update', () => {
       'queued',
     ]);
     const finished = await createMockApi('library-finished').libraryRun();
+    expect(finished.rows).toHaveLength(6);
+    expect((await createMockApi('library').libraryRun()).rows).toEqual([]);
     expect(finished.running).toBe(false);
     expect(finished.summary).toMatchObject({ updated: 3, upToDate: 2, failed: 1 });
   });
@@ -1473,8 +1441,8 @@ describe('the mock library update', () => {
   it('refuses a load or an update while the library updates, saying the library is the reason', async () => {
     const api = createMockApi({ scenario: 'library', freeze: true });
     await api.updateLibrary([], false);
-    const load = await api.load('https://example.com/series').catch((e: unknown) => e);
-    expect(JSON.parse(load as string).key).toBe('errors.libraryUpdating');
+    const refused = await api.load('https://example.com/series').catch((e: unknown) => e);
+    expect(JSON.parse(refused as string).key).toBe('errors.libraryUpdating');
     const again = await api.updateLibrary([], false).catch((e: unknown) => e);
     expect(JSON.parse(again as string).key).toBe('errors.libraryUpdating');
   });

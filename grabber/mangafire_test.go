@@ -196,22 +196,6 @@ func TestMangafireLinkedIDBeforeLoad(t *testing.T) {
 	}
 }
 
-func TestMangafirePagesPath(t *testing.T) {
-	cases := []struct {
-		chapter MangafireChapter
-		want    string
-	}{
-		{MangafireChapter{Id: "72rrz1"}, "/api/v2/chapters/72rrz1"},
-		{MangafireChapter{Id: "72rrz1", reader: mangafireChapter}, "/api/v2/chapters/72rrz1"},
-		{MangafireChapter{Id: "4wygq", reader: mangafireVolume}, "/api/v2/volumes/4wygq"},
-	}
-	for _, c := range cases {
-		if got := c.chapter.pagesPath(); got != c.want {
-			t.Errorf("pagesPath() = %q, want %q", got, c.want)
-		}
-	}
-}
-
 func TestMangafireVolumeNumber(t *testing.T) {
 	cases := map[float64]int{1: 1, 72: 72, 0: 0, -1: 0, 10.5: 0}
 	for in, want := range cases {

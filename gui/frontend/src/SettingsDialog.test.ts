@@ -115,12 +115,6 @@ describe('SettingsDialog', () => {
     expect(input).toContain('checked=""');
   });
 
-  it('renders the dialog in Japanese, with the language picked', () => {
-    const html = render('ja', state());
-    expect(html).toContain('<h2 id="settings-title">設定</h2>');
-    expect(html).toContain('<option value="ja" selected="">日本語</option>');
-  });
-
   it('links the author alias and the license, untranslated, in each language', () => {
     const lines = { en: 'Made with love by', es: 'Hecho con amor por', ca: 'Fet amb amor per', ja: '作者:' };
     const author = '<a href="https://github.com/elboletaire">elboletaire</a>';

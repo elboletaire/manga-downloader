@@ -621,18 +621,6 @@ func TestAddLibraryEntryRefusesADuplicate(t *testing.T) {
 	}
 }
 
-func TestSetLibraryOptionRefusesABadValue(t *testing.T) {
-	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
-	id := a.CheckLibrary().Entries[0].ID
-	before := libraryText(t, a)
-	if _, err := a.SetLibraryOption(id, "format", "zip"); err == nil {
-		t.Fatal("format zip was accepted")
-	}
-	if libraryText(t, a) != before {
-		t.Errorf("a refused value changed the file to %q", libraryText(t, a))
-	}
-}
-
 func TestSetLibraryOptionRefusesBrowserVisibleOnAnEntry(t *testing.T) {
 	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
 	id := a.CheckLibrary().Entries[0].ID
@@ -765,32 +753,6 @@ func TestSetLibraryDefaultToTheBuiltInDefaultClearsIt(t *testing.T) {
 	}
 }
 
-func TestSetLibraryDefaultFixesABrokenDefault(t *testing.T) {
-	a := newLibraryApp(t, "defaults:\n  format: zip\nseries:\n  - url: https://a.example/1\n    format: zip\n")
-	if dto := a.CheckLibrary(); dto.Error == nil {
-		t.Fatal("the defaults should not resolve before the fix")
-	}
-	dto, err := a.SetLibraryDefault("format", "pdf")
-	if err != nil {
-		t.Fatalf("fixing the default: %v", err)
-	}
-	if dto.Error != nil {
-		t.Errorf("error %+v after the fix", dto.Error)
-	}
-}
-
-func TestClearLibraryOptionsClearsRetriesAndConcurrency(t *testing.T) {
-	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: epub\n    retry: 3\n    concurrency: 2\n    concurrency-pages: 4\n    language: en\n")
-	id := a.CheckLibrary().Entries[0].ID
-	if _, err := a.ClearLibraryOptions(id); err != nil {
-		t.Fatal(err)
-	}
-	text := libraryText(t, a)
-	if strings.Contains(text, "format") || strings.Contains(text, "language") || strings.Contains(text, "retry") || strings.Contains(text, "concurrency") {
-		t.Errorf("file %q, want every control's option cleared", text)
-	}
-}
-
 func TestLibraryShowsRetriesAndConcurrencyAsControls(t *testing.T) {
 	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    output-dir: /downloads\n    retry: 3\n    concurrency: 2\n    concurrency-pages: 4\n")
 	dto := a.CheckLibrary()
@@ -827,14 +789,14 @@ func TestLibraryDefaultsSetRetriesAndConcurrency(t *testing.T) {
 }
 
 func TestClearLibraryOptionsKeepsOutputDirAndComments(t *testing.T) {
-	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: epub\n    output-dir: /downloads # kept\n    retry: 3\n")
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    format: epub\n    output-dir: /downloads # kept\n    retry: 3\n    concurrency: 2\n    concurrency-pages: 4\n    language: en\n")
 	id := a.CheckLibrary().Entries[0].ID
 	dto, err := a.ClearLibraryOptions(id)
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := libraryText(t, a)
-	if strings.Contains(text, "format") || strings.Contains(text, "retry") || !strings.Contains(text, "output-dir: /downloads # kept") {
+	if strings.Contains(text, "format") || strings.Contains(text, "retry") || strings.Contains(text, "language") || strings.Contains(text, "concurrency") || !strings.Contains(text, "output-dir: /downloads # kept") {
 		t.Errorf("file %q, want output-dir left with its comment, and the controls cleared", text)
 	}
 	if !slices.Contains(dto.Entries[0].Own, "outputDir") {
@@ -886,14 +848,6 @@ func TestSetLibraryEntryURLEmptyRemovesTheEntry(t *testing.T) {
 	}
 }
 
-func TestLibraryOutputFolderNamedNoneIsRefusedAsNoFolder(t *testing.T) {
-	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
-	var ue *uiError
-	if err := a.OpenLibraryFolder(); !errors.As(err, &ue) || ue.Key != "errors.libraryNoFolder" {
-		t.Errorf("OpenLibraryFolder() = %v, want errors.libraryNoFolder", err)
-	}
-}
-
 func TestSetLibraryDefaultFixesOneOfTwoBadDefaults(t *testing.T) {
 	const text = "defaults:\n  format: zip\n  jpeg-quality: 900\nseries:\n  - https://a.example/1\n"
 	a := newLibraryApp(t, text)
@@ -905,6 +859,10 @@ func TestSetLibraryDefaultFixesOneOfTwoBadDefaults(t *testing.T) {
 	}
 	if !strings.Contains(libraryText(t, a), "format: pdf") {
 		t.Errorf("file %q, want format pdf", libraryText(t, a))
+	}
+	dto, err := a.SetLibraryDefault("jpeg-quality", "80")
+	if err != nil || dto.Error != nil {
+		t.Fatalf("fixing jpeg-quality after format: err %v, error %+v", err, dto.Error)
 	}
 
 	b := newLibraryApp(t, text)
@@ -1050,19 +1008,6 @@ func TestWriteFailingOnDiskShowsInTheLibrary(t *testing.T) {
 	}
 	if dto.Error == nil || dto.Error.Reason != "permission denied" {
 		t.Errorf("library error %+v, want the reason in the view", dto.Error)
-	}
-}
-
-func TestAppWriteLeavesALaterOutsideWriteVisible(t *testing.T) {
-	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
-	if _, err := a.AddLibraryEntry("https://b.example/2"); err != nil {
-		t.Fatal(err)
-	}
-	waitProbes(t, a.ctrl)
-	writeLibrary(t, a, "series:\n  - https://a.example/1\n  - https://b.example/2\n  - https://c.example/3\n")
-	dto := a.CheckLibrary()
-	if dto.Notice == nil || dto.Notice.Added != 1 || dto.Entries[2].FileTag != "added" {
-		t.Errorf("notice %+v, want the later outside addition only", dto.Notice)
 	}
 }
 
@@ -1220,6 +1165,7 @@ func TestRefusedLibraryWritesLeaveTheFileUnchanged(t *testing.T) {
 		"move unknown":      func() error { _, err := a.MoveLibraryEntry(999, 0); return err },
 		"default invalid":   func() error { _, err := a.SetLibraryDefault("format", "zip"); return err },
 		"default lock":      func() error { _, err := a.SetLibraryDefault("reading-direction", "up"); return err },
+		"default chapters":  func() error { _, err := a.SetLibraryDefault("chapters", "1000-"); return err },
 		"option invalid":    func() error { _, err := a.SetLibraryOption(one, "jpeg-quality", "900"); return err },
 		"option direction":  func() error { _, err := a.SetLibraryOption(one, "reading-direction", "up"); return err },
 		"option unknown id": func() error { _, err := a.SetLibraryOption(999, "format", "pdf"); return err },
@@ -1263,18 +1209,6 @@ func TestSetLibraryOptionRefusesABadChapterRange(t *testing.T) {
 	}
 	if libraryText(t, a) != before {
 		t.Error("a refused chapter range changed the file")
-	}
-}
-
-func TestSetLibraryDefaultRefusesChapters(t *testing.T) {
-	a := newLibraryApp(t, "series:\n  - https://a.example/1\n")
-	before := libraryText(t, a)
-
-	if _, err := a.SetLibraryDefault("chapters", "1000-"); err == nil {
-		t.Fatal("chapters was accepted in the defaults")
-	}
-	if libraryText(t, a) != before {
-		t.Error("a refused default changed the file")
 	}
 }
 

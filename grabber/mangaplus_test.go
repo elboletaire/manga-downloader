@@ -814,14 +814,6 @@ func TestMangaplusDecodeViewerErrors(t *testing.T) {
 	}
 }
 
-func TestMangaplusDecodeSuccessEnvelope(t *testing.T) {
-	response := mangaplusTestDecodeResponse(t, pbTestBytes(mangaplusSuccessField, pbTestBytes(mangaplusTitleDetailViewField, mangaplusTestTitleView("Kagurabachi", 0, nil))))
-
-	if len(pbRepeated(response.success, mangaplusTitleDetailViewField)) != 1 {
-		t.Fatalf("decoded %d title details, want 1", len(pbRepeated(response.success, mangaplusTitleDetailViewField)))
-	}
-}
-
 func TestMangaplusDecodeResponseErrors(t *testing.T) {
 	cases := []struct {
 		name string
@@ -2161,20 +2153,26 @@ func TestMangaplusRequestTimeout(t *testing.T) {
 		t.Errorf("mangaplusRequestTimeout = %s, want a whole call to fit in it", mangaplusRequestTimeout)
 	}
 
+	// stall until the client gives up. The 10 s backstop must stay below the client's
+	// default timeout (60 s), so dropping the 30 ms override fails the test.
+	done := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(300 * time.Millisecond)
+		select {
+		case <-r.Context().Done():
+		case <-done:
+		case <-time.After(10 * time.Second):
+		}
 	}))
 	defer srv.Close()
+	defer close(done)
 
 	m := mangaplusTestGrabberAt(t, srv.URL, mangaplusTestTitleURL, "")
 	m.client.Timeout = 30 * time.Millisecond
 
-	start := time.Now()
-	if _, err := m.apiGet("title_detailV3", nil); err == nil {
-		t.Fatal("apiGet returned no error for a stalled response")
-	}
-	if elapsed := time.Since(start); elapsed > 200*time.Millisecond {
-		t.Errorf("apiGet waited %s, want it to give up on the client's timeout", elapsed)
+	_, err := m.apiGet("title_detailV3", nil)
+	var timeout interface{ Timeout() bool }
+	if !errors.As(err, &timeout) || !timeout.Timeout() {
+		t.Fatalf("apiGet error = %v, want the client's timeout", err)
 	}
 }
 

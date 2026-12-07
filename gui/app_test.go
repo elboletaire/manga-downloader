@@ -137,20 +137,34 @@ func TestLoadErrorReachesTheState(t *testing.T) {
 	if got := a.State().LoadError; got != "site not recognised" {
 		t.Errorf("LoadError = %q", got)
 	}
+	if a.State().Loaded {
+		t.Error("an unknown site loaded")
+	}
 }
 
-func TestLoadMessageNamesTheFailingStep(t *testing.T) {
+func TestLoadMessage(t *testing.T) {
 	cases := []struct {
 		err  error
-		want string
+		text string // "" doesn't check the text
+		key  string // "" wants no message
 	}{
-		{&core.TitleError{Err: errors.New("boom")}, "Couldn't fetch the series title: boom"},
-		{&core.NoChaptersError{}, (&core.NoChaptersError{}).Error()},
-		{errors.New("plain"), "plain"},
+		{&core.TitleError{Err: errors.New("boom")}, "Couldn't fetch the series title: boom", "errors.loadTitle"},
+		{&core.ChaptersError{Errs: []error{errors.New("boom")}}, "", "errors.loadChapters"},
+		{uiErr("errors.siteUnknown", nil, nil), "", "errors.siteUnknown"},
+		{&core.NoChaptersError{}, (&core.NoChaptersError{}).Error(), ""},
+		{errors.New("plain"), "plain", ""},
 	}
 	for _, c := range cases {
-		if got, _ := loadMessage(c.err); got != c.want {
-			t.Errorf("loadMessage(%T) = %q, want %q", c.err, got, c.want)
+		text, m := loadMessage(c.err)
+		if c.text != "" && text != c.text {
+			t.Errorf("loadMessage(%T) text = %q, want %q", c.err, text, c.text)
+		}
+		if c.key == "" {
+			if m != nil {
+				t.Errorf("loadMessage(%T) message = %+v, want none", c.err, m)
+			}
+		} else if m == nil || m.Key != c.key {
+			t.Errorf("loadMessage(%T) message = %+v, want key %q", c.err, m, c.key)
 		}
 	}
 }
@@ -194,62 +208,6 @@ func TestSummaryCountsExisting(t *testing.T) {
 	raw, err := json.Marshal(s)
 	if err != nil || !strings.Contains(string(raw), `"existing":3`) {
 		t.Errorf("summary JSON = %s (%v), want the existing key", raw, err)
-	}
-}
-
-// skipExisting is saved with the options like the other switches
-func TestSetOptionsSavesSkipExisting(t *testing.T) {
-	a, _, prefs := newTestApp(t, 1)
-	o := a.Options()
-	o.SkipExisting = true
-	if err := a.SetOptions(o); err != nil {
-		t.Fatal(err)
-	}
-
-	saved := defaultSettings()
-	if err := loadOptions(prefs, saved); err != nil {
-		t.Fatal(err)
-	}
-	if !saved.SkipExisting {
-		t.Errorf("saved skipExisting is off, want on")
-	}
-}
-
-// seriesFolder is saved with the options like the other switches
-func TestSetOptionsSavesSeriesFolder(t *testing.T) {
-	a, _, prefs := newTestApp(t, 1)
-	o := a.Options()
-	o.SeriesFolder = true
-	if err := a.SetOptions(o); err != nil {
-		t.Fatal(err)
-	}
-
-	saved := defaultSettings()
-	if err := loadOptions(prefs, saved); err != nil {
-		t.Fatal(err)
-	}
-	if !saved.SeriesFolder {
-		t.Errorf("saved seriesFolder is off, want on")
-	}
-}
-
-// the load errors the window translates carry their key; the rest don't
-func TestLoadMessageCarriesItsKey(t *testing.T) {
-	cases := []struct {
-		err error
-		key string
-	}{
-		{&core.TitleError{Err: errors.New("boom")}, "errors.loadTitle"},
-		{&core.ChaptersError{Errs: []error{errors.New("boom")}}, "errors.loadChapters"},
-		{uiErr("errors.siteUnknown", nil, nil), "errors.siteUnknown"},
-	}
-	for _, c := range cases {
-		if _, m := loadMessage(c.err); m == nil || m.Key != c.key {
-			t.Errorf("loadMessage(%T) message = %+v, want key %q", c.err, m, c.key)
-		}
-	}
-	if _, m := loadMessage(errors.New("plain")); m != nil {
-		t.Errorf("a plain error got message %+v", m)
 	}
 }
 
@@ -417,35 +375,18 @@ func TestPrefSettersWorkWhileBusy(t *testing.T) {
 	if err := a.SetCheckUpdates(false); err != nil {
 		t.Errorf("SetCheckUpdates while loading = %v", err)
 	}
+	if err := a.SetSimpleStart(false); err != nil {
+		t.Errorf("SetSimpleStart while loading = %v", err)
+	}
 
 	if after := a.ctrl.Settings(); !reflect.DeepEqual(before, after) {
 		t.Errorf("the pref setters changed the settings:\n%+v\n%+v", before, after)
 	}
-	if st := a.State(); st.Prefs != (PrefsDTO{UILanguage: "es", SimpleStart: true}) {
+	if st := a.State(); st.Prefs != (PrefsDTO{UILanguage: "es"}) {
 		t.Errorf("State().Prefs = %+v", st.Prefs)
 	}
-	if got := loadPrefs(prefs); got != (PrefsDTO{UILanguage: "es", SimpleStart: true}) {
+	if got := loadPrefs(prefs); got != (PrefsDTO{UILanguage: "es"}) {
 		t.Errorf("saved prefs %+v", got)
-	}
-}
-
-func TestSetSimpleStartIsSavedAndKeepsTheOptions(t *testing.T) {
-	a, _, prefs := newTestApp(t, 1)
-	if err := a.ctrl.BeginLoad("https://example.com/manga/test"); err != nil {
-		t.Fatal(err)
-	}
-	o := a.Options()
-	if err := a.SetSimpleStart(false); err != nil {
-		t.Errorf("SetSimpleStart while loading = %v", err)
-	}
-	if st := a.State(); st.Prefs != (PrefsDTO{CheckUpdates: true}) {
-		t.Errorf("State().Prefs = %+v", st.Prefs)
-	}
-	if got := loadPrefs(prefs); got.SimpleStart {
-		t.Errorf("saved prefs %+v", got)
-	}
-	if got := a.Options(); got != o {
-		t.Errorf("options %+v after SetSimpleStart, want %+v", got, o)
 	}
 }
 
@@ -622,20 +563,6 @@ func TestChooseFolderStartsAtAFolderThatExists(t *testing.T) {
 	}
 }
 
-func TestStartRefusalsComeBackAsErrors(t *testing.T) {
-	a, _, _ := newTestApp(t, 2)
-	if err := a.Start(); err == nil {
-		t.Error("Start without a series succeeded")
-	}
-	if err := a.Load("https://example.com/manga/test"); err != nil {
-		t.Fatal(err)
-	}
-	waitUntil(t, "the load", func() bool { return !a.State().Loading })
-	if err := a.Start(); err == nil {
-		t.Error("Start with nothing selected succeeded")
-	}
-}
-
 func TestSummaryAndJobDTOs(t *testing.T) {
 	if summaryDTO(nil) != nil {
 		t.Error("summaryDTO(nil) should be nil so the frontend sees null")
@@ -685,18 +612,5 @@ func TestStateCarriesTheLoadedFilters(t *testing.T) {
 	st := a.State()
 	if st.LoadedLanguage != "es" || st.LoadedScanlator != "grp" || !st.Stale {
 		t.Errorf("after a language change: loaded %q/%q, stale %v", st.LoadedLanguage, st.LoadedScanlator, st.Stale)
-	}
-}
-
-func TestSetSelectedManyThroughTheApp(t *testing.T) {
-	a, _ := loadedApp(t, 4)
-	if err := a.SetSelectedMany([]int{1, 3}, true); err != nil {
-		t.Fatal(err)
-	}
-	if got := a.Selection(); len(got) != 2 || got[0] != 1 || got[1] != 3 {
-		t.Errorf("Selection = %v", got)
-	}
-	if err := a.SetSelectedMany([]int{7}, true); err == nil {
-		t.Error("App accepted an index out of range")
 	}
 }

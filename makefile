@@ -121,11 +121,26 @@ else
 	go test ${GOTAGS} -v ./...
 endif
 
+# the root tests under the race detector, which is what test.yaml runs. -race
+# needs cgo, so it stays out of test, which make build depends on
+test/race:
+	go test $(GOTAGS) -race -v ./...
+
+# gofmt over every tracked .go file, then vet of the root module for Linux and
+# Windows (the Windows-only files are compiled nowhere else until a release) and
+# the demo build. The GUI's vet is in test/gui
+vet:
+	unformatted=$$(gofmt -l $$(git ls-files '*.go')) || exit 1; test -z "$$unformatted" || { echo "$$unformatted"; exit 1; }
+	go vet $(GOTAGS) ./...
+	GOOS=windows go vet $(GOTAGS) ./...
+	go vet -tags $(BUILD_TAGS),demo ./demo/
+
 # gui/ is its own module, so ./... above never reaches it. The Go checks need
 # the frontend built (it's embedded) and the webview's headers, as build/gui does.
 # gui-test.yaml runs this target, so it's the whole GUI check, -race included
 test/gui: build/gui/frontend
 	cd gui && $(GUI_CGO) go vet -tags $(GUI_GO_TAGS) ./...
+	cd gui && GOOS=windows go vet -tags $(GUI_GO_TAGS) ./...
 	cd gui && $(GUI_CGO) go test -race -tags $(GUI_GO_TAGS) ./...
 	cd gui/frontend && pnpm test
 

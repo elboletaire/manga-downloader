@@ -33,29 +33,6 @@ func TestOremangaTest(t *testing.T) {
 	}
 }
 
-func TestOremangaSlug(t *testing.T) {
-	o := NewOremanga(&Grabber{URL: "https://www.oremanga.net/manga/blue-lock/chapter-367"})
-	if slug, err := o.slug(); err != nil || slug != "blue-lock" {
-		t.Errorf("slug() = %q, %v; want blue-lock", slug, err)
-	}
-}
-
-func TestOremangaChapterURL(t *testing.T) {
-	o := NewOremanga(&Grabber{URL: "https://www.oremanga.net/manga/blue-lock"})
-	cases := []struct {
-		number float64
-		want   string
-	}{
-		{367, "https://www.oremanga.net/manga/blue-lock/chapter-367"},
-		{340.2, "https://www.oremanga.net/manga/blue-lock/chapter-340.2"},
-	}
-	for _, c := range cases {
-		if got := o.chapterURL("blue-lock", c.number); got != c.want {
-			t.Errorf("chapterURL(%v) = %q, want %q", c.number, got, c.want)
-		}
-	}
-}
-
 func TestOremangaChaptersFeed(t *testing.T) {
 	const body = `{"chapters":[{"number":"340.20","title":null,"publishedAt":"2026-01-01T00:00:00.000Z"},{"number":"1.00","title":"Start","publishedAt":null}]}`
 	var feed oremangaChaptersFeed

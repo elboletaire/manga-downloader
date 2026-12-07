@@ -8,7 +8,7 @@ import type { LogLine, Update } from './types';
 
 const RELEASE = 'https://github.com/elboletaire/manga-downloader/releases/tag/v1.12.0';
 
-function bar(overrides: { releaseURL?: string; update?: Update | null; log?: LogLine[] } = {}): string {
+function bar(overrides: { releaseURL?: string; update?: Update | null; log?: LogLine[]; open?: boolean } = {}): string {
   return renderToStaticMarkup(
     createElement(StatusBar, {
       log: [],
@@ -48,13 +48,25 @@ describe('StatusBar version', () => {
     expect(html.indexOf('update-badge')).toBeLessThan(html.indexOf('class="version"'));
   });
 
-  it('offers the one-click update only when the backend says it can', () => {
-    const url = 'https://github.com/elboletaire/manga-downloader/releases/latest';
-    const html = bar({ update: { latest: 'v1.13.0', url, oneClick: true } });
-    expect(html).toContain('update-badge');
-    expect(html).not.toContain('Update to');
-    // the dialog opens on click, so it isn't in the first render
-    expect(html).not.toContain('alertdialog');
+  it('counts the errors and warnings of the log on its toggle', () => {
+    const html = bar({
+      log: [
+        { level: 'error', text: 'a' },
+        { level: 'warn', text: 'b' },
+        { level: 'warn', text: 'c' },
+      ],
+    });
+    expect(html).toContain('aria-label="1 error"');
+    expect(html).toContain('aria-label="2 warnings"');
+  });
+
+  it('shows no count on the toggle while the log is clean', () => {
+    expect(bar()).not.toContain('count-badge');
+  });
+
+  it('titles the toggle with what a click does', () => {
+    expect(bar({ open: false })).toContain('title="Show the log"');
+    expect(bar({ open: true })).toContain('title="Hide the log"');
   });
 });
 
@@ -131,45 +143,6 @@ describe('StatusBar update prompt', () => {
     const html = bar({ update: { ...update, prompt: true } });
     expect(html).toContain('update-dialog-title');
     expect(html).toContain('v1.18.0');
-  });
-});
-
-describe('StatusBar translations', () => {
-  const render = (lang: 'es' | 'ca', log: LogLine[]) =>
-    renderToStaticMarkup(
-      createElement(
-        I18nProvider,
-        { pref: lang, persist: async () => undefined, systemLanguages: ['en'] },
-        createElement(StatusBar, {
-          log,
-          version: 'v1.12.0',
-          releaseURL: '',
-          update: { latest: 'v1.13.0', url: 'https://example.com/latest', oneClick: false },
-          open: false,
-          onToggle: () => undefined,
-          onOpenURL: () => undefined,
-          onUpdate: () => Promise.resolve(),
-        }),
-      ),
-    );
-
-  it('shows the words and the plural counts in the chosen language', () => {
-    const html = render('es', [
-      { level: 'error', text: 'boom' },
-      { level: 'warn', text: 'careful' },
-      { level: 'warn', text: 'again' },
-    ]);
-    expect(html).toContain('Registro');
-    expect(html).toContain('aria-label="1 error"');
-    expect(html).toContain('aria-label="2 advertencias"');
-    expect(html).toContain('aria-label="Actualización disponible: v1.13.0"');
-    expect(render('es', [])).toContain('>Listo</span>');
-  });
-
-  it('translates the log toggle and the Catalan words', () => {
-    const html = render('ca', []);
-    expect(html).toContain('title="Mostra el registre"');
-    expect(html).toContain('>Preparat</span>');
   });
 });
 

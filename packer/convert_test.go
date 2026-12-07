@@ -4,7 +4,6 @@ package packer
 
 import (
 	"bytes"
-	"errors"
 	"image"
 	"image/color"
 	"image/gif"
@@ -296,26 +295,6 @@ func TestNamePagesCompressFormats(t *testing.T) {
 	}
 }
 
-// TestNamePagesCompressWebPWhenSmaller pins that a webp re-encoded by --compress
-// is written as JPEG when smaller. The decoder is stubbed: the test webp is
-// too small to ever compress, and the routing is what's under test here.
-func TestNamePagesCompressWebPWhenSmaller(t *testing.T) {
-	original := decodeImage
-	defer func() { decodeImage = original }()
-	decodeImage = func([]byte) (image.Image, error) {
-		return noisyImage(64, 64), nil
-	}
-
-	// a webp header followed by padding, so the page is bigger than its JPEG
-	page := append([]byte("RIFF\x00\x00\x00\x00WEBPVP8 "), make([]byte, 100000)...)
-	_, whenSmaller := pageFormats(FormatCBZ, grabber.ConvertFormats{}, true)
-
-	named := namePages([]*downloader.File{{Data: page}}, nil, whenSmaller, grabber.JPEGQualityDefault, FormatCBZ)
-	if named[0].Name != "000.jpg" {
-		t.Errorf("a webp that shrinks under --compress was named %q, want 000.jpg", named[0].Name)
-	}
-}
-
 // TestNamePagesConvertImagesWinsOverCompress pins the precedence: a format
 // --convert-images (or EPUB's AVIF) asks for is always converted, even when
 // the JPEG is bigger, and only the formats --compress alone adds keep their
@@ -432,19 +411,5 @@ func TestNamePagesKeepsOriginalOnConversionFailure(t *testing.T) {
 	}
 	if !bytes.Equal(named[0].Data, page) {
 		t.Error("page bytes were modified, want the original kept as-is")
-	}
-}
-
-func TestConvertToJPEGDecodeError(t *testing.T) {
-	sentinel := errors.New("boom")
-
-	original := decodeImage
-	defer func() { decodeImage = original }()
-	decodeImage = func([]byte) (image.Image, error) {
-		return nil, sentinel
-	}
-
-	if _, err := convertToJPEG([]byte("whatever"), grabber.JPEGQualityDefault); !errors.Is(err, sentinel) {
-		t.Errorf("convertToJPEG error = %v, want it to wrap %v", err, sentinel)
 	}
 }

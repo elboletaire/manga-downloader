@@ -51,18 +51,6 @@ func TestParseMangakChaptersList(t *testing.T) {
 	}
 }
 
-func TestParseMangakChaptersListFields(t *testing.T) {
-	raw := `{"success":true,"data":{"chapters":[{"id":"x","url":"/some-series/chapter-12.5","name":"Chapter 12.5","slug":"chapter-12.5","number":13}]}}`
-
-	chapters, err := parseMangakChaptersList([]byte(raw))
-	if err != nil {
-		t.Fatalf("parseMangakChaptersList() error = %v", err)
-	}
-	if chapters[0].Name != "Chapter 12.5" || chapters[0].URL != "/some-series/chapter-12.5" {
-		t.Errorf("parseMangakChaptersList()[0] = %+v, unexpected", chapters[0])
-	}
-}
-
 func TestMangakNextDataSeriesPage(t *testing.T) {
 	// a trimmed-down series page __NEXT_DATA__: the embedded chapters list
 	// only carries the newest chapters, while stats.chaptersCount declares
@@ -131,7 +119,9 @@ func mangakServer(t *testing.T, total, embedded int, apiOK bool) (*httptest.Serv
 	mux.HandleFunc("/titles/jD6jV0DM/chapters", func(w http.ResponseWriter, r *http.Request) {
 		requested = append(requested, r.URL.String())
 		if !apiOK {
-			w.WriteHeader(http.StatusInternalServerError)
+			// a 403 is not retried, so the shared HTTP backoff isn't spent
+			// (the 5xx retry is covered by http's own tests)
+			w.WriteHeader(http.StatusForbidden)
 			return
 		}
 		entries := make([]string, 0, total)

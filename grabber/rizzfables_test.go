@@ -80,14 +80,8 @@ func TestRizzfables(t *testing.T) {
 	if title := chapters[0].GetTitle(); title != "Chapter 8" {
 		t.Errorf("chapter 8 title = %q, want %q", title, "Chapter 8")
 	}
-}
 
-func TestRizzfablesReaderPages(t *testing.T) {
-	m := PlainHTML{
-		site: SiteSelector{Image: "#readerarea > img"},
-	}
-	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 8, Title: "Chapter 8"}}, docFromHTML(t, rizzReaderHTML))
-
+	chapter := m.chapterFromDoc(chapters[0].(*PlainHTMLChapter), docFromHTML(t, rizzReaderHTML))
 	if len(chapter.Pages) != 2 {
 		t.Fatalf("got %d pages, want 2 (avatar and banner must be skipped)", len(chapter.Pages))
 	}

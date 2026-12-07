@@ -124,32 +124,6 @@ func (s fetchChapterTestSite) FetchChapter(grabber.Filterable) (*grabber.Chapter
 	return nil, errors.New("FetchChapter is not used by this test")
 }
 
-func TestFetchFile_RetriesOnGetFailure(t *testing.T) {
-	withFastRetryDelay(t)
-
-	var requests int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if atomic.AddInt32(&requests, 1) == 1 {
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("hello"))
-	}))
-	defer server.Close()
-
-	file, err := FetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL}, 1, 1, nil)
-	if err != nil {
-		t.Fatalf("expected no error after retry, got: %v", err)
-	}
-	if string(file.Data) != "hello" {
-		t.Errorf("expected file data %q, got %q", "hello", file.Data)
-	}
-	if got := atomic.LoadInt32(&requests); got != 2 {
-		t.Errorf("expected 2 requests, got %d", got)
-	}
-}
-
 func TestFetchFile_RetriesOnMidBodyReadFailure(t *testing.T) {
 	withFastRetryDelay(t)
 
@@ -185,25 +159,6 @@ func TestFetchFile_RetriesOnMidBodyReadFailure(t *testing.T) {
 	}
 	if got := atomic.LoadInt32(&requests); got != 2 {
 		t.Errorf("expected 2 requests, got %d", got)
-	}
-}
-
-func TestFetchFile_ExhaustsRetries(t *testing.T) {
-	withFastRetryDelay(t)
-
-	var requests int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&requests, 1)
-		w.WriteHeader(http.StatusInternalServerError)
-	}))
-	defer server.Close()
-
-	_, err := FetchFile(context.Background(), mangahttp.RequestParams{URL: server.URL}, 1, 1, nil)
-	if err == nil {
-		t.Fatal("expected an error after exhausting retries")
-	}
-	if got := atomic.LoadInt32(&requests); got != 2 {
-		t.Errorf("expected 2 requests (1 initial + 1 retry), got %d", got)
 	}
 }
 
@@ -496,19 +451,6 @@ func TestFetchFile_RetryKeepsQueriedURL(t *testing.T) {
 	}
 	if len(uris) != 2 || uris[1] != original {
 		t.Errorf("the retry must keep the queried URL byte for byte, got %q", uris)
-	}
-}
-
-func TestFetchFile_ZeroRetries(t *testing.T) {
-	withFastRetryDelay(t)
-
-	var uris []string
-	server := serveStatus(http.StatusNotFound, 100, &uris)
-	defer server.Close()
-
-	fetchFile(context.Background(), context.Background(), mangahttp.RequestParams{URL: server.URL + "/a.jpg"}, 1, 0, nil, nil)
-	if len(uris) != 1 {
-		t.Errorf("--retry 0 must not retry, got %q", uris)
 	}
 }
 

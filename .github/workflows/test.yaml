@@ -18,8 +18,12 @@ jobs:
           go-version: "1.26"
           check-latest: true
 
+      # gofmt and go vet for Linux and Windows, which nothing else compiles before a release
+      - name: Vet
+        run: make vet
+
       - name: Test
-        run: make test
+        run: make test/race
 
       # the demo build's fake grabber only builds with the demo tag
       - name: Test the demo tapes' fake grabber

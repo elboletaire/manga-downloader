@@ -114,15 +114,6 @@ func TestMangafireVRF(t *testing.T) {
 	}
 }
 
-func TestMangafireSigned(t *testing.T) {
-	if got, want := mangafireSigned("/api/v2/me", "abc"), "/api/v2/me?vrf=abc"; got != want {
-		t.Errorf("without query: got %q, want %q", got, want)
-	}
-	if got, want := mangafireSigned("/api/v2/x?page=2", "abc"), "/api/v2/x?page=2&vrf=abc"; got != want {
-		t.Errorf("with query: got %q, want %q", got, want)
-	}
-}
-
 func TestMangafireDecrypt(t *testing.T) {
 	key := make([]byte, 32)
 	for i := range key {

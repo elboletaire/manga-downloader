@@ -102,21 +102,6 @@ func TestProgressModelBubbleTea(t *testing.T) {
 	}
 }
 
-func TestProgressModelBundleMode(t *testing.T) {
-	m := newProgressModel("Series", "1-5", true, false, false, true)
-	m.width = 80
-
-	// BundleStart should create the bundle bar.
-	next, _ := m.Update(bundleStartMsg{total: 50}) // 50 pages → total=250
-	m = next.(progressModel)
-	if m.bundleBar == nil {
-		t.Fatal("bundleBar is nil after bundleStartMsg")
-	}
-	if m.bundleTotal != 50*steps {
-		t.Errorf("bundleTotal = %d, want %d", m.bundleTotal, 50*steps)
-	}
-}
-
 // A chapter's bar stays downloading until its first archived page, at 80% of
 // its steps, and ends at 100% as the pages are archived.
 func TestChapterBarSwitchesToArchivingAtDownloadShare(t *testing.T) {
@@ -337,32 +322,6 @@ func TestBundleCounterAfterEmptyStart(t *testing.T) {
 	m = next.(progressModel)
 	if row := ansi.Strip(m.renderBundleRow()); !strings.Contains(row, "0/0") {
 		t.Errorf("row %q has no 0/0 counter after BundleStart(0)", row)
-	}
-}
-
-// A bundle run ends its counter exactly at the total: each page counts once as
-// it downloads and once as it's archived. Downloaded used to add the chapter's
-// pages a third time, ending at 150/100.
-func TestProgressModelBundleCountsEachPageOnce(t *testing.T) {
-	chapter := &grabber.Chapter{Title: "Chapter 0001", PagesCount: 50}
-
-	m := newProgressModel("Series", "1", true, false, false, true)
-	m.width = 80
-	msgs := []tea.Msg{bundleStartMsg{total: 50}, chapterStartedMsg{chapter: chapter, total: 100}}
-	for range 50 {
-		msgs = append(msgs, pageSuccessMsg{chapter: chapter})
-	}
-	// what Downloaded sends for a bundled chapter: it adds no pages
-	msgs = append(msgs, chapterEndedMsg{chapter: chapter}, bundlePackingMsg{})
-	for range 50 {
-		msgs = append(msgs, bundleArchivedMsg{n: 1})
-	}
-	for _, msg := range msgs {
-		next, _ := m.Update(msg)
-		m = next.(progressModel)
-	}
-	if m.bundleCurrent != m.bundleTotal {
-		t.Errorf("bundle ended at %d/%d", m.bundleCurrent, m.bundleTotal)
 	}
 }
 

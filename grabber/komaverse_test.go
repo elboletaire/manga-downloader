@@ -167,8 +167,8 @@ func TestKomaVerseResolveSeriesURL(t *testing.T) {
 
 	// a page of the site that names no series can't be one
 	k := NewKomaVerse(&Grabber{URL: srv.URL + "/library", Settings: &Settings{}})
-	if _, err := k.FetchTitle(); err == nil {
-		t.Error("FetchTitle(library) error = nil, want a series not found error")
+	if _, err := k.FetchTitle(); err == nil || !strings.Contains(err.Error(), "couldn't find the series") {
+		t.Errorf("FetchTitle(library) error = %v, want a series not found error", err)
 	}
 }
 

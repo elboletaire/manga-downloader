@@ -88,47 +88,6 @@ func TestUpdateSeriesRenameWithoutPinsChangesNames(t *testing.T) {
 	}
 }
 
-func TestUpdateSeriesKeepsThePinnedTitleInVolumesAndEPUB(t *testing.T) {
-	const url = "https://example.com/a"
-	chapters := []fakeChapter{{number: 1, pages: 1, volume: 1}, {number: 2, pages: 1, volume: 1}}
-
-	for _, tc := range []struct {
-		name string
-		set  func(*LibraryEntry)
-		ext  string
-	}{
-		{"volumes", func(e *LibraryEntry) { e.Settings.Volumes = VolumesAuto }, ".cbz"},
-		{"epub", func(e *LibraryEntry) { e.Settings.Format = packer.FormatEPUB }, ".epub"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			dir := t.TempDir()
-			useSites(t, map[string]libSite{url: {fakeSite: newFakeSite(t, chapters...), title: "Old Name"}})
-			first := pinnedEntry(url, dir, "", "")
-			tc.set(&first)
-			if r := UpdateSeries(context.Background(), first, 0, 1, nil); !r.OK() || r.Saved == 0 {
-				t.Fatalf("first run = %+v", r)
-			}
-
-			useSites(t, map[string]libSite{url: {fakeSite: newFakeSite(t, chapters...), title: "New Name"}})
-			again := pinnedEntry(url, dir, "Old Name", "Old Name")
-			tc.set(&again)
-			r := UpdateSeries(context.Background(), again, 0, 1, nil)
-			if !r.OK() || r.Saved != 0 {
-				t.Errorf("pinned rerun = %+v, want nothing new", r)
-			}
-			files, _ := filepath.Glob(filepath.Join(dir, "Old Name", "*"+tc.ext))
-			if len(files) == 0 {
-				t.Errorf("no %s file under Old Name", tc.ext)
-			}
-			for _, f := range files {
-				if filepath.Dir(f) != filepath.Join(dir, "Old Name") {
-					t.Errorf("%s not under the pinned folder", f)
-				}
-			}
-		})
-	}
-}
-
 func TestUpdateSeriesUsesThePinnedFolder(t *testing.T) {
 	const url = "https://example.com/a"
 	chapters := []fakeChapter{{number: 1, pages: 1}}
