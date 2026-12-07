@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[598 supported sites](#supported-sites)**, from big aggregators to small
+- **[601 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 598 supported sites</b></summary>
+<summary><b>Show all 601 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -477,7 +477,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [feelweb.jp](https://feelweb.jp) | Japanese, Feel Web (GigaViewer) | 2026-11-23 |
 | [fenixproject.website](https://fenixproject.website) | Portuguese | 2026-11-23 |
 | [fin-manga.com](https://www.fin-manga.com) | Thai, some NSFW | 2026-11-30 |
-| [fireforcemanga.org](https://fireforcemanga.org) | English, single series | — |
+| [fireforcemanga.org](https://fireforcemanga.org) | English, single series | 2026-12-07 |
 | [flamecomics.xyz](https://flamecomics.xyz) | Flame Comics, former Flame Scans | 2026-12-02 |
 | [flash-manga.net](https://www.flash-manga.net) | Thai | 2026-11-23 |
 | [fmteam.fr](https://fmteam.fr) |  | 2026-11-23 |
