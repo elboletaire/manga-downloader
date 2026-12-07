@@ -499,6 +499,7 @@ grabber: \
 	grabber/yurimoonsub \
 	grabber/yurionline \
 	grabber/yurionair \
+	grabber/zaimanhua \
 	grabber/zinmanga \
 	grabber/html
 
@@ -1185,6 +1186,9 @@ grabber/turkcemanga:
 	go run . https://turkcemanga.com/manga/the-lady-with-a-mask/ 50
 grabber/yurionair:
 	go run . https://yurionair.top/manga/adachi-to-shimamura/ 46
+
+grabber/zaimanhua:
+	go run . https://manhua.zaimanhua.com/details/81759 1
 
 # plain HTTP, chapters from a paginated JSON api, images in data-src
 grabber/zinmanga:
