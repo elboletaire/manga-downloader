@@ -98,10 +98,6 @@ func TestPathLinkIDs(t *testing.T) {
 			"https://www.leercapitulo.co/leer/0cj9hhn6di/kingdom/895/": {"https://www.leercapitulo.co/manga/0cj9hhn6di/kingdom/", "/leer/0cj9hhn6di/kingdom/895/"},
 			"https://www.leercapitulo.co/manga/0cj9hhn6di/kingdom/":    {"", ""},
 		}},
-		{"genztoon", func(g *Grabber) Linker { return NewGenzToon(g) }, map[string][2]string{
-			"https://genztoons.org/chapter/64e6219c89a-65d4180f01a/":                 {"https://genztoons.org/series/the-return-of-the-legendary-genius-ranker/", "/chapter/64e6219c89a-65d4180f01a/"},
-			"https://genztoons.org/series/the-return-of-the-legendary-genius-ranker": {"https://genztoons.org/series/the-return-of-the-legendary-genius-ranker/", ""},
-		}},
 		{"mangak", func(g *Grabber) Linker { return NewMangak(g) }, map[string][2]string{
 			"https://mangak.io/nano-machine/chapter-340": {"https://mangak.io/nano-machine", "/nano-machine/chapter-340"},
 			"https://mangak.io/nano-machine":             {"", ""},

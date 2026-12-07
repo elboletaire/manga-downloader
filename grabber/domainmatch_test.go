@@ -33,7 +33,6 @@ var domainMatchedGrabbers = map[string]string{
 	"Fanfox":            "markup hidden (age gate; mobile hosts rewritten)",
 	"Flamecomics":       "predates the rule; a markup tester is owed",
 	"Fmteam":            "single-service API (its own site API)",
-	"GenzToon":          "predates the rule; a markup tester is owed",
 	"Gigaviewer":        "no-fetch fast path next to its markup tester",
 	"Globalcomix":       "single-service API (its own site API)",
 	"Guya":              "single-service API (cubari/guya API)",

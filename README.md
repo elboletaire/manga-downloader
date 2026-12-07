@@ -489,7 +489,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [galaxscanlator.blogspot.com](https://galaxscanlator.blogspot.com) | Portuguese | 2026-11-30 |
 | [garciamanga.com](https://garciamanga.com) | Turkish | ❌ failing since 2026-11-16 (checked 2026-11-29) |
 | [gdscans.com](https://gdscans.com) | GalaxyDegenScans | 2026-11-30 |
-| [genztoons.org](https://genztoons.org) | Genz Toon, former genzupdates.com | ❌ failing since 2026-12-07 (checked 2026-12-07) |
+| [genztoons.net](https://genztoons.net) | Genz Toon, former genztoons.org, genzupdates.com | 2026-12-07 |
 | [ghostoon.com](https://ghostoon.com) | Turkish, mostly NSFW | 2026-12-07 |
 | [globalcomix.com](https://globalcomix.com) | Western comics, free issues only | 2026-12-07 |
 | [go-mangax.com](https://www.go-mangax.com) | Thai, some NSFW, former go-manga.com | 2026-12-07 |

@@ -971,7 +971,7 @@ grabber/animesama:
 # note: the newest 1-2 chapters can be "early access" (locked behind coins),
 # pick a chapter a bit behind the tip if this starts 404ing on pages
 grabber/genztoon:
-	go run . https://genztoons.org/series/the-return-of-the-legendary-genius-ranker/ 33
+	go run . https://genztoons.net/the-return-of-the-legendary-genius-ranker 33
 # licensed comics over a JSON API; paid issues are listed as locked, so the target
 # uses a free series (10 is a short 13-page issue)
 grabber/globalcomix:
