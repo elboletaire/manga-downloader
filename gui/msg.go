@@ -164,9 +164,9 @@ func messageOf(err error) *Message {
 	return nil
 }
 
-// marshalError is the Wails MarshalError. A message error goes to the window as
-// its Message JSON, which the window parses; nil leaves other errors, and a
-// message that won't marshal, to Wails.
+// marshalError is the service's Wails MarshalError (boundService). A message
+// error goes to the window as its Message JSON, which the window parses; nil
+// leaves other errors, and a message that won't marshal, to Wails.
 func marshalError(err error) []byte {
 	m := messageOf(err)
 	if m == nil {

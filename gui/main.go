@@ -51,11 +51,10 @@ func main() {
 	app = newApp(ctrl, rt, prefsPath, Tag, versionString())
 
 	wapp := application.New(application.Options{
-		Name:         "Manga Downloader",
-		Services:     []application.Service{application.NewService(app)},
-		Assets:       application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
-		MarshalError: marshalError,
-		OnShutdown:   app.shutdown,
+		Name:       "Manga Downloader",
+		Services:   []application.Service{boundService(app)},
+		Assets:     application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		OnShutdown: app.shutdown,
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
@@ -87,6 +86,12 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+}
+
+// boundService registers the methods of s with the window. Wails takes a bound
+// call's error marshaler from the service, not from application.Options.
+func boundService[T any](s *T) application.Service {
+	return application.NewServiceWithOptions(s, application.ServiceOptions{MarshalError: marshalError})
 }
 
 // newSession returns the controller with the saved options applied, and the

@@ -3,9 +3,11 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/pagecheck"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // withCatalog swaps the English catalog for the test and restores it after
@@ -117,6 +120,43 @@ func TestMarshalError(t *testing.T) {
 			t.Errorf("marshalError = %q, want nil so Wails marshals it", got)
 		}
 	})
+}
+
+// failingService fails with a wrapped message error, as a bound method does
+type failingService struct{}
+
+func (*failingService) Fail() error {
+	return fmt.Errorf("grouping: %w", uiErr("errors.enterURL", nil, nil))
+}
+
+// a BoundMethod's error reaches the window as marshalError's JSON, wrapped or not
+func TestBoundCallMarshalsWrappedMessage(t *testing.T) {
+	// Bindings.Add logs through the global application; the first New in the
+	// process wins, so a later test's options here would be ignored
+	_ = application.New(application.Options{Logger: slog.New(slog.DiscardHandler)})
+	bindings := application.NewBindings(nil, nil)
+	if err := bindings.Add(boundService(&failingService{})); err != nil {
+		t.Fatalf("bindings.Add() error = %v", err)
+	}
+	name := reflect.TypeOf(failingService{}).PkgPath() + ".failingService.Fail"
+	method := bindings.Get(&application.CallOptions{MethodName: name})
+	if method == nil {
+		t.Fatal("bound method not found")
+	}
+
+	_, err := method.Call(context.Background(), nil)
+	var callErr *application.CallError
+	if !errors.As(err, &callErr) {
+		t.Fatalf("Call() error = %v, want a *CallError", err)
+	}
+	cause, ok := callErr.Cause.(json.RawMessage)
+	if !ok {
+		t.Fatalf("Cause = %#v, want the marshaled message", callErr.Cause)
+	}
+	var back Message
+	if err := json.Unmarshal(cause, &back); err != nil || back.Key != "errors.enterURL" {
+		t.Errorf("Cause = %s, want the message JSON", cause)
+	}
 }
 
 // a uiErr keeps its key and English text, and its wrapped error
