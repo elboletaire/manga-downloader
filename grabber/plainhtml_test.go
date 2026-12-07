@@ -833,6 +833,55 @@ func TestSeriesURLCandidates(t *testing.T) {
 	}
 }
 
+// TestSeriesURLCandidatesMovedHost covers a chapter pasted on a domain that
+// redirects to its new one: the back link names the new host, which the page's
+// canonical link confirms, but an unrelated host still gets nothing.
+func TestSeriesURLCandidatesMovedHost(t *testing.T) {
+	const reader = `<html><head><link rel="canonical" href="https://www.go-mangax.com/absolute-sword-sense-205/"/></head>
+		<body><div class="allc">Manga <a href="%s">Series</a></div></body></html>`
+	tests := []struct {
+		name    string
+		pageURL string
+		html    string
+		want    []string
+	}{
+		{
+			name:    "back link on the redirected host is accepted",
+			pageURL: "https://go-manga.com/absolute-sword-sense-205/",
+			html:    fmt.Sprintf(reader, "https://www.go-mangax.com/absolute-sword-sense/"),
+			want:    []string{"https://www.go-mangax.com/absolute-sword-sense/"},
+		},
+		{
+			name:    "back link on the pasted host is still accepted",
+			pageURL: "https://go-manga.com/absolute-sword-sense-205/",
+			html:    fmt.Sprintf(reader, "https://go-manga.com/absolute-sword-sense/"),
+			want:    []string{"https://go-manga.com/absolute-sword-sense/"},
+		},
+		{
+			name:    "back link on an unrelated host is rejected",
+			pageURL: "https://go-manga.com/absolute-sword-sense-205/",
+			html:    fmt.Sprintf(reader, "https://elsewhere.example/absolute-sword-sense/"),
+			want:    nil,
+		},
+		{
+			name:    "canonical host alone does not admit a link to another host",
+			pageURL: "https://go-manga.com/absolute-sword-sense-205/",
+			html:    `<html><head><link rel="canonical" href="https://www.go-mangax.com/x/"/></head><body><div class="allc"><a href="https://elsewhere.example/series/">Series</a></div></body></html>`,
+			want:    nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := docFromHTML(t, tt.html)
+			got := seriesURLCandidates(doc, tt.pageURL, plainHTMLSelectors)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("seriesURLCandidates() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestIsListingPath verifies that paths like /manga/, /series/, /comics/ are
 // rejected as listing pages rather than series pages.
 func TestIsListingPath(t *testing.T) {

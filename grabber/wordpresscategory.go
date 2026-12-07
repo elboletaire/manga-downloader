@@ -388,14 +388,15 @@ func wpPageImages(doc *goquery.Document) []Page {
 	seen := map[string]bool{}
 	// Elementor themes wrap the post body in a widget instead of .entry-content
 	doc.Find(".entry-content img, .elementor-widget-theme-post-content img").Each(func(_ int, s *goquery.Selection) {
-		if wpHiddenImage(s) {
+		if wpHiddenImage(s) || wpLoadingImage(s) {
 			return
 		}
 		src := strings.TrimSpace(s.AttrOr("src", ""))
 		if strings.HasPrefix(src, "data:") {
 			src = wpLazyURL(s)
 		}
-		if src == "" || strings.HasPrefix(src, "data:") || seen[src] {
+		// an SVG is never a page: the sniffer can't name it, so it would pack as .jpg
+		if src == "" || strings.HasPrefix(src, "data:") || seen[src] || strings.HasSuffix(src, ".svg") {
 			return
 		}
 		seen[src] = true
@@ -406,6 +407,12 @@ func wpPageImages(doc *goquery.Document) []Page {
 	})
 
 	return pages
+}
+
+// wpLoadingImage reports whether an image is the reader's loading placeholder:
+// the spinner in #readerarea-loading, which the sniffer can't name as a page.
+func wpLoadingImage(s *goquery.Selection) bool {
+	return s.Closest("#readerarea-loading").Length() > 0
 }
 
 // wpHiddenImage reports whether an image is sized to nothing (a cover or a

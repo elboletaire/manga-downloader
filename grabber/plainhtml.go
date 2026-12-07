@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1268,6 +1269,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []Site
 	}
 
 	// Same-host parent paths: links whose path is a parent of current path
+	hosts := servedHosts(doc, parsedURL)
 	normalizedCurrentPath := strings.TrimSuffix(parsedURL.Path, "/")
 	doc.Find("a").Each(func(i int, s *goquery.Selection) {
 		if href, ok := s.Attr("href"); ok {
@@ -1279,9 +1281,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []Site
 					return
 				}
 			}
-			normalizedLinkHost := strings.TrimPrefix(linkURL.Host, "www.")
-			normalizedCurrentHost := strings.TrimPrefix(parsedURL.Host, "www.")
-			if normalizedLinkHost == normalizedCurrentHost && linkURL.Path != "" {
+			if slices.Contains(hosts, strings.TrimPrefix(linkURL.Host, "www.")) && linkURL.Path != "" {
 				normalizedLinkPath := strings.TrimSuffix(linkURL.Path, "/")
 				// Is this a parent path? Current must start with link path + "/"
 				if normalizedLinkPath != normalizedCurrentPath &&
@@ -1300,7 +1300,7 @@ func seriesURLCandidates(doc *goquery.Document, pageURL string, selectors []Site
 	seen := make(map[string]bool)
 	var unique []string
 	for _, c := range candidates {
-		if !seen[c] && !isListingPath(c) && isValidSeriesCandidate(c, parsedURL) {
+		if !seen[c] && !isListingPath(c) && isValidSeriesCandidate(c, hosts) {
 			seen[c] = true
 			unique = append(unique, c)
 		}
@@ -1352,8 +1352,22 @@ func resolveURLRelative(href string, base *url.URL) string {
 	return resolved.String()
 }
 
-// isValidSeriesCandidate checks basic validity: not root, not listing path
-func isValidSeriesCandidate(urlStr string, pageURL *url.URL) bool {
+// servedHosts returns the hosts a page's links may point at: the pasted URL's
+// and the page's canonical one, where a moved domain's redirect lands (the
+// fetched URL isn't kept, so the canonical link stands in for it)
+func servedHosts(doc *goquery.Document, pageURL *url.URL) []string {
+	hosts := []string{strings.TrimPrefix(pageURL.Host, "www.")}
+	if canonical := doc.Find(`link[rel="canonical"]`).AttrOr("href", ""); canonical != "" {
+		if u, _ := pageURL.Parse(canonical); u != nil && u.Host != "" {
+			hosts = append(hosts, strings.TrimPrefix(u.Host, "www."))
+		}
+	}
+	return hosts
+}
+
+// isValidSeriesCandidate checks basic validity: not root, not listing path, and
+// on one of the page's served hosts
+func isValidSeriesCandidate(urlStr string, hosts []string) bool {
 	u, _ := url.Parse(urlStr)
 	if u == nil {
 		return false
@@ -1361,12 +1375,7 @@ func isValidSeriesCandidate(urlStr string, pageURL *url.URL) bool {
 	if u.Path == "/" || u.Path == "" {
 		return false
 	}
-	normalizedPageHost := strings.TrimPrefix(pageURL.Host, "www.")
-	normalizedURLHost := strings.TrimPrefix(u.Host, "www.")
-	if normalizedURLHost != normalizedPageHost {
-		return false
-	}
-	return true
+	return slices.Contains(hosts, strings.TrimPrefix(u.Host, "www."))
 }
 
 // isListingPath checks if a path looks like a series listing page
