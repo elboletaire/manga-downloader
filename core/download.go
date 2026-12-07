@@ -463,13 +463,17 @@ loop:
 		case g <- struct{}{}:
 		}
 		wg.Add(1)
-		// announced here, in listing order: goroutines don't first run in the
-		// order they're started (the newest usually runs first)
+		// fetched here, in listing order, as goroutines don't first run in the
+		// order they're started (the newest usually runs first); pages still
+		// download concurrently
+		var chapter *grabber.Chapter
+		var err error
 		if !grabber.LockedOf(chap) {
 			ev.Fetching(chap)
+			chapter, err = s.Site.FetchChapter(chap)
 		}
 
-		go func(chap grabber.Filterable) {
+		go func(chap grabber.Filterable, chapter *grabber.Chapter, err error) {
 			defer wg.Done()
 			defer func() { <-g }()
 
@@ -490,7 +494,6 @@ loop:
 				ev.FetchFailed(chap, ErrLocked)
 				return
 			}
-			chapter, err := s.Site.FetchChapter(chap)
 			if err != nil {
 				ev.FetchFailed(chap, err)
 				return
@@ -581,7 +584,7 @@ loop:
 				downloaded = append(downloaded, d)
 				mu.Unlock()
 			}
-		}(chap)
+		}(chap, chapter, err)
 	}
 	// wait for all routines to finish
 	wg.Wait()
