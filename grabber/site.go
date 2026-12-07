@@ -306,6 +306,7 @@ func registeredSites(g *Grabber, plainHTML *PlainHTML) []Site {
 		NewPizzaReaderByMarkup(g),
 		NewMeowingByMarkup(g),
 		NewMangaHub(g),
+		NewKomaVerse(g),
 		NewFansubsCat(g),
 		NewM440(g),
 		plainHTML,

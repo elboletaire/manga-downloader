@@ -318,6 +318,7 @@ grabber: \
 	grabber/kokomangas \
 	grabber/komikmanga \
 	grabber/ksgroupscans \
+	grabber/kumapoi \
 	grabber/kuragebunch \
 	grabber/lectordarkroomfansub \
 	grabber/lectorhadeslatamtoon \
@@ -1405,7 +1406,6 @@ grabber/html: \
 	grabber/komiku \
 	grabber/komikzona \
 	grabber/gourmetsupremacy \
-	grabber/kumapoi \
 	grabber/lagoonscans \
 	grabber/lavascans \
 	grabber/lectortaurus \
@@ -2204,8 +2204,9 @@ grabber/kiryuu:
 grabber/komikindoshop:
 	go run . https://komikindo.click/manga/mr-kims-general-shop/ 5
 
+# KomaVerse SPA, read through its JSON API
 grabber/kumapoi:
-	go run . https://kumapoi.info/manga/mom-eat-first/ 71
+	go run . https://kumapoi.cc/manga/mom-eat-first/ 71
 
 grabber/leermanhwas:
 	go run . https://leermanhwas.com/manhwa/el-estudiante-de-rango-ss-de-la-super-academia-de-magia/ 19

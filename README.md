@@ -576,7 +576,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [komiku.org](https://komiku.org) | Indonesian | 2026-11-23 |
 | [komikzona.my.id](https://komikzona.my.id) | Indonesian | 2026-11-23 |
 | [ksgroupscans.com](https://ksgroupscans.com) | KSGroupScans | 2026-11-30 |
-| [kumapoi.info](https://kumapoi.info) | Indonesian, mostly NSFW, doujinshi | 2026-11-30 |
+| [kumapoi.cc](https://kumapoi.cc) | Indonesian, mostly NSFW | 2026-12-07 |
 | [kuragebunch.com](https://kuragebunch.com) | Japanese, Kurage Bunch (GigaViewer) | 2026-11-23 |
 | [lagoonscans.com](https://lagoonscans.com) |  | 2026-11-30 |
 | [lavascans.com](https://lavascans.com) | Arabic | 2026-11-23 |
