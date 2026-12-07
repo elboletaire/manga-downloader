@@ -204,3 +204,49 @@ func TestMeowingLinkRoundTrip(t *testing.T) {
 		{link: series + "/", wantID: ""},
 	})
 }
+
+// TestMeowingLinkedIDOldChapterLinks names the release of an old Genz Toon
+// chapter link, /chapter/{series uid}-{row uid}, and nothing for a series link
+func TestMeowingLinkedIDOldChapterLinks(t *testing.T) {
+	const series = "https://genztoons.net/the-return-of-the-legendary-genius-ranker"
+	chapters := Filterables{
+		&MeowingChapter{Chapter: Chapter{Number: 45, ID: "65d4180f01a"}, URL: series + "-chapter-45"},
+		&MeowingChapter{Chapter: Chapter{Number: 44, ID: "65d4180f01b"}, URL: series + "-chapter-44"},
+	}
+	cases := map[string]string{
+		"https://genztoons.org/chapter/64e6219c89a-65d4180f01a/":                  "65d4180f01a",
+		"https://genztoons.org/chapter/64e6219c89a-65d4180f01a":                   "65d4180f01a",
+		"https://www.genztoons.org/chapter/64e6219c89a-65d4180f01a/":              "65d4180f01a",
+		"https://genzupdates.com/chapter/64e6219c89a-65d4180f01a?x=1":             "65d4180f01a",
+		"https://genztoons.net/chapter/64e6219c89a-65d4180f01b/":                  "65d4180f01b",
+		"https://genztoons.org/chapter/64e6219c89a-65d4180f0ff/":                  "",
+		"https://genztoons.org/chapter/00000000000-65d4180f01a/":                  "",
+		"https://genztoons.org/series/the-return-of-the-legendary-genius-ranker/": "",
+	}
+	for link, want := range cases {
+		m := NewMeowing(&Grabber{URL: series, link: link})
+		m.series = &meowingSeries{uid: "64e6219c89a", slug: "the-return-of-the-legendary-genius-ranker"}
+		m.chapters = chapters
+		if got := m.LinkedID(); got != want {
+			t.Errorf("LinkedID(%q) = %q, want %q", link, got, want)
+		}
+	}
+}
+
+// TestMeowingResolveOldChapterURL reads the series of an old chapter path from
+// the reader it redirects to
+func TestMeowingResolveOldChapterURL(t *testing.T) {
+	base, hits := newFixtureServer(t, "https://lunatoons.net", map[string]string{
+		"/chapter/658278000f7-6582a084677": "lunatoons_reader.html",
+	})
+	m := &Meowing{Grabber: &Grabber{URL: base + "/chapter/658278000f7-6582a084677"}}
+	if err := m.resolveSeriesURL(); err != nil {
+		t.Fatalf("resolveSeriesURL: %v", err)
+	}
+	if want := base + "/rita-the-oracles-chosen"; m.URL != want {
+		t.Errorf("resolveSeriesURL() = %q, want %q", m.URL, want)
+	}
+	if n := hits.count("/chapter/658278000f7-6582a084677"); n != 1 {
+		t.Errorf("old chapter path fetched %d times, want 1", n)
+	}
+}
