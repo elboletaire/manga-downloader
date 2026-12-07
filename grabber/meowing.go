@@ -131,8 +131,11 @@ func meowingDataOf(body string) (meowingData, error) {
 // reader's JSON block names. A series URL is left as it is, without a fetch.
 func (m *Meowing) resolveSeriesURL() error {
 	u, err := url.Parse(m.URL)
+	if err != nil {
+		return nil
+	}
 	path := strings.TrimRight(u.Path, "/")
-	if err != nil || !(meowingChapterPathRe.MatchString(path) || meowingOldChapterPathRe.MatchString(path)) {
+	if !meowingChapterPathRe.MatchString(path) && !meowingOldChapterPathRe.MatchString(path) {
 		return nil
 	}
 
@@ -278,7 +281,8 @@ func (m *Meowing) FetchChapters() (Filterables, []error) {
 	return chapters, errs
 }
 
-// LinkedID returns the release a reader link (/{slug}-chapter-{n}) names, by its listed row's uid
+// LinkedID returns the release a reader link (/{slug}-chapter-{n}) or an old Genz Toon
+// /chapter/{series uid}-{row uid} link names, by its listed row's uid
 func (m *Meowing) LinkedID() string {
 	link := m.pasted()
 	u, err := url.Parse(link)
