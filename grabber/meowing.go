@@ -36,7 +36,7 @@ var meowingDataRe = regexp.MustCompile(`(?s)<script id="series-offline-data"[^>]
 var meowingChapterPathRe = regexp.MustCompile(`(?i)^/[^/]+-chapter-[^/]+$`)
 
 // meowingOldChapterPathRe matches an old Genz Toon chapter path, /chapter/{series uid}-{row uid}
-var meowingOldChapterPathRe = regexp.MustCompile(`^/chapter/[^/]+$`)
+var meowingOldChapterPathRe = regexp.MustCompile(`(?i)^/chapter/[^/]+$`)
 
 // Meowing is a grabber for the meowing.org platform's newer theme. The series
 // page renders an empty chapter list that its script fills from a fragment
@@ -300,7 +300,7 @@ func (m *Meowing) LinkedID() string {
 		// an old link is /chapter/{series uid}-{row uid}, the row uid being the listed ID
 		return listedID(m.chapters, func(f Filterable) bool {
 			c, ok := f.(*MeowingChapter)
-			return ok && path == "/chapter/"+m.series.uid+"-"+c.ID
+			return ok && c.ID != "" && strings.EqualFold(path, "/chapter/"+m.series.uid+"-"+c.ID)
 		})
 	}
 	return ""

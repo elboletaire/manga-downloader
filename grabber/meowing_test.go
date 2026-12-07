@@ -218,6 +218,7 @@ func TestMeowingLinkedIDOldChapterLinks(t *testing.T) {
 		"https://genztoons.org/chapter/64e6219c89a-65d4180f01a":                   "65d4180f01a",
 		"https://www.genztoons.org/chapter/64e6219c89a-65d4180f01a/":              "65d4180f01a",
 		"https://genzupdates.com/chapter/64e6219c89a-65d4180f01a?x=1":             "65d4180f01a",
+		"https://genztoons.org/Chapter/64e6219c89a-65d4180f01a/":                  "65d4180f01a",
 		"https://genztoons.net/chapter/64e6219c89a-65d4180f01b/":                  "65d4180f01b",
 		"https://genztoons.org/chapter/64e6219c89a-65d4180f0ff/":                  "",
 		"https://genztoons.org/chapter/00000000000-65d4180f01a/":                  "",
