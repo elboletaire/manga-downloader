@@ -74,6 +74,36 @@ func TestMeowingTest(t *testing.T) {
 	}
 }
 
+// TestMeowingTestMovedHosts rewrites Genz Toon's old hosts to genztoons.net
+// without a fetch, dropping /series/ from a series URL and keeping other paths
+func TestMeowingTestMovedHosts(t *testing.T) {
+	cases := []struct {
+		url     string
+		wantURL string
+	}{
+		{"https://genztoons.org/series/the-return-of-the-legendary-genius-ranker/", "https://genztoons.net/the-return-of-the-legendary-genius-ranker/"},
+		{"http://www.genztoons.org/series/the-return-of-the-legendary-genius-ranker", "https://genztoons.net/the-return-of-the-legendary-genius-ranker"},
+		{"https://genzupdates.com/series/the-return-of-the-legendary-genius-ranker", "https://genztoons.net/the-return-of-the-legendary-genius-ranker"},
+		// a chapter path is kept, as the old host redirects it
+		{"https://genztoons.org/chapter/64e6219c89a-65d4180f01a/", "https://genztoons.net/chapter/64e6219c89a-65d4180f01a/"},
+	}
+	for _, c := range cases {
+		m := NewMeowing(&Grabber{URL: c.url})
+		got, err := m.Test()
+		if err != nil || !got {
+			t.Fatalf("Test(%q) = %v, %v; want true, nil", c.url, got, err)
+		}
+		if m.URL != c.wantURL {
+			t.Errorf("Test(%q) rewrote URL to %q, want %q", c.url, m.URL, c.wantURL)
+		}
+	}
+
+	// a look-alike host isn't an old one
+	if got, _ := NewMeowing(&Grabber{URL: "https://genztoons.org.evil.com/series/x"}).Test(); got {
+		t.Error("Test() on genztoons.org.evil.com = true, want false")
+	}
+}
+
 func TestMeowingFetchChapters(t *testing.T) {
 	base, _ := newFixtureServer(t, "https://lunatoons.net", meowingRoutes())
 	m := NewMeowing(&Grabber{URL: base + "/rita-the-oracles-chosen"})
