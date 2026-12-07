@@ -395,7 +395,7 @@ func wpPageImages(doc *goquery.Document) []Page {
 		if isLazyPlaceholder(src) {
 			src = wpLazyURL(s)
 		}
-		// an SVG is never a page: the sniffer can't name it, so it would pack as .jpg
+		// a placeholder (an SVG, a blank GIF) is never a page; an SVG would pack as .jpg
 		if src == "" || isLazyPlaceholder(src) || seen[src] {
 			return
 		}
