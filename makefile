@@ -1582,6 +1582,7 @@ grabber/html: \
 	grabber/uzaymanga \
 	grabber/violetmanga \
 	grabber/visorotaku \
+	grabber/webtoonoku \
 	grabber/writerscans \
 	grabber/sodsaime \
 	grabber/yakshacomics \
@@ -1756,6 +1757,8 @@ grabber/thunderscans:
 # list is paginated, so this also walks the whole episode list
 grabber/webtoons:
 	go run . 'https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95' 2
+grabber/webtoonoku:
+	go run . https://webtoonoku.org/manhwa/martial-peak/ 1
 # former diamondfansub.com (which redirects here): Madara under /seri/, matched by
 # the generic Tcb grabber
 grabber/webtoonia:
