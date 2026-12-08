@@ -54,8 +54,8 @@
 <g class="gs-rise" style="animation-delay:444ms"><path d="M697.4 252.0V236.1H715.3V252.0Z" fill="#4189ea"><title>v27.0.0, Desktop app: 363</title></path><path d="M697.4 234.1V234.1Q697.4 231.3 700.2 231.3H712.6Q715.3 231.3 715.3 234.1V234.1Z" fill="#dd5f2f"><title>v27.0.0, CLI: 81</title></path></g>
 <g class="gs-rise" style="animation-delay:458ms"><path d="M717.3 252.0V232.2H735.2V252.0Z" fill="#4189ea"><title>v27.1.0, Desktop app: 445</title></path><path d="M717.3 230.2V228.0Q717.3 224.0 721.3 224.0H731.2Q735.2 224.0 735.2 228.0V230.2Z" fill="#dd5f2f"><title>v27.1.0, CLI: 156</title></path></g>
 <g class="gs-rise" style="animation-delay:472ms"><path d="M737.2 252.0V160.0H755.1V252.0Z" fill="#4189ea"><title>v28.0.0, Desktop app: 1993</title></path><path d="M737.2 158.0V137.1Q737.2 133.1 741.2 133.1H751.1Q755.1 133.1 755.1 137.1V158.0Z" fill="#dd5f2f"><title>v28.0.0, CLI: 555</title></path></g>
-<g class="gs-rise" style="animation-delay:486ms"><path d="M757.1 252.0V249.0H775.0V252.0Z" fill="#4189ea"><title>v28.1.0, Desktop app: 86</title></path><path d="M757.1 247.0V247.0Q757.1 246.0 758.1 246.0H774.0Q775.0 246.0 775.0 247.0V247.0Z" fill="#dd5f2f"><title>v28.1.0, CLI: 24</title></path></g>
-<g class="gs-fade" style="animation-delay:1600ms"><text x="766.1" y="238.9" fill="#f0efec" text-anchor="middle" font-size="12" font-weight="600">110</text></g>
+<g class="gs-rise" style="animation-delay:486ms"><path d="M757.1 252.0V246.6H775.0V252.0Z" fill="#4189ea"><title>v28.1.0, Desktop app: 138</title></path><path d="M757.1 244.6V244.6Q757.1 243.6 758.1 243.6H774.0Q775.0 243.6 775.0 244.6V244.6Z" fill="#dd5f2f"><title>v28.1.0, CLI: 37</title></path></g>
+<g class="gs-fade" style="animation-delay:1600ms"><text x="766.1" y="235.8" fill="#f0efec" text-anchor="middle" font-size="12" font-weight="600">175</text></g>
 <text x="69.9" y="272.0" fill="#a09f98" text-anchor="middle">v1.11.0</text>
 <text x="129.6" y="272.0" fill="#a09f98" text-anchor="middle">v1.13.0</text>
 <text x="189.3" y="272.0" fill="#a09f98" text-anchor="middle">v1.15.1</text>
