@@ -15,8 +15,8 @@ import (
 	"github.com/elboletaire/manga-downloader/browser"
 )
 
-// Comix is a grabber for comix.li and its mirrors (comix.st, comix.ws; formerly comix.to).
-// It looks like a plain server-rendered
+// Comix is a grabber for comix.li and its mirrors (comix.st, comix.ws;
+// formerly comix.to). It looks like a plain server-rendered
 // site, but only the manga's own metadata is embedded in the initial HTML:
 // both the chapter list and the reader's page-image list are fetched
 // client-side from a JSON API (/api/v1/manga/{hid}/chapters,
@@ -155,7 +155,7 @@ func (c *Comix) Test() (bool, error) {
 // resolveSeriesURL moves a comix.to link to comixDomains[0] and rewrites a
 // chapter reader URL (/title/{slug}/{chapter-id}) to its series URL.
 func (c *Comix) resolveSeriesURL() {
-	// comix.to is leaving and redirects to the first domain; the mirrors are kept as pasted
+	// comix.to redirects to comixDomains[0]; mirror links stay as pasted
 	if hostMatchesDomain(c.URL, "comix.to") {
 		if u, err := url.Parse(c.URL); err == nil {
 			u.Host = comixDomains[0]

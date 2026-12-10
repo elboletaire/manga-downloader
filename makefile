@@ -1088,7 +1088,7 @@ grabber/resetscans:
 	go run . https://www.resetscans.net/en/manga/the-ultimate-of-all-ages.html 266-267
 grabber/pornhwareader:
 	go run . https://pornhwareader.com/series/345/perfect-half 100
-# uses a real (headless) browser: the chapter list/reader JSON API responses
+# uses a real browser window: the chapter list/reader JSON API responses
 # are AES-encrypted client-side and the reader lazily mounts pages on scroll;
 # its chapter API serves headless browsers a captcha, so it opens a visible window
 grabber/comix:
