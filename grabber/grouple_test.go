@@ -270,3 +270,30 @@ func TestGroupLeLinkedID(t *testing.T) {
 		}
 	}
 }
+
+func TestGroupLeLinkRoundTrip(t *testing.T) {
+	// recorded from a.zazaza.me; the reader is answered with mtr=true, the query Test sends
+	const (
+		origin = "https://a.zazaza.me"
+		series = "/provojaiuchaia_v_poslednii_put_friren"
+		vol1   = series + "/vol1/1"
+		vol15  = series + "/vol15/147"
+	)
+	fixtures := map[string]string{
+		origin + series:              "grouple/series.html",
+		origin + series + "/":        "grouple/series.html",
+		origin + vol1 + "?mtr=true":  "grouple/reader.html",
+		origin + vol1 + "/?mtr=true": "grouple/reader.html",
+		origin + vol15 + "?mtr=true": "grouple/reader.html",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewGroupLe(g) }, fixtures, []linkCase{
+		{link: origin + vol1, wantID: vol1},
+		{link: origin + vol1 + "/", wantID: vol1},
+		{link: origin + vol1 + "?mtr=true", wantID: vol1},
+		{link: origin + vol1 + "#comm_1", wantID: vol1},
+		{link: origin + vol15, wantID: vol15},
+		// a series link names nothing
+		{link: origin + series, wantID: ""},
+		{link: origin + series + "/", wantID: ""},
+	})
+}
