@@ -70,10 +70,10 @@ func remangaServer(t *testing.T) *httptest.Server {
 		case "1":
 			fmt.Fprint(w, `{"next":2,"previous":null,"results":[`+
 				`{"id":2818816,"is_bought":false,`+pub+`,"index":3,"tome":4,"chapter":"206.5","name":"","price":"17.00","is_published":true,"is_paid":false},`+
-				`{"id":1937253,"is_bought":false,`+pub+`,"index":2,"tome":3,"chapter":"250","name":"Paid","price":"15.00","is_published":true,"is_paid":true}]}`)
+				`{"id":1937253,"is_bought":false,`+pub+`,"index":2,"tome":3,"chapter":"250","name":"Paid","price":"15.00","is_published":true,"is_paid":true},`+`{"id":9001,"is_bought":false,"publishers":[],"index":4,"tome":4,"chapter":"207","name":"Draft","price":null,"is_published":false,"is_paid":false}]}`)
 		case "2":
 			fmt.Fprint(w, `{"next":null,"previous":1,"results":[`+
-				`{"id":320521,"is_bought":false,"publishers":[],"index":1,"tome":1,"chapter":"1","name":"Start","price":null,"is_published":true,"is_paid":false}]}`)
+				`{"id":320521,"is_bought":false,"publishers":[],"index":1,"tome":1,"chapter":"1","name":"Start","price":null,"is_published":true,"is_paid":false},`+`{"id":7,"is_bought":false,"publishers":[],"index":0,"tome":0,"chapter":"Extra","name":"Bonus","price":null,"is_published":true,"is_paid":false}]}`)
 		default:
 			t.Errorf("unexpected page %q", q.Get("page"))
 			fmt.Fprint(w, `{"next":null,"results":[]}`)
@@ -118,6 +118,7 @@ func TestRemangaSeries(t *testing.T) {
 		{"2818816", 206.5, 4, false},
 		{"1937253", 250, 3, true},
 		{"320521", 1, 1, false},
+		{"7", 0, 0, false},
 	}
 	if len(chapters) != len(want) {
 		t.Fatalf("FetchChapters() = %d chapters, want %d", len(chapters), len(want))
@@ -128,7 +129,7 @@ func TestRemangaSeries(t *testing.T) {
 			t.Errorf("chapter %d = (%q, %v, vol %d, locked %v), want %+v", i, c.ID, c.Number, c.Volume, c.Locked, w)
 		}
 		// a chapter listing no publisher takes its branch's
-		if wantLabel := []string{"Chapter 206.5", "Paid", "Start"}[i]; ChapterLabel(c) != wantLabel {
+		if wantLabel := []string{"Chapter 206.5", "Paid", "Start", "Bonus"}[i]; ChapterLabel(c) != wantLabel {
 			t.Errorf("chapter %d label %q, want %q", i, ChapterLabel(c), wantLabel)
 		}
 		if c.Group != "Newlate.WTF" || c.Language != "ru" {
@@ -158,5 +159,57 @@ func TestRemangaFlattenFlatPages(t *testing.T) {
 	pages, err := remangaFlattenPages([]byte(`[{"link":"https://x/1.jpg"},{"link":""},{"link":"https://x/2.jpg"}]`))
 	if err != nil || len(pages) != 2 || pages[1].Link != "https://x/2.jpg" {
 		t.Errorf("remangaFlattenPages() = %+v, %v", pages, err)
+	}
+}
+
+func TestRemangaLinkedID(t *testing.T) {
+	cases := []struct {
+		url  string
+		want string
+	}{
+		{"https://remanga.org/manga/murim-login_", ""},
+		{"https://remanga.org/manga/murim-login_/main", ""},
+		{"https://remanga.org/manga/murim-login_/similar", ""},
+		{"https://remanga.org/manga/murim-login_/320521", "320521"},
+		{"https://remanga.org/manga/murim-login_/320521/", "320521"},
+		{"https://remanga.org/manga/murim-login_/320521?page=1", "320521"},
+		{"https://remanga.org/manga/murim-login_/320521#frag", "320521"},
+		{"https://www.remanga.org/manga/murim-login_/320521", "320521"},
+	}
+	for _, c := range cases {
+		r := NewRemanga(&Grabber{URL: c.url})
+		if got := r.LinkedID(); got != c.want {
+			t.Errorf("LinkedID(%q) = %q, want %q", c.url, got, c.want)
+		}
+	}
+}
+
+func TestRemangaIdentified(t *testing.T) {
+	site, errs := NewSite("https://remanga.org/manga/murim-login_", &Settings{})
+	if _, ok := site.(*Remanga); !ok {
+		t.Fatalf("NewSite() = %T, %v, want *Remanga", site, errs)
+	}
+}
+
+// the walk only moves forward: a "next" that doesn't pass the page ends it
+func TestRemangaStopsAtRepeatedPage(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v2/titles/murim-login_/" {
+			fmt.Fprint(w, `{"main_name":"Логин","branches":[{"id":10824,"publishers":[]}]}`)
+			return
+		}
+		calls++
+		fmt.Fprint(w, `{"next":1,"results":[{"id":1,"chapter":"1","name":"","is_published":true,"is_paid":false}]}`)
+	}))
+	t.Cleanup(server.Close)
+	old := remangaApi
+	remangaApi = server.URL + "/api/v2"
+	defer func() { remangaApi = old }()
+
+	r := NewRemanga(&Grabber{URL: "https://remanga.org/manga/murim-login_", Settings: &Settings{}})
+	chapters, errs := r.FetchChapters()
+	if len(errs) > 0 || len(chapters) != 1 || calls != 1 {
+		t.Errorf("FetchChapters() = %d chapters, %v, %d list requests; want 1 chapter, 1 request", len(chapters), errs, calls)
 	}
 }

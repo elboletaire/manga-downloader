@@ -11,13 +11,8 @@ import (
 	"github.com/elboletaire/manga-downloader/http"
 )
 
-// remangaApi is ReManga's JSON api. The site (remanga.org) is a Next.js app
-// behind DDoS-Guard, but the series page is served without a challenge and
-// this api answers anonymously. Checked 2026-11-20 from a home connection:
-// /api/v2/titles/{dir}/ gives the title and its translation branches,
-// /api/v2/titles/chapters/?branch_id= a paginated chapter list ("next" is
-// the next page number) and /api/v2/titles/chapters/{id}/ the pages; the old
-// /api/titles/{dir}/ answers 404. A var so tests can point it at a server.
+// remangaApi is the anonymous JSON api the site's pages call. A var so tests
+// can point it at a server.
 var remangaApi = "https://api.remanga.org/api/v2"
 
 // remangaSite is sent as the Referer of api calls, as the site itself does
@@ -48,10 +43,21 @@ type RemangaChapter struct {
 
 var remangaURLRe = regexp.MustCompile(`^https?://(?:www\.)?remanga\.org/manga/([^/?#]+)`)
 
-// Test returns true for a remanga.org series or reader URL
+// remangaReaderRe matches a reader URL, whose number is the chapter's API id
+var remangaReaderRe = regexp.MustCompile(`^/manga/[^/]+/(\d+)`)
+
+// Test returns true for a remanga.org series or reader URL. It matches by
+// domain: the site is a single API, so identifying a page isn't worth a fetch.
 func (r *Remanga) Test() (bool, error) {
 	return remangaURLRe.MatchString(r.URL), nil
 }
+
+// LinkedID returns the chapter id a reader link names, "" for a series link
+func (r *Remanga) LinkedID() string {
+	return submatch(remangaReaderRe, r.pastedURL().Path, 1)
+}
+
+var _ Linker = (*Remanga)(nil)
 
 // seriesDir returns the series' "dir" from the URL. A reader URL
 // (/manga/{dir}/{chapter id}) gives the same dir as its series, so a pasted
@@ -126,13 +132,14 @@ func (r *Remanga) FetchTitle() (string, error) {
 
 // remangaChapterEntry is a chapter of the list
 type remangaChapterEntry struct {
-	ID         int                `json:"id"`
-	Tome       int                `json:"tome"`
-	Chapter    string             `json:"chapter"`
-	Name       string             `json:"name"`
-	IsPaid     bool               `json:"is_paid"`
-	IsBought   bool               `json:"is_bought"`
-	Publishers []remangaPublisher `json:"publishers"`
+	ID          int                `json:"id"`
+	Tome        jsonVolume         `json:"tome"`
+	Chapter     string             `json:"chapter"`
+	Name        string             `json:"name"`
+	IsPublished bool               `json:"is_published"`
+	IsPaid      bool               `json:"is_paid"`
+	IsBought    bool               `json:"is_bought"`
+	Publishers  []remangaPublisher `json:"publishers"`
 }
 
 // FetchChapters returns every branch's chapters. A chapter the list marks
@@ -163,20 +170,24 @@ func (r *Remanga) FetchChapters() (chapters Filterables, errs []error) {
 			}
 
 			for _, c := range feed.Results {
+				if !c.IsPublished {
+					continue
+				}
+				label := Label{Style: LabelNumbered, Number: c.Chapter}
 				num, err := strconv.ParseFloat(c.Chapter, 64)
 				if err != nil {
-					errs = append(errs, fmt.Errorf("chapter %d: %w", c.ID, err))
-					continue
+					// a one-shot or special has no number: listed as chapter 0
+					num, label = 0, Label{Style: LabelUnnumbered}
 				}
 				chapter := &RemangaChapter{Chapter{
 					Number:   num,
 					Title:    c.Name,
 					Language: "ru",
-					Volume:   c.Tome,
+					Volume:   int(c.Tome),
 					ID:       strconv.Itoa(c.ID),
 					Locked:   c.IsPaid && !c.IsBought,
 					// most chapters have no name: "Chapter 12" then
-					Label: Label{Style: LabelNumbered, Number: c.Chapter},
+					Label: label,
 				}}
 				publishers := c.Publishers
 				if len(publishers) == 0 {
@@ -186,7 +197,7 @@ func (r *Remanga) FetchChapters() (chapters Filterables, errs []error) {
 				chapters = append(chapters, chapter)
 			}
 
-			if feed.Next == nil || len(feed.Results) == 0 {
+			if feed.Next == nil || len(feed.Results) == 0 || *feed.Next <= page {
 				break
 			}
 			page = *feed.Next
@@ -201,10 +212,9 @@ type remangaPage struct {
 	Link string `json:"link"`
 }
 
-// FetchChapter fetches a chapter's pages. The api lists them as groups of
-// strips (one tall page cut in pieces), so they're flattened in order. Each
-// link is used as given: its host is the server's fallback, and the same
-// path on the server's main host answered 403.
+// FetchChapter fetches a chapter's pages, which the api lists as groups of
+// strips (one tall page cut in pieces), flattened in order. Links are used as
+// given: the same path on the main host answers 403.
 func (r *Remanga) FetchChapter(f Filterable) (*Chapter, error) {
 	rchap := f.(*RemangaChapter)
 
