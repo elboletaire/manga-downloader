@@ -1090,9 +1090,9 @@ grabber/pornhwareader:
 	go run . https://pornhwareader.com/series/345/perfect-half 100
 # uses a real (headless) browser: the chapter list/reader JSON API responses
 # are AES-encrypted client-side and the reader lazily mounts pages on scroll;
-# no cloudflare here, no --browser-visible needed
+# its chapter API serves headless browsers a captcha, so it opens a visible window
 grabber/comix:
-	go run . https://comix.to/title/e1wlg-the-scandal-maker-has-returned 24
+	go run . https://comix.li/title/e1wlg-the-scandal-maker-has-returned 24
 # uses a real (headless) browser: the whole site sits behind a cloudflare
 # Turnstile challenge that plain HTTP is redirected to, and headless clears it
 # in a few seconds; the reader's page list is in the RSC payload, and the
