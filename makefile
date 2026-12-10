@@ -1469,6 +1469,7 @@ grabber/html: \
 	grabber/mangalami \
 	grabber/mangamaniacs \
 	grabber/manganeko \
+	grabber/mangaoni \
 	grabber/mangapill \
 	grabber/mangaread \
 	grabber/mangareadz \
@@ -1663,6 +1664,9 @@ grabber/manhwaonline:
 
 grabber/zonatmo:
 	go run . https://zonatmo.org/library/manga/31322/one-piece 1188
+
+grabber/mangaoni:
+	go run . https://manga-oni.com/manga/tokyo-ghoul/ 1
 
 grabber/mangapill:
 	go run . https://mangapill.com/manga/2/one-piece 1188

@@ -74,7 +74,8 @@ func withoutQuery(raw string) string {
 
 // linkRoundTrip runs each case's pasted link through Test, FetchTitle and FetchChapters,
 // then checks LinkedIndex names its chapter. Test is called directly, so IdentifySite's
-// order isn't exercised. Each URL serves one answer whatever the method or body; no t.Parallel.
+// order isn't exercised, but a PlainHTML that declines falls back to resolveSeriesURL as
+// IdentifySite does. Each URL serves one answer whatever the method or body; no t.Parallel.
 func linkRoundTrip(t *testing.T, newSite func(*Grabber) Site, fixtures map[string]string, cases []linkCase) {
 	t.Helper()
 
@@ -100,7 +101,14 @@ func linkRoundTrip(t *testing.T, newSite func(*Grabber) Site, fixtures map[strin
 			g := &Grabber{URL: c.link, Settings: settings, link: c.link}
 			site := newSite(g)
 
-			if ok, err := site.Test(); !ok || err != nil {
+			ok, err := site.Test()
+			if !ok && err == nil {
+				// IdentifySite's last resort for PlainHTML: a reader page resolves to its series
+				if p, isPlain := site.(*PlainHTML); isPlain && p.doc != nil {
+					ok = p.resolveSeriesURL()
+				}
+			}
+			if !ok || err != nil {
 				t.Fatalf("Test() = %v, %v, want a match", ok, err)
 			}
 			if _, err := site.FetchTitle(); err != nil {

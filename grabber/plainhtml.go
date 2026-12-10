@@ -377,6 +377,19 @@ var plainHTMLSelectors = []SiteSelector{
 		VolumeHeader: ".title, button.nifaccordion",
 		VolumeScope:  ".group, .nifpanel",
 	},
+	// manga-oni.com (Spanish): chapter rows carry their number in the
+	// "Capítulo N" heading; the reader's pages are base64 in var unicap.
+	{
+		Title:        "h1.post-title",
+		Rows:         `a[href*="/lector/"]:has(h3.entry-title-h2)`,
+		Chapter:      "h3.entry-title-h2",
+		ChapterTitle: "h3.entry-title-h2",
+		Image:        "#chapter-images img",
+		SeriesLink:   "a.ajp",
+		IDRe:         `^https?://[^/?#]+(/lector/[^/?#]+/[^/?#]+)(?:/cascada)?/?(?:[?#].*)?$`,
+		ChapterPath:  `^/lector/([^/]+)/[^/]+(?:/cascada)?/?$`,
+		SeriesPath:   "/manga/$1",
+	},
 	// madarascans.net (formerly .com/.org, which now 301-redirect to .net):
 	// mangareader WordPress theme. Chapter rows are <li data-num> elements
 	// containing an <a> link; paywalled/locked chapters use a modal trigger
@@ -2162,6 +2175,37 @@ func isThemeImage(u string) bool {
 	return strings.Contains(u, "/wp-content/themes/")
 }
 
+var unicapRe = regexp.MustCompile(`var unicap = ['"]([^'"]+)['"]`)
+
+// unicapImages decodes a reader's page list from var unicap:
+// base64("{dir}||[{file names}]||{next chapter}").
+func unicapImages(html string) []string {
+	matches := unicapRe.FindStringSubmatch(html)
+	if len(matches) < 2 {
+		return nil
+	}
+	raw, err := base64.StdEncoding.DecodeString(matches[1])
+	if err != nil {
+		return nil
+	}
+	parts := strings.Split(string(raw), "||")
+	if len(parts) < 2 {
+		return nil
+	}
+	var names []string
+	if err := json.Unmarshal([]byte(parts[1]), &names); err != nil {
+		return nil
+	}
+	dir := strings.TrimSuffix(parts[0], "/") + "/"
+	urls := make([]string, 0, len(names))
+	for _, name := range names {
+		if name != "" {
+			urls = append(urls, dir+name)
+		}
+	}
+	return urls
+}
+
 func getPlainHTMLImageURL(selector string, doc *goquery.Document) []string {
 	// Madara sites using the chapter images protection plugin ship no <img>
 	if urls, ok, err := wpMangaProtectorImages(doc); ok {
@@ -2171,10 +2215,13 @@ func getPlainHTMLImageURL(selector string, doc *goquery.Document) []string {
 		return urls
 	}
 
-	// Check for chapImages JavaScript variable first
-
 	html, _ := doc.Html()
 	html += decodedDataScripts(doc)
+	// Some readers decode their page list client-side from var unicap.
+	if imgs := unicapImages(html); len(imgs) > 0 {
+		return imgs
+	}
+
 	re := regexp.MustCompile(`var chapImages = '([^']+)'`)
 	matches := re.FindStringSubmatch(html)
 	if len(matches) > 1 {
