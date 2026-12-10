@@ -433,7 +433,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [comics.comici.jp](https://comics.comici.jp) | Japanese (Comici), portal | 2026-12-07 |
 | [comics.manga-bang.com](https://comics.manga-bang.com) | Japanese (Comici), locked chapters skipped | 2026-12-07 |
 | [comirela.com](https://comirela.com) | Japanese (Comici) | 2026-12-07 |
-| [comix.li](https://comix.li) \* | former comix.to, also comix.st and comix.ws | 2026-10-15 |
+| [comix.li](https://comix.li) \* | former comix.to, also comix.st and comix.ws | 2026-12-10 |
 | [covendasbruxonas.com](https://covendasbruxonas.com) | Coven Scan, Portuguese, mostly NSFW | 2026-11-30 |
 | [csmmangafree.com](https://www.csmmangafree.com) | English, single series | 2026-11-30 |
 | [cucumbermanga.com](https://cucumbermanga.com) | English | 2026-12-07 |
