@@ -114,6 +114,18 @@ your system. Or get it from the [releases page][releases]:
   desktops already have; `install.sh` tells you how to get it if it's
   missing.
 
+
+  **Arch Linux (community-maintained)**: Install the desktop app from the
+  [AUR](https://aur.archlinux.org/packages/manga-downloader-gui-bin):
+  
+  ~~~bash
+  yay -S manga-downloader-gui-bin
+  ~~~
+
+  Maintained by [@Cypher-Monarch](https://aur.archlinux.org/account/Cypher-Monarch)
+  on the AUR, not by this project. It repackages the official release archives.
+
+
 > [!NOTE]
 > **Windows** may show SmartScreen's *"Windows protected your PC"* for the
 > installer or the app, because the Windows builds aren't signed: click **More
@@ -152,6 +164,19 @@ app:
 ~~~bash
 brew install elboletaire/tap/manga-downloader elboletaire/tap/manga-downloader-app
 ~~~
+
+#### Arch Linux (AUR)
+
+Community-maintained packages are available in the [AUR](https://aur.archlinux.org/packages/manga-downloader-bin).
+
+Install using an AUR helper:
+
+~~~bash
+yay -S manga-downloader-bin
+~~~
+
+Maintained by [@Cypher-Monarch](https://aur.archlinux.org/account/Cypher-Monarch)
+on the AUR, not by this project. It repackages the official release archives.
 
 #### Prebuilt binary
 
