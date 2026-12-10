@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[603 supported sites](#supported-sites)**, from big aggregators to small
+- **[604 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 603 supported sites</b></summary>
+<summary><b>Show all 604 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -916,6 +916,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [w82.thetowerofgod.com](https://w82.thetowerofgod.com) | English, single series | 2026-11-30 |
 | [w9.kaijimanga.com](https://w9.kaijimanga.com) | English, single series | 2026-11-30 |
 | [webtoonia.fun](https://webtoonia.fun) | Turkish, former diamondfansub.com, some NSFW | 2026-12-07 |
+| [webtoonoku.org](https://webtoonoku.org) | Turkish, OkuToon | 2026-12-04 |
 | [webtoons.com](https://www.webtoons.com) | WEBTOON, free episodes only | 2026-11-30 |
 | [weebcentral.com](https://weebcentral.com) |  | 2026-12-07 |
 | [witchtoons.net](https://witchtoons.net) | WitchToons, former witchscans.com | 2026-12-07 |
