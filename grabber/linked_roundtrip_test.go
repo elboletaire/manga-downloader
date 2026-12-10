@@ -100,7 +100,14 @@ func linkRoundTrip(t *testing.T, newSite func(*Grabber) Site, fixtures map[strin
 			g := &Grabber{URL: c.link, Settings: settings, link: c.link}
 			site := newSite(g)
 
-			if ok, err := site.Test(); !ok || err != nil {
+			ok, err := site.Test()
+			if !ok && err == nil {
+				// IdentifySite's last resort for PlainHTML: a reader page resolves to its series
+				if p, isPlain := site.(*PlainHTML); isPlain && p.doc != nil {
+					ok = p.resolveSeriesURL()
+				}
+			}
+			if !ok || err != nil {
 				t.Fatalf("Test() = %v, %v, want a match", ok, err)
 			}
 			if _, err := site.FetchTitle(); err != nil {
