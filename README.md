@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[606 supported sites](#supported-sites)**, from big aggregators to small
+- **[607 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 606 supported sites</b></summary>
+<summary><b>Show all 607 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -828,6 +828,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [scanpinkrosa.blogspot.com](https://scanpinkrosa.blogspot.com) | Portuguese | 2026-11-30 |
 | [scythescans.com](https://scythescans.com) | English | 2026-11-30 |
 | [sektedoujin.cc](https://sektedoujin.cc) | Indonesian, mostly NSFW | 2026-11-30 |
+| [senkuro.com](https://senkuro.com) | Senkuro, Russian | 2026-12-10 |
 | [seraphic-deviltry.com](https://seraphic-deviltry.com) | multilingual | 2026-11-30 |
 | [sereinscan.com](https://sereinscan.com) | Turkish | 2026-11-30 |
 | [setsuscans.com](https://setsuscans.com) \* |  | 2026-10-15 |
