@@ -46,9 +46,20 @@ type ZenkoChapter struct {
 
 var zenkoURLRe = regexp.MustCompile(`^https?://(?:www\.)?zenko\.online/titles/(\d+)`)
 
-// Test returns true for a zenko.online series or reader URL
+// zenkoReaderRe matches the path of a reader link, capturing the chapter id
+var zenkoReaderRe = regexp.MustCompile(`^/titles/\d+/(\d+)`)
+
+var _ Linker = (*Zenko)(nil)
+
+// Test returns true for a zenko.online series or reader URL. It matches by
+// domain: the site is a single API, so identifying a page isn't worth a fetch.
 func (z *Zenko) Test() (bool, error) {
 	return zenkoURLRe.MatchString(z.URL), nil
+}
+
+// LinkedID returns the chapter id a reader link names, "" for a series link
+func (z *Zenko) LinkedID() string {
+	return submatch(zenkoReaderRe, z.pastedURL().Path, 1)
 }
 
 // seriesID returns the series id from the URL. A reader URL
@@ -113,6 +124,11 @@ type zenkoPage struct {
 	Content string `json:"content"`
 }
 
+// zenkoDecimal reads a number as the site may write it: "12,5" is 12.5
+func zenkoDecimal(s string) string {
+	return strings.ReplaceAll(strings.TrimSpace(s), ",", ".")
+}
+
 // zenkoName splits a chapter's name into its volume, number and title
 func zenkoName(name string) (volume, number, title string) {
 	parts := strings.Split(name, zenkoSeparator)
@@ -128,7 +144,7 @@ func zenkoName(name string) (volume, number, title string) {
 
 // FetchChapters returns the series' chapters
 func (z *Zenko) FetchChapters() (chapters Filterables, errs []error) {
-	// the title carries the age rating, so it's checked before the list
+	// the title is fetched first, so a series without one fails before its list
 	if _, err := z.FetchTitle(); err != nil {
 		return nil, []error{err}
 	}
@@ -149,28 +165,28 @@ func (z *Zenko) FetchChapters() (chapters Filterables, errs []error) {
 
 	for _, c := range feed {
 		volume, number, title := zenkoName(c.Name)
-		num, err := strconv.ParseFloat(number, 64)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("chapter %d: no number in %q", c.ID, c.Name))
-			continue
-		}
+		volume, number = zenkoDecimal(volume), zenkoDecimal(number)
 		vol, _ := strconv.Atoi(volume)
 		chapter := &ZenkoChapter{Chapter{
-			Number:   num,
 			Title:    title,
 			Language: "uk",
 			Volume:   vol,
 			ID:       strconv.Itoa(c.ID),
-			// most chapters have no title: "Chapter 12" then
-			Label: Label{Style: LabelNumbered, Number: number},
+			// a one-shot or announcement has no number: listed under its name
+			Label: Label{Style: LabelUnnumbered},
 		}}
+		// most chapters have no title: "Chapter 12" then
+		if num, err := strconv.ParseFloat(number, 64); err == nil {
+			chapter.Number = num
+			chapter.Label = Label{Style: LabelNumbered, Number: number}
+		}
 		if c.Publisher != nil && c.Publisher.Name != "" {
 			chapter.SetGroups(c.Publisher.Name)
 		}
 		chapters = append(chapters, chapter)
 	}
 
-	return chapters, errs
+	return chapters, nil
 }
 
 // FetchChapter fetches a chapter's pages, in the api's page order
@@ -196,6 +212,7 @@ func (z *Zenko) FetchChapter(f Filterable) (*Chapter, error) {
 	if len(pages) == 0 {
 		return nil, fmt.Errorf("chapter %s: no pages", zchap.ID)
 	}
+	// the api often gives every page order 0, so the stable sort keeps its order
 	sort.SliceStable(pages, func(i, j int) bool { return pages[i].Order < pages[j].Order })
 
 	chapter := &Chapter{
@@ -209,10 +226,11 @@ func (z *Zenko) FetchChapter(f Filterable) (*Chapter, error) {
 	}
 	chapter.SetGroups(zchap.GetGroups()...)
 	for i, p := range pages {
-		chapter.Pages = append(chapter.Pages, Page{
-			Number: int64(i + 1),
-			URL:    zenkoStorage + "/" + strings.TrimPrefix(p.Content, "/"),
-		})
+		url := p.Content
+		if !strings.HasPrefix(url, "http://") && !strings.HasPrefix(url, "https://") {
+			url = zenkoStorage + "/" + strings.TrimPrefix(url, "/")
+		}
+		chapter.Pages = append(chapter.Pages, Page{Number: int64(i + 1), URL: url})
 	}
 
 	return chapter, nil

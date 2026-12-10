@@ -40,6 +40,28 @@ func TestZenkoTest(t *testing.T) {
 	}
 }
 
+func TestZenkoLinkedID(t *testing.T) {
+	cases := []struct {
+		url  string
+		want string
+	}{
+		{"https://zenko.online/titles/1225", ""},
+		{"https://zenko.online/titles/1225/", ""},
+		{"https://zenko.online/titles/1225/20377", "20377"},
+		{"https://zenko.online/titles/1225/20377/", "20377"},
+		{"https://zenko.online/titles/1225/20377?x=1", "20377"},
+		{"https://zenko.online/titles/1225/20377#frag", "20377"},
+		{"https://www.zenko.online/titles/1225/20377", "20377"},
+	}
+
+	for _, c := range cases {
+		z := NewZenko(&Grabber{URL: c.url})
+		if got := z.LinkedID(); got != c.want {
+			t.Errorf("LinkedID(%q) = %q, want %q", c.url, got, c.want)
+		}
+	}
+}
+
 const zenkoSep = "@#%&;№%#&**#!@"
 
 // zenkoServer serves a fake api in the shapes the Zenko reader extension
@@ -63,11 +85,12 @@ func zenkoServer(t *testing.T) *httptest.Server {
 		fmt.Fprint(w, `[`+
 			`{"id":20378,"name":"2`+zenkoSep+`12.5`+zenkoSep+`Кінець","titleId":1225,"publisher":{"name":"Team"}},`+
 			`{"id":20377,"name":"1`+zenkoSep+`1","titleId":1225,"publisher":null},`+
+			`{"id":20375,"name":" 3 `+zenkoSep+` 3,5 `+zenkoSep+`Спецвипуск","titleId":1225},`+
 			`{"id":20376,"name":"Анонс","titleId":1225}]`)
 	}))
 	mux.HandleFunc("/chapters/20377", withReferer(func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `{"id":20377,"name":"1`+zenkoSep+`1","titleId":1225,"pages":[`+
-			`{"order":2,"content":"b.webp"},{"order":1,"content":"a.webp"},{"order":3,"content":""}]}`)
+			`{"order":2,"content":"b.webp"},{"order":1,"content":"a.webp"},{"order":3,"content":"https://cdn.example/c.webp"},{"order":4,"content":""}]}`)
 	}))
 
 	server := httptest.NewServer(mux)
@@ -89,9 +112,8 @@ func TestZenkoSeries(t *testing.T) {
 	}
 
 	chapters, errs := z.FetchChapters()
-	// the announcement has no number and is reported, not listed
-	if len(errs) != 1 {
-		t.Errorf("FetchChapters() errors = %v, want 1", errs)
+	if len(errs) != 0 {
+		t.Errorf("FetchChapters() errors = %v, want none", errs)
 	}
 	want := []struct {
 		id     string
@@ -102,6 +124,9 @@ func TestZenkoSeries(t *testing.T) {
 	}{
 		{"20378", 12.5, 2, "Кінець", "Team"},
 		{"20377", 1, 1, "Chapter 1", ""},
+		{"20375", 3.5, 3, "Спецвипуск", ""},
+		// the announcement has no number: listed unnumbered, under its name
+		{"20376", 0, 0, "Анонс", ""},
 	}
 	if len(chapters) != len(want) {
 		t.Fatalf("FetchChapters() = %d chapters, want %d", len(chapters), len(want))
@@ -113,16 +138,21 @@ func TestZenkoSeries(t *testing.T) {
 		}
 	}
 
+	if style := labelOf(chapters[3]).Style; style != LabelUnnumbered {
+		t.Errorf("announcement style = %v, want unnumbered", style)
+	}
+
 	chapter, err := z.FetchChapter(chapters[1])
 	if err != nil {
 		t.Fatalf("FetchChapter() error = %v", err)
 	}
-	if chapter.ID != "20377" || chapter.PagesCount != 2 || ChapterLabel(chapter) != "Chapter 1" {
+	if chapter.ID != "20377" || chapter.PagesCount != 3 || ChapterLabel(chapter) != "Chapter 1" {
 		t.Errorf("FetchChapter() = ID %q, %d pages, label %q", chapter.ID, chapter.PagesCount, ChapterLabel(chapter))
 	}
-	for i, name := range []string{"a", "b"} {
-		if p := chapter.Pages[i]; p.URL != "https://storage.example/"+name+".webp" || p.Number != int64(i+1) {
-			t.Errorf("page %d = %d %q", i, p.Number, p.URL)
+	// a page with an empty content is dropped, one with a full URL is kept as it is
+	for i, url := range []string{"https://storage.example/a.webp", "https://storage.example/b.webp", "https://cdn.example/c.webp"} {
+		if p := chapter.Pages[i]; p.URL != url || p.Number != int64(i+1) {
+			t.Errorf("page %d = %d %q, want %q", i, p.Number, p.URL, url)
 		}
 	}
 }
