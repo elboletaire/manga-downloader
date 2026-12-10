@@ -514,6 +514,12 @@ func TestManhwareadChapters(t *testing.T) {
 	if got := chapters[0].(*PlainHTMLChapter).ID; got != "/manhwa/on-a-leash/chapter-001/" {
 		t.Errorf("ID = %q", got)
 	}
+	// "064x5" is an afterword between 64 and 65, not a second chapter 64
+	for i, want := range []float64{1, 2, 64.5, 154} {
+		if got := chapters[i].GetNumber(); got != want {
+			t.Errorf("chapter %d number = %v, want %v", i, got, want)
+		}
+	}
 }
 
 // the pasted link names its listed release however it's spelt, and the series names nothing

@@ -366,6 +366,8 @@ var browserSelectors = []BrowserSiteSelector{
 			Chapter:      ".chapter-item__name",
 			ChapterTitle: ".chapter-item__name",
 			Image:        "img.reading-image",
+			// an "x5" after the number is an extra between two chapters (an afterword), read as .5
+			NumberRe: `/chapter-(\d+)(?:x(\d+))?(?:[-/]|$)`,
 		},
 		Domains:         []string{"manhwaread.com"},
 		ChaptersWait:    "#chaptersList a.chapter-item",

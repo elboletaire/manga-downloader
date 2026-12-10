@@ -413,7 +413,6 @@ grabber: \
 	grabber/manhwaonlinees \
 	grabber/manhwaclub \
 	grabber/manhwanex \
-	grabber/manhwaread \
 	grabber/manhwareads \
 	grabber/manhwatop \
 	grabber/manhwaweb \
@@ -1132,6 +1131,7 @@ grabber/browser: \
 	grabber/mangamoins \
 	grabber/manhuatop \
 	grabber/manhuaus \
+	grabber/manhwaread \
 	grabber/natomanga \
 	grabber/paradisebl \
 	grabber/ravenscans \
@@ -1206,6 +1206,10 @@ grabber/natomanga:
 
 grabber/manhuaus:
 	go run . --browser-visible https://manhuaus.com/manga/solo-leveling-ragnarok/ 68
+
+# uses a real (visible) browser: Cloudflare's managed challenge never passes headless
+grabber/manhwaread:
+	go run . https://manhwaread.com/manhwa/on-a-leash/ 1
 
 grabber/manhuatop:
 	go run . --browser-visible https://manhuatop.org/manhua/infinite-evolution-starting-from-zero/ 1-2
@@ -1891,8 +1895,6 @@ grabber/manhwaclub:
 	go run . https://manhwaclub.net/manga/soeun/ 76
 grabber/manhwanex:
 	go run . https://manhwanex.com/manga/top-tier-providence-secretly-cultivate-for-a-thousand-years/ 278
-grabber/manhwaread:
-	go run . https://manhwaread.com/manhwa/on-a-leash/ 1
 grabber/manhwareads:
 	go run . https://manhwareads.com/manga/dandadan/ 37
 grabber/monopolymanhua:
@@ -2507,7 +2509,7 @@ SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legio
 # Blogger answers GitHub's runners with 429s
 SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
-SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga manhwaread
+SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)

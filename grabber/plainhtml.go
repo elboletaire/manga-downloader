@@ -779,7 +779,8 @@ type SiteSelector struct {
 	// URL. Without it, or when it doesn't match, the ID is the URL's path.
 	IDRe string
 	// NumberRe is a regexp whose first group captures the chapter number from
-	// a row's link, tried before the row's text, for URLs that carry it.
+	// a row's link, tried before the row's text, for URLs that carry it; a second
+	// group, when it matches, is the decimal part (64 and 'x5' make 64.5).
 	NumberRe string
 	// ChapterPath, with SeriesPath, rewrites a chapter URL to its series URL when
 	// the reader carries no link back: ChapterPath's first group is the series'
@@ -1001,7 +1002,11 @@ func checkRowChapterNumber(s *goquery.Selection, selector SiteSelector) (float64
 			u = s.Find(selector.Link).AttrOr("href", "")
 		}
 		if m := selectorRe(selector.NumberRe).FindStringSubmatch(u); m != nil {
-			if n, err := strconv.ParseFloat(m[1], 64); err == nil {
+			number := m[1]
+			if len(m) > 2 && m[2] != "" {
+				number += "." + m[2]
+			}
+			if n, err := strconv.ParseFloat(number, 64); err == nil {
 				return n, true
 			}
 		}
