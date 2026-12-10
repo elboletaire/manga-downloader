@@ -652,6 +652,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangahub.io](https://mangahub.io) |  | 2026-11-29 |
 | [mangahub.us](https://mangahub.us) | English | 2026-11-29 |
 | [mangaisekaithai.net](https://www.mangaisekaithai.net) | Thai | 2026-11-30 |
+| [mangago.me](https://www.mangago.me) | | 2026-12-10 |
 | [mangak.io](https://mangak.io) | MangaK, former mangabuddy.com | 2026-11-30 |
 | [mangakakalot.fun](https://mangakakalot.fun) | MangaKakalot, English | 2026-11-30 |
 | [mangakakalot.gg](https://www.mangakakalot.gg) \* | MangaKakalot | 2026-10-15 |

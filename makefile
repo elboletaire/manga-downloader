@@ -391,6 +391,7 @@ grabber: \
 	grabber/mangaforfreenet \
 	grabber/mangafree \
 	grabber/mangahere \
+	grabber/mangago \
 	grabber/mangak \
 	grabber/mangalib \
 	grabber/mangalivre \
@@ -584,6 +585,9 @@ grabber/fanfox:
 
 grabber/fansubscat:
 	go run . https://manga.fansubs.cat/jojo-s-bizarre-adventure-part-1-phantom-blood/jojo-s-en-catala 2
+
+grabber/mangago:
+	go run . https://www.mangago.me/read-manga/desire_me_if_you_can/ 29
 
 # an old chapter of a long series on purpose: the series page only embeds the
 # 50 newest chapters, so this exercises the full-list API fetch
