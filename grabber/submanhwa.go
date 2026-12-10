@@ -26,7 +26,7 @@ type SubManhwa struct {
 
 // submanhwaSeriesRe matches a series URL and an optional chapter number after
 // it, so a pasted chapter link can be resolved to its series.
-var submanhwaSeriesRe = regexp.MustCompile(`^(/serie/[^/]+)(?:/[\d.]+)?/?$`)
+var submanhwaSeriesRe = regexp.MustCompile(`^(/serie/[^/]+)(?:/([\d.]+))?/?$`)
 
 // submanhwaConfigRe captures the chapter-list config embedded in the series
 // page: var C = {"url":".../lista-capitulos/serie/13616",...,"total":49,...};
@@ -57,14 +57,22 @@ type submanhwaListing struct {
 	HTML string `json:"html"`
 }
 
-// Test recognises the chapter-list config on the series page, including when
-// the pasted link points to a chapter.
+// Test recognises the chapter-list config on the pasted page, or on its series
+// page when the pasted one is a reader that doesn't repeat it.
 func (m *SubManhwa) Test() (bool, error) {
-	target := submanhwaSeriesURL(m.URL)
-	if target == "" {
+	if submanhwaSeriesURL(m.URL) == "" {
 		return false, nil
 	}
-	body, err := m.identifyPage(target)
+	ok, err := m.hasChapterConfig(m.URL)
+	if ok || !submanhwaIsReader(m.URL) {
+		return ok, err
+	}
+	return m.hasChapterConfig(submanhwaSeriesURL(m.URL))
+}
+
+// hasChapterConfig reports whether the page at rawURL carries the chapter-list config
+func (m *SubManhwa) hasChapterConfig(rawURL string) (bool, error) {
+	body, err := m.identifyPage(rawURL)
 	if err != nil {
 		return false, err
 	}
@@ -76,20 +84,15 @@ func (m *SubManhwa) Test() (bool, error) {
 	return ok, nil
 }
 
-// LinkedID names the chapter a pasted chapter URL points at.
-func (m *SubManhwa) LinkedID() string {
-	if samePath(m.pasted(), m.URL) {
-		return ""
-	}
-	return submanhwaChapterID(m.pasted())
+// submanhwaIsReader reports whether rawURL's path names a chapter after its series
+func submanhwaIsReader(rawURL string) bool {
+	u, err := url.Parse(rawURL)
+	return err == nil && submatch(submanhwaSeriesRe, u.EscapedPath(), 2) != ""
 }
 
-func submanhwaChapterID(rawURL string) string {
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSuffix(u.Path, "/")
+// LinkedID names the chapter a pasted chapter URL points at.
+func (m *SubManhwa) LinkedID() string {
+	return m.pathLinkedID(m.URL)
 }
 
 // submanhwaSeriesURL resolves a series or reader link to its series URL.
@@ -266,7 +269,7 @@ func (m *SubManhwa) FetchChapters() (chapters Filterables, errs []error) {
 					Number:   number,
 					Title:    title,
 					Language: "es",
-					ID:       submanhwaChapterID(href),
+					ID:       chapterURLID(href),
 				},
 				href,
 			})
@@ -305,11 +308,12 @@ func (m *SubManhwa) FetchChapter(f Filterable) (*Chapter, error) {
 		return nil, err
 	}
 
-	images := getPlainHTMLImageURL("#all img", doc)
+	// the group's avatar sits in #all too, but without the page class
+	images := getPlainHTMLImageURL("#all img.img-responsive", doc)
 	filtered := images[:0]
 	for _, src := range images {
 		src = strings.TrimSpace(src)
-		if src == "" || strings.HasPrefix(src, "data:") || strings.Contains(src, "/covers/") {
+		if src == "" {
 			continue
 		}
 		imageURL, err := readerURL.Parse(src)
@@ -321,7 +325,7 @@ func (m *SubManhwa) FetchChapter(f Filterable) (*Chapter, error) {
 	plain := PlainHTML{Grabber: m.Grabber}
 	chapter := plain.chapterFromImages(f, filtered)
 	chapter.Language = "es"
-	chapter.ID = submanhwaChapterID(chap.URL)
+	chapter.ID = chapterURLID(chap.URL)
 	chapter.PagesCount = int64(len(chapter.Pages))
 	if len(chapter.Pages) == 0 {
 		return nil, fmt.Errorf("submanhwa: no pages found for chapter %s", chap.URL)
