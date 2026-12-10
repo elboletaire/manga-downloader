@@ -51,6 +51,7 @@ var domainMatchedGrabbers = map[string]string{
 	"Mangadex":          "single-service API (its own site API)",
 	"Mangadot":          "single-service API (its own site API)",
 	"Mangafire":         "browser-gated (Chrome harvests its API keys)",
+	"Mangago":           "no-fetch fast path next to its markup tester",
 	"Mangahere":         "markup shared with fanfox (can't tell apart); mobile hosts rewritten",
 	"Mangak":            "predates the rule; a markup tester is owed",
 	"Mangalib":          "single-service API (its own site API)",

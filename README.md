@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[602 supported sites](#supported-sites)**, from big aggregators to small
+- **[603 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 602 supported sites</b></summary>
+<summary><b>Show all 603 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -647,6 +647,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangafox.fun](https://mangafox.fun) | MangaFox, English | 2026-11-30 |
 | [mangafree.info](https://mangafree.info) | English | 2026-11-30 |
 | [mangagg.com](https://mangagg.com) | English | ❌ failing since 2026-11-29 (checked 2026-11-29) |
+| [mangago.me](https://www.mangago.me) | English | 2026-12-10 |
 | [mangahere.cc](https://www.mangahere.cc) | MangaHere | 2026-11-30 |
 | [mangahere.onl](https://mangahere.onl) | MangaHere, English | 2026-11-30 |
 | [mangahub.io](https://mangahub.io) |  | 2026-11-29 |
