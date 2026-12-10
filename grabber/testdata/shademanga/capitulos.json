@@ -1,0 +1,54 @@
+[
+ {
+  "id": 589249,
+  "publicId": "tBw4UJ",
+  "numeroCapitulo": 1,
+  "titulo": null,
+  "totalPaginas": 18,
+  "visible": true,
+  "tomoId": null,
+  "grupoScan": null
+ },
+ {
+  "id": 589250,
+  "publicId": "hid001",
+  "numeroCapitulo": 2,
+  "titulo": null,
+  "totalPaginas": 18,
+  "visible": false,
+  "tomoId": null,
+  "grupoScan": null
+ },
+ {
+  "id": 589251,
+  "publicId": "pPXqt7",
+  "numeroCapitulo": 35,
+  "titulo": "Cap. 35",
+  "totalPaginas": 18,
+  "visible": true,
+  "tomoId": null,
+  "grupoScan": {
+   "id": 2302,
+   "nombre": "traducciones asi nomas",
+   "slug": "traducciones-asi-nomas",
+   "logo": "https://cdn.shademanga.com/grupos-scan/traducciones-asi-nomas/logo-1784842100221.webp?v=621355968000000000",
+   "color": null
+  }
+ },
+ {
+  "id": 589252,
+  "publicId": "GHLqGy",
+  "numeroCapitulo": 39,
+  "titulo": "Cap. 39",
+  "totalPaginas": 18,
+  "visible": true,
+  "tomoId": null,
+  "grupoScan": {
+   "id": 2302,
+   "nombre": "traducciones asi nomas",
+   "slug": "traducciones-asi-nomas",
+   "logo": "https://cdn.shademanga.com/grupos-scan/traducciones-asi-nomas/logo-1784842100221.webp?v=621355968000000000",
+   "color": null
+  }
+ }
+]
