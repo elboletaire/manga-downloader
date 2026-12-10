@@ -63,7 +63,7 @@ Then:
 - **The two selector lists are the source of truth for which sites are covered** — they drift constantly, so read them rather than any list in these guides.
 - Dedicated grabbers exist where selectors can't work: `inmanga`, `mangadex` (API-based, language-aware), `manganelo` (mangabats + mangakakalot + natomanga + manganato.gg: the DOM renders only the newest 50 chapters, the full list comes from a paginated JSON API), `mangafire` (browser-driven, see `browser.md`), `mangak`, `qimanga`, `tcb` (Madara), `leercapitulo`, `teamshadowi`, `baozimh`, `atsumaru`, `mkissa`, `fanfox`, `mangatown` (the mangahere family without chapterfun.ashx: one HTML document per reader page, count from `total_pages`; m. host and chapter URLs are rewritten to the www series URL), `webtoons` (episode list from the m.webtoons.com `/api/v1/{webtoon|canvas}/{titleNo}/episodes` cursor API with pageSize=1000, HTML list walk as fallback; canvas ids only answer on the canvas route; the image CDN 403s without a webtoons.com Referer; free episodes only, since locked ones aren't listed on the web), and others.
 
-The baozimh, Manga Plus and comix.to notes live in `sites.md`, under "Per-grabber notes" (read the comix.to one before touching that grabber: it breaks often).
+The baozimh, Manga Plus and comix notes live in `sites.md`, under "Per-grabber notes" (read the comix one before touching that grabber: it breaks often).
 
 ## Reference files
 

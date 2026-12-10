@@ -70,8 +70,13 @@ func TestComixTest(t *testing.T) {
 	}{
 		{"https://comix.to/title/e1wlg-the-scandal-maker-has-returned", true},
 		{"https://www.comix.to/title/e1wlg-the-scandal-maker-has-returned", true},
+		{"https://comix.li/title/zq0m-little-mushroom", true},
+		{"https://comix.st/title/zq0m-little-mushroom", true},
+		{"https://www.comix.ws/title/zq0m-little-mushroom", true},
 		{"https://notcomix.to/title/foo", false},
 		{"https://comix.to.evil.com/title/foo", false},
+		{"https://notcomix.li/title/foo", false},
+		{"https://comix.st.evil.com/title/foo", false},
 		{"https://mangak.io/some-manga", false},
 	}
 
@@ -97,27 +102,37 @@ func TestComixResolveSeriesURL(t *testing.T) {
 		{
 			name:   "chapter URL resolves to series URL",
 			input:  "https://comix.to/title/e1wlg-the-scandal-maker-has-returned/11475745-chapter-34",
-			wanted: "https://comix.to/title/e1wlg-the-scandal-maker-has-returned",
+			wanted: "https://comix.li/title/e1wlg-the-scandal-maker-has-returned",
 		},
 		{
-			name:   "www. prefix preserved",
+			name:   "old host moves to the live domain",
 			input:  "https://www.comix.to/title/e1wlg-the-scandal-maker-has-returned/11475745-chapter-34",
-			wanted: "https://www.comix.to/title/e1wlg-the-scandal-maker-has-returned",
+			wanted: "https://comix.li/title/e1wlg-the-scandal-maker-has-returned",
 		},
 		{
 			name:   "series URL unchanged",
 			input:  "https://comix.to/title/e1wlg-the-scandal-maker-has-returned",
-			wanted: "https://comix.to/title/e1wlg-the-scandal-maker-has-returned",
+			wanted: "https://comix.li/title/e1wlg-the-scandal-maker-has-returned",
 		},
 		{
 			name:   "series URL with query unchanged",
 			input:  "https://comix.to/title/e1wlg-the-scandal-maker-has-returned?page=2",
-			wanted: "https://comix.to/title/e1wlg-the-scandal-maker-has-returned?page=2",
+			wanted: "https://comix.li/title/e1wlg-the-scandal-maker-has-returned?page=2",
 		},
 		{
 			name:   "unrelated path unchanged",
 			input:  "https://comix.to/",
-			wanted: "https://comix.to/",
+			wanted: "https://comix.li/",
+		},
+		{
+			name:   "mirror chapter URL resolves on its own domain",
+			input:  "https://comix.st/title/zq0m-little-mushroom/3751594-chapter-0",
+			wanted: "https://comix.st/title/zq0m-little-mushroom",
+		},
+		{
+			name:   "mirror series URL unchanged",
+			input:  "https://comix.ws/title/zq0m-little-mushroom",
+			wanted: "https://comix.ws/title/zq0m-little-mushroom",
 		},
 	}
 
@@ -282,10 +297,10 @@ func TestComixCachesChaptersPerURL(t *testing.T) {
 
 	comix := &Comix{
 		Grabber: &Grabber{
-			URL:      "https://comix.to/title/test-series",
+			URL:      "https://comix.li/title/test-series",
 			Settings: &Settings{Scanlator: ""},
 		},
-		cachedURL: "https://comix.to/title/test-series",
+		cachedURL: "https://comix.li/title/test-series",
 		cachedChapters: []*ComixChapter{
 			{Chapter: Chapter{Number: 1, Title: "Chapter 1", Group: "Alpha"}, URL: "http://ex.com/1"},
 			{Chapter: Chapter{Number: 1, Title: "Chapter 1", Group: "Beta"}, URL: "http://ex.com/1b"},
@@ -308,7 +323,7 @@ func TestComixCachesChaptersPerURL(t *testing.T) {
 			}
 		}
 	}
-	if comix.cachedURL != "https://comix.to/title/test-series" || len(comix.cachedChapters) != 3 {
+	if comix.cachedURL != "https://comix.li/title/test-series" || len(comix.cachedChapters) != 3 {
 		t.Errorf("the cache changed: %q, %d rows", comix.cachedURL, len(comix.cachedChapters))
 	}
 }

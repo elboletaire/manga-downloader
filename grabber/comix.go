@@ -15,7 +15,8 @@ import (
 	"github.com/elboletaire/manga-downloader/browser"
 )
 
-// Comix is a grabber for comix.to. It looks like a plain server-rendered
+// Comix is a grabber for comix.li and its mirrors (comix.st, comix.ws;
+// formerly comix.to). It looks like a plain server-rendered
 // site, but only the manga's own metadata is embedded in the initial HTML:
 // both the chapter list and the reader's page-image list are fetched
 // client-side from a JSON API (/api/v1/manga/{hid}/chapters,
@@ -66,19 +67,22 @@ type ComixChapter struct {
 	URL string
 }
 
-// comixHostRe matches comix.to and its subdomains
-var comixHostRe = regexp.MustCompile(`(?i)(^|\.)comix\.to$`)
+// comixDomains are the domains the site answers on: comix.li first, where
+// the old comix.to (last entry) redirects
+var comixDomains = []string{"comix.li", "comix.st", "comix.ws", "comix.to"}
 
 // its chapter API serves headless browsers a captcha of its own, every time,
 // and rate-limits per browser session, so a 429 is retried in a new one
 func init() {
-	browser.RequireVisible("comix.to")
-	browser.RestartOnRateLimit("comix.to")
+	for _, d := range comixDomains {
+		browser.RequireVisible(d)
+		browser.RestartOnRateLimit(d)
+	}
 }
 
 // comixChapterRe matches chapter reader URLs whose path is
 // /title/{slug}/{chapter-id}: the series URL is the first two path segments.
-var comixChapterRe = regexp.MustCompile(`(?i)^(https?://(?:www\.)?comix\.to/title/[^/?#]+)/[^/?#]`)
+var comixChapterRe = regexp.MustCompile(`(?i)^(https?://[^/?#]+/title/[^/?#]+)/[^/?#]`)
 
 // comixPagingRe extracts the "showing X to Y of Z items" chapter-list footer
 // text, used to know when pagination is exhausted
@@ -137,19 +141,27 @@ func (c *Comix) LinkedID() string {
 	return c.pathLinkedID(c.URL)
 }
 
-// Test returns true if the URL is a comix.to URL. It only checks the
-// hostname (no fetch) so it can be tried early, before starting a browser.
+// Test returns true if the URL is on one of the comix domains. It only checks
+// the hostname (no fetch) so it can be tried early, before starting a browser.
 func (c *Comix) Test() (bool, error) {
-	u, err := url.Parse(c.URL)
-	if err != nil {
-		return false, nil
+	for _, d := range comixDomains {
+		if hostMatchesDomain(c.URL, d) {
+			return true, nil
+		}
 	}
-	return comixHostRe.MatchString(u.Hostname()), nil
+	return false, nil
 }
 
-// resolveSeriesURL rewrites c.URL to the series URL when it is a chapter
-// reader URL (/title/{slug}/{chapter-id}). Series URLs are unchanged.
+// resolveSeriesURL moves a comix.to link to comixDomains[0] and rewrites a
+// chapter reader URL (/title/{slug}/{chapter-id}) to its series URL.
 func (c *Comix) resolveSeriesURL() {
+	// comix.to redirects to comixDomains[0]; mirror links stay as pasted
+	if hostMatchesDomain(c.URL, "comix.to") {
+		if u, err := url.Parse(c.URL); err == nil {
+			u.Host = comixDomains[0]
+			c.URL = u.String()
+		}
+	}
 	if match := comixChapterRe.FindStringSubmatch(c.URL); match != nil {
 		c.URL = match[1]
 	}

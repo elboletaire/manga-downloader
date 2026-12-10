@@ -93,6 +93,8 @@ func TestPathLinkIDs(t *testing.T) {
 			"https://comix.to/title/e1wlg-the-scandal-maker-has-returned/11852633-chapter-41": {
 				"https://comix.to/title/e1wlg-the-scandal-maker-has-returned", "/title/e1wlg-the-scandal-maker-has-returned/11852633-chapter-41"},
 			"https://comix.to/title/e1wlg-the-scandal-maker-has-returned": {"", ""},
+			"https://comix.st/title/zq0m-little-mushroom/3751594-chapter-0": {
+				"https://comix.st/title/zq0m-little-mushroom", "/title/zq0m-little-mushroom/3751594-chapter-0"},
 		}},
 		{"leercapitulo", func(g *Grabber) Linker { return NewLeerCapitulo(g) }, map[string][2]string{
 			"https://www.leercapitulo.co/leer/0cj9hhn6di/kingdom/895/": {"https://www.leercapitulo.co/manga/0cj9hhn6di/kingdom/", "/leer/0cj9hhn6di/kingdom/895/"},
