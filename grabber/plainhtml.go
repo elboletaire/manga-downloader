@@ -2177,8 +2177,8 @@ func isThemeImage(u string) bool {
 
 var unicapRe = regexp.MustCompile(`var unicap = ['"]([^'"]+)['"]`)
 
-// unicapImages decodes the page list. Readers on this CMS ship their page list
-// base64 in var unicap: base64("{dir}||[{file names}]||{next chapter}").
+// unicapImages decodes a reader's page list from var unicap:
+// base64("{dir}||[{file names}]||{next chapter}").
 func unicapImages(html string) []string {
 	matches := unicapRe.FindStringSubmatch(html)
 	if len(matches) < 2 {
@@ -2217,7 +2217,7 @@ func getPlainHTMLImageURL(selector string, doc *goquery.Document) []string {
 
 	html, _ := doc.Html()
 	html += decodedDataScripts(doc)
-	// manga-oni.com decodes its page list client-side from var unicap.
+	// Some readers decode their page list client-side from var unicap.
 	if imgs := unicapImages(html); len(imgs) > 0 {
 		return imgs
 	}
