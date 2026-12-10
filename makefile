@@ -127,14 +127,27 @@ build/gui/windows: build/gui/frontend
 	GOOS=windows CGO_ENABLED=0 GOARCH=$(GOARCH) go build -trimpath -tags $(GUI_GO_TAGS) \
 		-ldflags="$(GUI_GO_LDFLAGS) -H windowsgui" -o build/bin/manga-downloader-gui.exe .
 ifneq ($(NSIS),)
+	$(MAKE) build/gui/windows/installer EXE=$(CURDIR)/gui/build/bin/manga-downloader-gui.exe
+endif
+
+# the installer for EXE, from project.nsi. UNINSTALLER_OUT copies the uninstaller out to sign;
+# SIGNED_UNINSTALLER (with UNSIGNED_UNINSTALLER, that copy) embeds it once the rebuilt one matches.
+# !uninstfinalize needs makensis 3.08.
+build/gui/windows/installer:
+	@v=$$(makensis -VERSION | sed 's/^v//; s/-.*//'); \
+	lowest=$$(printf '%s\n' 3.08 "$$v" | sort -V | head -1); \
+	[ "$$lowest" = 3.08 ] || { echo "makensis $$v is too old: the installer needs 3.08 or newer" >&2; exit 1; }
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && trap 'exit 130' INT TERM && \
 	$(WAILS) update build-assets -name manga-downloader-gui -dir "$$tmp" -config build/config.yml -silent && \
 	cp "$$tmp/windows/nsis/wails_tools.nsh" build/windows/installer/ && \
 	$(WAILS) generate webview2bootstrapper -dir build/windows/installer && \
 	cd build/windows/installer && makensis \
-		-DARG_WAILS_$(if $(filter amd64,$(GOARCH)),AMD64,ARM64)_BINARY=$(CURDIR)/gui/build/bin/manga-downloader-gui.exe \
-		-DINFO_PRODUCTVERSION=$(GUI_VERSION) project.nsi
-endif
+		-DARG_WAILS_$(if $(filter amd64,$(GOARCH)),AMD64,ARM64)_BINARY=$(abspath $(EXE)) \
+		-DINFO_PRODUCTVERSION=$(GUI_VERSION) \
+		$(if $(UNINSTALLER_OUT),-DUNINSTALLER_OUT=$(abspath $(UNINSTALLER_OUT))) \
+		$(if $(SIGNED_UNINSTALLER),-DSIGNED_UNINSTALLER=$(abspath $(SIGNED_UNINSTALLER))) \
+		$(if $(UNSIGNED_UNINSTALLER),-DUNSIGNED_UNINSTALLER=$(abspath $(UNSIGNED_UNINSTALLER))) \
+		project.nsi
 
 # gui/build/bin/manga-downloader-gui (cgo, so the WebKitGTK 4.1 headers are needed)
 build/gui/linux: build/gui/frontend

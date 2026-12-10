@@ -58,9 +58,13 @@ ManifestDPIAware true
 
 !insertmacro MUI_LANGUAGE "English" # Set the Language of the installer
 
-## The following two statements can be used to sign the installer and the uninstaller. The path to the binaries are provided in %1
-#!uninstfinalize 'signtool --file "%1"'
-#!finalize 'signtool --file "%1"'
+# Two passes when the uninstaller is signed (see makefile's build/gui/windows/installer): the first
+# copies the unsigned uninstaller out, the second swaps in the signed one if the rebuilt file is identical.
+!ifdef SIGNED_UNINSTALLER
+  !uninstfinalize 'cmp -s "%1" "${UNSIGNED_UNINSTALLER}" && cp "${SIGNED_UNINSTALLER}" "%1"' = 0
+!else ifdef UNINSTALLER_OUT
+  !uninstfinalize 'cp "%1" "${UNINSTALLER_OUT}"' = 0
+!endif
 
 Name "${INFO_PRODUCTNAME}"
 OutFile "..\..\bin\manga-downloader-gui-${ARCH}-installer.exe" # Name of the installer's file.
