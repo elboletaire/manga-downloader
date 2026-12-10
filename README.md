@@ -954,7 +954,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [yurimoonsub.blogspot.com](https://yurimoonsub.blogspot.com) | Arabic, mostly NSFW | 2026-11-25 |
 | [yurionair.top](https://yurionair.top) | Yuri Verso, Portuguese, yuri, some NSFW | 2026-12-07 |
 | [zenithscans.com](https://zenithscans.com) | Turkish | ❌ failing since 2026-11-23 (checked 2026-11-29) |
-| [zenko.online](https://zenko.online) | Zenko, Ukrainian | 2026-11-29 |
+| [zenko.online](https://zenko.online) | Zenko, Ukrainian | 2026-12-10 |
 | [zinmanga.net](https://www.zinmanga.net) | ZinManga, English | 2026-12-07 |
 | [zonatmo.org](https://zonatmo.org) | TuMangaOnline, former zonatmo.com | 2026-12-07 |
 
