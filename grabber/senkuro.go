@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -82,7 +83,7 @@ func senkuroQuery(query string, variables map[string]any, out any) error {
 		Headers: map[string]string{"Content-Type": "application/json"},
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("senkuro api: %w", err)
 	}
 
 	feed := struct {
@@ -100,7 +101,10 @@ func senkuroQuery(query string, variables map[string]any, out any) error {
 	if len(feed.Data) == 0 || string(feed.Data) == "null" {
 		return fmt.Errorf("senkuro api: no data")
 	}
-	return json.Unmarshal(feed.Data, out)
+	if err = json.Unmarshal(feed.Data, out); err != nil {
+		return fmt.Errorf("senkuro api: %w", err)
+	}
+	return nil
 }
 
 const senkuroMangaQuery = `query($slug: String!) { manga(slug: $slug) { id slug ` +
@@ -199,6 +203,12 @@ func (s *Senkuro) FetchChapters() (chapters Filterables, errs []error) {
 	}
 
 	want := strings.ToLower(s.Settings.Language)
+	if want != "" && want != FilterAll {
+		options := s.LanguageOptions()
+		if !slices.Contains(options.Values, want) {
+			return nil, []error{&UnavailableFilterError{Filter: "language", Value: s.Settings.Language, Available: options.Values}}
+		}
+	}
 	for _, b := range s.branches {
 		lang := strings.ToLower(b.Lang)
 		if want != "" && want != FilterAll && lang != want {

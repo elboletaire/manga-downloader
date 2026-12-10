@@ -209,7 +209,14 @@ func TestSenkuroLanguage(t *testing.T) {
 		}
 	}
 
-	s := NewSenkuro(&Grabber{URL: "https://senkuro.com/manga/spy-x-family", Settings: &Settings{}})
+	s := NewSenkuro(&Grabber{URL: "https://senkuro.com/manga/spy-x-family", Settings: &Settings{Language: "de"}})
+	if _, errs := s.FetchChapters(); len(errs) != 1 {
+		t.Errorf("FetchChapters(de) errors = %v, want an unavailable language", errs)
+	} else if _, ok := errs[0].(*UnavailableFilterError); !ok {
+		t.Errorf("FetchChapters(de) error = %T, want *UnavailableFilterError", errs[0])
+	}
+
+	s = NewSenkuro(&Grabber{URL: "https://senkuro.com/manga/spy-x-family", Settings: &Settings{}})
 	if _, err := s.FetchTitle(); err != nil {
 		t.Fatalf("FetchTitle() error = %v", err)
 	}
