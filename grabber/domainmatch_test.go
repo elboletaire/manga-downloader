@@ -73,6 +73,7 @@ var domainMatchedGrabbers = map[string]string{
 	"Projectsuki":       "predates the rule; a markup tester is owed",
 	"Qimanga":           "predates the rule; a markup tester is owed",
 	"RSCComic":          "no-fetch fast path next to its markup tester",
+	"Remanga":           "single-service API (its own site API)",
 	"Roliascan":         "predates the rule; a markup tester is owed",
 	"Sacachispa":        "single-service API (its own site API)",
 	"Senkuro":           "single-service API (its own site API)",

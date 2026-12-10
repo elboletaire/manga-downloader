@@ -462,6 +462,7 @@ grabber: \
 	grabber/readkagura \
 	grabber/readmanga \
 	grabber/readspyxfamilymanga \
+	grabber/remanga \
 	grabber/resetscans \
 	grabber/rimacomiplus \
 	grabber/roliascan \
@@ -719,6 +720,11 @@ grabber/seinagiadulto:
 # page shows the first 100 only), and the pages per chapter
 grabber/senkuro:
 	go run . https://senkuro.com/manga/spy-x-family 1
+
+# its open v2 api, no browser: the series page is served without a challenge,
+# the chapter list per branch, and the pages per chapter
+grabber/remanga:
+	go run . https://remanga.org/manga/murim-login_ 1
 
 grabber/tcb:
 	go run . https://lhtranslation.net/manga/gaikotsu-kishi-sama-tadaima-isekai-e-o-dekake-chuu/ 71
