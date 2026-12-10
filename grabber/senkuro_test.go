@@ -43,8 +43,7 @@ func TestSenkuroTest(t *testing.T) {
 	}
 }
 
-// TestSenkuroIdentified checks a senkuro.com URL picks this grabber, not the
-// generic reader that used to take it (and stopped at the first 100 chapters)
+// TestSenkuroIdentified checks NewSite picks this grabber for a series URL
 func TestSenkuroIdentified(t *testing.T) {
 	site, errs := NewSite("https://senkuro.com/manga/spy-x-family", &Settings{})
 	if _, ok := site.(*Senkuro); !ok {
@@ -52,11 +51,9 @@ func TestSenkuroIdentified(t *testing.T) {
 	}
 }
 
-// senkuroServer answers the three queries the grabber sends, in the shapes a
-// live probe of api.senkuro.com saw (2026-11-22): the series, its chapters in
-// pages joined by a cursor (2 chapters a page here, 100 on the site), and a
-// chapter's pages
-func senkuroServer(t *testing.T, rating string) *httptest.Server {
+// senkuroServer answers the grabber's queries in the shapes the live api sent
+// (probed 2026-11-22), with 2 chapters a page here, 100 on the site
+func senkuroServer(t *testing.T) *httptest.Server {
 	t.Helper()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -77,11 +74,17 @@ func senkuroServer(t *testing.T, rating string) *httptest.Server {
 				fmt.Fprint(w, `{"data":{"manga":null}}`)
 				return
 			}
-			fmt.Fprintf(w, `{"data":{"manga":{"id":"M1","slug":"spy-x-family","rating":%q,`+
+			fmt.Fprint(w, `{"data":{"manga":{"id":"M1","slug":"spy-x-family",`+
 				`"titles":[{"lang":"EN","content":"Spy x Family"},{"lang":"RU","content":"Семья шпиона"}],`+
 				`"originalName":{"lang":"JA","content":"Spy x Family"},`+
-				`"branches":[{"id":"B1","lang":"RU","primaryBranch":true}]}}}`, rating)
+				`"branches":[{"id":"B1","lang":"RU"},{"id":"B2","lang":"EN"}]}}}`)
 		case strings.Contains(req.Query, "mangaChapters"):
+			if req.Variables["branchId"] == "B2" {
+				fmt.Fprint(w, `{"data":{"mangaChapters":{"edges":[`+
+					`{"node":{"id":"C5","slug":"201","name":null,"number":"1","volume":null,"teams":[]}}],`+
+					`"pageInfo":{"hasNextPage":false,"endCursor":null}}}}`)
+				return
+			}
 			if req.Variables["branchId"] != "B1" {
 				t.Errorf("branchId = %v", req.Variables["branchId"])
 			}
@@ -122,12 +125,12 @@ func senkuroServer(t *testing.T, rating string) *httptest.Server {
 }
 
 func TestSenkuroSeries(t *testing.T) {
-	server := senkuroServer(t, "SENSITIVE")
+	server := senkuroServer(t)
 	old := senkuroApi
 	senkuroApi = server.URL
 	defer func() { senkuroApi = old }()
 
-	s := NewSenkuro(&Grabber{URL: "https://senkuro.com/manga/spy-x-family/chapters/101/pages/1", Settings: &Settings{}})
+	s := NewSenkuro(&Grabber{URL: "https://senkuro.com/manga/spy-x-family/chapters/101/pages/1", Settings: &Settings{Language: "ru"}})
 
 	title, err := s.FetchTitle()
 	if err != nil || title != "Семья шпиона" {
@@ -135,9 +138,8 @@ func TestSenkuroSeries(t *testing.T) {
 	}
 
 	chapters, errs := s.FetchChapters()
-	// the chapter with no number is reported, not listed
-	if len(errs) != 1 {
-		t.Errorf("FetchChapters() errors = %v, want 1", errs)
+	if len(errs) != 0 {
+		t.Errorf("FetchChapters() errors = %v, want none", errs)
 	}
 	want := []struct {
 		id     string
@@ -149,6 +151,7 @@ func TestSenkuroSeries(t *testing.T) {
 		{"101", 1, 1, "Миссия 1-я", "Unnamed Manga"},
 		{"102", 2, 1, "Chapter 2", ""},
 		{"1045", 64.5, 10, "Специальная иллюстрация", "Unnamed Manga"},
+		{"999", 0, 0, "Chapter", ""},
 	}
 	if len(chapters) != len(want) {
 		t.Fatalf("FetchChapters() = %d chapters, want %d (both pages)", len(chapters), len(want))
@@ -179,8 +182,64 @@ func TestSenkuroSeries(t *testing.T) {
 	}
 }
 
+func TestSenkuroLanguage(t *testing.T) {
+	server := senkuroServer(t)
+	old := senkuroApi
+	senkuroApi = server.URL
+	defer func() { senkuroApi = old }()
+
+	for _, c := range []struct {
+		language string
+		want     []string
+	}{
+		{"en", []string{"201"}},
+		{"ALL", []string{"101", "102", "1045", "999", "201"}},
+	} {
+		s := NewSenkuro(&Grabber{URL: "https://senkuro.com/manga/spy-x-family", Settings: &Settings{Language: c.language}})
+		chapters, errs := s.FetchChapters()
+		if len(errs) != 0 {
+			t.Fatalf("FetchChapters(%q) errors = %v", c.language, errs)
+		}
+		var ids []string
+		for _, ch := range chapters {
+			ids = append(ids, ch.(*SenkuroChapter).ID)
+		}
+		if strings.Join(ids, ",") != strings.Join(c.want, ",") {
+			t.Errorf("FetchChapters(%q) = %v, want %v", c.language, ids, c.want)
+		}
+	}
+
+	s := NewSenkuro(&Grabber{URL: "https://senkuro.com/manga/spy-x-family", Settings: &Settings{}})
+	if _, err := s.FetchTitle(); err != nil {
+		t.Fatalf("FetchTitle() error = %v", err)
+	}
+	if got := s.LanguageOptions(); strings.Join(got.Values, ",") != "ru,en" || !got.All {
+		t.Errorf("LanguageOptions() = %+v, want ru and en", got)
+	}
+}
+
+func TestSenkuroLinkedID(t *testing.T) {
+	cases := []struct {
+		url  string
+		want string
+	}{
+		{"https://senkuro.com/manga/spy-x-family", ""},
+		{"https://senkuro.com/manga/spy-x-family/chapters/101/pages/1", "101"},
+		{"https://senkuro.com/manga/spy-x-family/chapters/101/pages/1/", "101"},
+		{"https://senkuro.com/manga/spy-x-family/chapters/101/pages/1?x=1", "101"},
+		{"https://senkuro.com/manga/spy-x-family/chapters/101/pages/1#frag", "101"},
+		{"https://www.senkuro.com/manga/spy-x-family/chapters/101", "101"},
+	}
+	for _, c := range cases {
+		s := NewSenkuro(&Grabber{URL: c.url})
+		if got := s.LinkedID(); got != c.want {
+			t.Errorf("LinkedID(%q) = %q, want %q", c.url, got, c.want)
+		}
+	}
+}
+
 func TestSenkuroUnknownSeries(t *testing.T) {
-	server := senkuroServer(t, "GENERAL")
+	server := senkuroServer(t)
 	old := senkuroApi
 	senkuroApi = server.URL
 	defer func() { senkuroApi = old }()
