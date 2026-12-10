@@ -163,3 +163,110 @@ func TestGroupLePagesMissing(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestGroupLeTestAgeGate(t *testing.T) {
+	mux := http.NewServeMux()
+	// an age-limited reader shows its markup only once mtr=true is sent
+	mux.HandleFunc("/adult/vol1/1", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("mtr") != "true" {
+			fmt.Fprint(w, `<html><body>age gate</body></html>`)
+			return
+		}
+		fmt.Fprint(w, groupleReaderPage)
+	})
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+
+	g := &GroupLe{Grabber: &Grabber{URL: server.URL + "/adult/vol1/1"}}
+	if ok, _ := g.Test(); !ok {
+		t.Error("Test declined a reader page that its age gate shows only with mtr=true")
+	}
+}
+
+func TestGroupLeNoRows(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/empty", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<html><body><h1 class="cr-hero-names__main">x</h1><a class="chapter-link">x</a></body></html>`)
+	})
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+
+	g := NewGroupLe(&Grabber{URL: server.URL + "/empty", Settings: &Settings{}})
+	if _, errs := g.FetchChapters(); len(errs) == 0 {
+		t.Error("FetchChapters returned no error for a series page without chapter rows")
+	}
+}
+
+func TestGroupLeGroups(t *testing.T) {
+	cases := map[string][]string{
+		"Кофейный домик Переводчик, Световой Раскат Переводчик": {"Кофейный домик", "Световой Раскат"},
+		"Nippa (Переводчик), Анна Редактор, Иван Клинер":        {"Nippa"},
+		"Переводчик":  nil,
+		"XПереводчик": nil,
+	}
+	for in, want := range cases {
+		if got := groupleGroups(in); !reflect.DeepEqual(got, want) {
+			t.Errorf("groupleGroups(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestGroupLePagesArray(t *testing.T) {
+	// the array is scoped, and whitespace around its commas is tolerated
+	page := `rm_h.readerInit(info, [ [ 'https://h.example/' , '' , "auto/1.jpg" , 1 , 1 , '' ] ], false); var other = [['https://no.example/','',"x",1,1,'']];`
+	urls, err := grouplePages(page, "https://base.example")
+	if err != nil {
+		t.Fatalf("grouplePages: %v", err)
+	}
+	if want := []string{"https://h.example/auto/1.jpg"}; !reflect.DeepEqual(urls, want) {
+		t.Errorf("pages = %q, want %q", urls, want)
+	}
+
+	// a host-less page URL is an error, not "https:auto/..."
+	if _, err := grouplePages(`rm_h.readerInit(info, [['','',"auto/1.jpg",1,1,'']], false);`, "https://base.example"); err == nil {
+		t.Error("grouplePages accepted a page URL without a host")
+	}
+}
+
+func TestGroupLeRedirectedSeries(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/go", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/dir/series", http.StatusFound)
+	})
+	mux.HandleFunc("/dir/series", func(w http.ResponseWriter, r *http.Request) {
+		// a relative href resolves against the page as served
+		fmt.Fprint(w, `<html><body><h1 class="cr-hero-names__main">x</h1>
+<table><tr class="item-row"><td class="item-title" data-num="10"><a href="vol1/1" class="chapter-link">1 - 1 Глава</a></td></tr></table></body></html>`)
+	})
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+
+	g := NewGroupLe(&Grabber{URL: server.URL + "/go", Settings: &Settings{}})
+	chapters, errs := g.FetchChapters()
+	if len(errs) > 0 || len(chapters) != 1 {
+		t.Fatalf("FetchChapters = %d chapters, %v", len(chapters), errs)
+	}
+	if got, want := chapters[0].(*GroupLeChapter).URL, server.URL+"/dir/vol1/1?mtr=true"; got != want {
+		t.Errorf("chapter URL = %s, want %s", got, want)
+	}
+}
+
+func TestGroupLeLinkedID(t *testing.T) {
+	cases := map[string]string{
+		"https://a.zazaza.me/frieren":                 "",
+		"https://a.zazaza.me/frieren/":                "",
+		"https://a.zazaza.me/frieren/?x=1":            "",
+		"https://www.a.zazaza.me/frieren#top":         "",
+		"https://a.zazaza.me/frieren/vol1/1":          "/frieren/vol1/1",
+		"https://a.zazaza.me/frieren/vol1/1/":         "/frieren/vol1/1/",
+		"https://a.zazaza.me/frieren/vol1/1?x=1":      "/frieren/vol1/1?x=1",
+		"https://a.zazaza.me/frieren/vol1/1?mtr=true": "/frieren/vol1/1?mtr=true",
+		"https://www.a.zazaza.me/frieren/vol1/1#frag": "/frieren/vol1/1",
+	}
+	for in, want := range cases {
+		g := NewGroupLe(&Grabber{URL: in})
+		if got := g.LinkedID(); got != want {
+			t.Errorf("LinkedID(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

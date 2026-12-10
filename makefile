@@ -460,8 +460,8 @@ grabber: \
 	grabber/re-yume \
 	grabber/readhunters \
 	grabber/readkagura \
-	grabber/readspyxfamilymanga \
 	grabber/readmanga \
+	grabber/readspyxfamilymanga \
 	grabber/resetscans \
 	grabber/rimacomiplus \
 	grabber/roliascan \
@@ -695,6 +695,7 @@ grabber/readkingdom:
 # the chapter list in the series page, the images in the reader's rm_h.readerInit
 grabber/readmanga:
 	go run . https://a.zazaza.me/provojaiuchaia_v_poslednii_put_friren 1
+
 grabber/readonepiece:
 	go run . https://ww13.readonepiece.com/manga/one-piece/ 1190
 

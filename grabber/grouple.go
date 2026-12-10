@@ -13,14 +13,13 @@ import (
 	"github.com/elboletaire/manga-downloader/http"
 )
 
-// GroupLe is a grabber for the GroupLe platform: ReadManga (a.zazaza.me),
-// MintManga, SelfManga, Usagi and their mirrors, which move to new domains
-// often. It's matched by the markup of its pages, never by a domain list.
-// The whole chapter list is in the series page, and a chapter's images are
-// in the reader's inline rm_h.readerInit call.
+// GroupLe is a grabber for the GroupLe platform (ReadManga, MintManga,
+// SelfManga, Usagi and their mirrors), matched by markup because the domains
+// move. Its series page lists the chapters.
 type GroupLe struct {
 	*Grabber
-	doc *goquery.Document
+	doc  *goquery.Document
+	page *url.URL // the series page after redirects, the base of its links
 }
 
 // NewGroupLe returns a GroupLe grabber, matched by the markup of its pages
@@ -46,17 +45,34 @@ var (
 	groupleReaderPathRe = regexp.MustCompile(`^(/[^/]+)/vol\d+/[^/]+/?$`)
 )
 
-// groupleLinkTextRe splits a chapter link's text, "15 - 147 Земля без героя",
-// into its volume and number prefix and its title
-var groupleLinkTextRe = regexp.MustCompile(`^\d+\s*-\s*[\d.]+\s*(.*)$`)
+// groupleLinkTextRe strips a chapter link's "15 - " volume prefix and its
+// optional "147 " number, leaving the title of "15 - 147 Земля без героя"
+var groupleLinkTextRe = regexp.MustCompile(`^\d+\s*-\s*(?:[\d.]+\s*)?(.*)$`)
 
-// grouplePagesRe matches one page of the readerInit array:
+// groupleArrayRe is the page array, the second argument of readerInit
+var groupleArrayRe = regexp.MustCompile(`\[\s*\[.*?\]\s*\]`)
+
+// grouplePagesRe matches one page of the page array:
 // ['https://host/','',"path?query",width,height,”]
-var grouplePagesRe = regexp.MustCompile(`\[['"](.*?)['"],['"](.*?)['"],['"](.*?)['"].*?\]`)
+var grouplePagesRe = regexp.MustCompile(`\[\s*['"](.*?)['"]\s*,\s*['"](.*?)['"]\s*,\s*['"](.*?)['"].*?\]`)
+
+// groupleTranslatorRe matches a translator's entry of a link's title, "Name
+// Переводчик"; other roles (editor, cleaner) aren't groups
+var groupleTranslatorRe = regexp.MustCompile(`^(.*?)(?:\s+|^)\(?Переводчик\)?$`)
 
 // groupleTokenlessHosts serve their images without the URL's token, which
 // expires; the query is dropped for them (as the keiyoushi extension does)
 var groupleTokenlessHosts = []string{"one-way.work"}
+
+// groupleReaderURL returns u with mtr=true set, the site's age answer that an
+// age-limited title's pages need
+func groupleReaderURL(u *url.URL) string {
+	c := *u
+	q := c.Query()
+	q.Set("mtr", "true")
+	c.RawQuery = q.Encode()
+	return c.String()
+}
 
 // Test matches a series or reader page of the platform by its markup
 func (g *GroupLe) Test() (bool, error) {
@@ -67,7 +83,11 @@ func (g *GroupLe) Test() (bool, error) {
 	if !groupleSeriesPathRe.MatchString(u.Path) && !groupleReaderPathRe.MatchString(u.Path) {
 		return false, nil
 	}
-	return pageHasMarkup(g.Grabber, g.URL, groupleMarkers...), nil
+	check := g.URL
+	if groupleReaderPathRe.MatchString(u.Path) {
+		check = groupleReaderURL(u)
+	}
+	return pageHasMarkup(g.Grabber, check, groupleMarkers...), nil
 }
 
 // seriesURL returns the series page of the URL: a reader URL gives its
@@ -96,7 +116,7 @@ func (g *GroupLe) fetchSeries() (*goquery.Document, error) {
 	if err != nil {
 		return nil, err
 	}
-	body, err := http.Get(http.RequestParams{URL: series})
+	body, final, err := http.GetFinal(http.RequestParams{URL: series})
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +125,12 @@ func (g *GroupLe) fetchSeries() (*goquery.Document, error) {
 	if err != nil {
 		return nil, err
 	}
+	page, err := url.Parse(final)
+	if err != nil {
+		return nil, err
+	}
 	g.doc = doc
+	g.page = page
 	return doc, nil
 }
 
@@ -129,12 +154,12 @@ func (g *GroupLe) FetchTitle() (string, error) {
 // "Кофейный домик Переводчик, Световой Раскат Переводчик"
 func groupleGroups(title string) []string {
 	var groups []string
-	for _, name := range strings.Split(title, ",") {
-		name = strings.TrimSpace(name)
-		name = strings.TrimSuffix(name, "(Переводчик)")
-		name = strings.TrimSuffix(name, "Переводчик")
-		name = strings.TrimSpace(name)
-		if name != "" {
+	for _, entry := range strings.Split(title, ",") {
+		m := groupleTranslatorRe.FindStringSubmatch(strings.TrimSpace(entry))
+		if m == nil {
+			continue
+		}
+		if name := strings.TrimSpace(m[1]); name != "" {
 			groups = append(groups, name)
 		}
 	}
@@ -147,11 +172,14 @@ func (g *GroupLe) FetchChapters() (Filterables, []error) {
 	if err != nil {
 		return nil, []error{err}
 	}
-	base := g.BaseUrl()
+	rows := doc.Find("tr.item-row")
+	if rows.Length() == 0 {
+		return nil, []error{fmt.Errorf("no chapter rows in %s", g.URL)}
+	}
 
 	var chapters Filterables
 	var errs []error
-	doc.Find("tr.item-row").Each(func(_ int, row *goquery.Selection) {
+	rows.Each(func(_ int, row *goquery.Selection) {
 		// the keiyoushi extension leaves out rows whose date cell is
 		// text-info, as not readable yet
 		if row.Find("td.date.text-info").Length() > 0 {
@@ -176,6 +204,11 @@ func (g *GroupLe) FetchChapters() (Filterables, []error) {
 		if m := groupleLinkTextRe.FindStringSubmatch(title); m != nil {
 			title = m[1]
 		}
+		ref, err := url.Parse(href)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("chapter %s: %w", href, err))
+			return
+		}
 
 		chapter := &GroupLeChapter{
 			Chapter: Chapter{
@@ -186,15 +219,24 @@ func (g *GroupLe) FetchChapters() (Filterables, []error) {
 				ID:       href,
 				Label:    Label{Style: LabelNumbered, Number: strconv.FormatFloat(number, 'f', -1, 64)},
 			},
-			// mtr=true is the site's own "I'm an adult" answer for
-			// age-limited titles, sent by its reader links
-			URL: base + href + "?mtr=true",
+			// resolved against the page as served, so a redirect's host and
+			// relative hrefs both land on the chapter
+			URL: groupleReaderURL(g.page.ResolveReference(ref)),
 		}
 		chapter.SetGroups(groupleGroups(link.AttrOr("title", ""))...)
 		chapters = append(chapters, chapter)
 	})
 
 	return chapters, errs
+}
+
+// LinkedID returns the chapter a reader link names, "" for a series link
+func (g *GroupLe) LinkedID() string {
+	series, err := g.seriesURL()
+	if err != nil {
+		return ""
+	}
+	return g.pathLinkedID(series)
 }
 
 // grouplePages returns the page URLs of a reader page's readerInit call
@@ -213,7 +255,7 @@ func grouplePages(page, base string) ([]string, error) {
 	call := page[start : start+end]
 
 	var urls []string
-	for _, m := range grouplePagesRe.FindAllStringSubmatch(call, -1) {
+	for _, m := range grouplePagesRe.FindAllStringSubmatch(groupleArrayRe.FindString(call), -1) {
 		host, middle, path := m[1], m[2], m[3]
 		var u string
 		switch {
@@ -224,11 +266,14 @@ func grouplePages(page, base string) ([]string, error) {
 		default:
 			u = middle + host + path
 		}
-		if !strings.Contains(u, "://") {
+		if strings.HasPrefix(u, "//") {
 			u = "https:" + u
 		}
+		if parsed, err := url.Parse(u); err != nil || parsed.Host == "" {
+			return nil, fmt.Errorf("bad page URL %q", u)
+		}
 		for _, h := range groupleTokenlessHosts {
-			if strings.Contains(u, h) {
+			if hostMatchesDomain(u, h) {
 				u, _, _ = strings.Cut(u, "?")
 			}
 		}
