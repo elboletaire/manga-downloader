@@ -2257,6 +2257,28 @@ func getPlainHTMLImageURL(selector string, doc *goquery.Document) []string {
 		}
 	}
 
+	// manhwaread.com's reader ships its pages as an unpadded base64 JSON list of
+	// {"src"} paths under a base URL; its <img>s are blob: URLs.
+	re = regexp.MustCompile(`chapterData\s*=\s*\{"data":"([A-Za-z0-9+/=]+)",\s*"base":"([^"]*)"`)
+	matches = re.FindStringSubmatch(html)
+	if len(matches) > 2 {
+		raw, err := base64.RawStdEncoding.DecodeString(strings.TrimRight(matches[1], "="))
+		var pages []struct {
+			Src string `json:"src"`
+		}
+		if err == nil && json.Unmarshal(raw, &pages) == nil {
+			imgs := []string{}
+			for _, p := range pages {
+				if p.Src != "" {
+					imgs = append(imgs, strings.TrimSuffix(matches[2], "/")+"/"+p.Src)
+				}
+			}
+			if len(imgs) > 0 {
+				return imgs
+			}
+		}
+	}
+
 	// Next.js RSC pages objects with a "url" each (silentquill.net, relative to
 	// the root; revivalscans.com leads with an "id"), matched before the flat
 	// array below, which would pick up every key of these objects.

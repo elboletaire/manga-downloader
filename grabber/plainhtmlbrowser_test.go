@@ -485,3 +485,82 @@ func mustParseURL(t *testing.T, raw string) *url.URL {
 	}
 	return u
 }
+
+func manhwareadFixture(t *testing.T, name string) *goquery.Document {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", "manhwaread", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return docFromHTML(t, string(data))
+}
+
+func TestManhwareadChapters(t *testing.T) {
+	sel, ok := matchBrowserSelector("manhwaread.com")
+	if !ok {
+		t.Fatal("no manhwaread.com entry")
+	}
+	m := PlainHTML{Grabber: &Grabber{URL: "https://manhwaread.com/manhwa/on-a-leash/"}, site: sel.SiteSelector}
+	m.doc = manhwareadFixture(t, "series.html")
+	m.rows = m.doc.Find(m.site.Rows)
+
+	if got := m.doc.Find(m.site.Title).Text(); got != "On a Leash" {
+		t.Errorf("title = %q", got)
+	}
+	chapters, errs := m.FetchChapters()
+	if len(errs) != 0 || len(chapters) != 4 {
+		t.Fatalf("chapters = %d, errs = %v", len(chapters), errs)
+	}
+	if got := chapters[0].(*PlainHTMLChapter).ID; got != "/manhwa/on-a-leash/chapter-001/" {
+		t.Errorf("ID = %q", got)
+	}
+}
+
+// the pasted link names its listed release however it's spelt, and the series names nothing
+func TestManhwareadLinkedID(t *testing.T) {
+	const series = "https://manhwaread.com/manhwa/on-a-leash/"
+	const release = "/manhwa/on-a-leash/chapter-154-epilogue-15-the-end/"
+	cases := []struct {
+		name string
+		link string
+		want string
+	}{
+		{"a listed chapter", "https://manhwaread.com" + release, release},
+		{"www.", "https://www.manhwaread.com" + release, release},
+		{"no trailing slash", "https://manhwaread.com" + strings.TrimSuffix(release, "/"), release},
+		{"a query", "https://manhwaread.com" + release + "?x=1", release},
+		{"a fragment", "https://manhwaread.com" + release + "#top", release},
+		{"the series", series, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			sel, _ := matchBrowserSelector("manhwaread.com")
+			g := &Grabber{URL: series, Settings: &Settings{}, link: c.link}
+			m := PlainHTML{Grabber: g, site: sel.SiteSelector}
+			m.doc = manhwareadFixture(t, "series.html")
+			m.rows = m.doc.Find(m.site.Rows)
+			if _, errs := m.FetchChapters(); len(errs) != 0 {
+				t.Fatal(errs)
+			}
+			if got := m.LinkedID(); got != c.want {
+				t.Errorf("LinkedID() = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestManhwareadReaderImages(t *testing.T) {
+	sel, ok := matchBrowserSelector("manhwaread.com")
+	if !ok {
+		t.Fatal("no manhwaread.com entry")
+	}
+	doc := manhwareadFixture(t, "chapter.html")
+	want := []string{
+		"https://manread.xyz/4170/80767/mr_001.jpg",
+		"https://manread.xyz/4170/80767/mr_002.jpg",
+		"https://manread.xyz/4170/80767/mr_003.jpg",
+	}
+	if got := getPlainHTMLImageURL(sel.Image, doc); !reflect.DeepEqual(got, want) {
+		t.Errorf("images = %v, want %v", got, want)
+	}
+}

@@ -27,6 +27,7 @@ func init() {
 	browser.RequireVisible("paradise-bl.com")
 	browser.RequireVisible("linkmanga.com")
 	browser.RequireVisible("readcomicsonline.ru")
+	browser.RequireVisible("manhwaread.com")
 	// joilmang.com (Vercel's Security Checkpoint) isn't declared: a headless
 	// browser passes it, checked 2026-11-21
 }
@@ -353,6 +354,22 @@ var browserSelectors = []BrowserSiteSelector{
 		ChaptersWait: "section div.divide-y > a",
 		// the all-pages list is hidden in single-page mode, and the wait needs a visible element
 		ImageWait:       "img#reader-img",
+		SeriesPathDepth: 2,
+	},
+	// manhwaread.com: Cloudflare's managed challenge passes on its own in a visible
+	// window only. Its reader's <img>s are blob: URLs; the pages come from the
+	// chapterData script, read by getPlainHTMLImageURL.
+	{
+		SiteSelector: SiteSelector{
+			Title:        "h1.text-3xl.text-primary",
+			Rows:         "#chaptersList a.chapter-item",
+			Chapter:      ".chapter-item__name",
+			ChapterTitle: ".chapter-item__name",
+			Image:        "img.reading-image",
+		},
+		Domains:         []string{"manhwaread.com"},
+		ChaptersWait:    "#chaptersList a.chapter-item",
+		ImageWait:       "img.reading-image",
 		SeriesPathDepth: 2,
 	},
 }
