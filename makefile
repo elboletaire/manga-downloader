@@ -131,9 +131,11 @@ ifneq ($(NSIS),)
 endif
 
 # the installer for EXE, from project.nsi. UNINSTALLER_OUT copies the uninstaller out to sign;
-# SIGNED_UNINSTALLER (with UNSIGNED_UNINSTALLER, that copy) embeds it once the rebuilt one matches.
+# SIGNED_UNINSTALLER (with UNSIGNED_UNINSTALLER, that copy) embeds it. The paths can't contain spaces.
 # !uninstfinalize needs makensis 3.08.
 build/gui/windows/installer:
+	$(if $(EXE),,$(error EXE is required: the Windows exe to package))
+	@command -v makensis >/dev/null || { echo "makensis isn't installed" >&2; exit 1; }
 	@v=$$(makensis -VERSION | sed 's/^v//; s/-.*//'); \
 	lowest=$$(printf '%s\n' 3.08 "$$v" | sort -V | head -1); \
 	[ "$$lowest" = 3.08 ] || { echo "makensis $$v is too old: the installer needs 3.08 or newer" >&2; exit 1; }

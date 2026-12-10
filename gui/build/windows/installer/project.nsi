@@ -61,7 +61,13 @@ ManifestDPIAware true
 # Two passes when the uninstaller is signed (see makefile's build/gui/windows/installer): the first
 # copies the unsigned uninstaller out, the second swaps in the signed one if the rebuilt file is identical.
 !ifdef SIGNED_UNINSTALLER
-  !uninstfinalize 'cmp -s "%1" "${UNSIGNED_UNINSTALLER}" && cp "${SIGNED_UNINSTALLER}" "%1"' = 0
+  !ifndef UNSIGNED_UNINSTALLER
+    !error "SIGNED_UNINSTALLER needs UNSIGNED_UNINSTALLER, the copy pass 1 made"
+  !endif
+  !ifdef UNINSTALLER_OUT
+    !error "SIGNED_UNINSTALLER and UNINSTALLER_OUT can't be set together"
+  !endif
+  !uninstfinalize 'cmp -s "%1" "${UNSIGNED_UNINSTALLER}" || { echo "the rebuilt uninstaller differs from UNSIGNED_UNINSTALLER: was pass 2 run with another makensis, version or script?" >&2; exit 1; } && cp "${SIGNED_UNINSTALLER}" "%1"' = 0
 !else ifdef UNINSTALLER_OUT
   !uninstfinalize 'cp "%1" "${UNINSTALLER_OUT}"' = 0
 !endif
