@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Checks the version resource of Windows PE files before SignPath signs them: ProductName must be
-# "Manga Downloader" and ProductVersion the plain X.Y.Z of the release, the string both the Wails
-# info.json and the NSIS script write. Prints a GitHub error per problem and fails.
+# Checks the Windows PE files' version resource before SignPath signs them: ProductName must be
+# "Manga Downloader" and ProductVersion the plain X.Y.Z, as the Wails info.json and project.nsi write it.
 #
 #   scripts/check-pe-metadata.sh <version> <file>...
 set -euo pipefail
@@ -14,7 +13,7 @@ usage() {
 }
 
 [ "$#" -ge 2 ] || usage
-# a tag such as v1.2.3 is accepted, as release-gui.yaml passes ${TAG#v}
+# a tag (v1.2.3) is accepted as well as the bare version
 version="${1#v}"
 shift
 if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
