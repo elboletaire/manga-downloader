@@ -2175,12 +2175,12 @@ func isThemeImage(u string) bool {
 	return strings.Contains(u, "/wp-content/themes/")
 }
 
-var mangaOniUnicapRe = regexp.MustCompile(`var unicap = ['"]([^'"]+)['"]`)
+var unicapRe = regexp.MustCompile(`var unicap = ['"]([^'"]+)['"]`)
 
-// mangaOniUnicapImages decodes manga-oni.com's reader payload:
-// base64("{dir}||[{file names}]||{next chapter}").
-func mangaOniUnicapImages(html string) []string {
-	matches := mangaOniUnicapRe.FindStringSubmatch(html)
+// unicapImages decodes the page list. Readers on this CMS ship their page list
+// base64 in var unicap: base64("{dir}||[{file names}]||{next chapter}").
+func unicapImages(html string) []string {
+	matches := unicapRe.FindStringSubmatch(html)
 	if len(matches) < 2 {
 		return nil
 	}
@@ -2218,7 +2218,7 @@ func getPlainHTMLImageURL(selector string, doc *goquery.Document) []string {
 	html, _ := doc.Html()
 	html += decodedDataScripts(doc)
 	// manga-oni.com decodes its page list client-side from var unicap.
-	if imgs := mangaOniUnicapImages(html); len(imgs) > 0 {
+	if imgs := unicapImages(html); len(imgs) > 0 {
 		return imgs
 	}
 
