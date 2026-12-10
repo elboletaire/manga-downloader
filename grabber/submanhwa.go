@@ -28,6 +28,10 @@ type SubManhwa struct {
 // it, so a pasted chapter link can be resolved to its series.
 var submanhwaSeriesRe = regexp.MustCompile(`^(/serie/[^/]+)(?:/([\d.]+))?/?$`)
 
+// submanhwaReaderImages selects a reader's page images, which share the #all
+// block with the group avatar.
+const submanhwaReaderImages = "#all img.img-responsive"
+
 // submanhwaConfigRe captures the chapter-list config embedded in the series
 // page: var C = {"url":".../lista-capitulos/serie/13616",...,"total":49,...};
 var submanhwaConfigRe = regexp.MustCompile(`\bvar\s+C\s*=\s*(\{[^}]*\})\s*;`)
@@ -63,25 +67,32 @@ func (m *SubManhwa) Test() (bool, error) {
 	if submanhwaSeriesURL(m.URL) == "" {
 		return false, nil
 	}
-	ok, err := m.hasChapterConfig(m.URL)
-	if ok || !submanhwaIsReader(m.URL) {
-		return ok, err
+	doc, err := m.identifyDoc(m.URL)
+	if err != nil {
+		return false, err
 	}
-	return m.hasChapterConfig(submanhwaSeriesURL(m.URL))
+	if _, ok := submanhwaChapterConfig(doc); ok {
+		return true, nil
+	}
+	// only submanhwa's own reader markup sends a foreign host's reader page to its series
+	if !submanhwaIsReader(m.URL) || doc.Find(submanhwaReaderImages).Length() == 0 {
+		return false, nil
+	}
+	series, err := m.identifyDoc(submanhwaSeriesURL(m.URL))
+	if err != nil {
+		return false, err
+	}
+	_, ok := submanhwaChapterConfig(series)
+	return ok, nil
 }
 
-// hasChapterConfig reports whether the page at rawURL carries the chapter-list config
-func (m *SubManhwa) hasChapterConfig(rawURL string) (bool, error) {
+// identifyDoc parses the page at rawURL from the identify cache
+func (m *SubManhwa) identifyDoc(rawURL string) (*goquery.Document, error) {
 	body, err := m.identifyPage(rawURL)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(body))
-	if err != nil {
-		return false, err
-	}
-	_, ok := submanhwaChapterConfig(doc)
-	return ok, nil
+	return goquery.NewDocumentFromReader(strings.NewReader(body))
 }
 
 // submanhwaIsReader reports whether rawURL's path names a chapter after its series
@@ -309,7 +320,7 @@ func (m *SubManhwa) FetchChapter(f Filterable) (*Chapter, error) {
 	}
 
 	// the group's avatar sits in #all too, but without the page class
-	images := getPlainHTMLImageURL("#all img.img-responsive", doc)
+	images := getPlainHTMLImageURL(submanhwaReaderImages, doc)
 	filtered := images[:0]
 	for _, src := range images {
 		src = strings.TrimSpace(src)

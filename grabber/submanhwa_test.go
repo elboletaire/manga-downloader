@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -202,5 +203,46 @@ func TestSubManhwaRejectsUnrelatedMarkup(t *testing.T) {
 	site := NewSubmanhwa(&Grabber{URL: server.URL + "/serie/sample"})
 	if ok, err := site.Test(); ok || err != nil {
 		t.Fatalf("Test() = %v, %v; want false, nil", ok, err)
+	}
+}
+
+func TestSubManhwaForeignReaderSkipsSeries(t *testing.T) {
+	var seriesHits atomic.Int32
+	mux := http.NewServeMux()
+	mux.HandleFunc("/serie/x/1", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<h1>Other</h1><div id="all"><img src="/pages/1.jpg"></div>`)
+	})
+	mux.HandleFunc("/serie/x", func(w http.ResponseWriter, r *http.Request) {
+		seriesHits.Add(1)
+		fmt.Fprint(w, `<script>var C = {"url":"/lista-capitulos/serie/1"};</script>`)
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
+	site := NewSubmanhwa(&Grabber{URL: server.URL + "/serie/x/1"})
+	if ok, err := site.Test(); ok || err != nil {
+		t.Fatalf("Test() = %v, %v; want false, nil", ok, err)
+	}
+	if n := seriesHits.Load(); n != 0 {
+		t.Fatalf("series page fetched %d times, want 0", n)
+	}
+}
+
+func TestSubManhwaMissingReaderSkipsSeries(t *testing.T) {
+	var seriesHits atomic.Int32
+	mux := http.NewServeMux()
+	mux.HandleFunc("/serie/x", func(w http.ResponseWriter, r *http.Request) {
+		seriesHits.Add(1)
+		fmt.Fprint(w, `<script>var C = {"url":"/lista-capitulos/serie/1"};</script>`)
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
+	site := NewSubmanhwa(&Grabber{URL: server.URL + "/serie/x/1"})
+	if ok, _ := site.Test(); ok {
+		t.Fatal("Test() = true for a reader that answers 404")
+	}
+	if n := seriesHits.Load(); n != 0 {
+		t.Fatalf("series page fetched %d times, want 0", n)
 	}
 }
