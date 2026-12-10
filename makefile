@@ -1131,6 +1131,7 @@ grabber/browser: \
 	grabber/mangamoins \
 	grabber/manhuatop \
 	grabber/manhuaus \
+	grabber/manhwaread \
 	grabber/natomanga \
 	grabber/paradisebl \
 	grabber/ravenscans \
@@ -1205,6 +1206,10 @@ grabber/natomanga:
 
 grabber/manhuaus:
 	go run . --browser-visible https://manhuaus.com/manga/solo-leveling-ragnarok/ 68
+
+# uses a real (visible) browser: Cloudflare's managed challenge never passes headless
+grabber/manhwaread:
+	go run . https://manhwaread.com/manhwa/on-a-leash/ 1
 
 grabber/manhuatop:
 	go run . --browser-visible https://manhuatop.org/manhua/infinite-evolution-starting-from-zero/ 1-2

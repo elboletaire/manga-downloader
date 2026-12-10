@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[601 supported sites](#supported-sites)**, from big aggregators to small
+- **[602 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -343,7 +343,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 601 supported sites</b></summary>
+<summary><b>Show all 602 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -720,6 +720,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [manhwahub.to](https://manhwahub.to) | English, mostly NSFW | 2026-11-30 |
 | [manhwanex.com](https://manhwanex.com) | English | ❌ failing since 2026-11-29 (checked 2026-11-29) |
 | [manhwaonline.org](https://manhwaonline.org) |  | 2026-11-30 |
+| [manhwaread.com](https://manhwaread.com) \* | English | 2026-12-10 |
 | [manhwareads.com](https://manhwareads.com) | English | 2026-11-30 |
 | [manhwatop.com](https://manhwatop.com) | MANHWATOP | 2026-11-30 |
 | [manhwaus.net](https://manhwaus.net) | English | 2026-12-07 |
