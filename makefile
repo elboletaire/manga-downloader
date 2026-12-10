@@ -528,6 +528,7 @@ grabber: \
 	grabber/yurionline \
 	grabber/yurionair \
 	grabber/zaimanhua \
+	grabber/zenko \
 	grabber/zinmanga \
 	grabber/html
 
@@ -1255,6 +1256,10 @@ grabber/yurionair:
 
 grabber/zaimanhua:
 	go run . https://manhua.zaimanhua.com/details/81759 1
+
+# its open api (the one the site's own reader uses): title, flat chapter list, pages
+grabber/zenko:
+	go run . https://zenko.online/titles/1225 1
 
 # plain HTTP, chapters from a paginated JSON api, images in data-src
 grabber/zinmanga:
