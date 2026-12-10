@@ -89,7 +89,7 @@
     "windowsPortable": "Aplicación de escritorio: zip portable",
     "bit32": "32 bits",
     "appleSilicon": "Chip de Apple",
-    "foot": "La app de escritorio para Windows está firmada a través de SignPath (consulta <a href=\"#code-signing-policy\">Code signing policy</a>). Las versiones anteriores no lo estaban, y SmartScreen de Windows puede seguir avisando durante un tiempo mientras el nuevo certificado gana reputación. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>."
+    "foot": "La app de escritorio para Windows está firmada a través de SignPath (consulta <a href=\"#code-signing-policy\">Política de firma de código</a>). Las versiones publicadas antes de empezar a firmar el código no estaban firmadas, y SmartScreen de Windows puede seguir avisando durante un tiempo mientras el nuevo certificado gana reputación. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>."
   },
   "library": {
     "kicker": "Biblioteca",
@@ -231,7 +231,7 @@
     "kicker": "Preguntas frecuentes",
     "title": "Cuando algo no sale como esperabas",
     "smartscreenQ": "Windows dice «Windows protegió su PC»",
-    "smartscreenA": "Es el filtro SmartScreen. La app de escritorio para Windows está firmada, pero SmartScreen puede seguir avisando un tiempo mientras el nuevo certificado gana reputación, y las versiones anteriores nunca se firmaron. Haz clic en <strong>Más información</strong> y luego en <strong>Ejecutar de todas formas</strong>. Windows recordará tu elección.",
+    "smartscreenA": "Es el filtro SmartScreen. La app de escritorio para Windows está firmada, pero SmartScreen puede seguir avisando un tiempo mientras el nuevo certificado gana reputación, y las versiones publicadas antes de empezar a firmar el código nunca se firmaron. Haz clic en <strong>Más información</strong> y luego en <strong>Ejecutar de todas formas</strong>. Windows recordará tu elección.",
     "gatekeeperQ": "macOS no lo abre",
     "gatekeeperA": "Desde la v26.1.0, la app y la línea de comandos están firmadas y notarizadas por Apple, así que no debería pasar: macOS solo pregunta una vez si quieres abrir una app descargada de internet. Las versiones anteriores no estaban firmadas, y Gatekeeper las bloquea la primera vez. Intenta abrirla una vez y cierra el aviso; luego ve a <strong>Ajustes del Sistema → Privacidad y seguridad</strong>, baja hasta <strong>Seguridad</strong> y haz clic en <strong>Abrir igualmente</strong>. Vuelve a abrirla y confirma. Solo tienes que hacerlo una vez, tanto para la app como para la línea de comandos.",
     "exeQ": "Al hacer doble clic en <code>manga-downloader.exe</code> solo aparece una ventana un instante",
@@ -267,7 +267,7 @@
     "cliManual": "Manual de la CLI",
     "appManual": "Manual de la aplicación",
     "issue": "Informar de un problema",
-    "codeSigning": "Política de firma de código (Code signing policy)",
+    "codeSigning": "Política de firma de código",
     "privacy": "Privacidad"
   },
   "languageBanner": {
@@ -319,17 +319,18 @@
     "kicker": "Política de firma de código (Code signing policy)",
     "attribution": "Free code signing provided by <a href=\"https://signpath.io\">SignPath.io</a>, certificate by <a href=\"https://signpath.org\">SignPath Foundation</a>",
     "scope": "Qué se firma: la app de escritorio para Windows, es decir, su instalador, el desinstalador que configura el instalador y la app dentro del zip portable. Las versiones de línea de comandos para Windows aún no están firmadas.",
+    "build": "Las versiones firmadas las compila GitHub Actions desde <a href=\"https://github.com/elboletaire/manga-downloader\">este repositorio público</a>; nada compilado en otro sitio se firma. Windows muestra como editor a SignPath Foundation.",
     "team": "Committers y revisores: Òscar Casajuana (<a href=\"https://github.com/elboletaire\">elboletaire</a>). Aprobadores: la misma persona. Las contribuciones de otras personas llegan como pull requests, que una persona mantenedora revisa antes de fusionarlas.",
     "approval": "La firma de cada versión se aprueba a mano.",
     "privacy": "Cómo trata la app tus datos se describe en la sección <a href=\"#privacy\">Privacidad</a>."
   },
   "privacy": {
     "kicker": "Privacidad",
-    "statement": "Este programa no transferirá información alguna a otros sistemas en red, salvo que lo pida expresamente el usuario o la persona que lo instala o lo utiliza.",
+    "statement": "Este programa no transferirá información alguna a otros sistemas en red, salvo que lo pida expresamente el usuario o la persona que lo instala o lo utiliza. La comprobación de actualizaciones es una excepción, descrita más abajo: está activada por defecto y puedes desactivarla en los ajustes de la app.",
     "updateTitle": "Comprobación de actualizaciones",
     "updateText": "Pide a nuestro servidor la última versión y envía la app (de escritorio o de línea de comandos), su versión, tu sistema operativo y tu arquitectura. La línea de comandos envía también el idioma de tu sistema. La app de escritorio envía su idioma y, si usa el idioma del sistema, el de tu sistema. Si nuestro servidor no responde, la app pregunta directamente a GitHub. El servidor funciona en Cloudflare, que ve tu IP como cualquier alojamiento web. No la almacenamos: solo guardamos un hash, con una clave que se borra cada mes, para contar los usuarios mensuales. Una vez borrada la clave, ya no podemos relacionar el hash con tu IP, salvo restaurando una copia de seguridad que Cloudflare guarda durante 30 días. La línea de comandos solo comprueba al ejecutar <code>version</code> o <code>--version</code>.",
     "othersTitle": "Otras conexiones",
-    "othersText": "La app solo descarga de los sitios que le indicas. En algunos sitios abre el navegador Chrome o Chromium del sistema. El instalador de Windows puede descargar de Microsoft el runtime WebView2 cuando no está instalado.",
+    "othersText": "La app solo descarga de los sitios que le indicas. En algunos sitios abre el navegador Chrome, Chromium, Brave o Edge del sistema. El instalador de Windows puede descargar de Microsoft el runtime WebView2 cuando no está instalado.",
     "offTitle": "Desactivar la comprobación de actualizaciones",
     "offText": "En los ajustes de la app, desactiva <em>Buscar actualizaciones al abrir la app</em>, o define <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> para la línea de comandos.",
     "policiesText": "Políticas de privacidad: <a href=\"https://www.cloudflare.com/privacypolicy/\">Cloudflare</a>, <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">GitHub</a> y <a href=\"https://privacy.microsoft.com/privacystatement\">Microsoft</a>."
