@@ -89,7 +89,7 @@
     "windowsPortable": "Aplicació d'escriptori: zip portàtil",
     "bit32": "32 bits",
     "appleSilicon": "Xip d'Apple",
-    "foot": "Els executables del Windows no estan signats, així que el Windows t'avisarà la primera vegada. <a href=\"#faq-smartscreen\">Així pots saltar-te l'avís</a>."
+    "foot": "L'app d'escriptori per al Windows està signada a través de SignPath (consulta <a href=\"#code-signing-policy\">Code signing policy</a>). Les versions anteriors no ho estaven, i el SmartScreen del Windows pot seguir avisant durant un temps mentre el certificat nou guanya reputació. <a href=\"#faq-smartscreen\">Així pots saltar-te l'avís</a>."
   },
   "library": {
     "kicker": "Biblioteca",
@@ -231,7 +231,7 @@
     "kicker": "Preguntes freqüents",
     "title": "Quan alguna cosa no surt com esperaves",
     "smartscreenQ": "El Windows diu que ha protegit l'ordinador",
-    "smartscreenA": "És el filtre SmartScreen. Només marca l'aplicació perquè no està signada. Fes clic a <strong>Més informació</strong> i després a <strong>Executa igualment</strong>. El Windows recordarà la teva elecció.",
+    "smartscreenA": "És el filtre SmartScreen. L'app d'escriptori per al Windows està signada, però el SmartScreen pot seguir avisant durant un temps mentre el certificat nou guanya reputació, i les versions anteriors mai no es van signar. Fes clic a <strong>Més informació</strong> i després a <strong>Executa igualment</strong>. El Windows recordarà la teva elecció.",
     "gatekeeperQ": "El macOS no l'obre",
     "gatekeeperA": "Des de la v26.1.0, l'aplicació i la línia d'ordres estan signades i notaritzades per Apple, així que no hauria de passar: el macOS només pregunta un cop si vols obrir una aplicació baixada d'internet. Les versions anteriors no estaven signades, i el Gatekeeper les bloqueja la primera vegada. Intenta obrir-la un cop i tanca l'avís; després ves a <strong>Configuració del Sistema → Privacitat i seguretat</strong>, desplaça't fins a <strong>Seguretat</strong> i fes clic a <strong>Obre igualment</strong>. Torna-la a obrir i confirma-ho. Només cal fer-ho una vegada, tant per a l'aplicació com per a la línia d'ordres.",
     "exeQ": "En fer doble clic a <code>manga-downloader.exe</code> només apareix una finestra un moment",
@@ -251,7 +251,7 @@
     "libraryQ": "Pot descarregar els capítols nous automàticament?",
     "libraryA": "Sí. Afegeix les sèries que segueixes a la <a href=\"#library\">biblioteca</a> i cada actualització descarrega només els capítols que encara no tens. Perquè sigui automàtic, executa <code>manga-downloader library</code> des de cron, una tasca programada o Docker.",
     "dataQ": "L'app envia alguna cosa?",
-    "dataA": "Només la comprovació d'actualitzacions. Demana al nostre servidor l'última versió i envia l'app (d'escriptori o de línia d'ordres), la seva versió, el sistema operatiu i l'arquitectura. La línia d'ordres també envia l'idioma del sistema. L'app d'escriptori hi envia el seu idioma i, si fa servir el del sistema, l'idioma del sistema. Si el nostre servidor no respon, l'app ho pregunta directament a GitHub. El servidor funciona a Cloudflare, que veu la IP com qualsevol allotjament web. No la desem: només en guardem un hash, amb una clau que s'esborra cada mes, per comptar les persones usuàries mensuals. Un cop esborrada la clau, ja no podem relacionar el hash amb la teva IP, tret de restaurar una còpia de seguretat que Cloudflare guarda durant 30 dies. La línia d'ordres només comprova en executar <code>version</code> o <code>--version</code>. Per aturar-ho, desactiva <em>Cerca actualitzacions en obrir l'app</em> als ajustos de l'app, o defineix <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> per a la línia d'ordres."
+    "dataA": "Només la comprovació d'actualitzacions i les descàrregues que demanes. L'apartat <a href=\"#privacy\">Privadesa</a> explica les dues coses, i com desactivar la comprovació."
   },
   "theme": {
     "label": "Tema",
@@ -266,7 +266,9 @@
     "releases": "Versions",
     "cliManual": "Manual de la CLI",
     "appManual": "Manual de l'aplicació",
-    "issue": "Informa d'un problema"
+    "issue": "Informa d'un problema",
+    "codeSigning": "Política de signatura de codi (Code signing policy)",
+    "privacy": "Privadesa"
   },
   "languageBanner": {
     "en": {
@@ -312,5 +314,24 @@
   "stats": {
     "downloads": "descàrregues",
     "dockerPulls": "pulls a Docker"
+  },
+  "signing": {
+    "kicker": "Política de signatura de codi (Code signing policy)",
+    "attribution": "Free code signing provided by <a href=\"https://signpath.io\">SignPath.io</a>, certificate by <a href=\"https://signpath.org\">SignPath Foundation</a>",
+    "scope": "Què es signa: l'app d'escriptori per al Windows, és a dir, el seu instal·lador, el desinstal·lador que configura l'instal·lador i l'app dins del zip portàtil. Les versions de línia d'ordres per al Windows encara no estan signades.",
+    "team": "Committers i revisors: Òscar Casajuana (<a href=\"https://github.com/elboletaire\">elboletaire</a>). Aprovadors: la mateixa persona. Les contribucions d'altres persones arriben com a pull requests, que una persona mantenidora revisa abans de fusionar-les.",
+    "approval": "La signatura de cada versió s'aprova a mà.",
+    "privacy": "Com tracta l'app les teves dades es descriu a l'apartat <a href=\"#privacy\">Privadesa</a>."
+  },
+  "privacy": {
+    "kicker": "Privadesa",
+    "statement": "Aquest programa no transferirà cap informació a altres sistemes en xarxa tret que ho sol·liciti expressament la persona usuària o la persona que l'instal·la o l'utilitza.",
+    "updateTitle": "Comprovació d'actualitzacions",
+    "updateText": "Demana al nostre servidor l'última versió i envia l'app (d'escriptori o de línia d'ordres), la seva versió, el sistema operatiu i l'arquitectura. La línia d'ordres també envia l'idioma del sistema. L'app d'escriptori hi envia el seu idioma i, si fa servir el del sistema, l'idioma del sistema. Si el nostre servidor no respon, l'app ho pregunta directament a GitHub. El servidor funciona a Cloudflare, que veu la IP com qualsevol allotjament web. No la desem: només en guardem un hash, amb una clau que s'esborra cada mes, per comptar les persones usuàries mensuals. Un cop esborrada la clau, ja no podem relacionar el hash amb la teva IP, tret de restaurar una còpia de seguretat que Cloudflare guarda durant 30 dies. La línia d'ordres només comprova en executar <code>version</code> o <code>--version</code>.",
+    "othersTitle": "Altres connexions",
+    "othersText": "L'app només descarrega des dels llocs que li demanes. En alguns llocs obre el navegador Chrome o Chromium del sistema. L'instal·lador del Windows pot descarregar de Microsoft el runtime WebView2 quan no hi és.",
+    "offTitle": "Desactivar la comprovació d'actualitzacions",
+    "offText": "Als ajustos de l'app, desactiva <em>Cerca actualitzacions en obrir l'app</em>, o defineix <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> per a la línia d'ordres.",
+    "policiesText": "Polítiques de privadesa: <a href=\"https://www.cloudflare.com/privacypolicy/\">Cloudflare</a>, <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">GitHub</a> i <a href=\"https://privacy.microsoft.com/privacystatement\">Microsoft</a>."
   }
 }
