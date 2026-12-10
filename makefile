@@ -460,6 +460,7 @@ grabber: \
 	grabber/re-yume \
 	grabber/readhunters \
 	grabber/readkagura \
+	grabber/readmanga \
 	grabber/readspyxfamilymanga \
 	grabber/resetscans \
 	grabber/rimacomiplus \
@@ -689,6 +690,11 @@ grabber/readjujutsukaisen:
 
 grabber/readkingdom:
 	go run . https://ww6.readkingdom.com/manga/kingdom-official-version 100
+
+# ReadManga on the GroupLe platform, matched by its pages' markup: plain HTTP,
+# the chapter list in the series page, the images in the reader's rm_h.readerInit
+grabber/readmanga:
+	go run . https://a.zazaza.me/provojaiuchaia_v_poslednii_put_friren 1
 
 grabber/readonepiece:
 	go run . https://ww13.readonepiece.com/manga/one-piece/ 1190
