@@ -77,6 +77,7 @@ var domainMatchedGrabbers = map[string]string{
 	"Roliascan":         "predates the rule; a markup tester is owed",
 	"Sacachispa":        "single-service API (its own site API)",
 	"Senkuro":           "single-service API (its own site API)",
+	"Shademanga":        "single-service API (its own site API)",
 	"Siikomik":          "predates the rule; a markup tester is owed",
 	"Stonescape":        "single-service API (its own site API)",
 	"Taiyo":             "predates the rule; a markup tester is owed",

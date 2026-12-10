@@ -1,0 +1,57 @@
+{
+ "titulo": "Kyouryu Chan To Kaseki Kun",
+ "capitulos": [
+  {
+   "id": 589249,
+   "publicId": "tBw4UJ",
+   "numeroCapitulo": 1,
+   "titulo": null,
+   "archivoNombre": "kyouryu-chan-to-kaseki-kun_cap001",
+   "archivoTamano": 0,
+   "totalPaginas": 18,
+   "fechaSubida": "2026-03-09T22:46:07.59Z",
+   "orden": 1,
+   "visible": true,
+   "tomoId": null
+  },
+  {
+   "id": 589249,
+   "publicId": "hid001",
+   "numeroCapitulo": 2,
+   "titulo": null,
+   "archivoNombre": "kyouryu-chan-to-kaseki-kun_cap001",
+   "archivoTamano": 0,
+   "totalPaginas": 18,
+   "fechaSubida": "2026-03-09T22:46:07.59Z",
+   "orden": 1,
+   "visible": false,
+   "tomoId": null
+  },
+  {
+   "id": 1419460,
+   "publicId": "pPXqt7",
+   "numeroCapitulo": 35,
+   "titulo": "Cap. 35",
+   "archivoNombre": "capitulo-35.zip",
+   "archivoTamano": 0,
+   "totalPaginas": 16,
+   "fechaSubida": "2026-11-26T03:35:00.313611Z",
+   "orden": 35,
+   "visible": true,
+   "tomoId": null
+  },
+  {
+   "id": 1421299,
+   "publicId": "GHLqGy",
+   "numeroCapitulo": 39,
+   "titulo": "Cap. 39",
+   "archivoNombre": "capitulo-39.zip",
+   "archivoTamano": 0,
+   "totalPaginas": 16,
+   "fechaSubida": "2026-12-10T17:57:36.496427Z",
+   "orden": 39,
+   "visible": true,
+   "tomoId": null
+  }
+ ]
+}

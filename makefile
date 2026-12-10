@@ -475,6 +475,7 @@ grabber: \
 	grabber/scanpinkrosa \
 	grabber/senkuro \
 	grabber/seraphicdeviltry \
+	grabber/shademanga \
 	grabber/shadowceviri \
 	grabber/shinobiscans \
 	grabber/shiyurasub \
@@ -725,6 +726,10 @@ grabber/senkuro:
 # the chapter list per branch, and the pages per chapter
 grabber/remanga:
 	go run . https://remanga.org/manga/murim-login_ 1
+
+# its JSON api, the one its React pages call: the whole chapter list in one call
+grabber/shademanga:
+	go run . https://www.shademanga.com/serie/96Gx3F 1
 
 grabber/tcb:
 	go run . https://lhtranslation.net/manga/gaikotsu-kishi-sama-tadaima-isekai-e-o-dekake-chuu/ 71
