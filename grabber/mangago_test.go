@@ -37,10 +37,11 @@ func mangagoStub(t *testing.T, body string) {
 
 func TestMangagoTest(t *testing.T) {
 	cases := map[string]bool{
-		mangagoSeriesURL:                    true,
-		mangagoChapterURL:                   true,
-		"https://mangago.me/read-manga/x/":  true,
-		"https://example.com/read-manga/x/": false,
+		mangagoSeriesURL:                          true,
+		mangagoChapterURL:                         true,
+		"https://mangago.me/read-manga/x/":        true,
+		"https://example.com/read-manga/x/":       false,
+		"https://mangago.media.com/read-manga/x/": false,
 	}
 	for u, want := range cases {
 		m := &Mangago{Grabber: &Grabber{URL: u}}

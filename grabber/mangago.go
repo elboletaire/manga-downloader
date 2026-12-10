@@ -18,7 +18,7 @@ import (
 )
 
 var (
-	mangagoRe           = regexp.MustCompile(`(?i)//(?:www\.)?mangago\.me`)
+	mangagoRe           = regexp.MustCompile(`(?i)//(?:www\.)?mangago\.me(?:[:/?#]|$)`)
 	mangagoSeriesPathRe = regexp.MustCompile(`^/read-manga/[^/?#]+(?:/|$)`)
 	mangagoImgsRe       = regexp.MustCompile(`var imgsrcs = '([^']+)'`)
 	mangagoPageSuffixRe = regexp.MustCompile(`/pg-\d+/?$`)
