@@ -807,7 +807,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [readmanga18.com](https://readmanga18.com) | English, NSFW | 2026-12-07 |
 | [readspyxfamilymanga.com](https://readspyxfamilymanga.com) | English, single series, use a chapter URL | 2026-12-07 |
 | [reapertrans.com](https://reapertrans.com) | Thai | 2026-12-07 |
-| [remanga.org](https://remanga.org) | ReManga, Russian | — |
+| [remanga.org](https://remanga.org) | ReManga, Russian | 2026-12-10 |
 | [resetscans.net](https://www.resetscans.net) | English, Reset Scans | ❌ failing since 2026-11-30 (checked 2026-11-30) |
 | [revivalscans.com](https://www.revivalscans.com) | English | 2026-11-30 |
 | [rimacomiplus.jp](https://rimacomiplus.jp) | Japanese (Comici) | 2026-12-07 |
