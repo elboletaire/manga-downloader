@@ -37,6 +37,18 @@ var plainHTMLSelectors = []SiteSelector{
 		SeriesLink: `a[href^="/book/"]`,
 		NoReferer:  true,
 	},
+	// webtoonoku.org (Turkish, OkuToon): the listing uses Ch N labels and
+	// reader pages render the images lazily.
+	{
+		Title:             "h1.manga-title-main",
+		Rows:              "#chapterList a.chapter-box[href], .chapter-grid a.chapter-box[href]",
+		Chapter:           ".chapter-num",
+		ChapterTitleStrip: `^Ch\s*\d+(\.\d+)?$`,
+		Image:             "#readerImages img[data-src], #readerImages img[src]:not([src^='data:']):not([src*='no-image'])",
+		SeriesLink:        "h1.reader-title a[href*='/manhwa/'], .reader-breadcrumb a[href*='/manhwa/']",
+		FollowSeriesLink:  true,
+		NumberRe:          "-chapter-([0-9]+(?:[.-][0-9]+)?)/?$",
+	},
 	// lelscanfr.com (French): the series page lists its chapters in
 	// #chapters-list, split over ?page=N (One Piece: six pages). The reader
 	// renders every page in #chapter-container, lazy ones in data-src.
