@@ -390,8 +390,8 @@ grabber: \
 	grabber/mangaforfree \
 	grabber/mangaforfreenet \
 	grabber/mangafree \
-	grabber/mangahere \
 	grabber/mangago \
+	grabber/mangahere \
 	grabber/mangak \
 	grabber/mangalib \
 	grabber/mangalivre \

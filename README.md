@@ -647,12 +647,12 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangafox.fun](https://mangafox.fun) | MangaFox, English | 2026-11-30 |
 | [mangafree.info](https://mangafree.info) | English | 2026-11-30 |
 | [mangagg.com](https://mangagg.com) | English | ❌ failing since 2026-11-29 (checked 2026-11-29) |
+| [mangago.me](https://www.mangago.me) | English | 2026-12-10 |
 | [mangahere.cc](https://www.mangahere.cc) | MangaHere | 2026-11-30 |
 | [mangahere.onl](https://mangahere.onl) | MangaHere, English | 2026-11-30 |
 | [mangahub.io](https://mangahub.io) |  | 2026-11-29 |
 | [mangahub.us](https://mangahub.us) | English | 2026-11-29 |
 | [mangaisekaithai.net](https://www.mangaisekaithai.net) | Thai | 2026-11-30 |
-| [mangago.me](https://www.mangago.me) | | 2026-12-10 |
 | [mangak.io](https://mangak.io) | MangaK, former mangabuddy.com | 2026-11-30 |
 | [mangakakalot.fun](https://mangakakalot.fun) | MangaKakalot, English | 2026-11-30 |
 | [mangakakalot.gg](https://www.mangakakalot.gg) \* | MangaKakalot | 2026-10-15 |

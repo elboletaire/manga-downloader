@@ -8,7 +8,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"regexp"
 	"strings"
@@ -20,12 +19,16 @@ import (
 
 var (
 	mangagoRe           = regexp.MustCompile(`(?i)//(?:www\.)?mangago\.me`)
-	mangagoChapterURLRe = regexp.MustCompile(`^/read-manga/[^/?#]+/`)
+	mangagoSeriesPathRe = regexp.MustCompile(`^/read-manga/[^/?#]+(?:/|$)`)
 	mangagoImgsRe       = regexp.MustCompile(`var imgsrcs = '([^']+)'`)
+	mangagoPageSuffixRe = regexp.MustCompile(`/pg-\d+/?$`)
 )
 
-// mangagoKey and mangagoIV decrypt a reader page's imgsrcs, the page list the
-// reader's script decrypts, hex encoded as the script has them
+// mangagoHost is the host the site serves its series from; a bare mangago.me link is moved to it
+const mangagoHost = "www.mangago.me"
+
+// mangagoKey and mangagoIV are the reader script's AES key and IV for imgsrcs,
+// hex encoded as it has them
 var (
 	mangagoKey, _ = hex.DecodeString("e11adc3949ba59abbe56e057f20f883e")
 	mangagoIV, _  = hex.DecodeString("1234567890abcdef1234567890abcdef")
@@ -44,11 +47,19 @@ var mangagoPagePacer = &pacer{interval: time.Second / 2}
 // encrypted in a script
 type Mangago struct {
 	*Grabber
-	series *goquery.Document
+	// byMarkup also detects the series and reader pages of other hosts (NewMangagoByMarkup)
+	byMarkup bool
+	series   *goquery.Document
 }
 
 func NewMangago(g *Grabber) *Mangago {
 	return &Mangago{Grabber: g}
+}
+
+// NewMangagoByMarkup returns a Mangago grabber that also matches a series or
+// chapter URL on any host whose page has the site's markup.
+func NewMangagoByMarkup(g *Grabber) *Mangago {
+	return &Mangago{Grabber: g, byMarkup: true}
 }
 
 // MangagoChapter represents a Mangago chapter
@@ -57,15 +68,32 @@ type MangagoChapter struct {
 	URL string
 }
 
-// LinkedID returns the chapter a chapter link names, "" for a series link
+// LinkedID returns the chapter a chapter link names, "" for a series link. A
+// link to any page of a chapter names the chapter's first page path, as listed.
 func (m *Mangago) LinkedID() string {
-	return m.pathLinkedID(m.URL)
+	u := m.pastedURL()
+	u.Path = mangagoPageSuffixRe.ReplaceAllString(u.Path, "/pg-1/")
+	return pathLinkedIDOf(u.String(), m.URL)
 }
 
-// Test returns true if the URL is a mangago.me URL: the site has no other
-// platform to tell apart, so its domain is enough
+// Test returns true for a mangago.me URL. The by-markup instance also reads a
+// series or chapter page on another host, once, to check its markup.
 func (m *Mangago) Test() (bool, error) {
-	return mangagoRe.MatchString(m.URL), nil
+	if mangagoRe.MatchString(m.URL) {
+		return true, nil
+	}
+	if !m.byMarkup {
+		return false, nil
+	}
+	_, path, ok := chapterPath(m.URL)
+	if !ok || !mangagoSeriesPathRe.MatchString(path) {
+		return false, nil
+	}
+	page, err := m.identifyPage(m.URL)
+	if err != nil {
+		return false, nil
+	}
+	return strings.Contains(page, `id="chapter_table"`) || mangagoImgsRe.MatchString(page), nil
 }
 
 // GetMaxConcurrency caps the configured concurrency at what the site tolerates;
@@ -82,13 +110,19 @@ func (m *Mangago) WaitPage() {
 	mangagoPagePacer.wait()
 }
 
-// resolveSeriesURL turns a chapter URL into its series URL
+// resolveSeriesURL turns a chapter link into its series URL, on the host the
+// link was pasted with, or the canonical one for a bare mangago.me link
 func (m *Mangago) resolveSeriesURL() {
-	series := mangagoChapterURLRe.FindString(m.pastedURL().Path)
+	pasted := m.pastedURL()
+	series := mangagoSeriesPathRe.FindString(pasted.Path)
 	if series == "" {
 		return
 	}
-	m.URL = m.BaseUrl() + series
+	host := pasted.Host
+	if mangagoRe.MatchString(m.pasted()) {
+		host = mangagoHost
+	}
+	m.URL = pasted.Scheme + "://" + host + strings.TrimSuffix(series, "/") + "/"
 }
 
 // fetchSeries fetches the series page once; a chapter link is resolved to its series first.
@@ -97,6 +131,9 @@ func (m *Mangago) fetchSeries() (*goquery.Document, error) {
 		return m.series, nil
 	}
 	m.resolveSeriesURL()
+	if !mangagoSeriesPathRe.MatchString(m.pastedURL().Path) {
+		return nil, errSeriesNotFound(m.pasted())
+	}
 
 	body, err := http.Get(http.RequestParams{
 		URL:     m.URL,
@@ -151,7 +188,6 @@ func (m *Mangago) FetchChapters() (chapters Filterables, errs []error) {
 		title = strings.TrimSpace(strings.TrimPrefix(title, ":"))
 
 		chapter := Chapter{
-			Title:    sanitizeTitle(title),
 			ID:       chapterURLID(href),
 			Language: "en",
 			Label:    Label{Style: LabelNumbered},
@@ -160,6 +196,17 @@ func (m *Mangago) FetchChapters() (chapters Filterables, errs []error) {
 			chapter.Number = number
 		} else {
 			chapter.Label.Style = LabelUnnumbered
+			// a one-shot has no title of its own, so it's named by its word: "Oneshot"
+			if name := strings.TrimPrefix(strings.ToLower(word), "ch."); title == "" && name != "" {
+				title = strings.ToUpper(name[:1]) + name[1:]
+			}
+		}
+		chapter.Title = sanitizeTitle(title)
+
+		// the uploader's profile link is the row's first cell that has one
+		uploader := strings.TrimSpace(a.Closest("tr").Find(`td.no a[href*="/home/people/"]`).First().Text())
+		if uploader != "" {
+			chapter.SetGroups(uploader)
 		}
 		chapters = append(chapters, &MangagoChapter{chapter, href})
 	})
@@ -194,6 +241,8 @@ func (m *Mangago) FetchChapter(f Filterable) (*Chapter, error) {
 		Title:      f.GetTitle(),
 		Number:     f.GetNumber(),
 		Label:      mchap.Label,
+		Group:      mchap.Group,
+		Groups:     mchap.Groups,
 		PagesCount: int64(len(urls)),
 		Language:   "en",
 		ID:         chapterURLID(mchap.URL),
@@ -201,7 +250,7 @@ func (m *Mangago) FetchChapter(f Filterable) (*Chapter, error) {
 	for i, u := range urls {
 		// cspiclink marks the site's scrambled pages, which would pack unreadable images
 		if strings.Contains(u, "cspiclink") {
-			return nil, fmt.Errorf("the pages of this chapter are scrambled (cspiclink), which isn't supported")
+			return nil, errors.New("the pages of this chapter are scrambled (cspiclink), which isn't supported")
 		}
 		chapter.Pages = append(chapter.Pages, Page{
 			Number: int64(i + 1),
