@@ -116,21 +116,24 @@ your system. Or get it from the [releases page][releases]:
   missing.
 
 > [!NOTE]
-> The Windows desktop app is signed from the next release on, under the
-> [code signing policy](#code-signing-policy). SmartScreen may still show
-> *"Windows protected your PC"* for a while, as the new certificate builds
-> reputation: click **More info** → **Run anyway** ([FAQ][faq-smartscreen]). The
-> app also needs the Microsoft Edge WebView2 runtime, which Windows 11 and current
-> Windows 10 already have; without it, the app offers to install it on first launch.
+> The Windows desktop app is signed under the
+> [code signing policy](#code-signing-policy); releases from before signing began
+> aren't. SmartScreen may still show *"Windows protected your PC"*: click **More
+> info** → **Run anyway** ([FAQ][faq-smartscreen]). The app also needs the
+> Microsoft Edge WebView2 runtime, which Windows 11 and current Windows 10 already
+> have; without it, the app offers to install it on first launch.
 
 To uninstall the Windows app:
 
-- **Installer**: open Settings → Apps → Installed apps, choose Manga Downloader
-  and select Uninstall. Or run `uninstall.exe` in the install folder.
+- **Installer**: open Settings → Apps → Installed apps (Apps & features on
+  Windows 10), choose Manga Downloader and select Uninstall. Or run
+  `uninstall.exe` in the install folder.
 - **Portable zip**: delete the folder you extracted it to.
 
-Your settings and library file (`series.yaml`) stay in
-`%AppData%\manga-downloader`. Delete that folder too to remove them.
+Your settings, library and its cache stay in `%AppData%\manga-downloader`, and
+the app's WebView2 data in `%AppData%\manga-downloader-gui.exe`. Uninstalling
+the installer removes the WebView2 folder but keeps your settings; the portable
+zip removes neither, so delete both folders by hand to remove everything.
 
 If the desktop app sits next to the command line tool or is on your `PATH` (the
 Homebrew cask and the Linux `install.sh` put it there), `manga-downloader ui`
@@ -238,7 +241,7 @@ administrator permission. After that, `manga-downloader` works in any terminal.
 > there yourself.
 
 If SmartScreen shows *"Windows protected your PC"*, click **More info** →
-**Run anyway** ([why][faq-smartscreen]).
+**Run anyway**: the command line isn't signed yet ([FAQ][faq-smartscreen]).
 
 </details>
 
@@ -994,14 +997,16 @@ The [FAQ on the website][faq] has the answers (also in Spanish, Catalan and Japa
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 - **Signed**: the Windows desktop app: its installer, the installer's uninstaller
-  and the app in the portable zip. The command line's Windows builds aren't
-  signed yet.
+  and the app in the portable zip. Windows shows the publisher as *SignPath
+  Foundation*. The command line's Windows builds aren't signed yet.
 - **Team roles**: committers, reviewers and approvers are Òscar Casajuana
   ([elboletaire](https://github.com/elboletaire)). Outside contributions arrive
   as pull requests, which a maintainer reviews before they're merged.
 - **Approval**: every release's signing is approved by hand.
 - **Privacy**: the program sends nothing anywhere you didn't ask for, except the
   update check; the [privacy statement][privacy] explains it.
+
+The full policy is on [the website][code-signing].
 
 ## Building from source
 
@@ -1076,6 +1081,7 @@ Everyone taking part in the project is expected to follow its
 [faq]: https://mangadownloader.cat/#faq
 [faq-smartscreen]: https://mangadownloader.cat/#faq-smartscreen
 [privacy]: https://mangadownloader.cat/#privacy
+[code-signing]: https://mangadownloader.cat/#code-signing-policy
 [faq-exe]: https://mangadownloader.cat/#faq-exe
 [faq-paywall]: https://mangadownloader.cat/#faq-paywall
 [faq-old]: https://mangadownloader.cat/#faq-old
