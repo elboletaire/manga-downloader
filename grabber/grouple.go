@@ -285,6 +285,15 @@ func grouplePages(page, base string) ([]string, error) {
 	return urls, nil
 }
 
+// pageBase is the scheme and host of the series page as served, the base of
+// its static paths; the pasted host until a series page is fetched
+func (g *GroupLe) pageBase() string {
+	if g.page == nil {
+		return g.BaseUrl()
+	}
+	return g.page.Scheme + "://" + g.page.Host
+}
+
 // FetchChapter fetches a chapter's pages from its reader page
 func (g *GroupLe) FetchChapter(f Filterable) (*Chapter, error) {
 	gchap := f.(*GroupLeChapter)
@@ -293,7 +302,7 @@ func (g *GroupLe) FetchChapter(f Filterable) (*Chapter, error) {
 	if err != nil {
 		return nil, err
 	}
-	urls, err := grouplePages(page, g.BaseUrl())
+	urls, err := grouplePages(page, g.pageBase())
 	if err != nil {
 		return nil, fmt.Errorf("chapter %s: %w", gchap.ID, err)
 	}
