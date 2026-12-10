@@ -89,7 +89,7 @@
     "windowsPortable": "Aplicación de escritorio: zip portable",
     "bit32": "32 bits",
     "appleSilicon": "Chip de Apple",
-    "foot": "La app de escritorio para Windows está firmada a través de SignPath (consulta <a href=\"#code-signing-policy\">Política de firma de código</a>). Las versiones publicadas antes de empezar a firmar el código no estaban firmadas, y SmartScreen de Windows puede seguir avisando durante un tiempo mientras el nuevo certificado gana reputación. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>."
+    "foot": "La app de escritorio para Windows está firmada a través de SignPath (consulta la <a href=\"#code-signing-policy\">Política de firma de código</a>). Las versiones publicadas antes de empezar a firmar el código no están firmadas, y SmartScreen de Windows puede seguir avisando durante un tiempo mientras el nuevo certificado gana reputación. <a href=\"#faq-smartscreen\">Así puedes saltarte el aviso</a>."
   },
   "library": {
     "kicker": "Biblioteca",
@@ -318,11 +318,11 @@
   "signing": {
     "kicker": "Política de firma de código (Code signing policy)",
     "attribution": "Free code signing provided by <a href=\"https://signpath.io\">SignPath.io</a>, certificate by <a href=\"https://signpath.org\">SignPath Foundation</a>",
-    "scope": "Qué se firma: la app de escritorio para Windows, es decir, su instalador, el desinstalador que configura el instalador y la app dentro del zip portable. Las versiones de línea de comandos para Windows aún no están firmadas.",
+    "scope": "Qué se firma: la app de escritorio para Windows, es decir, su instalador, el desinstalador que instala el instalador y la app dentro del zip portable. Las versiones de línea de comandos para Windows aún no están firmadas.",
     "build": "Las versiones firmadas las compila GitHub Actions desde <a href=\"https://github.com/elboletaire/manga-downloader\">este repositorio público</a>; nada compilado en otro sitio se firma. Windows muestra como editor a SignPath Foundation.",
     "team": "Committers y revisores: Òscar Casajuana (<a href=\"https://github.com/elboletaire\">elboletaire</a>). Aprobadores: la misma persona. Las contribuciones de otras personas llegan como pull requests, que una persona mantenedora revisa antes de fusionarlas.",
     "approval": "La firma de cada versión se aprueba a mano.",
-    "privacy": "Cómo trata la app tus datos se describe en la sección <a href=\"#privacy\">Privacidad</a>."
+    "privacy": "La sección <a href=\"#privacy\">Privacidad</a> describe cómo trata la app tus datos."
   },
   "privacy": {
     "kicker": "Privacidad",
