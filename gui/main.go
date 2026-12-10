@@ -42,7 +42,7 @@ var appIcon []byte
 
 func main() {
 	// the Windows installer's privacy page runs this flag, so it returns before
-	// any window or Wails app exists (the CLI's equivalent is MANGA_DOWNLOADER_NO_UPDATE_CHECK)
+	// any window or Wails app exists.
 	if slices.Equal(os.Args[1:], []string{"--disable-update-check"}) {
 		if err := runDisableUpdateCheck(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
