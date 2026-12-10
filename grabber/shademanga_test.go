@@ -3,6 +3,7 @@
 package grabber
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,6 +17,7 @@ func shademangaServer(t *testing.T) *httptest.Server {
 
 	files := map[string]string{
 		"/api/series-locales/96Gx3F":                          "testdata/shademanga/serie.json",
+		"/api/series-locales/96Gx3F/capitulos":                "testdata/shademanga/capitulos.json",
 		"/api/series-locales/capitulo/GHLqGy/paginas":         "testdata/shademanga/reader.json",
 		"/api/series-locales/96Gx3F/capitulos/tBw4UJ/paginas": "testdata/shademanga/pages.json",
 	}
@@ -81,6 +83,21 @@ func TestShademangaLinkedID(t *testing.T) {
 	}
 }
 
+func TestShademangaGroupName(t *testing.T) {
+	cases := map[string]string{
+		`{"id":2302,"nombre":"traducciones asi nomas"}`: "traducciones asi nomas",
+		`null`:                     "",
+		`"traducciones asi nomas"`: "",
+		`{"id":1}`:                 "",
+		`[]`:                       "",
+	}
+	for raw, want := range cases {
+		if got := shademangaGroupName(json.RawMessage(raw)); got != want {
+			t.Errorf("shademangaGroupName(%s) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
 func TestShademangaChapters(t *testing.T) {
 	shademangaServer(t)
 
@@ -97,7 +114,7 @@ func TestShademangaChapters(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}
-	// the hidden chapter is left out
+	// the row hid001 is synthetic (not in the live listing): it checks that hidden rows are left out
 	if len(chapters) != 3 {
 		t.Fatalf("got %d chapters, want 3", len(chapters))
 	}
@@ -105,15 +122,16 @@ func TestShademangaChapters(t *testing.T) {
 		id     string
 		number float64
 		title  string
+		group  string
 	}{
-		{"tBw4UJ", 1, ""},
-		{"pPXqt7", 35, ""},
-		{"GHLqGy", 39, ""},
+		{"tBw4UJ", 1, "", ""},
+		{"pPXqt7", 35, "", "traducciones asi nomas"},
+		{"GHLqGy", 39, "", "traducciones asi nomas"},
 	}
 	for i, w := range want {
 		c := chapters[i].(*ShademangaChapter)
-		if c.ID != w.id || c.Number != w.number || c.Title != w.title {
-			t.Errorf("chapter %d = {%s %v %q}, want {%s %v %q}", i, c.ID, c.Number, c.Title, w.id, w.number, w.title)
+		if c.ID != w.id || c.Number != w.number || c.Title != w.title || c.Group != w.group {
+			t.Errorf("chapter %d = {%s %v %q %q}, want {%s %v %q %q}", i, c.ID, c.Number, c.Title, c.Group, w.id, w.number, w.title, w.group)
 		}
 	}
 }
@@ -142,7 +160,10 @@ func TestShademangaFetchChapter(t *testing.T) {
 	shademangaServer(t)
 
 	s := NewShademanga(&Grabber{URL: "https://www.shademanga.com/serie/96Gx3F", Settings: &Settings{}})
-	chapter, err := s.FetchChapter(&ShademangaChapter{Chapter{ID: "tBw4UJ", Number: 1, Language: "es"}})
+	// the listed chapter carries the group, which the fetched one must keep
+	listed := &ShademangaChapter{Chapter{ID: "tBw4UJ", Number: 1, Language: "es"}}
+	listed.SetGroups("traducciones asi nomas")
+	chapter, err := s.FetchChapter(listed)
 	if err != nil {
 		t.Fatal(err)
 	}

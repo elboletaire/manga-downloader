@@ -12,8 +12,8 @@ import (
 	"github.com/elboletaire/manga-downloader/http"
 )
 
-// shademangaAPI is the JSON API the site's React pages call. A var so tests can
-// point it at a server. It's the www host: the bare one answered 429.
+// shademangaAPI is the JSON API the site's React pages call, on the www host
+// they use. A var so tests can point it at a server.
 var shademangaAPI = "https://www.shademanga.com/api"
 
 // shademangaSite is the site's root, the base of the series URLs the grabber builds
@@ -42,17 +42,19 @@ type Shademanga struct {
 	series *shademangaSeries
 }
 
-// shademangaSeries is the series' response: its title and its chapters
+// shademangaSeries is the series' response, its title
 type shademangaSeries struct {
-	Titulo    string              `json:"titulo"`
-	Capitulos []shademangaChapter `json:"capitulos"`
+	Titulo string `json:"titulo"`
 }
 
+// shademangaChapter is a row of the series' chapter list
 type shademangaChapter struct {
 	PublicID string  `json:"publicId"`
 	Numero   float64 `json:"numeroCapitulo"`
 	Titulo   *string `json:"titulo"`
 	Visible  bool    `json:"visible"`
+	// GrupoScan is the releasing group object, or null; kept raw so an unexpected shape can't fail the listing
+	GrupoScan json.RawMessage `json:"grupoScan"`
 }
 
 // ShademangaChapter is a chapter, its ID being the chapter's publicId
@@ -88,6 +90,18 @@ func (s *Shademanga) WaitPage() {
 // reader URL carries the chapter's publicId, which is its listed Chapter.ID.
 func (s *Shademanga) LinkedID() string {
 	return submatch(shademangaReaderRe, s.pasted(), 1)
+}
+
+// shademangaGroupName returns the name in a grupoScan value, "" when it has none
+// or isn't an object with a name
+func shademangaGroupName(raw json.RawMessage) string {
+	var group struct {
+		Nombre string `json:"nombre"`
+	}
+	if json.Unmarshal(raw, &group) != nil {
+		return ""
+	}
+	return strings.TrimSpace(group.Nombre)
 }
 
 // shademangaGet fetches an API path and decodes its JSON response into v
@@ -161,14 +175,20 @@ func (s *Shademanga) FetchTitle() (string, error) {
 	return sanitizeTitle(title), nil
 }
 
-// FetchChapters returns the visible chapters of the series
+// FetchChapters returns the visible chapters of the series, with the group the
+// chapter list names for each
 func (s *Shademanga) FetchChapters() (chapters Filterables, errs []error) {
-	series, err := s.fetchSeries()
-	if err != nil {
+	if _, err := s.fetchSeries(); err != nil {
 		return nil, []error{err}
 	}
 
-	for _, c := range series.Capitulos {
+	// the series page lists no groups, its chapter list does
+	var list []shademangaChapter
+	if err := shademangaGet("/series-locales/"+submatch(shademangaSerieRe, s.URL, 1)+"/capitulos", &list); err != nil {
+		return nil, []error{err}
+	}
+
+	for _, c := range list {
 		if !c.Visible {
 			continue
 		}
@@ -183,6 +203,9 @@ func (s *Shademanga) FetchChapters() (chapters Filterables, errs []error) {
 			if title := strings.TrimSpace(*c.Titulo); !shademangaCapTitleRe.MatchString(title) {
 				chapter.Title = sanitizeTitle(title)
 			}
+		}
+		if name := shademangaGroupName(c.GrupoScan); name != "" {
+			chapter.SetGroups(name)
 		}
 		chapters = append(chapters, &ShademangaChapter{chapter})
 	}
@@ -200,10 +223,7 @@ func (s *Shademanga) FetchChapter(f Filterable) (*Chapter, error) {
 	}
 
 	var feed struct {
-		Paginas   []string `json:"paginas"`
-		GrupoScan *struct {
-			Nombre string `json:"nombre"`
-		} `json:"grupoScan"`
+		Paginas []string `json:"paginas"`
 	}
 	if err := shademangaGet(fmt.Sprintf("/series-locales/%s/capitulos/%s/paginas", serie, schap.ID), &feed); err != nil {
 		return nil, err
@@ -220,10 +240,7 @@ func (s *Shademanga) FetchChapter(f Filterable) (*Chapter, error) {
 		ID:         schap.ID,
 		PagesCount: int64(len(feed.Paginas)),
 	}
-	// the listing doesn't name the group; the pages do, when a group has the chapter
-	if feed.GrupoScan != nil && strings.TrimSpace(feed.GrupoScan.Nombre) != "" {
-		chapter.SetGroups(strings.TrimSpace(feed.GrupoScan.Nombre))
-	}
+	chapter.SetGroups(schap.GetGroups()...)
 	for i, u := range feed.Paginas {
 		chapter.Pages = append(chapter.Pages, Page{
 			Number: int64(i + 1),
