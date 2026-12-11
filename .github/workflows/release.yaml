@@ -3,23 +3,48 @@ name: Release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build and sign, as X.Y.Z (the tag is vX.Y.Z)"
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - ".github/workflows/release.yaml"
+      - ".github/actions/signpath/**"
+      - "packaging/windows/**"
+      - "makefile"
+      - "scripts/check-pe-metadata.sh"
+      - "scripts/verify-authenticode.sh"
+      - "scripts/pack-windows-cli.sh"
+
+# a newer push to a pull request cancels its older run; dispatches and releases always finish
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || github.event_name == 'workflow_dispatch' && inputs.version != '' && format('v{0}', inputs.version) || format('v0.0.{0}', github.run_number) }}
+  SIGNING_POLICY: ${{ github.event_name == 'release' && vars.SIGNPATH_SIGNING_POLICY_SLUG || vars.SIGNPATH_TEST_SIGNING_POLICY_SLUG }}
+  # a fork has no signing secrets: its builds ship unsigned instead of failing
+  REQUIRE_SIGNING: ${{ github.repository == 'elboletaire/manga-downloader' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
 
 jobs:
   releases-matrix:
     name: Release Go Binary
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     strategy:
       matrix:
-        # build and publish in parallel: linux/386, linux/amd64, linux/arm64, windows/386, windows/amd64, windows/arm64. darwin has its own job, it's signed
-        goos: [linux, windows]
+        # build and publish in parallel: linux/386, linux/amd64, linux/arm64. windows has its own job, it's signed; darwin too
+        goos: [linux]
         goarch: ["386", amd64, arm64]
-        include:
-          # windows/386 is renamed so people stop downloading it by mistake. The action
-          # only uses asset_name when it's non-empty, so every other target keeps its
-          # default name. It can't expand the tag itself, hence the release event's tag_name.
-          - goos: windows
-            goarch: "386"
-            asset_name: manga-downloader-${{ github.event.release.tag_name }}-windows-32bit-legacy
     steps:
     - uses: actions/checkout@v7
     - name: Get short version and tag
@@ -34,24 +59,112 @@ jobs:
         goversion: "1.26"
         project_path: "."
         binary_name: "manga-downloader"
-        # empty (the default name) for every target but windows/386, see the matrix
-        asset_name: ${{ matrix.asset_name }}
         extra_files: LICENSE README.md docs
         # the makefile holds the build flags (tags, -trimpath, ldflags). The
         # action runs make with GOOS/GOARCH set, ignores build_flags/ldflags,
         # and packs ./manga-downloader(.exe), which build/release writes.
         build_command: make build/release VERSION=${{ env.sha_short }} TAG=${{ env.tag }}
 
-  darwin:
-    name: Release Go Binary (darwin)
-    # macOS, not the matrix's Linux runner: the binaries are signed and notarized
-    runs-on: macos-latest
+  windows:
+    name: Build, sign and pack the Windows CLI
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: ${{ github.event_name == 'release' && 345 || 45 }}
+    steps:
+    - uses: actions/checkout@v7
+    - name: Check the version
+      run: |
+        # the PE version resource and the zip names take X.Y.Z only; an expression can't strip the tag's v, so it's done here
+        version="${TAG#v}"
+        [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$version isn't X.Y.Z"; exit 1; }
+        echo "VERSION_XYZ=$version" >> "$GITHUB_ENV"
+    - uses: actions/setup-go@v7
+      with:
+        go-version: "1.26"
+        check-latest: true
+    - name: Install exiftool
+      run: sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl
+    - name: Get short version
+      run: echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+    - name: Build the CLI for each architecture
+      run: |
+        set -euo pipefail
+        unsigned="$RUNNER_TEMP/unsigned"
+        for arch in 386 amd64 arm64; do
+          # build/release writes ./manga-downloader.exe, so each arch is moved out before the next build
+          GOOS=windows GOARCH="$arch" make build/release VERSION="$sha_short" TAG="$TAG" PRODUCT_VERSION="$VERSION_XYZ"
+          mkdir -p "$unsigned/$arch"
+          mv manga-downloader.exe "$unsigned/$arch/"
+        done
+    - name: Check the unsigned binaries
+      run: scripts/check-pe-metadata.sh "$VERSION_XYZ" "$RUNNER_TEMP"/unsigned/*/manga-downloader.exe
+    - name: Upload the unsigned binaries
+      id: unsigned
+      uses: actions/upload-artifact@v7
+      with:
+        name: cli-binaries-unsigned
+        path: ${{ runner.temp }}/unsigned
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7
+    - name: Sign the binaries
+      uses: ./.github/actions/signpath
+      with:
+        api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+        organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+        signing-policy-slug: ${{ env.SIGNING_POLICY }}
+        artifact-configuration-slug: cli-binaries
+        github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+        version: ${{ env.VERSION_XYZ }}
+        unsigned-directory: ${{ runner.temp }}/unsigned
+        output-directory: ${{ runner.temp }}/signed
+        require-signing: ${{ env.REQUIRE_SIGNING }}
+        wait-timeout-seconds: ${{ github.event_name == 'release' && 19800 || 900 }}
+        expected-signer: ${{ github.event_name == 'release' && 'SignPath Foundation' || '' }}
+    - name: Check the signed binaries
+      run: scripts/check-pe-metadata.sh "$VERSION_XYZ" "$RUNNER_TEMP"/signed/*/manga-downloader.exe
+    - name: Pack the zips
+      run: scripts/pack-windows-cli.sh "$TAG" "$RUNNER_TEMP/signed" "$RUNNER_TEMP/release"
+    - name: Upload the archives
+      uses: actions/upload-artifact@v7
+      with:
+        name: manga-downloader-windows-${{ env.TAG }}
+        path: ${{ runner.temp }}/release
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7
+
+  windows-publish:
+    name: Publish the Windows CLI archives
+    needs: windows
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.event.release.tag_name }}
-      # a fork has no signing secrets: it ships unsigned instead of failing
-      REQUIRE_SIGNING: ${{ github.repository == 'elboletaire/manga-downloader' }}
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: manga-downloader-windows-${{ env.TAG }}
+        path: assets
+    - name: Upload the archives to the release
+      run: gh release upload "$TAG" assets/* --clobber
+
+  darwin:
+    name: Release Go Binary (darwin)
+    if: github.event_name == 'release'
+    # macOS, not the matrix's Linux runner: the binaries are signed and notarized
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     steps:
     - uses: actions/checkout@v7
     - name: Set up signing
@@ -95,12 +208,14 @@ jobs:
 
   checksums:
     name: Checksums
-    needs: [releases-matrix, darwin]
+    needs: [releases-matrix, windows-publish, darwin]
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.event.release.tag_name }}
     steps:
     - name: Publish the checksums of the CLI archives
       run: |
@@ -132,7 +247,7 @@ jobs:
     name: Update the Homebrew formula
     needs: [releases-matrix, darwin]
     # prereleases don't go to the tap
-    if: ${{ !github.event.release.prerelease }}
+    if: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     # release.yaml and release-gui.yaml both push to the tap, one formula and one
     # cask each: one at a time, so neither has to win a race

@@ -367,3 +367,17 @@ func saveOptions(path string, o OptionsDTO, p PrefsDTO) error {
 
 	return os.Rename(tmp.Name(), path)
 }
+
+// disableUpdateCheck turns the update check off in the gui.json at path and
+// keeps everything else saved. The Windows installer runs it from its privacy
+// page. A file that doesn't parse is an error and is left as it is.
+func disableUpdateCheck(path string) error {
+	s := defaultSettings()
+	if err := loadOptions(path, s); err != nil {
+		return err
+	}
+	p := loadPrefs(path)
+	p.CheckUpdates = false
+
+	return saveOptions(path, optionsOf(*s), p)
+}

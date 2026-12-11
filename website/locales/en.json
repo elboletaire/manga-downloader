@@ -89,7 +89,7 @@
     "windowsPortable": "Desktop app: portable zip",
     "bit32": "32-bit",
     "appleSilicon": "Apple silicon",
-    "foot": "The Windows builds aren't signed, so Windows warns you the first time. <a href=\"#faq-smartscreen\">Here's how to get past it</a>."
+    "foot": "The Windows builds, desktop app and command line, are signed through SignPath (see <a href=\"#code-signing-policy\">Code signing policy</a>). Releases from before code signing began aren't signed, and Windows SmartScreen may still warn for a while as the new certificate builds reputation. <a href=\"#faq-smartscreen\">Here's how to get past it</a>."
   },
   "library": {
     "kicker": "Library",
@@ -231,7 +231,7 @@
     "kicker": "FAQ",
     "title": "When things don't go to plan",
     "smartscreenQ": "Windows says \"Windows protected your PC\"",
-    "smartscreenA": "That's SmartScreen. The app is only flagged because it isn't signed. Click <strong>More info</strong>, then <strong>Run anyway</strong>. Windows remembers your choice.",
+    "smartscreenA": "That's SmartScreen. The Windows desktop app and command line are signed, but SmartScreen may still warn for a while as the new certificate builds reputation, and releases from before code signing began were never signed. Click <strong>More info</strong>, then <strong>Run anyway</strong>. Windows remembers your choice.",
     "gatekeeperQ": "macOS won't open it",
     "gatekeeperA": "Since v26.1.0 the app and the command line are signed and notarized by Apple, so this shouldn't happen: macOS only asks once whether you want to open an app downloaded from the internet. Older versions weren't signed, and Gatekeeper blocks them the first time. Try to open it once and dismiss the warning, then go to <strong>System Settings → Privacy & Security</strong>, scroll down to <strong>Security</strong> and click <strong>Open Anyway</strong>. Open it again and confirm. You only need to do this once, for the app and for the command line alike.",
     "exeQ": "Double-clicking <code>manga-downloader.exe</code> just flashes a window",
@@ -251,7 +251,7 @@
     "libraryQ": "Can it download new chapters automatically?",
     "libraryA": "Yes. Add the series you follow to the <a href=\"#library\">library</a> and each update downloads only the chapters you don't have yet. To make it automatic, run <code>manga-downloader library</code> from cron, a scheduled task or Docker.",
     "dataQ": "Does the app send anything?",
-    "dataA": "Only the update check. It asks our server for the latest release and sends the app (desktop or command line), its version, your operating system and architecture. The command line also sends your system's language. The desktop app adds its language and, when it follows the system, your system's language. If our server doesn't answer, the app asks GitHub directly instead. The server runs on Cloudflare, which sees your IP address like any web host. We don't store it: only a hash of it, salted with a key that's deleted every month, to count monthly users. Once the key is deleted, we can't link the hash to your IP, short of restoring a backup Cloudflare keeps for 30 days. The command line checks only when you run <code>version</code> or <code>--version</code>. To stop the check, turn off <em>Check for new versions at startup</em> in the app's Settings, or set <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> for the command line."
+    "dataA": "Only the update check, and the downloads you ask for. The <a href=\"#privacy\">Privacy</a> section explains both, and how to turn the check off."
   },
   "theme": {
     "label": "Theme",
@@ -266,7 +266,9 @@
     "cliManual": "CLI manual",
     "appManual": "App manual",
     "releases": "Releases",
-    "issue": "Report an issue"
+    "issue": "Report an issue",
+    "codeSigning": "Code signing policy",
+    "privacy": "Privacy"
   },
   "languageBanner": {
     "en": {
@@ -312,5 +314,25 @@
   "stats": {
     "downloads": "downloads",
     "dockerPulls": "Docker pulls"
+  },
+  "signing": {
+    "kicker": "Code signing policy",
+    "attribution": "Free code signing provided by <a href=\"https://signpath.io\">SignPath.io</a>, certificate by <a href=\"https://signpath.org\">SignPath Foundation</a>",
+    "scope": "What is signed: the Windows builds. For the desktop app, that's its installer, the uninstaller the installer sets up, and the app inside the portable zip. For the command line, it's the program inside each Windows zip.",
+    "build": "Signed releases are built by GitHub Actions from <a href=\"https://github.com/elboletaire/manga-downloader\">this public repository</a>; nothing built elsewhere is signed. Windows shows the publisher as SignPath Foundation.",
+    "team": "Committers and reviewers: Òscar Casajuana (<a href=\"https://github.com/elboletaire\">elboletaire</a>). Approvers: the same. Contributions from others arrive as pull requests, which a maintainer reviews before they're merged.",
+    "approval": "Every release's signing is approved by hand.",
+    "privacy": "How the app handles your data is described in the <a href=\"#privacy\">Privacy</a> section."
+  },
+  "privacy": {
+    "kicker": "Privacy",
+    "statement": "This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The update check is an exception to this, described below: it's on by default, and you can turn it off in the app's Settings.",
+    "updateTitle": "Update check",
+    "updateText": "It asks our server for the latest release and sends the app (desktop or command line), its version, your operating system and architecture. The command line also sends your system's language. The desktop app adds its language and, when it follows the system, your system's language. If our server doesn't answer, the app asks GitHub directly instead. The server runs on Cloudflare, which sees your IP address like any web host. We don't store it: only a hash of it, salted with a key that's deleted every month, to count monthly users. Once the key is deleted, we can't link the hash to your IP, short of restoring a backup Cloudflare keeps for 30 days. The command line checks only when you run <code>version</code> or <code>--version</code>.",
+    "othersTitle": "Other connections",
+    "othersText": "The app downloads only from the sites you ask it to. For some sites it opens the system's Chrome, Chromium, Brave or Edge browser. The Windows installer may download Microsoft's WebView2 runtime from Microsoft when it's missing.",
+    "offTitle": "Turning the update check off",
+    "offText": "In the app's Settings, turn off <em>Check for new versions at startup</em>, or set <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> for the command line. The Windows installer asks too: untick <em>Check for new versions when the app starts (you can change this later in Settings)</em> on its Privacy page, or run it with <code>/NOUPDATECHECK</code> (add <code>/S</code> for a silent install).",
+    "policiesText": "Privacy policies: <a href=\"https://www.cloudflare.com/privacypolicy/\">Cloudflare</a>, <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">GitHub</a> and <a href=\"https://privacy.microsoft.com/privacystatement\">Microsoft</a>."
   }
 }
