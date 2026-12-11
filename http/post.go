@@ -22,7 +22,7 @@ func PostText(params Params) (text string, err error) {
 	defer body.Close()
 
 	buff := new(bytes.Buffer)
-	io.Copy(buff, body)
+	_, err = io.Copy(buff, body)
 
 	text = buff.String()
 

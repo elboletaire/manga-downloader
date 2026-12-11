@@ -566,6 +566,29 @@ func TestRequestDefaultAccept(t *testing.T) {
 	}
 }
 
+func TestRequestTextReportsTruncatedBody(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "10")
+		io.WriteString(w, "partial")
+	}))
+	defer srv.Close()
+
+	for _, tc := range []struct {
+		name string
+		read func(Params) (string, error)
+	}{
+		{"GetText", GetText},
+		{"PostText", PostText},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body, err := tc.read(RequestParams{URL: srv.URL})
+			if !errors.Is(err, io.ErrUnexpectedEOF) {
+				t.Fatalf("got body %q and error %v, want unexpected EOF", body, err)
+			}
+		})
+	}
+}
+
 // shortenHeaderTimeout shrinks the shared transport's response-header timeout,
 // restoring it afterwards
 func shortenHeaderTimeout(t *testing.T, d time.Duration) {
