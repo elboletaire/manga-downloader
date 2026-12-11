@@ -19,3 +19,4 @@ website/src/assets/demos/
 gui/*.exe
 .tmp
 CLAUDE.local.md
+/rsrc_windows_*.syso
