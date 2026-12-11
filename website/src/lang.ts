@@ -1,10 +1,9 @@
 // Languages the site is published in, and the cookie that remembers the one a
-// visitor picked. Imported by the site and by the update Worker's redirect, so
-// it stays free of imports.
+// visitor picked. Imported by the site and by the language Worker
+// (worker/src/lang.ts), so it stays free of imports.
 
 export const LANGS = ['en', 'es', 'ca', 'ja'] as const
 export type Lang = (typeof LANGS)[number]
-
 export const LANG_COOKIE = 'md_lang'
 
 export const LANG_INFO: Record<Lang, { name: string; ogLocale: string; path: string; ogImage: string }> = {

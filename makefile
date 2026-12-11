@@ -213,13 +213,13 @@ check/website: install/website
 install/worker:
 	cd worker && pnpm install --frozen-lockfile
 
-# the update-check Worker's tests and typecheck, as worker-test.yaml runs them
+# the Workers' tests and typecheck (update check and language redirect), as worker-test.yaml runs them
 test/worker: install/worker
 	cd worker && pnpm test && pnpm typecheck
 
-# the Worker's deploy, run by worker-deploy.yaml after its tests (needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID)
+# both Workers' deploys, run by worker-deploy.yaml after its tests (needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID)
 deploy/worker: install/worker
-	cd worker && pnpm exec wrangler deploy
+	cd worker && pnpm exec wrangler deploy && pnpm exec wrangler deploy -c wrangler.lang.jsonc
 
 # the demo build's fake grabber is only built with the demo tag (see demo/README.md)
 test/demo:
