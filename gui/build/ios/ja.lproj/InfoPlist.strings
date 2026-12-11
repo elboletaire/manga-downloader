@@ -1,0 +1,6 @@
+"NSCameraUsageDescription" = "Manga Downloader はカメラへのアクセスを求めることはありません。アプリに含まれるシステムコンポーネントがカメラを使用できるため、iOS はこの文言を必要とします。";
+"NSFaceIDUsageDescription" = "Manga Downloader は Face ID の使用を求めることはありません。アプリに含まれるシステムコンポーネントが Face ID を使用できるため、iOS はこの文言を必要とします。";
+"NSLocationWhenInUseUsageDescription" = "Manga Downloader は位置情報の使用を求めることはありません。アプリに含まれるシステムコンポーネントが位置情報サービスを使用できるため、iOS はこの文言を必要とします。";
+"NSMicrophoneUsageDescription" = "Manga Downloader はマイクへのアクセスを求めることはありません。アプリに含まれるシステムコンポーネントが音声を録音できるため、iOS はこの文言を必要とします。";
+"NSMotionUsageDescription" = "Manga Downloader はモーションデータの使用を求めることはありません。アプリに含まれるシステムコンポーネントがモーションセンサーを読み取れるため、iOS はこの文言を必要とします。";
+"NSPhotoLibraryUsageDescription" = "Manga Downloader は写真へのアクセスを求めることはありません。アプリに含まれるシステムコンポーネントが写真ライブラリを開けるため、iOS はこの文言を必要とします。";

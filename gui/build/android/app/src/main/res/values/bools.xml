@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phones are portrait only; tablets (sw600dp) keep every orientation. -->
+    <bool name="portrait_only">true</bool>
+</resources>

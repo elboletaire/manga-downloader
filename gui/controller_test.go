@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -599,8 +600,8 @@ func TestExistsRows(t *testing.T) {
 			t.Fatalf("jobs = %+v, want one row", jobs)
 		}
 		checkReason("row", jobs[0])
-		if c.cur.stats.existing != 1 {
-			t.Errorf("existing = %d, want 1", c.cur.stats.existing)
+		if c.cur.stats.existing != 1 || jobs[0].File != "a.cbz" || !slices.Equal(c.cur.stats.existingFiles, []string{"a.cbz"}) {
+			t.Errorf("existing = %d, file %q, files %v, want 1, a.cbz, [a.cbz]", c.cur.stats.existing, jobs[0].File, c.cur.stats.existingFiles)
 		}
 	})
 	t.Run("after the fetch", func(t *testing.T) {
@@ -615,6 +616,9 @@ func TestExistsRows(t *testing.T) {
 			t.Fatalf("jobs = %+v, want the fetching row only", jobs)
 		}
 		checkReason("row", jobs[0])
+		if jobs[0].File != "a.cbz" {
+			t.Errorf("row file = %q, want a.cbz", jobs[0].File)
+		}
 	})
 	t.Run("volume", func(t *testing.T) {
 		c, e := newRun()
@@ -629,6 +633,9 @@ func TestExistsRows(t *testing.T) {
 			t.Fatalf("jobs = %+v, want the volume's row", jobs)
 		}
 		checkReason("volume", jobs[0])
+		if jobs[0].File != "a.cbz" || !slices.Equal(c.cur.stats.existingFiles, []string{"a.cbz"}) {
+			t.Errorf("volume file = %q, files %v, want a.cbz", jobs[0].File, c.cur.stats.existingFiles)
+		}
 		if c.cur.stats.existing != 2 || c.cur.stats.volumes != 0 || len(c.cur.stats.failures) != 0 {
 			t.Errorf("stats = %+v, want 2 existing and nothing failed", c.cur.stats)
 		}

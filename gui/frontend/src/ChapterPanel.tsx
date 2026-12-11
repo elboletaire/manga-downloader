@@ -13,6 +13,7 @@ import { extendsSpan, moveActive, pickable, spanIndices } from './listKeys';
 import { addLanguageOf, checkedLanguage, lockedAttrs, seriesInLibrary, unlessLocked } from './library';
 import { hostOf, isBusy } from './run';
 import type { Chapter, Library, State } from './types';
+import { isMobile } from './platform';
 import { useVirtualList } from './virtual';
 import {
   chapterSpan,
@@ -31,6 +32,8 @@ import {
 } from './volumes';
 
 const ROW_HEIGHT = 34;
+// a phone's rows are touch targets (44 px, the platform's minimum)
+const TOUCH_ROW_HEIGHT = 44;
 
 interface Props {
   state: State;
@@ -199,6 +202,8 @@ function ChapterList({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   // where Shift+click and Shift+Space extend from
   const anchor = useRef(-1);
+  // the last pointer's type, which the mousedown that follows a tap can't tell
+  const pointer = useRef('');
   const chosen = useMemo(() => new Set(selected), [selected]);
   const host = hostOf(state.url);
   const byVolume = state.options.packAs === 'volumes';
@@ -228,7 +233,9 @@ function ChapterList({
     }
     return parts !== null ? partRows(parts, collapsed, t) : plainRows(chapters);
   }, [grouping, parts, chapters, collapsed, t]);
-  const list = useVirtualList(rows.length, ROW_HEIGHT);
+  const mobile = isMobile(state);
+  const rowHeight = mobile ? TOUCH_ROW_HEIGHT : ROW_HEIGHT;
+  const list = useVirtualList(rows.length, rowHeight);
 
   // a new list starts at the top, with nothing active and nothing folded
   useEffect(() => {
@@ -394,7 +401,7 @@ function ChapterList({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const page = Math.max(1, Math.floor(list.viewHeight / ROW_HEIGHT));
+    const page = Math.max(1, Math.floor(list.viewHeight / rowHeight));
     const next = moveActive(e.key, active, rows.length, page);
     if (next !== null) {
       e.preventDefault();
@@ -495,12 +502,14 @@ function ChapterList({
             {state.loading && <span className="reloading">{t('chapters.reloading')}</span>}
           </p>
         </div>
-        <AddToLibrary
-          inLibrary={inList}
-          locked={isBusy(state) || adding}
-          added={added?.key === addKey && inList}
-          onAdd={addToLibrary}
-        />
+        {!mobile && (
+          <AddToLibrary
+            inLibrary={inList}
+            locked={isBusy(state) || adding}
+            added={added?.key === addKey && inList}
+            onAdd={addToLibrary}
+          />
+        )}
       </div>
       {addMessage !== '' && <AddFailure text={addMessage} />}
 
@@ -584,18 +593,21 @@ function ChapterList({
         onKeyDown={onKeyDown}
         onFocus={() => {
           if (active < 0 && rows.length > 0) {
-            setActive(Math.min(rows.length - 1, Math.floor((list.ref.current?.scrollTop ?? 0) / ROW_HEIGHT)));
+            setActive(Math.min(rows.length - 1, Math.floor((list.ref.current?.scrollTop ?? 0) / rowHeight)));
           }
         }}
       >
-        <div className="list-inner" style={{ height: rows.length * ROW_HEIGHT }}>
+        <div className="list-inner" style={{ height: rows.length * rowHeight }}>
           {rows.slice(first, last).map((row, i) => {
             const pos = first + i;
-            const style = { transform: `translateY(${pos * ROW_HEIGHT}px)`, height: ROW_HEIGHT };
+            const style = { transform: `translateY(${pos * rowHeight}px)`, height: rowHeight };
             const keepFocus = (e: MouseEvent) => {
               // keep the focus on the list and stop Shift from selecting text
               e.preventDefault();
-              list.ref.current?.focus({ preventScroll: true });
+              // WebKit shows the focus ring for a focus() from script, so a touch leaves it out
+              if (focusesList(pointer.current)) {
+                list.ref.current?.focus({ preventScroll: true });
+              }
             };
             if (row.kind === 'group') {
               const open = pickable(row.chapters);
@@ -623,8 +635,9 @@ function ChapterList({
                   }
                   className={`row group-row${on ? ' on' : ''}${pos === active ? ' active' : ''}`}
                   style={style}
+                  onPointerDown={(e) => (pointer.current = e.pointerType)}
                   onMouseDown={keepFocus}
-                  onClick={(e) => toggleRow(pos, e.shiftKey)}
+                  onClick={(e) => !isJoinedTap(pointer.current, e.detail) && toggleRow(pos, e.shiftKey)}
                 >
                   <span className={`box${on ? ' on' : n > 0 ? ' some' : ''}`} aria-hidden="true" />
                   <button
@@ -671,8 +684,9 @@ function ChapterList({
                 aria-disabled={ch.locked || undefined}
                 className={`row${row.inGroup ? ' in-group' : ''}${row.part ? ' part-row' : ''}${on ? ' on' : ''}${ch.locked ? ' locked' : ''}${pos === active ? ' active' : ''}`}
                 style={style}
+                onPointerDown={(e) => (pointer.current = e.pointerType)}
                 onMouseDown={keepFocus}
-                onClick={(e) => toggleRow(pos, e.shiftKey)}
+                onClick={(e) => !isJoinedTap(pointer.current, e.detail) && toggleRow(pos, e.shiftKey)}
               >
                 <ChapterBox on={on} locked={ch.locked} />
                 {!row.part && <span className="num">{formatNumber(ch.number)}</span>}
@@ -688,22 +702,25 @@ function ChapterList({
           })}
         </div>
       </div>
-      <p className="list-foot">
-        {state.hasDuplicates || state.hasGroupDuplicates ? (
-          <>
-            {state.hasDuplicates && <>{t('chapters.duplicates.language')} </>}
-            {state.hasGroupDuplicates && <>{t('chapters.duplicates.group')}</>}
-          </>
-        ) : grouping !== null ? (
-          <T k="chapters.hint.volume" />
-        ) : byParts && split > 0 ? (
-          <T k="chapters.hint.part" />
-        ) : byParts ? (
-          t('chapters.parts.none')
-        ) : (
-          <T k="chapters.hint.plain" />
-        )}
-      </p>
+      {/* a phone has no keyboard, so the key hints are left out; the duplicates' notes stay */}
+      {(!mobile || state.hasDuplicates || state.hasGroupDuplicates) && (
+        <p className="list-foot">
+          {state.hasDuplicates || state.hasGroupDuplicates ? (
+            <>
+              {state.hasDuplicates && <>{t('chapters.duplicates.language')} </>}
+              {state.hasGroupDuplicates && <>{t('chapters.duplicates.group')}</>}
+            </>
+          ) : grouping !== null ? (
+            <T k="chapters.hint.volume" />
+          ) : byParts && split > 0 ? (
+            <T k="chapters.hint.part" />
+          ) : byParts ? (
+            t('chapters.parts.none')
+          ) : (
+            <T k="chapters.hint.plain" />
+          )}
+        </p>
+      )}
     </section>
   );
 }
@@ -711,6 +728,19 @@ function ChapterList({
 /** A chapter's checkbox: greyed out for a locked chapter, which can't be picked */
 export function ChapterBox({ on, locked }: { on: boolean; locked: boolean }) {
   return <span className={`box${on ? ' on' : ''}${locked ? ' disabled' : ''}`} aria-hidden="true" />;
+}
+
+/**
+ * Whether a click on a row is WebKit's joined tap: a click with detail >= 2
+ * after a touch is two quick taps delivered at the first row's point.
+ */
+export function isJoinedTap(pointerType: string, detail: number): boolean {
+  return pointerType === 'touch' && detail >= 2;
+}
+
+/** Whether a press of this pointer type focuses the list; touch leaves it out, or WebKit draws the focus ring */
+export function focusesList(pointerType: string): boolean {
+  return pointerType !== 'touch';
 }
 
 /** A range box with only blanks in it has nothing to apply, so Enter does nothing there */

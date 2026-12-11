@@ -5,7 +5,12 @@
 import { say } from './i18n';
 import { useI18n } from './i18n/react';
 import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentence } from './format';
-import { AlertIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
+import { AlertIcon, BookIcon, CheckIcon, ErrorIcon, FolderIcon, PackageIcon, SkipIcon, Spinner, XIcon } from './icons';
+import { isMobile } from './platform';
+import { savePlace } from './savePlace';
+import { canAddRowToBooks, canOpenFiles, canShare, type BooksControl, type ShareControl } from './share';
+import { FilesButton } from './FilesButton';
+import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
 import type { Job, State, Summary } from './types';
 import { useVirtualList } from './virtual';
@@ -15,11 +20,20 @@ const JOB_HEIGHT = 50;
 interface Props {
   state: State;
   onOpenFolder: () => void;
+  /** Open in Files on a phone or tablet, shown in Open folder's place after a run */
+  files?: ShareControl;
+  /** Share, beside it, once the last run saved files */
+  share?: ShareControl;
+  /** Add to Books on a row of an iPhone or iPad's list */
+  books?: BooksControl;
 }
 
-export function ActivityPanel({ state, onOpenFolder }: Props) {
+export function ActivityPanel({ state, onOpenFolder, files, share, books }: Props) {
   const { t } = useI18n();
   const summary = state.running ? null : state.summary;
+  const place = isMobile(state)
+    ? (dir: string) => savePlace(state.platform, state.options.outputDir, dir, t) ?? dir
+    : undefined;
 
   if (state.jobs.length === 0 && summary === null) {
     return (
@@ -32,18 +46,42 @@ export function ActivityPanel({ state, onOpenFolder }: Props) {
 
   return (
     <div className="activity">
-      {summary && <SummaryCard summary={summary} onOpenFolder={onOpenFolder} />}
+      {summary && (
+        <SummaryCard
+          summary={summary}
+          onOpenFolder={isMobile(state) ? undefined : onOpenFolder}
+          files={canOpenFiles(state) ? files : undefined}
+          share={canShare(state) ? share : undefined}
+          place={place}
+        />
+      )}
       {state.jobs.length > 0 &&
         (state.run.bundle ? (
           <BundleCard job={state.jobs[0]} chapters={state.run.chapters} />
         ) : (
-          <JobList state={state} />
+          <JobList state={state} books={books} />
         ))}
     </div>
   );
 }
 
-function SummaryCard({ summary, onOpenFolder }: { summary: Summary; onOpenFolder: () => void }) {
+/**
+ * onOpenFolder is left out on a phone, which has no folder window to open: Open in Files and Share take
+ * its place.
+ */
+function SummaryCard({
+  summary,
+  onOpenFolder,
+  files,
+  share,
+  place,
+}: {
+  summary: Summary;
+  onOpenFolder?: () => void;
+  files?: ShareControl;
+  share?: ShareControl;
+  place?: (dir: string) => string;
+}) {
   const { t } = useI18n();
   const tone = summaryTone(summary);
   const ToneIcon =
@@ -57,7 +95,7 @@ function SummaryCard({ summary, onOpenFolder }: { summary: Summary; onOpenFolder
         </span>
         <h3>{summaryHeadline(summary, t)}</h3>
       </div>
-      <p className="summary-text">{summarySentence(summary, t)}</p>
+      <p className="summary-text">{summarySentence(summary, t, place)}</p>
       {summary.error !== '' && <p className="error-text small">{say(t, summary.errorMsg, summary.error)}</p>}
       {summary.skipped > 0 && (
         <p className="muted small">
@@ -79,9 +117,26 @@ function SummaryCard({ summary, onOpenFolder }: { summary: Summary; onOpenFolder
           ))}
         </ul>
       )}
-      <button type="button" className="btn small" onClick={onOpenFolder}>
-        <FolderIcon size={14} /> {t('activity.openFolder')}
-      </button>
+      {onOpenFolder && (
+        <button type="button" className="btn small" onClick={onOpenFolder}>
+          <FolderIcon size={14} /> {t('activity.openFolder')}
+        </button>
+      )}
+      {(files || share) && (
+        <div className="summary-actions">
+          {files && <FilesButton files={files} />}
+          {share && <ShareButton share={share} />}
+        </div>
+      )}
+      {[files, share].map(
+        (c, i) =>
+          c &&
+          c.error !== '' && (
+            <p key={i} className="error-text small" role="alert">
+              {c.error}
+            </p>
+          ),
+      )}
     </section>
   );
 }
@@ -117,13 +172,14 @@ function BundleCard({ job, chapters }: { job: Job; chapters: number }) {
   );
 }
 
-function JobList({ state }: { state: State }) {
+function JobList({ state, books }: { state: State; books?: BooksControl }) {
   const { t } = useI18n();
   const overall = overallProgress(state);
   const queued = state.running ? overall.queued : 0;
   const rows = state.jobs.length + (queued > 0 ? 1 : 0);
   const list = useVirtualList(rows, JOB_HEIGHT, 4);
   const { first, last } = list.span;
+  const withBooks = state.platform === 'ios' && state.jobs.some((j) => j.books);
 
   return (
     <section className="jobs-section" aria-label={t('activity.chaptersInRun')}>
@@ -134,7 +190,7 @@ function JobList({ state }: { state: State }) {
           {t('activity.progress', { finished: overall.finished, total: overall.total })}
         </span>
       </h3>
-      <div className="jobs" ref={list.ref} onScroll={list.onScroll} role="list">
+      <div className={withBooks ? 'jobs with-books' : 'jobs'} ref={list.ref} onScroll={list.onScroll} role="list">
         <div className="list-inner" style={{ height: rows * JOB_HEIGHT }}>
           {Array.from({ length: last - first }, (_, i) => {
             const pos = first + i;
@@ -145,10 +201,11 @@ function JobList({ state }: { state: State }) {
                 <div key="queued" role="listitem" className="job job-queued" style={style}>
                   <span className="job-icon" aria-hidden="true" />
                   <span className="job-title muted">{t('activity.queued', { count: queued })}</span>
+                  {withBooks && <span aria-hidden="true" />}
                 </div>
               );
             }
-            return <JobRow key={pos} job={job} style={style} />;
+            return <JobRow key={pos} job={job} style={style} state={state} books={withBooks ? (books ?? null) : undefined} />;
           })}
         </div>
       </div>
@@ -156,7 +213,17 @@ function JobList({ state }: { state: State }) {
   );
 }
 
-function JobRow({ job, style }: { job: Job; style: React.CSSProperties }) {
+function JobRow({
+  job,
+  style,
+  state,
+  books,
+}: {
+  job: Job;
+  style: React.CSSProperties;
+  state: State;
+  books?: BooksControl | null;
+}) {
   const { t, lang } = useI18n();
   const fraction = jobFraction(job);
   const status = jobStatus(job, t);
@@ -173,7 +240,11 @@ function JobRow({ job, style }: { job: Job; style: React.CSSProperties }) {
           {job.tags && <span className="job-tags">{job.tags}</span>}
           <span className="job-status">{jobShortStatus(job, t, lang)}</span>
         </div>
-        {job.state === 'failed' || job.state === 'skipped' ? (
+        {books?.error && job.file && books.file === job.file ? (
+          <span className="job-reason error-text" role="alert">
+            {books.error}
+          </span>
+        ) : job.state === 'failed' || job.state === 'skipped' ? (
           <span className="job-reason">{say(t, job.reasonMsg, job.reason)}</span>
         ) : (
           <div
@@ -188,8 +259,33 @@ function JobRow({ job, style }: { job: Job; style: React.CSSProperties }) {
           </div>
         )}
       </div>
+      {books !== undefined && <BooksCell job={job} state={state} books={books} title={title} />}
     </div>
   );
+}
+
+/** Present on every row of a list that has one, so the bars line up. */
+function BooksCell({ job, state, books, title }: { job: Job; state: State; books: BooksControl | null; title: string }) {
+  const { t } = useI18n();
+  if (books && canAddRowToBooks(state, job)) {
+    const file = job.file ?? '';
+    const mine = books.busy && books.file === file;
+    return (
+      <button
+        type="button"
+        className="job-books"
+        aria-label={t('activity.addRowToBooks', { name: title })}
+        aria-disabled={books.busy && !mine ? true : undefined}
+        aria-busy={mine ? true : undefined}
+        onClick={() => {
+          if (!books.busy) books.run(file);
+        }}
+      >
+        {mine ? <Spinner size={16} /> : <BookIcon size={18} />}
+      </button>
+    );
+  }
+  return <span aria-hidden="true" />;
 }
 
 function JobIcon({ state }: { state: Job['state'] }) {

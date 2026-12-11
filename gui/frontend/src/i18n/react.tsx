@@ -78,13 +78,22 @@ export interface I18nProviderProps {
   /** The saved preference; a change from outside takes effect too. */
   pref: LangPref;
   persist: (pref: LangPref) => Promise<void>;
+  /** Called with the language's translator on mount and on each language change. */
+  onLanguage?: (t: Translator) => void;
   /** Tests only: the catalog and the system's languages. */
   catalog?: Catalog;
   systemLanguages?: readonly string[];
   children?: ReactNode;
 }
 
-export function I18nProvider({ pref: saved, persist, catalog = CATALOG, systemLanguages, children }: I18nProviderProps) {
+export function I18nProvider({
+  pref: saved,
+  persist,
+  onLanguage,
+  catalog = CATALOG,
+  systemLanguages,
+  children,
+}: I18nProviderProps) {
   const [pref, setPref] = useState<LangPref>(saved);
   useEffect(() => {
     setPref(saved);
@@ -107,9 +116,15 @@ export function I18nProvider({ pref: saved, persist, catalog = CATALOG, systemLa
     [pref, persist],
   );
 
+  const t = useMemo(() => createT(lang, catalog), [lang, catalog]);
+  const template = useMemo(() => createTemplate(lang, catalog), [lang, catalog]);
+  useEffect(() => {
+    onLanguage?.(t);
+  }, [t, onLanguage]);
+
   const value = useMemo<I18n>(
-    () => ({ t: createT(lang, catalog), template: createTemplate(lang, catalog), lang, pref, systemLang, setLanguage }),
-    [lang, catalog, pref, systemLang, setLanguage],
+    () => ({ t, template, lang, pref, systemLang, setLanguage }),
+    [lang, t, template, pref, systemLang, setLanguage],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

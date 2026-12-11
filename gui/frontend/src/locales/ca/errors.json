@@ -34,5 +34,13 @@
   "libraryChangedAgain": "el series.yaml ha canviat de nou mentre es desava, així que no s'ha escrit res. Torna-ho a provar",
   "librarySaveFailed": "no s'ha pogut desar el series.yaml: {{reason}}",
   "libraryNothing": "cap sèrie de la biblioteca no es pot actualitzar",
-  "libraryUpdating": "la biblioteca s'està actualitzant"
+  "libraryUpdating": "la biblioteca s'està actualitzant",
+  "mobileFolder": "triar i obrir carpetes no està disponible a l'app mòbil",
+  "mobileLibrary": "la biblioteca no està disponible a l'app mòbil",
+  "mobileBrowser": "aquest lloc necessita un navegador d'escriptori, que l'app mòbil no pot executar",
+  "badURL": "només es poden obrir enllaços http i https",
+  "nothingToShare": "no queda cap fitxer desat per compartir o obrir: ja no és a la carpeta, o l'última descàrrega no n'ha desat cap",
+  "booksUnavailable": "només els fitxers EPUB i PDF es poden afegir a Llibres, a l'iPhone i l'iPad",
+  "filesDesktop": "obrir l'app Fitxers només està disponible a l'app mòbil",
+  "shareDesktop": "compartir fitxers només està disponible a l'app mòbil"
 }

@@ -7,6 +7,9 @@ export type JobState = 'fetching' | 'downloading' | 'archiving' | 'done' | 'fail
 
 export type LogLevel = 'info' | 'warn' | 'error';
 
+/** The platform the app runs on: the desktop, or a phone (see platform.ts) */
+export type Platform = 'desktop' | 'android' | 'ios';
+
 /** How the chapters are packed: one file each, one per chapter with its parts merged, one per volume, or one for everything */
 export type PackAs = 'chapters' | 'parts' | 'volumes' | 'bundle';
 
@@ -73,6 +76,10 @@ export interface Job {
   statusMsg?: Message;
   /** The row of a volume rather than a chapter */
   volume: boolean;
+  /** The row's file in summary.dir, saved or already there, once the run ended (phones) */
+  file?: string;
+  /** iOS: an EPUB or PDF the row's button can offer to Books */
+  books?: boolean;
 }
 
 /** A line of the run's failures: what failed, and why */
@@ -148,6 +155,8 @@ export interface State {
   languages: FilterChoice | null;
   /** null when the site doesn't list scanlation groups */
   scanlators: FilterChoice | null;
+  /** The platform the app runs on */
+  platform: Platform;
   version: string;
   /** The GitHub release of this build; "" for a dev build, which has none */
   releaseURL: string;
@@ -163,6 +172,14 @@ export interface State {
   filenameTemplateDefault: string;
   /** What is wrong with options.filenameTemplate; "" when nothing */
   filenameTemplateWarning: string;
+  /** A phone whose last run saved files: shareLast can share them */
+  canShare: boolean;
+  /** A phone after any run, raw output included: openInFiles can open the downloads folder */
+  canOpenFiles: boolean;
+  /** A link a phone shared waits for the window (takeSharedURL) */
+  sharedPending?: boolean;
+  /** Counts the links shared so far: the window takes one each time it moves */
+  sharedSeq?: number;
   prefs: Prefs;
   library: LibraryState;
 }

@@ -1,0 +1,6 @@
+"NSCameraUsageDescription" = "Manga Downloader nunca pide acceso a la cámara. iOS exige este texto porque un componente del sistema que incluye la app puede usar la cámara.";
+"NSFaceIDUsageDescription" = "Manga Downloader nunca pide usar Face ID. iOS exige este texto porque un componente del sistema que incluye la app puede usar Face ID.";
+"NSLocationWhenInUseUsageDescription" = "Manga Downloader nunca pide tu ubicación. iOS exige este texto porque un componente del sistema que incluye la app puede usar los servicios de localización.";
+"NSMicrophoneUsageDescription" = "Manga Downloader nunca pide acceso al micrófono. iOS exige este texto porque un componente del sistema que incluye la app puede grabar audio.";
+"NSMotionUsageDescription" = "Manga Downloader nunca pide datos de movimiento. iOS exige este texto porque un componente del sistema que incluye la app puede leer los sensores de movimiento.";
+"NSPhotoLibraryUsageDescription" = "Manga Downloader nunca pide acceso a tus fotos. iOS exige este texto porque un componente del sistema que incluye la app puede abrir la biblioteca de fotos.";

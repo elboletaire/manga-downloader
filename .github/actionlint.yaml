@@ -1,3 +1,5 @@
 self-hosted-runner:
   labels:
     - japan
+    # newer than actionlint's built-in list (the Xcode 27 image)
+    - xcode-27

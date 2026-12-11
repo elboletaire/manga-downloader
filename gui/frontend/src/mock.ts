@@ -24,8 +24,9 @@
 // out as already in the folder, at the top and counted apart in the summary, and
 // &fetching has each chapter's row spend its
 // first few ticks fetching its page list (frozen, the newest rows are still
-// fetching), &epub starts the output as EPUB, &prompt
-// (with update) makes the update one-click and opens its prompt on load, &shot
+// fetching), &format=cbz|cbr|raw|epub|pdf starts the output in that format
+// (&epub is &format=epub), &prompt (with update) makes the update one-click
+// and opens its prompt on load, &shot
 // uses production release versions and a macOS output path (for screenshots),
 // &nohistory empties the URL box's history, which otherwise lists ten past series,
 // &brokenhistory makes it unreadable,
@@ -38,6 +39,15 @@
 // multi the language filter shows that language and the list is in it, titled
 // from OP_TITLES; every fifth chapter also appears once in another language. A list in ja
 // (multi's ja, or the window's on a site without languages) is titled from OP_TITLES_JA where it has one.
+//
+// ?platform=android|ios reports that phone platform (State.platform: the touch layout, without
+// the Library, the folder picker or the browser window); any other value, or none, is the
+// desktop. With done, a phone shows Open in Files and Share where the desktop has Open folder (scenario=done&platform=android).
+// An iPhone starts on EPUB unless &format or &epub says otherwise. On an iOS done run whose files are EPUB or PDF, each
+// saved row and each &exists row carries its file and a book button; addToBooks only logs, as the share sheet's
+// pick is never known.
+// ?shared=<url> starts with a link a phone shared (State.sharedPending) until takeSharedURL takes it, as the
+// share extension hands it over; the window loads it once.
 //
 // &site= picks what the series lists for the two filters: multi (the default:
 // languages ca, en, es with All, the window's language shown by default, no groups), plus
@@ -80,6 +90,7 @@ import type {
   LogLine,
   Message,
   Options,
+  Platform,
   Prefs,
   State,
   Summary,
@@ -200,8 +211,10 @@ export interface MockSetup {
   brokenHistory: boolean;
   /** Chapter rows start fetching their page list before they download */
   fetching: boolean;
-  /** Start with EPUB as the output format */
+  /** Start with EPUB as the output format (&epub; the same as format epub) */
   epub: boolean;
+  /** The output format the mock starts with (&format=); null for the platform's default (EPUB on an iPhone) */
+  format: Options['format'] | null;
   /** With the update scenario: one-click update, its prompt open on load */
   prompt: boolean;
   /** The simpleStart pref: an empty window opens on the simple view (off with &nosimple) */
@@ -210,6 +223,10 @@ export interface MockSetup {
   startOnLibrary: boolean;
   /** The window's language preference the mock starts with */
   uiLanguage: LangPref;
+  /** The platform the window reports (?platform=android|ios; the desktop otherwise) */
+  platform: Platform;
+  /** A link a phone shared, waiting for the window (?shared=); "" for none */
+  shared: string;
 }
 
 /** What the mock series offers for each filter; null when the site lists none */
@@ -322,6 +339,12 @@ export function markShot(setup: Pick<MockSetup, 'shot'>, root: { dataset: DOMStr
   if (setup.shot) root.dataset.shot = '';
 }
 
+/** ?platform=android or ios is a phone; anything else is the desktop */
+function platformFrom(search: string): Platform {
+  const value = new URLSearchParams(search).get('platform');
+  return value === 'android' || value === 'ios' ? value : 'desktop';
+}
+
 /** The mock's whole setup from the page's query string */
 export function mockSetupFrom(search: string): MockSetup {
   const params = new URLSearchParams(search);
@@ -343,20 +366,31 @@ export function mockSetupFrom(search: string): MockSetup {
     brokenHistory: params.has('brokenhistory'),
     fetching: params.has('fetching'),
     epub: params.has('epub'),
+    format: formatFrom(search),
     prompt: params.has('prompt'),
     simpleStart: !params.has('nosimple'),
     startOnLibrary: params.has('startlibrary'),
     uiLanguage: uiLanguageFrom(search),
+    platform: platformFrom(search),
+    shared: params.get('shared') ?? '',
   };
+}
+
+const FORMATS: readonly Options['format'][] = ['cbz', 'cbr', 'raw', 'epub', 'pdf'];
+
+/** ?format= names the output format the mock starts with; anything else leaves the platform's default */
+function formatFrom(search: string): Options['format'] | null {
+  const value = new URLSearchParams(search).get('format');
+  return (FORMATS as readonly string[]).includes(value ?? '') ? (value as Options['format']) : null;
 }
 
 // the extension each format's output carries; raw writes a folder without one
 const EXTENSIONS: Record<Options['format'], string> = { cbz: '.cbz', cbr: '.cbr', epub: '.epub', pdf: '.pdf', raw: '' };
 
-function defaultOptions(shot: boolean, epub: boolean): Options {
+function defaultOptions(shot: boolean, format: Options['format']): Options {
   return {
     outputDir: shot ? '/Users/reader/Downloads/Manga' : '/home/reader/Downloads',
-    format: epub ? 'epub' : 'cbz',
+    format,
     readingDirection: 'rtl',
     packAs: 'chapters',
     language: '',
@@ -466,6 +500,8 @@ const LOCKED_REASON = msgOf('job.reason.locked');
 
 /** A chapter's job label: its title, or its number where the list has none */
 const labelOf = (c: Chapter) => (c.title === '' ? `Chapter ${c.number}` : c.title);
+// a release's group as the backend's row tags carry it, so two groups' files never share a name
+const groupTag = (c: Chapter): string => (c.group === '' ? '' : ` [${c.group}]`);
 
 /** Every 50th chapter is locked (a listing's coin lock), so a few show in dev. */
 function isMockLocked(number: number): boolean {
@@ -520,10 +556,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     brokenHistory,
     fetching,
     epub,
+    format,
     prompt,
     simpleStart,
     startOnLibrary,
     uiLanguage,
+    platform,
+    shared,
   } = {
     scenario: 'empty' as Scenario,
     freeze: false,
@@ -541,20 +580,30 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     brokenHistory: false,
     fetching: false,
     epub: false,
+    format: null,
     prompt: false,
     simpleStart: true,
     startOnLibrary: false,
     uiLanguage: 'en' as LangPref,
+    platform: 'desktop' as Platform,
+    shared: '',
     ...(typeof setup === 'string' ? { scenario: setup } : setup),
   };
   let past = noHistory ? [] : [...MOCK_HISTORY];
   let unreadable = brokenHistory;
   // the window's language: the one a multi site shows and lists in
   const uiLang = resolveLanguage(uiLanguage, typeof navigator === 'undefined' ? [] : navigator.languages);
+  const seriesURL = 'https://example.com/manga/one-piece';
   const offers = offersFor(site, uiLang);
-  const options = defaultOptions(shot, epub);
+  // an iPhone starts on EPUB, as the app does on a fresh install (defaultFormat in gui/app.go)
+  const options = defaultOptions(shot, format ?? (epub || platform === 'ios' ? 'epub' : 'cbz'));
   // the app preferences, kept as the backend keeps them in gui.json
-  const prefs: Prefs = { uiLanguage, checkUpdates: true, simpleStart: simpleStart && !startOnLibrary, startOnLibrary };
+  const prefs: Prefs = {
+    uiLanguage,
+    checkUpdates: true,
+    simpleStart: simpleStart && !startOnLibrary,
+    startOnLibrary,
+  };
   // the library's file: a library scenario starts with one, the others with a first run's none
   let lib: Library = isLibraryScenario(scenario) ? mockLibrary(scenario, LIBRARY_BASELINE) : emptyLibrary();
   const libraryBus = new Bus<Library>();
@@ -611,6 +660,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     return library;
   };
   let url = '';
+  // a shared link waits until takeSharedURL takes it
+  let sharedLink = shared;
+  let sharedSeq = shared !== '' ? 1 : 0;
   let loading = false;
   let loadError: Message | undefined;
   let loaded = false;
@@ -634,6 +686,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   let runRows = 0;
   let jobs: Job[] = [];
   let summary: Summary | null = null;
+  // the output format the last run packed, the files it saved and the ones it found already in the folder
+  let runFormat: Options['format'] = options.format;
+  let saved = new Set<string>();
+  let existingNames = new Set<string>();
   // the chapters of the run that &exists left out as already in the folder
   let existing = 0;
   let log: LogLine[] = [];
@@ -724,10 +780,11 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     running,
     cancelling,
     run: { chapters: runChapters, bundle: runBundle, volumes: runVolumes, rows: runRows },
-    jobs: jobs.map((j) => ({ ...j })),
+    jobs: jobs.map(jobOf),
     summary: summary ? { ...summary, failures: [...summary.failures] } : null,
     options: { ...options },
     volumes: { text: volumesText, site: volumesSite, listed: volumesListed },
+    platform,
     version: reportsRelease ? releaseVersion : 'v0.0.0-mock',
     releaseURL: reportsRelease ? `${REPO}/releases/tag/${releaseVersion}` : '',
     // off hides the update; on brings it back
@@ -746,14 +803,54 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     filenameTemplateDefault: TEMPLATE_DEFAULT,
     filenameTemplateWarning:
       options.packAs === 'chapters' || options.packAs === 'parts' ? templateWarning(options.filenameTemplate) : '',
+    canShare: sharable(),
+    canOpenFiles: platform !== 'desktop' && summary !== null,
+    sharedPending: sharedLink !== '',
+    sharedSeq,
     library: libraryStateOf(),
     // the wire omits uiLanguage when it follows the system, as gui.json does
     prefs:
       prefs.uiLanguage === ''
-        ? { checkUpdates: prefs.checkUpdates, simpleStart: prefs.simpleStart, startOnLibrary: prefs.startOnLibrary }
+        ? {
+            checkUpdates: prefs.checkUpdates,
+            simpleStart: prefs.simpleStart,
+            startOnLibrary: prefs.startOnLibrary,
+          }
         : { ...prefs },
   });
   const push = () => stateBus.emit(snapshot());
+  // a phone can share the last run's files when it saved any
+  function sharable(): boolean {
+    return platform !== 'desktop' && summary !== null && saved.size > 0;
+  }
+  const booksFormat = () => runFormat === 'epub' || runFormat === 'pdf';
+  // a done row's file: a bundle's, a volume's or a chapter's, as the run named it
+  function fileOf(j: Job): string {
+    if (runBundle) {
+      return summary?.bundle ?? '';
+    }
+    return j.volume ? `${j.title}${EXTENSIONS[runFormat]}` : `${title} ${j.number} - ${j.title}${j.tags}${EXTENSIONS[runFormat]}`;
+  }
+  // the row as a phone shows it: its file, saved or already there, and whether iOS can offer it to Books
+  function jobOf(j: Job): Job {
+    const out = { ...j };
+    if (summary !== null && platform !== 'desktop') {
+      let file = '';
+      if (j.state === 'done') {
+        file = saved.has(fileOf(j)) ? fileOf(j) : '';
+      } else if (j.reasonMsg?.key === 'job.reason.exists') {
+        const name = String(j.reasonMsg.args?.name ?? '');
+        file = existingNames.has(name) ? name : '';
+      }
+      if (file !== '') {
+        out.file = file;
+        if (platform === 'ios' && booksFormat()) {
+          out.books = true;
+        }
+      }
+    }
+    return out;
+  }
 
   // what the state's library part says of the update: whether one runs, and how the last one ended
   const libraryRunning = () => libRun !== null && libRun.running;
@@ -816,18 +913,17 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     // a ja list is titled in Japanese where OP_TITLES_JA has it, and its series is named in Latin letters
     const japanese = lang === 'ja';
     title = japanese ? 'ONE PIECE' : 'One Piece';
-    chapters =
-      withParts || scenario === 'parts'
-        ? partsChapters(lang, japanese)
-        : mockChapters(
-            chapterCount,
-            lang,
-            dupes || url.includes('dupes') || options.language === 'all',
-            otherLanguage(lang),
-            !novolumes,
-            locked,
-            japanese,
-          );
+    chapters = withParts || scenario === 'parts'
+      ? partsChapters(lang, japanese)
+      : mockChapters(
+          chapterCount,
+          lang,
+          dupes || url.includes('dupes') || options.language === 'all',
+          otherLanguage(lang),
+          !novolumes,
+          locked,
+          japanese,
+        );
     if (offers.scanlator !== null) {
       chapters = groupedChapters(chapters);
     }
@@ -838,6 +934,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     selected = new Set<number>();
     jobs = [];
     summary = null;
+    saved = new Set();
+    existingNames = new Set();
     pushLog('info', `Loaded ${title}: ${chaptersText(chapters.length)}`);
     chaptersBus.emit(chapters);
     selectionBus.emit([]);
@@ -863,7 +961,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     timer = undefined;
     running = false;
     // a volume's chapters count as saved with it, as the backend counts them
-    const saved = jobs
+    const savedCount = jobs
       .filter((j) => j.state === 'done')
       .reduce((n, j) => n + (j.volume ? (volumeChapters.get(j.title) ?? 0) : 1), 0);
     const volumes = jobs.filter((j) => j.volume && j.state === 'done').length;
@@ -873,10 +971,11 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     // as the backend, the chapters left out as already in the folder are not skipped
     const skipped = jobs.filter((j) => j.state === 'skipped' && j.reasonMsg?.key !== 'job.reason.exists').length;
     const bundled = runBundle;
+    // each finished row is one file: a chapter, a volume or the bundle
     summary = {
       dir: options.outputDir,
       cancelled: cancelling,
-      saved: bundled && failures.length === 0 && !cancelling ? runChapters : saved,
+      saved: bundled && failures.length === 0 && !cancelling ? runChapters : savedCount,
       volumes,
       parts: runParts,
       bundled,
@@ -886,7 +985,19 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       failures,
       error: '',
     };
-    pushLog('info', cancelling ? `Cancelled: ${saved} saved` : `Finished: ${saved} saved`);
+    // as the backend, a raw run's output is a folder with nothing to hand over
+    saved =
+      runFormat === 'raw' ? new Set() : new Set(jobs.filter((j) => j.state === 'done').map(fileOf).filter((f) => f !== ''));
+    existingNames =
+      runFormat === 'raw'
+        ? new Set()
+        : new Set(
+            jobs
+              .filter((j) => j.reasonMsg?.key === 'job.reason.exists')
+              .map((j) => String(j.reasonMsg?.args?.name ?? ''))
+              .filter((f) => f !== ''),
+          );
+    pushLog('info', cancelling ? `Cancelled: ${savedCount} saved` : `Finished: ${savedCount} saved`);
     if (failures.length > 0) {
       pushLog('warn', `${failures.length} chapter(s) failed`);
     }
@@ -997,7 +1108,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
             ...jobs,
             {
               title: labelOf(c),
-              tags: '',
+              tags: groupTag(c),
               number: c.number,
               total: 0,
               done: 0,
@@ -1018,7 +1129,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
           ...jobs,
           {
             title: labelOf(c),
-            tags: '',
+            tags: groupTag(c),
             number: c.number,
             total: 0,
             done: 0,
@@ -1039,7 +1150,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         ...jobs,
         {
           title: labelOf(c),
-          tags: '',
+          tags: groupTag(c),
           number: c.number,
           total: fetching ? 0 : PAGES * STEPS_PER_PAGE,
           done: 0,
@@ -1064,14 +1175,14 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       if (c === undefined) {
         continue;
       }
-      const name = `${title} ${c.number} - ${labelOf(c)}${EXTENSIONS[options.format]}`;
+      const name = `${title} ${c.number} - ${labelOf(c)}${groupTag(c)}${EXTENSIONS[options.format]}`;
       const reasonMsg = msgOf('job.reason.exists', { name });
       pending = pending.filter((p) => p !== c);
       jobs = [
         ...jobs,
         {
           title: labelOf(c),
-          tags: '',
+          tags: groupTag(c),
           number: c.number,
           total: 0,
           done: 0,
@@ -1090,6 +1201,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   function beginRun(list: Chapter[]): void {
     running = true;
     cancelling = false;
+    runFormat = options.format;
+    saved = new Set();
+    existingNames = new Set();
     runChapters = list.length;
     runBundle = options.packAs === 'bundle';
     runVolumes = options.packAs === 'volumes' || options.packAs === 'parts';
@@ -1204,7 +1318,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       }, 4000);
     }
   } else if (scenario === 'loading') {
-    url = 'https://example.com/manga/one-piece';
+    url = seriesURL;
     loading = true;
     if (!freeze) {
       setTimeout(finishLoad, 2500);
@@ -1216,7 +1330,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     pushLog('info', `Loading ${url}`);
     if (loadError !== undefined) pushLog('error', loadError.text);
   } else if (scenario !== 'empty' && !isLibraryScenario(scenario)) {
-    url = 'https://example.com/manga/one-piece';
+    url = seriesURL;
     finishLoad();
     for (const c of [...chapters.slice(0, 12), ...chapters.slice(40, 52)]) {
       if (!c.locked) {
@@ -1285,8 +1399,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     }
     if (scenario === 'done') {
       // a conversion warning on a chapter of the run (the second, 599 by default), one that is saved
-      const kept = picked.filter((_, i) => !exists || !EXISTS_AT.includes(i));
-      const warned = kept[1] ?? kept[0];
+      const notExisting = picked.filter((_, i) => !exists || !EXISTS_AT.includes(i));
+      const warned = notExisting[1] ?? notExisting[0];
       if (warned !== undefined) {
         pushLog('warn', `Chapter ${warned.number}: page 7 is AVIF but could not be converted; kept as is`);
       }
@@ -1368,6 +1482,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       volumesListed = 0;
       jobs = [];
       summary = null;
+      saved = new Set();
+      existingNames = new Set();
       chaptersBus.emit([]);
       selectionBus.emit([]);
       push();
@@ -1475,6 +1591,43 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     },
     async openFolder() {
       pushLog('info', `would open ${options.outputDir} (mock)`);
+    },
+    async setKeepAliveText() {
+      // the notification is the phone's; the mock has none
+    },
+    async shareLast() {
+      if (platform === 'desktop') {
+        throw reject('errors.shareDesktop');
+      }
+      if (summary === null || !sharable()) {
+        throw reject('errors.nothingToShare');
+      }
+      pushLog('info', `would share the last run's files (mock)`);
+    },
+    async addToBooks(name) {
+      if (platform !== 'ios') {
+        throw reject('errors.booksUnavailable');
+      }
+      if (summary === null || (!saved.has(name) && !existingNames.has(name))) {
+        throw reject('errors.nothingToShare');
+      }
+      if (!booksFormat()) {
+        throw reject('errors.booksUnavailable');
+      }
+      pushLog('info', `would share ${name} for Books (mock)`);
+    },
+    async openInFiles() {
+      if (platform === 'desktop') {
+        throw reject('errors.filesDesktop');
+      }
+      pushLog('info', `would open ${summary?.dir ?? 'the downloads folder'} in Files (mock)`);
+    },
+    async takeSharedURL() {
+      const link = sharedLink;
+      sharedLink = '';
+      push();
+
+      return link;
     },
     openURL(url) {
       window.open(url, '_blank', 'noopener');

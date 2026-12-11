@@ -1,6 +1,6 @@
 // Copyright (C) 2023-2026 Òscar Casajuana Alonso
 
-//go:build darwin
+//go:build darwin && !ios
 
 package main
 

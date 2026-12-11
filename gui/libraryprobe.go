@@ -103,9 +103,10 @@ func (l *libraryState) forgetProbe(id int) {
 }
 
 // startProbesLocked starts the probe loop when a probe waits and none runs. Callers hold lib.mu.
+// A phone has no Library, so no probe starts there.
 func (c *Controller) startProbesLocked() {
 	p := &c.lib.probes
-	if p.worker || p.stopped || len(p.queue) == 0 {
+	if p.worker || p.stopped || len(p.queue) == 0 || isMobile() {
 		return
 	}
 	p.worker = true
@@ -492,6 +493,9 @@ func probeFailureOf(err error) (string, *Message) {
 // (see languageFor) and scanlator as the entry's own options. The listing gives the
 // title and count, so it isn't probed unless the language can't be told from it.
 func (a *App) AddLoadedToLibrary() (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	s, ok := a.ctrl.loadedForLibrary()
 	if !ok {
 		return a.ctrl.lib.snapshot(), uiErr("errors.loadFirst", nil, nil)

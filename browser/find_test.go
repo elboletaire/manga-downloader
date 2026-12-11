@@ -200,3 +200,14 @@ func TestBrowserCandidatesStartWithChromedp(t *testing.T) {
 		}
 	}
 }
+
+func TestFindBrowserOnMobileIsErrMobileNoBrowser(t *testing.T) {
+	// a browser on the machine, or the override, can't run on a phone
+	env := map[string]string{browserOverrideEnv: "/usr/bin/chromium"}
+	for _, goos := range []string{"android", "ios"} {
+		_, err := findBrowser(fakeHost(goos, env, "/usr/bin/chromium", "chromium"))
+		if !errors.Is(err, ErrMobileNoBrowser) {
+			t.Errorf("%s: got %v, want ErrMobileNoBrowser", goos, err)
+		}
+	}
+}

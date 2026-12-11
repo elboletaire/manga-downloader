@@ -43,6 +43,7 @@
     "parts": "One file per chapter, with its parts merged into it. Chapters without parts get a file each as usual.",
     "volumes": "One file per volume, set above the chapter list. Chapters outside every volume get a file each.",
     "volumesNotLoaded": "One file per volume, set above the chapter list (when loaded). Chapters outside every volume get a file each.",
+    "booksPerChapter": "Books shows each chapter as its own book; pack as volumes to get fewer, longer ones.",
     "bundle": "The selected chapters in a single file."
   },
   "pages": {
