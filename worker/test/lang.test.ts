@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import { langCookie } from "../../website/src/lang";
 import worker from "../src/lang";
 
 const BASE = "https://mangadownloader.cat";
-const SET_COOKIE = "md_lang=ca; Path=/; Max-Age=31536000; SameSite=Lax; Secure";
+const SET_COOKIE = langCookie("ca");
 
 const get = (path: string, init: RequestInit = {}) => worker.fetch(new Request(`${BASE}${path}`, init));
 const withHeaders = (headers: Record<string, string>, path = "/") => get(path, { headers });
@@ -96,7 +97,7 @@ describe("English", () => {
   it("re-sends a valid md_lang=en cookie as Set-Cookie", async () => {
     const res = await withHeaders({ Cookie: "md_lang=en", "Accept-Language": "es" });
     expect(res.headers.get("Location")).toBe("/en/");
-    expect(res.headers.get("Set-Cookie")).toBe("md_lang=en; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
+    expect(res.headers.get("Set-Cookie")).toBe(langCookie("en"));
   });
 });
 

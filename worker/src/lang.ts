@@ -1,4 +1,4 @@
-import { LANG_COOKIE } from "../../website/src/lang";
+import { langCookie } from "../../website/src/lang";
 import { resolveLang, savedLang } from "./locale";
 
 // Only the bare root is redirected; everything else is GitHub Pages' to serve.
@@ -17,7 +17,7 @@ export default {
     });
     // Safari caps cookies that scripts set, so a chosen preference is re-sent on each visit.
     if (savedLang(cookie)) {
-      headers.append("Set-Cookie", `${LANG_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`);
+      headers.append("Set-Cookie", langCookie(lang));
     }
     return new Response(null, { status: 302, headers });
   },
