@@ -43,7 +43,7 @@ const readLocale = (lang: Lang) => JSON.parse(readFileSync(path.join(localesDir,
 const escapeAttr = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
-/** index.html and en/index.html are English; <lang>/index.html are stubs. All of them render from index.html. */
+/** index.html (the root) and en/index.html are English; en/, es/, ca/ and ja/index.html are stubs rendered from index.html. */
 function pageLang(filename: string): Lang {
   const rel = path.relative(root, filename).split(path.sep).join('/')
   if (rel === 'index.html') return 'en'

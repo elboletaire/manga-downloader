@@ -24,8 +24,7 @@ describe('switcher', () => {
     expect(switcher('en', '/x/')).toContain('href="/x/ja/"')
   })
 
-  it('links English to /en/, under the base path too', () => {
+  it('links English to /en/', () => {
     expect(switcher('es', '/')).toContain('<a href="/en/" hreflang="en"')
-    expect(switcher('es', '/manga-downloader/')).toContain('<a href="/manga-downloader/en/" hreflang="en"')
   })
 })

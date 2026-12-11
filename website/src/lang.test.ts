@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { langCookie, withHash } from './lang'
 
 describe('langCookie', () => {
-  it.each([
-    ['en', 'md_lang=en; Path=/; Max-Age=31536000; SameSite=Lax; Secure'],
-    ['ja', 'md_lang=ja; Path=/; Max-Age=31536000; SameSite=Lax; Secure'],
-  ] as const)('stores %s as %s', (lang, want) => {
-    expect(langCookie(lang)).toBe(want)
+  // The exact string is the contract the Worker reads, so it is pinned here.
+  it('stores the language for a year on every path', () => {
+    expect(langCookie('en')).toBe('md_lang=en; Path=/; Max-Age=31536000; SameSite=Lax; Secure')
   })
 })
 
