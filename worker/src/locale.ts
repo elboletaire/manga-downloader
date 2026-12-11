@@ -7,7 +7,7 @@ export function parseAcceptLanguage(header: string | null): string[] {
   const entries: { language: string; quality: number }[] = [];
   for (const part of header.split(",")) {
     const [range, ...params] = part.split(";");
-    const language = range.trim().toLowerCase().split("-")[0];
+    const language = range.trim().toLowerCase().split(/[-_]/)[0];
     if (!language || language === "*") continue;
     let quality = 1;
     for (const param of params) {

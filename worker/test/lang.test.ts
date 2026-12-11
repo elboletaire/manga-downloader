@@ -44,6 +44,11 @@ describe("root redirect", () => {
     expect(res.headers.get("Location")).toBe("/ca/");
   });
 
+  it("skips an entry with a malformed q", async () => {
+    const res = await withHeaders({ "Accept-Language": "ca;q=abc, es;q=0.5" });
+    expect(res.headers.get("Location")).toBe("/es/");
+  });
+
   it("drops q=0 and * entries", async () => {
     const res = await withHeaders({ "Accept-Language": "ca;q=0, *;q=0.5, es;q=0.1" });
     expect(res.headers.get("Location")).toBe("/es/");
