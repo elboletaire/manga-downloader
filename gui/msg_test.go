@@ -3,9 +3,11 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/pagecheck"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // withCatalog swaps the English catalog for the test and restores it after
@@ -88,30 +91,72 @@ func TestMsgUnknownKeyIsText(t *testing.T) {
 	}
 }
 
-func TestWindowError(t *testing.T) {
+func TestMarshalError(t *testing.T) {
 	t.Run("uiError", func(t *testing.T) {
 		want := msg("errors.enterURL", map[string]any{"n": 1})
-		got := windowError(uiErr("errors.enterURL", map[string]any{"n": 1}, errors.New("x")))
+		got := marshalError(uiErr("errors.enterURL", map[string]any{"n": 1}, errors.New("x")))
 		var back Message
-		if err := json.Unmarshal([]byte(got), &back); err != nil {
-			t.Fatalf("windowError = %q, not JSON: %v", got, err)
+		if err := json.Unmarshal(got, &back); err != nil {
+			t.Fatalf("marshalError = %q, not JSON: %v", got, err)
 		}
 		if !reflect.DeepEqual(back, Message{Key: want.Key, Args: map[string]any{"n": float64(1)}, Text: want.Text}) {
-			t.Errorf("windowError round-trips to %#v, want %#v", back, want)
+			t.Errorf("marshalError round-trips to %#v, want %#v", back, want)
 		}
 	})
 	t.Run("wrapped uiError", func(t *testing.T) {
 		wrapped := errors.Join(errors.New("other"), uiErr("errors.enterURL", nil, nil))
 		var back Message
-		if err := json.Unmarshal([]byte(windowError(wrapped)), &back); err != nil || back.Key != "errors.enterURL" {
-			t.Errorf("windowError(%v) = %q, want the message", wrapped, windowError(wrapped))
+		if err := json.Unmarshal(marshalError(wrapped), &back); err != nil || back.Key != "errors.enterURL" {
+			t.Errorf("marshalError(%v) = %q, want the message", wrapped, marshalError(wrapped))
 		}
 	})
 	t.Run("plain error", func(t *testing.T) {
-		if got := windowError(errors.New("plain")); got != "plain" {
-			t.Errorf("windowError = %q, want the text", got)
+		if got := marshalError(errors.New("plain")); got != nil {
+			t.Errorf("marshalError = %q, want nil so Wails marshals it", got)
 		}
 	})
+	t.Run("unmarshalable args", func(t *testing.T) {
+		if got := marshalError(uiErr("errors.enterURL", map[string]any{"f": func() {}}, nil)); got != nil {
+			t.Errorf("marshalError = %q, want nil so Wails marshals it", got)
+		}
+	})
+}
+
+// failingService fails with a wrapped message error, as a bound method does
+type failingService struct{}
+
+func (*failingService) Fail() error {
+	return fmt.Errorf("grouping: %w", uiErr("errors.enterURL", nil, nil))
+}
+
+// a BoundMethod's error reaches the window as marshalError's JSON, wrapped or not
+func TestBoundCallMarshalsWrappedMessage(t *testing.T) {
+	// Bindings.Add logs through the global application; the first New in the
+	// process wins, so a later test's options here would be ignored
+	_ = application.New(application.Options{Logger: slog.New(slog.DiscardHandler)})
+	bindings := application.NewBindings(nil, nil)
+	if err := bindings.Add(boundService(&failingService{})); err != nil {
+		t.Fatalf("bindings.Add() error = %v", err)
+	}
+	name := reflect.TypeOf(failingService{}).PkgPath() + ".failingService.Fail"
+	method := bindings.Get(&application.CallOptions{MethodName: name})
+	if method == nil {
+		t.Fatal("bound method not found")
+	}
+
+	_, err := method.Call(context.Background(), nil)
+	var callErr *application.CallError
+	if !errors.As(err, &callErr) {
+		t.Fatalf("Call() error = %v, want a *CallError", err)
+	}
+	cause, ok := callErr.Cause.(json.RawMessage)
+	if !ok {
+		t.Fatalf("Cause = %#v, want the marshaled message", callErr.Cause)
+	}
+	var back Message
+	if err := json.Unmarshal(cause, &back); err != nil || back.Key != "errors.enterURL" {
+		t.Errorf("Cause = %s, want the message JSON", cause)
+	}
 }
 
 // a uiErr keeps its key and English text, and its wrapped error
@@ -147,11 +192,11 @@ func TestUIErrKeysAndTexts(t *testing.T) {
 }
 
 // a shared error the window translates keeps its English text under its key
-func TestWindowErrorTranslatesSharedErrors(t *testing.T) {
-	got := windowError(fmt.Errorf("grouping: %w", core.ErrNoVolumes))
+func TestMarshalErrorTranslatesSharedErrors(t *testing.T) {
+	got := marshalError(fmt.Errorf("grouping: %w", core.ErrNoVolumes))
 	var back Message
-	if err := json.Unmarshal([]byte(got), &back); err != nil || back.Key != "errors.noVolumes" || back.Text != core.ErrNoVolumes.Error() {
-		t.Errorf("windowError = %q, want the errors.noVolumes message", got)
+	if err := json.Unmarshal(got, &back); err != nil || back.Key != "errors.noVolumes" || back.Text != core.ErrNoVolumes.Error() {
+		t.Errorf("marshalError = %q, want the errors.noVolumes message", got)
 	}
 }
 

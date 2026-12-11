@@ -10,6 +10,8 @@ on:
     paths:
       - scripts/macos-sign.sh
       - packaging/macos/**
+      - gui/build/darwin/**
+      - makefile
       - .github/workflows/macos-sign.yaml
 
 permissions:
@@ -39,7 +41,7 @@ jobs:
         cache: pnpm
         cache-dependency-path: gui/frontend/pnpm-lock.yaml
     - name: Install the Wails CLI
-      run: make install/wails
+      run: make install/wails3
     - name: Set up signing
       env:
         MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}

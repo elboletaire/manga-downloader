@@ -172,6 +172,9 @@ importers:
       '@fontsource-variable/murecho':
         specifier: ^5.3.1
         version: 5.3.1
+      '@wailsio/runtime':
+        specifier: 3.1.0
+        version: 3.1.0
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -484,6 +487,9 @@ packages:
 
   '@vitest/spy@5.0.5':
     resolution: {integrity: sha512-lwJRExuH417257Q5wv9QYugN9IMJkoxcrKrYxGPQkBzl7wlNpTUxD/5yNX4ESKVUIShKPgkGchYPFMWOOk0wzw==}
+
+  '@wailsio/runtime@3.1.0':
+    resolution: {integrity: sha512-noEAedvRyO8TLCrqhGwzrp+mbMxAIDa2rYmdJQOzvJV9MxgaZeXAJGNBiMiKMTSSy4ESOtQi4VH/5heSzi6ZmA==}
 
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
@@ -907,6 +913,8 @@ snapshots:
       vite: 8.3.5
 
   '@vitest/spy@5.0.5': {}
+
+  '@wailsio/runtime@3.1.0': {}
 
   assertion-error@2.0.1: {}
 

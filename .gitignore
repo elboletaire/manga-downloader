@@ -1,4 +1,4 @@
-manga-downloader
+/manga-downloader
 manga-downloader.exe
 *.cbz
 assets/demos/*.yml

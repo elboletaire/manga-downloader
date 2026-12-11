@@ -66,7 +66,7 @@ func TestBrowserAlertLifecycle(t *testing.T) {
 	fronts := 0
 	c.bringToFront = func() { fronts++ }
 	a.launch()
-	t.Cleanup(func() { a.shutdown(nil) })
+	t.Cleanup(func() { a.shutdown() })
 
 	if a.State().BrowserAlert != "" {
 		t.Fatal("an alert before any browser")

@@ -30,7 +30,7 @@
 // &nosimple turns the simpleStart pref off (an empty window opens on the full view),
 // &startlibrary turns the startOnLibrary pref on (a fresh launch opens on the Library),
 // and VITE_MOCK=1 at build time includes the mock in production builds (e.g.
-// for the screenshot capture build; set via Wails frontend env). ?lang=en|es|ca|ja
+// for the screenshot build, which capture-all.sh makes). ?lang=en|es|ca|ja
 // starts the window in that language, ?lang=system follows the browser's, and
 // without it the window is English, so screenshots and dev stay English. Under
 // multi the language filter shows that language and the list is in it, titled

@@ -6,18 +6,14 @@
 package main
 
 import (
-	"context"
 	"embed"
 	"log"
 
 	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/library"
 	"github.com/elboletaire/manga-downloader/notice"
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/options/linux"
-	"github.com/wailsapp/wails/v2/pkg/options/mac"
+	"github.com/wailsapp/wails/v3/pkg/application"
+	wailsevents "github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // Version and Tag are set at link time by the release workflow (-X), the same
@@ -54,29 +50,48 @@ func main() {
 	})
 	app = newApp(ctrl, rt, prefsPath, Tag, versionString())
 
-	err := wails.Run(&options.App{
+	wapp := application.New(application.Options{
+		Name:       "Manga Downloader",
+		Services:   []application.Service{boundService(app)},
+		Assets:     application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		OnShutdown: app.shutdown,
+		Mac: application.MacOptions{
+			ApplicationShouldTerminateAfterLastWindowClosed: true,
+		},
+		Linux: application.LinuxOptions{ProgramName: "manga-downloader-gui"},
+	})
+	installMenu(wapp)
+	window := wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Manga Downloader",
 		Width:            1100,
 		Height:           760,
 		MinWidth:         900,
 		MinHeight:        600,
 		BackgroundColour: startupBackground(),
-		AssetServer:      &assetserver.Options{Assets: assets},
-		OnStartup: func(ctx context.Context) {
-			app.startup(ctx, rt)
-		},
-		OnShutdown:     app.shutdown,
-		ErrorFormatter: func(err error) any { return windowError(err) },
-		Bind:           []interface{}{app},
-		Linux:          &linux.Options{Icon: appIcon},
-		Mac:            &mac.Options{}, // without it Wails disables the zoom button
+		URL:              "/",
+		Linux:            application.LinuxWindow{Icon: appIcon},
 	})
-	// OnShutdown already closed it; this covers a Run that failed or returned
-	// without calling it
+	// set before Run, so the page's first calls find them in place
+	app.quit = wapp.Quit
+	rt.set(wapp, window)
+	wapp.Event.OnApplicationEvent(wailsevents.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		app.start()
+	})
+
+	err := wapp.Run()
+	// Closing the window on Windows posts a quit message and skips OnShutdown,
+	// so shut down here too; shutdown is idempotent
+	app.shutdown()
 	browser.Close()
 	if err != nil {
 		log.Fatal(err)
 	}
+}
+
+// boundService registers the methods of s with the window. Wails takes a bound
+// call's error marshaler from the service, not from application.Options.
+func boundService[T any](s *T) application.Service {
+	return application.NewServiceWithOptions(s, application.ServiceOptions{MarshalError: marshalError})
 }
 
 // newSession returns the controller with the saved options applied, and the

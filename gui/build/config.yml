@@ -1,0 +1,10 @@
+# The app's metadata, read by `wails3 update build-assets` when the makefile
+# renders wails_tools.nsh. The version is the default; PRODUCT_VERSION overrides it.
+info:
+  companyName: "Òscar Casajuana"
+  productName: "Manga Downloader"
+  productIdentifier: "com.github.elboletaire.mangadownloader"
+  description: "Downloads manga chapters from supported websites into CBZ, CBR, EPUB or PDF files"
+  copyright: "Copyright (C) 2023-2026 Òscar Casajuana Alonso"
+  comments: "Downloads manga chapters from supported websites into CBZ, CBR, EPUB or PDF files"
+  version: "0.0.0"
