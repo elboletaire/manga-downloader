@@ -74,18 +74,28 @@ describe("root redirect", () => {
   });
 });
 
-describe("pass-through to the origin", () => {
-  it("serves English at the root, since there is no /en/ page", async () => {
+describe("English", () => {
+  it("redirects fr-CA to /en/", async () => {
     const res = await withHeaders({ "Accept-Language": "fr-CA" });
-    expect(await res.text()).toBe("from origin");
-    expect(passedThrough()).toEqual(["GET /"]);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe("/en/");
   });
 
-  it("serves English when there is no Accept-Language header", async () => {
-    await get("/");
-    expect(passedThrough()).toEqual(["GET /"]);
+  it("redirects to /en/ when there is no Accept-Language header", async () => {
+    const res = await get("/");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe("/en/");
+    expect(origin).not.toHaveBeenCalled();
   });
 
+  it("re-sends a valid md_lang=en cookie as Set-Cookie", async () => {
+    const res = await withHeaders({ Cookie: "md_lang=en", "Accept-Language": "es" });
+    expect(res.headers.get("Location")).toBe("/en/");
+    expect(res.headers.get("Set-Cookie")).toBe("md_lang=en; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
+  });
+});
+
+describe("pass-through to the origin", () => {
   it("passes POST / through", async () => {
     await get("/", { method: "POST" });
     expect(passedThrough()).toEqual(["POST /"]);

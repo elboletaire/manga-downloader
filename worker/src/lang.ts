@@ -9,8 +9,6 @@ export default {
 
     const cookie = request.headers.get("Cookie");
     const lang = resolveLang(cookie, request.headers.get("Accept-Language"));
-    // English is served at the root itself, so there is no `/en/` to redirect to.
-    if (lang === "en") return fetch(request);
 
     const headers = new Headers({
       Location: `/${lang}/${url.search}`,
