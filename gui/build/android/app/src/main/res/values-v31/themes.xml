@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Android 12+ splash: the launcher's mascot on its tile, over the page's background
+         (light and dark, as windowBackground), so the first paint changes no colour -->
+    <style name="Theme.WailsApp" parent="Base.Theme.WailsApp">
+        <item name="android:windowSplashScreenBackground">@color/wails_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
+    </style>
+</resources>

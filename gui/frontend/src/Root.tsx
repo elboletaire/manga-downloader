@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Api, Unsubscribe } from './api';
 import { App } from './App';
-import type { LangPref } from './i18n';
+import type { LangPref, T } from './i18n';
 import { I18nProvider } from './i18n/react';
 import type { State } from './types';
 
@@ -61,11 +61,19 @@ export function Root({ api }: { api: Api }) {
   useEffect(() => watchState(api, { onState: setLatest, onFailure: () => setLatest(null) }), [api]);
   useEffect(() => reportSystemLocale(api), [api]);
   const persist = useCallback((next: LangPref) => api.setUILanguage(next), [api]);
+  // the phone's notification text, in the window's language
+  // the placeholders are left in: the backend fills in the counts
+  const onLanguage = useCallback(
+    (t: T) =>
+      void api.setKeepAliveText(t('download.keepAlive.running'), t('download.keepAlive.progress')).catch(() => undefined),
+    [api],
+  );
 
   if (latest === undefined) return null;
   return (
-    <I18nProvider pref={latest ? prefOf(latest) : ''} persist={persist}>
+    <I18nProvider pref={latest ? prefOf(latest) : ''} persist={persist} onLanguage={onLanguage}>
       <App api={api} initial={latest ?? undefined} />
     </I18nProvider>
   );
 }
+

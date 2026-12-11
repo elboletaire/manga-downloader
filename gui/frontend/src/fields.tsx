@@ -2,7 +2,7 @@
 // commits on its own: toggles at once, text when it loses focus or on Enter.
 // A refused commit (the backend says no) puts the committed value back.
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { errorMessage } from './format';
 import { useI18n } from './i18n/react';
 
@@ -60,6 +60,23 @@ export function SelectField({ label, value, options, onChange, disabled, classNa
   );
 }
 
+/**
+ * Enter commits and Escape reverts. Escape is handled here and prevented, so a sheet
+ * around the field doesn't close with it (see closesOnEscape in Sheet.tsx).
+ */
+export function textFieldKeyDown(
+  e: Pick<KeyboardEvent, 'key' | 'preventDefault'>,
+  commit: () => void,
+  revert: () => void,
+): void {
+  if (e.key === 'Enter') {
+    commit();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    revert();
+  }
+}
+
 /** A text option. Escape reverts to the committed value. */
 export function TextField(props: TextFieldProps) {
   const { label, value, onCommit, onError, placeholder, hint, disabled, mono, flagged, className, action, locked, note } = props;
@@ -106,13 +123,7 @@ export function TextField(props: TextFieldProps) {
       aria-describedby={hint ? `${id}-hint` : undefined}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          commit();
-        } else if (e.key === 'Escape') {
-          setDraft(value);
-        }
-      }}
+      onKeyDown={(e) => textFieldKeyDown(e, commit, () => setDraft(value))}
     />
   );
 

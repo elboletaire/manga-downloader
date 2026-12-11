@@ -1,0 +1,8 @@
+# Gradle and build outputs
+.gradle/
+build/
+app/build/
+app/src/main/jniLibs/
+
+# Per-machine SDK path
+local.properties

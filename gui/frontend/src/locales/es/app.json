@@ -3,6 +3,7 @@
   "readFailed": "No se pudo leer el estado de la ventana: {{error}}",
   "tabs": {
     "label": "Panel lateral",
+    "chapters": "Capítulos",
     "options": "Opciones",
     "activity": "Actividad"
   },
