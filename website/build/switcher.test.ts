@@ -23,4 +23,8 @@ describe('switcher', () => {
   it('prefixes every link with the base path', () => {
     expect(switcher('en', '/x/')).toContain('href="/x/ja/"')
   })
+
+  it('links English to /en/', () => {
+    expect(switcher('es', '/')).toContain('<a href="/en/" hreflang="en"')
+  })
 })

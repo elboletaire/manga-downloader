@@ -268,28 +268,6 @@
     "appManual": "Manual de l'aplicació",
     "issue": "Informa d'un problema"
   },
-  "languageBanner": {
-    "en": {
-      "text": "This page is also in English",
-      "link": "Read in English",
-      "close": "Close"
-    },
-    "es": {
-      "text": "Esta página también está en español",
-      "link": "Ver en español",
-      "close": "Cerrar"
-    },
-    "ca": {
-      "text": "Aquesta pàgina també és en català",
-      "link": "Llegeix-la en català",
-      "close": "Tanca"
-    },
-    "ja": {
-      "text": "このページは日本語でもご覧いただけます",
-      "link": "日本語で読む",
-      "close": "閉じる"
-    }
-  },
   "runtime": {
     "download": {
       "generic": "Descarrega l'aplicació d'escriptori",
