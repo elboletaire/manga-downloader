@@ -6,11 +6,13 @@ on:
     branches: [master]
     paths:
       - "worker/**"
+      - "website/src/lang.ts"
       - "makefile"
       - ".github/workflows/worker-test.yaml"
   pull_request:
     paths:
       - "worker/**"
+      - "website/src/lang.ts"
       - "makefile"
       - ".github/workflows/worker-test.yaml"
 

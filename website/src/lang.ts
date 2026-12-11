@@ -3,6 +3,7 @@
 
 export const LANGS = ['en', 'es', 'ca', 'ja'] as const
 export type Lang = (typeof LANGS)[number]
+export const LANG_COOKIE = 'md_lang'
 
 /** localStorage key holding the language the visitor picked in the switcher (or closed the banner on). */
 export const LANG_KEY = 'md:lang'

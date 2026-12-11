@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "manga-downloader-lang",
+  "main": "src/lang.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "mangadownloader.cat/*", "zone_name": "mangadownloader.cat" }],
+  // Reads the language cookie and Accept-Language; nothing is logged.
+  "observability": { "enabled": false },
+}

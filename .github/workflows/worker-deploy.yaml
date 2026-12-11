@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - "worker/**"
+      - "website/src/lang.ts"
       - ".github/workflows/worker-deploy.yaml"
   # manual deploy, from master
   workflow_dispatch:
