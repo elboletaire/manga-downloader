@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Fecha de entrada en vigor: 22 de diciembre de 2026
+Fecha de entrada en vigor: 23 de diciembre de 2026
 
 Esta política cubre las apps de manga downloader: la herramienta de línea de comandos (CLI),
 la app de escritorio para Windows, macOS y Linux, y las apps para iOS y Android. La web
@@ -92,9 +92,12 @@ Para desactivar la comprobación:
 
 - **App de escritorio:** abre Ajustes, ve a Actualizaciones y desactiva *Buscar actualizaciones al abrir la app*. Viene activada por defecto.
 - **CLI:** define la variable de entorno `MANGA_DOWNLOADER_NO_UPDATE_CHECK=1`.
+- **Instalador de Windows (en inglés):** en una instalación nueva, desmarca *Check for new versions when the app starts (you can change this later in Settings)* en su página Privacy, o ejecútalo con `/NOUPDATECHECK` (añade `/S` para una instalación silenciosa). El instalador ejecuta entonces la app con `--disable-update-check`, que guarda el ajuste y termina.
 
 Cuando decides instalar una actualización desde la app de escritorio, se descarga desde GitHub el
 paquete de la versión y su archivo de sumas de comprobación. No se descarga nada sin esa decisión.
+
+En Windows, el instalador descarga de Microsoft el entorno de ejecución WebView2 si tu sistema no lo tiene, y la app también si aceptas su oferta en el primer arranque, según la [declaración de privacidad de Microsoft](https://privacy.microsoft.com/privacystatement).
 
 Las apps móviles no comprueban actualizaciones ni envían peticiones al servidor de actualizaciones.
 Instalas un APK más nuevo desde la página de versiones (o dejas que lo haga

@@ -14,7 +14,7 @@
 
 ⭐ If you like this project, star it on GitHub!
 
-[Website][website] • [Features](#features) • [Installation](#installation) • [Desktop app](#using-the-desktop-app---guide) • [Command line](#using-the-command-line---guide) • [Supported sites](#supported-sites) • [Troubleshooting](#troubleshooting)
+[Website][website] • [Features](#features) • [Installation](#installation) • [Desktop app](#using-the-desktop-app---guide) • [Command line](#using-the-command-line---guide) • [Supported sites](#supported-sites) • [Troubleshooting](#troubleshooting) • [Code signing policy](#code-signing-policy)
 
 </div>
 
@@ -130,11 +130,24 @@ your system. Or get it from the [releases page][releases]:
   on the AUR, not by this project. It repackages the official release archives.
 
 > [!NOTE]
-> **Windows** may show SmartScreen's *"Windows protected your PC"* for the
-> installer or the app, because the Windows builds aren't signed: click **More
+> The Windows desktop app is signed under the
+> [code signing policy](#code-signing-policy); releases from before signing began
+> aren't. SmartScreen may still show *"Windows protected your PC"*: click **More
 > info** → **Run anyway** ([FAQ][faq-smartscreen]). The app also needs the
 > Microsoft Edge WebView2 runtime, which Windows 11 and current Windows 10 already
 > have; without it, the app offers to install it on first launch.
+
+To uninstall the Windows app:
+
+- **Installer**: open Settings → Apps → Installed apps (Apps & features on
+  Windows 10), choose Manga Downloader and select Uninstall. Or run
+  `uninstall.exe` in the install folder.
+- **Portable zip**: delete the folder you extracted it to.
+
+Your settings, library and its cache stay in `%AppData%\manga-downloader`, and
+the app's WebView2 data in `%AppData%\manga-downloader-gui.exe`. Uninstalling
+the installer removes the WebView2 folder but keeps your settings; the portable
+zip removes neither, so delete both folders by hand to remove everything.
 
 If the desktop app sits next to the command line tool or is on your `PATH` (the
 Homebrew cask and the Linux `install.sh` put it there), `manga-downloader ui`
@@ -297,7 +310,9 @@ administrator permission. After that, `manga-downloader` works in any terminal.
 > there yourself.
 
 If SmartScreen shows *"Windows protected your PC"*, click **More info** →
-**Run anyway** ([why][faq-smartscreen]).
+**Run anyway** ([FAQ][faq-smartscreen]). The command line is signed under the
+[code signing policy](#code-signing-policy); releases from before signing began
+aren't.
 
 </details>
 
@@ -1050,6 +1065,25 @@ The [FAQ on the website][faq] has the answers (also in Spanish, Catalan and Japa
 - [Pages don't show up on my e-reader][faq-ereader]
 - [My site isn't supported][faq-unsupported]
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **Signed**: the Windows builds. For the desktop app, its installer, the
+  installer's uninstaller and the app in the portable zip; for the command line,
+  `manga-downloader.exe` in each Windows zip. Windows shows the publisher as
+  *SignPath Foundation*.
+- **Team roles**: committers, reviewers and approvers are Òscar Casajuana
+  ([elboletaire](https://github.com/elboletaire)). Outside contributions arrive
+  as pull requests, which a maintainer reviews before they're merged.
+- **Approval**: every release's signing is approved by hand.
+- **Privacy**: this program will not transfer any information to other networked
+  systems unless specifically requested by the user or the person installing or
+  operating it. The update check is the exception, and you can turn it off. The
+  [privacy policy][privacy] explains both.
+
+The full policy is on [the website][code-signing].
+
 ## Building from source
 
 The command line tool needs Go 1.26 or newer (`go.mod`):
@@ -1122,6 +1156,8 @@ Everyone taking part in the project is expected to follow its
 [website]: https://mangadownloader.cat
 [faq]: https://mangadownloader.cat/#faq
 [faq-smartscreen]: https://mangadownloader.cat/#faq-smartscreen
+[privacy]: https://mangadownloader.cat/en/privacy/
+[code-signing]: https://mangadownloader.cat/#code-signing-policy
 [faq-exe]: https://mangadownloader.cat/#faq-exe
 [faq-paywall]: https://mangadownloader.cat/#faq-paywall
 [faq-old]: https://mangadownloader.cat/#faq-old
