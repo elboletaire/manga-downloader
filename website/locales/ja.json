@@ -1,11 +1,11 @@
 {
   "meta": {
     "title": "manga downloader：漫画をCBZ・EPUBでダウンロード",
-    "description_one": "無料のデスクトップアプリとCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux対応。",
-    "description_other": "無料のデスクトップアプリとCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux対応。",
+    "description_one": "無料のデスクトップアプリ・Androidアプリ・iOSアプリ、そしてCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux、Android、iOS対応。",
+    "description_other": "無料のデスクトップアプリ・Androidアプリ・iOSアプリ、そしてCLI。MangaDexほか{{count}}サイトの漫画をCBZ、EPUB、PDFでダウンロードし、ライブラリの作品を最新話まで更新。Windows、macOS、Linux、Android、iOS対応。",
     "socialTitle": "manga downloader：漫画のチャプター → 電子書籍リーダー対応のCBZ・EPUB",
-    "socialDescription_one": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリとCLI。無料でオープンソースです。",
-    "socialDescription_other": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリとCLI。無料でオープンソースです。",
+    "socialDescription_one": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリ・Androidアプリ・iOSアプリ、そしてCLI。無料でオープンソースです。",
+    "socialDescription_other": "MangaDexほか{{count}}サイトの漫画を、電子書籍リーダーで読めるCBZ、CBR、EPUB、PDFファイルにダウンロード。ライブラリに登録した作品は新しい話だけを取得します。デスクトップアプリ・Androidアプリ・iOSアプリ、そしてCLI。無料でオープンソースです。",
     "imageAlt": "manga downloaderのマスコット、猫の形をした開いた本。キャッチコピー「漫画のチャプター → 電子書籍リーダー対応のCBZ・EPUB」と並んでいる。",
     "jsonLdDescription_one": "MangaDexほか{{count}}サイトの漫画の話をダウンロードし、電子書籍リーダーや漫画アプリ向けのCBZ、CBR、EPUB、PDFファイルにまとめる、デスクトップアプリとコマンドラインツール。ライブラリに登録した作品は、新しい話だけをダウンロードして最新の状態に保ちます。",
     "jsonLdDescription_other": "MangaDexほか{{count}}サイトの漫画の話をダウンロードし、電子書籍リーダーや漫画アプリ向けのCBZ、CBR、EPUB、PDFファイルにまとめる、デスクトップアプリとコマンドラインツール。ライブラリに登録した作品は、新しい話だけをダウンロードして最新の状態に保ちます。",
@@ -89,7 +89,13 @@
     "windowsPortable": "デスクトップアプリ：ポータブル版（zip）",
     "bit32": "32ビット",
     "appleSilicon": "Appleシリコン",
-    "foot": "Windows版のビルドには署名がないため、Windowsでは初回に警告が表示されます。<a href=\"#faq-smartscreen\">回避する方法はこちら</a>。"
+    "androidKind": "スマホ・タブレットアプリ",
+    "androidX64Kind": "Chromebook・エミュレーター",
+    "foot": "Windows版のビルドには署名がないため、Windowsでは初回に警告が表示されます。<a href=\"#faq-smartscreen\">回避する方法はこちら</a>。",
+    "iosKind": "スマホ・タブレットアプリ",
+    "iosSourceKind": "AltStore ClassicまたはSideStoreからインストール",
+    "iosSource": "または、どちらのアプリにもこのソースURLを貼り付けられます：<code>{{altstoreSource}}</code>",
+    "obtainium": "Obtainiumでのアップデート：<code>{{repo}}</code> を追加し、APKを <code>arm64</code> で絞り込みます。"
   },
   "library": {
     "kicker": "ライブラリ",
@@ -251,7 +257,13 @@
     "libraryQ": "新しい話を自動でダウンロードできますか？",
     "libraryA": "はい。追いかけている作品を<a href=\"#library\">ライブラリ</a>に登録すると、更新のたびに、まだ持っていない話だけをダウンロードします。自動化するには、cron、タスクスケジューラ、Dockerなどから <code>manga-downloader library</code> を実行してください。",
     "dataQ": "アプリは何か送信していますか？",
-    "dataA": "アップデートの確認だけです。サーバーに最新リリースを問い合わせる際に、アプリの種類（デスクトップかコマンドラインか）とそのバージョン、お使いのOSとアーキテクチャを送信します。コマンドラインは、お使いのシステムの言語も送信します。デスクトップアプリは、アプリの表示言語を送信し、システムの言語に合わせている場合はシステムの言語も送信します。サーバーが応答しない場合は、代わりにGitHubに直接問い合わせます。サーバーはCloudflare上で動いており、ほかのWebホストと同じようにIPアドレスが見えます。IPアドレス自体は保存せず、毎月削除されるキーでソルトを加えたハッシュだけを保存して、1か月あたりの利用者数を数えています。キーが削除された後は、Cloudflareが30日間保持するバックアップから復元しない限り、ハッシュをIPアドレスと結びつけることはできません。コマンドラインは <code>version</code> または <code>--version</code> を実行したときにだけ確認します。確認をやめるには、アプリの設定で<em>起動時にアップデートを確認</em>をオフにするか、コマンドラインでは <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> を設定してください。"
+    "dataA": "アップデートの確認だけです。サーバーに最新リリースを問い合わせる際に、アプリの種類（デスクトップかコマンドラインか）とそのバージョン、お使いのOSとアーキテクチャを送信します。コマンドラインは、お使いのシステムの言語も送信します。デスクトップアプリは、アプリの表示言語を送信し、システムの言語に合わせている場合はシステムの言語も送信します。サーバーが応答しない場合は、代わりにGitHubに直接問い合わせます。サーバーはCloudflare上で動いており、ほかのWebホストと同じようにIPアドレスが見えます。IPアドレス自体は保存せず、毎月削除されるキーでソルトを加えたハッシュだけを保存して、1か月あたりの利用者数を数えています。キーが削除された後は、Cloudflareが30日間保持するバックアップから復元しない限り、ハッシュをIPアドレスと結びつけることはできません。コマンドラインは <code>version</code> または <code>--version</code> を実行したときにだけ確認します。確認をやめるには、アプリの設定で<em>起動時にアップデートを確認</em>をオフにするか、コマンドラインでは <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> を設定してください。",
+    "officialQ": "App StoreやGoogle Playにありますか？",
+    "officialA": "いいえ。モバイルアプリは<a href=\"{{repo}}/releases\">GitHubのリリース</a>とこのサイトからのみ提供しています。App StoreやGoogle Playには置いていないため、そこにあるものは私たちのものではありません。",
+    "iosQ": "iPhone・iPad版はどうやってインストールしますか？",
+    "iosA": "AltStore ClassicかSideStoreを使ってください。どちらも、お使いのApple IDでアプリに署名し直します。<code>{{altstoreSource}}</code> をソースとして追加し、そこからManga Downloaderをインストールするか、<a href=\"#downloads\">すべてのダウンロード</a>のリンクを使ってください。AltStore PALはAppleが公証したアプリしかインストールできず、このアプリは対象外のため、AltStore ClassicかSideStoreを使ってください。無料のApple IDでは、アプリは7日で期限切れになるため、更新を続けないと開けなくなります。インストーラーがアプリ拡張機能を入れるか尋ねたら、そのまま有効にしてください。共有シートにアプリを表示させているのは共有拡張機能です。IPAに署名し直せるツールなら、ほかのものでも構いません。詳しくは<a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">アプリガイド</a>をご覧ください（英語）。",
+    "verifyQ": "ダウンロードしたファイルが正規のものか確認するには？",
+    "verifyA": "同じリリースの <code>manga-downloader-mobile-&lt;tag&gt;-SHA256SUMS.txt</code> と照合します。<code>sha256sum -c --ignore-missing</code> を実行してください（macOSでは <code>shasum -a 256 -c --ignore-missing</code>）。各APKとIPAにはビルドの証明（アテステーション）もあります：<code>gh attestation verify &lt;ファイル&gt; -R elboletaire/manga-downloader</code>。AndroidのAPKは、SHA-256フィンガープリントが <code>{{androidCert}}</code> の鍵で署名されています。<code>apksigner verify --print-certs</code> はそれを小文字の16進数でコロンなしで表示するため、コロンと大文字小文字を無視して比較してください。信頼するのはこのサイトかREADMEにあるフィンガープリントで、リリースに含まれる証明書ファイルではありません。詳しくは<a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">アプリガイド</a>をご覧ください（英語）。"
   },
   "theme": {
     "label": "テーマ",
@@ -266,7 +278,8 @@
     "releases": "リリース",
     "cliManual": "CLIマニュアル",
     "appManual": "アプリマニュアル",
-    "issue": "問題を報告"
+    "issue": "問題を報告",
+    "privacy": "プライバシーポリシー"
   },
   "languageBanner": {
     "en": {
@@ -296,7 +309,8 @@
       "genericDetail": "下のダウンロード一覧から、お使いのシステムを選んでください",
       "forOS": "{{os}}版をダウンロード",
       "latest": "GitHubの最新リリース",
-      "desktopApp": "デスクトップアプリ {{tag}}"
+      "desktopApp": "デスクトップアプリ {{tag}}",
+      "androidApp": "Androidアプリ {{tag}}"
     },
     "copy": {
       "label": "コマンドをコピー",

@@ -65,6 +65,10 @@ endif
 GUI_LDFLAGS = -X 'main.Version=$(VERSION)' -X 'main.Tag=$(TAG)'
 GUI_GO_TAGS = $(GUI_TAGS)
 GUI_GO_LDFLAGS = -s -w $(GUI_LDFLAGS)
+comma = ,
+# mobile builds never take GUI_TAGS, which adds gtk3 on Linux
+GUI_MOBILE_TAGS = production,$(BUILD_TAGS)
+GUI_EXTRA_TAGS ?=
 # the binary declares macOS 12, the oldest Wails 3 runs on, and links
 # UniformTypeIdentifiers, which Wails' macOS code needs
 ifeq ($(shell uname -s),Darwin)
@@ -84,6 +88,76 @@ GOARCH ?= $(shell go env GOARCH)
 # Info.plist. Empty builds 0.0.0, the version in gui/build/config.yml
 PRODUCT_VERSION ?=
 GUI_VERSION = $(or $(PRODUCT_VERSION),0.0.0)
+# the iOS app: the simulator and ad-hoc signing by default. IOS_PLATFORM=device picks the device
+# SDK and, with IOS_PROFILE, the entitlements (package/gui/ios makes the .ipa). IOS_DEBUG drops
+# production: verbose logging, the dev logger and an inspectable web view. GUI_EXTRA_TAGS adds tags.
+IOS_TAGS = $(if $(IOS_DEBUG),$(BUILD_TAGS),$(GUI_MOBILE_TAGS))
+IOS_MIN ?= 16.0
+IOS_PLATFORM ?= simulator
+IOS_SIM ?= iPhone 18 Pro
+CODESIGN_IDENTITY ?= -
+IOS_DEBUG ?=
+# a device build with a real CODESIGN_IDENTITY needs IOS_PROFILE (a .mobileprovision);
+# IOS_KEYCHAIN is the keychain codesign signs with, empty for the default search list.
+# IOS_SHARE_PROFILE signs the share extension in place of IOS_PROFILE (it must cover it)
+IOS_PROFILE ?=
+IOS_SHARE_PROFILE ?=
+IOS_KEYCHAIN ?=
+# a profile path made absolute (~/ expanded, relative to the makefile) before any cd
+ios_abs = $(if $(filter ~/%,$(1)),$(HOME)/$(patsubst ~/%,%,$(1)),$(if $(filter /%,$(1)),$(1),$(if $(1),$(CURDIR)/$(1))))
+IOS_PROFILE_PATH = $(call ios_abs,$(IOS_PROFILE))
+IOS_SHARE_PROFILE_PATH = $(call ios_abs,$(IOS_SHARE_PROFILE))
+IOS_SDK = $(if $(filter device,$(IOS_PLATFORM)),iphoneos,iphonesimulator)
+IOS_TARGET = arm64-apple-ios$(IOS_MIN)$(if $(filter device,$(IOS_PLATFORM)),,-simulator)
+IOS_VERSION_FLAG = $(if $(filter device,$(IOS_PLATFORM)),-miphoneos-version-min=$(IOS_MIN),-mios-simulator-version-min=$(IOS_MIN))
+# the UDID of IOS_SIM from simctl's device list, booted or not
+IOS_UDID = xcrun simctl list devices available | grep -F "$(IOS_SIM) (" | head -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}'
+
+# the Android SDK, NDK and JDK the mobile targets use (macOS paths by default).
+# ANDROID_NDK defaults to the newest NDK installed; ANDROID_ARCH is arm64 or x86_64.
+# ANDROID_ARCHS lists the arches packed into the app (one libwails.so each)
+ANDROID_HOME ?= $(HOME)/Library/Android/sdk
+JAVA_HOME ?= /opt/homebrew/opt/openjdk@21
+ANDROID_NDK ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/ndk/*)))
+ANDROID_ARCH ?= arm64
+ANDROID_ARCHS ?= $(ANDROID_ARCH)
+ANDROID_MIN_SDK ?= 30
+# ANDROID_RELEASE=1 builds the signed release APKs (one per ABI)
+ANDROID_RELEASE ?=
+ANDROID_HOST = $(if $(filter Darwin,$(shell uname -s)),darwin,linux)-x86_64
+# the versionCode Gradle gets: major*10000 + minor*100 + patch, so 9.9.9 is 90909
+ANDROID_VERSION_CODE = $(if $(PRODUCT_VERSION),$(shell echo $(PRODUCT_VERSION) | awk -F. '{print $$1*10000+$$2*100+$$3}'))
+ANDROID_GRADLE = cd build/android && JAVA_HOME="$(JAVA_HOME)" ANDROID_HOME="$(ANDROID_HOME)" ./gradlew \
+	-PversionName=$(GUI_VERSION)$(if $(ANDROID_VERSION_CODE), -PversionCode=$(ANDROID_VERSION_CODE))
+ANDROID_APK = gui/build/bin/android/manga-downloader.apk
+# the release outputs: an APK per ARCHS entry (Gradle also splits the unused ABI, so only
+# the listed ones are copied) and the R8 mapping. The first APK also becomes
+# ANDROID_APK, so run/gui/android installs the release. Run from the root, after build/gui/android's cd ..
+ANDROID_FIRST_ABI = $(if $(filter arm64,$(firstword $(ANDROID_ARCHS))),arm64-v8a,x86_64)
+# 16 KB-page devices (Android 15+) need page-aligned native libraries; zipalign -P checks each APK with the newest build-tools
+ANDROID_ZIPALIGN = $$(ls -d '$(ANDROID_HOME)'/build-tools/* | sort -V | tail -1)/zipalign
+ANDROID_RELEASE_COPY = for arch in $(ANDROID_ARCHS); do \
+	case $$arch in arm64) abi=arm64-v8a;; x86_64) abi=x86_64;; esac && \
+	cp gui/build/android/app/build/outputs/apk/release/app-$$abi-release.apk gui/build/bin/android/manga-downloader-$$abi.apk || exit 1; \
+	$(ANDROID_ZIPALIGN) -c -P 16 4 gui/build/bin/android/manga-downloader-$$abi.apk || { echo "$$abi APK isn't 16 KB page aligned" >&2; exit 1; }; \
+	done && \
+	cp gui/build/android/app/build/outputs/mapping/release/mapping.txt gui/build/bin/android/manga-downloader-mapping.txt && \
+	cp gui/build/bin/android/manga-downloader-$(ANDROID_FIRST_ABI).apk $(ANDROID_APK)
+ANDROID_PACKAGE = com.github.elboletaire.mangadownloader
+ADB = $(ANDROID_HOME)/platform-tools/adb
+EMULATOR = $(ANDROID_HOME)/emulator/emulator
+AVDMANAGER ?= $(ANDROID_HOME)/cmdline-tools/latest/bin/avdmanager
+# the emulator's AVD, created from an android-36 image or, when that's missing, 35
+AVD ?= manga-downloader-api36
+AVD_API ?= $(if $(wildcard $(ANDROID_HOME)/system-images/android-36/google_apis/arm64-v8a),36,35)
+AVD_IMAGE = system-images;android-$(AVD_API);google_apis;arm64-v8a
+# ANDROID_HEADLESS=1 starts the emulator without a window (the CI-like run)
+ANDROID_HEADLESS ?=
+# the emulator's GPU: the host's with a window, since software GL leaves a stale copy of the
+# page on screen (SwiftShader, as headless runs get). ANDROID_GPU=swiftshader_indirect overrides it
+ANDROID_GPU ?= $(if $(ANDROID_HEADLESS),,host)
+# ANDROID_LOG_STDIO=1 adds the native stdout and stderr to logs/gui/android
+ANDROID_LOG_STDIO ?=
 # without cgo: the CLI's cgo build wants GTK4 headers the runners don't have
 install/wails3:
 	CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@$(WAILS_VERSION)
@@ -101,9 +175,14 @@ build/gui: build/gui/frontend
 	cd gui && $(GUI_CGO) go build -trimpath -tags $(GUI_GO_TAGS) -ldflags="$(GUI_GO_LDFLAGS)" \
 		-o ../manga-downloader-gui .
 
-# the Go bindings the frontend imports, committed in gui/frontend/bindings
-gui/bindings: build/gui/frontend
+# the Go bindings the frontend imports, committed in gui/frontend/bindings. They
+# only need frontend/dist for the go:embed, not build/gui/frontend's tsc, which
+# checks against the bindings this regenerates
+gui/bindings: gui/frontend/dist
 	cd gui && $(WAILS) generate bindings -ts -i -f "-tags $(GUI_GO_TAGS)"
+
+gui/frontend/dist:
+	cd gui/frontend && pnpm install --frozen-lockfile && pnpm exec vite build
 
 # fails when the committed bindings are stale, or none are committed (a missing
 # folder must not pass vacuously)
@@ -161,6 +240,141 @@ build/gui/darwin: build/gui/frontend gui/build/darwin/icons.icns
 		plutil -replace CFBundleVersion -string "$(PRODUCT_VERSION)" "$$app/Contents/Info.plist"; }; } && \
 	xattr -cr "$$app" && codesign --force --deep --sign - "$$app" && codesign --verify --deep --strict "$$app"
 
+# fails before the frontend build when a device build can't be signed as asked
+check/gui/ios:
+	if [ "$(IOS_PLATFORM)" = device ] && [ "$(CODESIGN_IDENTITY)" != - ] && [ -z "$(IOS_PROFILE_PATH)" ]; then \
+		echo "a device build signed with $(CODESIGN_IDENTITY) needs IOS_PROFILE=<path to a .mobileprovision>" >&2; exit 1; fi && \
+	if [ -n "$(IOS_PROFILE_PATH)" ] && [ ! -f "$(IOS_PROFILE_PATH)" ]; then \
+		echo "IOS_PROFILE: no such file: $(IOS_PROFILE_PATH)" >&2; exit 1; fi && \
+	if [ -n "$(IOS_SHARE_PROFILE_PATH)" ] && [ ! -f "$(IOS_SHARE_PROFILE_PATH)" ]; then \
+		echo "IOS_SHARE_PROFILE: no such file: $(IOS_SHARE_PROFILE_PATH)" >&2; exit 1; fi
+
+# gui/build/bin/ios/Manga Downloader.app (macOS only). go build and clang, not
+# wails3 build: its overlay would declare WailsIOSMain again. xcode:gen gives main.m.
+build/gui/ios: check/gui/ios build/gui/frontend
+	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	app="build/bin/ios/Manga Downloader.app" && rm -rf "$$app" build/bin/ios/manga-downloader.ipa && mkdir -p "$$app" && \
+	sdk=$$(xcrun --sdk $(IOS_SDK) --show-sdk-path) && \
+	$(WAILS) ios xcode:gen -outdir "$$tmp/xcode" -config build/config.yml -icon build/ios/appicon.png >/dev/null && \
+	GOOS=ios GOARCH=arm64 CGO_ENABLED=1 \
+	CGO_CFLAGS="-isysroot $$sdk -target $(IOS_TARGET) $(IOS_VERSION_FLAG)" \
+	CGO_LDFLAGS="-isysroot $$sdk -target $(IOS_TARGET)" \
+	go build -buildmode=c-archive -trimpath -tags $(IOS_TAGS)$(if $(GUI_EXTRA_TAGS),$(comma)$(GUI_EXTRA_TAGS)) -ldflags="$(GUI_GO_LDFLAGS)" \
+	-o "$$tmp/manga-downloader-gui.a" . && \
+	xcrun -sdk $(IOS_SDK) clang -target $(IOS_TARGET) -isysroot "$$sdk" \
+	-framework Foundation -framework UIKit -framework WebKit -framework Security \
+	-framework CoreFoundation -framework UniformTypeIdentifiers -framework LocalAuthentication \
+	-framework UserNotifications -framework AVFoundation -framework CoreLocation \
+	-framework CoreMotion -framework SystemConfiguration -lresolv \
+	-o "$$app/manga-downloader-gui" "$$tmp/xcode/main/main.m" -Wl,-force_load,"$$tmp/manga-downloader-gui.a" && \
+	appex="$$app/PlugIns/MangaDownloaderShare.appex" && mkdir -p "$$appex" && \
+	xcrun -sdk $(IOS_SDK) clang -target $(IOS_TARGET) -isysroot "$$sdk" -fobjc-arc -fapplication-extension \
+	-e _NSExtensionMain -framework Foundation -framework UIKit -framework UniformTypeIdentifiers \
+	-o "$$appex/MangaDownloaderShare" build/ios/share/ShareViewController.m && \
+	cp build/ios/share/Info.plist "$$appex/" && \
+	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$appex/Info.plist" && \
+	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$appex/Info.plist" && \
+	cp -R build/ios/Assets.xcassets "$$tmp/" && \
+	cp build/ios/appicon.png build/ios/appicon-dark.png build/ios/appicon-tinted.png "$$tmp/Assets.xcassets/AppIcon.appiconset/" && \
+	mkdir -p "$$tmp/compiled" && \
+	xcrun actool --compile "$$tmp/compiled" --app-icon AppIcon --platform $(IOS_SDK) \
+	--minimum-deployment-target $(IOS_MIN) --product-type com.apple.product-type.application \
+	--target-device iphone --target-device ipad \
+	--output-partial-info-plist "$$tmp/partial.plist" "$$tmp/Assets.xcassets" >/dev/null && \
+	cp -R "$$tmp/compiled/." "$$app/" && cp build/ios/Info.plist "$$app/" && \
+	/usr/libexec/PlistBuddy -c "Merge $$tmp/partial.plist" "$$app/Info.plist" && \
+	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$app/Info.plist" && \
+	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$app/Info.plist" && \
+	IOS_KEYCHAIN="$(IOS_KEYCHAIN)" IOS_SHARE_PROFILE="$(IOS_SHARE_PROFILE_PATH)" "$(CURDIR)/scripts/ios-bundle.sh" "$$app" $(IOS_SDK) "$(CODESIGN_IDENTITY)" "$(IOS_PROFILE_PATH)" && \
+	codesign --verify --deep --strict "$$app"
+
+# the device build zipped as an .ipa (macOS only). CODESIGN_IDENTITY=- gives the ad-hoc IPA
+# AltStore and SideStore re-sign: see IOS_PROFILE and CODESIGN_IDENTITY above.
+package/gui/ios: override IOS_PLATFORM = device
+package/gui/ios: build/gui/ios
+	plat=$$(plutil -extract CFBundleSupportedPlatforms.0 raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
+	[ "$$plat" = iPhoneOS ] || { echo "gui/build/bin/ios/Manga Downloader.app is the simulator build: run make package/gui/ios on its own" >&2; exit 1; } && \
+	cd gui/build/bin/ios && rm -rf Payload manga-downloader.ipa && mkdir Payload && \
+	cp -R "Manga Downloader.app" Payload/ && zip -qry manga-downloader.ipa Payload && rm -rf Payload && \
+	echo "gui/build/bin/ios/manga-downloader.ipa"
+
+# boots IOS_SIM, then installs and launches the app on it. The Simulator window
+# is optional: Xcode 27.2 doesn't always ship Simulator.app.
+run/gui/ios: build/gui/ios
+	udid=$$($(IOS_UDID)) && [ -n "$$udid" ] || { echo "no simulator named $(IOS_SIM): see xcrun simctl list devices available" >&2; exit 1; } && \
+	app="gui/build/bin/ios/Manga Downloader.app" && \
+	bundle=$$(plutil -extract CFBundleIdentifier raw -o - "$$app/Info.plist") && \
+	{ xcrun simctl boot "$$udid" 2>/dev/null || true; } && \
+	{ open -a "$$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$$udid" 2>/dev/null || true; } && \
+	xcrun simctl bootstatus "$$udid" -b >/dev/null && \
+	{ xcrun simctl terminate "$$udid" "$$bundle" 2>/dev/null || true; } && \
+	{ xcrun simctl uninstall "$$udid" "$$bundle" 2>/dev/null || true; } && \
+	xcrun simctl install "$$udid" "$$app" && \
+	xcrun simctl launch "$$udid" "$$bundle"
+
+# the app's console (what the Go log writes to stderr), relaunching it
+logs/gui/ios:
+	udid=$$($(IOS_UDID)) && [ -n "$$udid" ] || { echo "no simulator named $(IOS_SIM): see xcrun simctl list devices available" >&2; exit 1; } && \
+	bundle=$$(plutil -extract CFBundleIdentifier raw -o - "gui/build/bin/ios/Manga Downloader.app/Info.plist") && \
+	xcrun simctl launch --console-pty --terminate-running-process "$$udid" "$$bundle"
+
+# checked before the frontend and the Go build, which take minutes. PRODUCT_VERSION
+# becomes the versionCode (minor and patch up to 99); a release needs major >= 1
+check/android:
+	@v='$(PRODUCT_VERSION)'; \
+	if [ -n "$$v" ] && ! echo "$$v" | grep -qE '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$$'; then \
+		echo "PRODUCT_VERSION must be X.Y.Z with numbers (minor and patch up to 99), got '$$v'" >&2; exit 1; \
+	fi; \
+	if [ -n '$(ANDROID_RELEASE)' ] && { [ -z "$$v" ] || [ "$${v%%.*}" = 0 ]; }; then \
+		echo "a release needs PRODUCT_VERSION=X.Y.Z with X >= 1, got '$$v'" >&2; exit 1; \
+	fi; \
+	for a in $(ANDROID_ARCHS); do \
+		case $$a in arm64|x86_64) ;; *) echo "ANDROID_ARCHS: $$a isn't arm64 or x86_64" >&2; exit 1;; esac; \
+	done
+
+# the Go code is a c-shared libwails.so for the Gradle project in gui/build/android,
+# built with the NDK's clang, not wails3 build (see the gui skill). jniLibs is cleared
+# so an earlier arch's .so isn't packed; the frontend is a sub-make so the check runs first under -j
+build/gui/android: check/android
+	$(MAKE) build/gui/frontend
+	cd gui && rm -rf build/android/app/src/main/jniLibs && mkdir -p build/bin/android && \
+	for arch in $(ANDROID_ARCHS); do \
+		case $$arch in arm64) abi=arm64-v8a; goarch=arm64; triple=aarch64;; x86_64) abi=x86_64; goarch=amd64; triple=x86_64;; \
+		*) echo "ANDROID_ARCHS: $$arch isn't arm64 or x86_64" >&2; exit 1;; esac && \
+		mkdir -p build/android/app/src/main/jniLibs/$$abi && \
+		CGO_ENABLED=1 GOOS=android GOARCH=$$goarch CC="$(ANDROID_NDK)/toolchains/llvm/prebuilt/$(ANDROID_HOST)/bin/$$triple-linux-android$(ANDROID_MIN_SDK)-clang" \
+			go build -buildmode=c-shared -trimpath -tags $(GUI_MOBILE_TAGS)$(if $(GUI_EXTRA_TAGS),$(comma)$(GUI_EXTRA_TAGS)),android \
+			-ldflags="$(GUI_GO_LDFLAGS)" -o build/android/app/src/main/jniLibs/$$abi/libwails.so . || exit 1; \
+	done && \
+	($(ANDROID_GRADLE) $(if $(ANDROID_RELEASE),-PabiSplits assembleRelease,assembleDebug)) && \
+	cd .. && $(if $(ANDROID_RELEASE),$(ANDROID_RELEASE_COPY),cp gui/build/android/app/build/outputs/apk/debug/app-debug.apk $(ANDROID_APK))
+
+# starts the AVD (creating it when it's missing) unless a device is attached,
+# then installs the APK and launches the app. The emulator's output goes to
+# gui/build/bin/android/emulator.log
+run/gui/android:
+	test -f $(ANDROID_APK) || { echo "$(ANDROID_APK) is missing: run make build/gui/android first" >&2; exit 1; }
+	if ! $(ADB) devices | awk 'NR>1 && $$2=="device"{found=1} END{exit !found}'; then \
+		if ! $(EMULATOR) -list-avds | grep -qx '$(AVD)'; then \
+			echo no | $(AVDMANAGER) create avd -n '$(AVD)' -k '$(AVD_IMAGE)' -d pixel_8 || exit 1; \
+		fi; \
+		mkdir -p gui/build/bin/android && \
+		( nohup bash -c 'i=3; while [ $$i -lt 64 ]; do eval "exec $$i>&-"; i=$$((i+1)); done; exec "$$@"' bash '$(EMULATOR)' -avd '$(AVD)' -no-snapshot-save -no-boot-anim $(if $(ANDROID_HEADLESS),-no-window) $(if $(ANDROID_GPU),-gpu $(ANDROID_GPU)) </dev/null >'gui/build/bin/android/emulator.log' 2>&1 & ) ; \
+		end=$$(( $$(date +%s) + 180 )); \
+		until [ "$$($(ADB) get-state 2>/dev/null)" = device ] && \
+			[ "$$($(ADB) shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do \
+			[ $$(date +%s) -lt $$end ] || { echo "the emulator didn't boot within 180 s, see gui/build/bin/android/emulator.log" >&2; exit 1; }; \
+			sleep 2; \
+		done; \
+	fi
+	$(ADB) install -r $(ANDROID_APK)
+	$(ADB) shell am start -n $(ANDROID_PACKAGE)/com.wails.app.MainActivity
+
+# the app's log: the Java and Go sides' tags, and the crashes Android reports.
+# ANDROID_LOG_STDIO=1 adds GoStdio, the native stdout and stderr (mostly Chromium and GL noise)
+logs/gui/android:
+	$(ADB) logcat -v time WailsActivity:V WailsBridge:V WailsJSBridge:V WailsPathHandler:V GoLog:V Go:V $(if $(ANDROID_LOG_STDIO),GoStdio:V) AndroidRuntime:E *:S
+
 test:
 ifdef RICHGO
 	richgo test ${GOTAGS} -v ./...
@@ -190,10 +404,12 @@ vet:
 # gui/ is its own module, so ./... above never reaches it. The Go checks need
 # the frontend built (it's embedded) and the webview's headers, as build/gui does.
 # gui-test.yaml runs this target, so it's the whole GUI check, -race included
+# the mobile e2e hook is behind its own tag, so the run below never compiles it
 test/gui: build/gui/frontend
 	cd gui && $(GUI_CGO) go vet -tags $(GUI_GO_TAGS) ./...
 	cd gui && GOOS=windows go vet -tags $(GUI_GO_TAGS) ./...
 	cd gui && $(GUI_CGO) go test -race -tags $(GUI_GO_TAGS) ./...
+	cd gui && $(GUI_CGO) go test -race -tags $(GUI_GO_TAGS),mobilee2e -run E2E .
 	cd gui/frontend && pnpm test
 
 # the website (website/, Vite + TS): its dependencies come from the lock file

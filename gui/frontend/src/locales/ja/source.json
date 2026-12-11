@@ -2,6 +2,7 @@
   "url": {
     "label": "作品のURL",
     "placeholder": "作品または話のリンクを貼り付けてください",
+    "placeholderShort": "作品または話のリンク",
     "clear": "クリア",
     "clearLabel": "URLをクリア",
     "paste": "貼り付け",

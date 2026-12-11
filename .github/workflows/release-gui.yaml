@@ -179,6 +179,11 @@ jobs:
     name: Checksums
     needs: [linux, windows, macos]
     runs-on: ubuntu-latest
+    # a job-level block replaces the top-level one, so contents stays explicit
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
@@ -204,6 +209,12 @@ jobs:
         (cd assets && sha256sum -- * > "../$sums")
         cat "$sums"
         gh release upload "$TAG" "$sums" --clobber
+
+    # signed by the release run, so `gh attestation verify` proves where an asset came from
+    - name: Attest the GUI assets
+      uses: actions/attest-build-provenance@v4
+      with:
+        subject-path: assets/*
 
   homebrew:
     name: Update the Homebrew cask

@@ -48,8 +48,9 @@ export function summaryHeadline(s: Summary, t: T): string {
   return parts.length === 0 ? t('summary.headline.nothingSaved') : parts.join(t('summary.headline.separator'));
 }
 
-/** The one sentence that says where a finished run's chapters went */
-export function summarySentence(s: Summary, t: T): string {
+/** The one sentence that says where a finished run's chapters went; place names the folder on a phone */
+export function summarySentence(s: Summary, t: T, place?: (dir: string) => string): string {
+  const dir = place ? place(s.dir) : s.dir;
   if (s.cancelled && s.bundled) {
     return t('summary.sentence.cancelledNoBundle');
   }
@@ -57,7 +58,7 @@ export function summarySentence(s: Summary, t: T): string {
     return t('summary.sentence.cancelledBeforeSaving');
   }
   if (s.cancelled) {
-    return t('summary.sentence.savedBefore', { count: s.saved, dir: s.dir });
+    return t('summary.sentence.savedBefore', { count: s.saved, dir });
   }
   if (s.error !== '') {
     return t('summary.sentence.bundleFailed');
@@ -65,29 +66,29 @@ export function summarySentence(s: Summary, t: T): string {
   if (s.bundled && s.bundle !== '') {
     return t('summary.sentence.bundleSaved', {
       bundle: s.bundle,
-      dir: s.dir,
+      dir,
       chapters: t('count.chapter', { count: s.saved }),
     });
   }
   if (s.bundled && s.existing > 0) {
-    return t('summary.sentence.bundleExists', { dir: s.dir });
+    return t('summary.sentence.bundleExists', { dir });
   }
   if (s.saved > 0 && s.volumes > 0 && s.parts) {
     return t('summary.sentence.mergedFromParts', {
       count: s.saved,
-      dir: s.dir,
+      dir,
       merged: t('summary.merged', { count: s.volumes }),
     });
   }
   if (s.saved > 0 && s.volumes > 0) {
     return t('summary.sentence.volumeFiles', {
       count: s.saved,
-      dir: s.dir,
+      dir,
       files: t('count.volumeFile', { count: s.volumes }),
     });
   }
   if (s.saved > 0) {
-    return t('summary.sentence.saved', { count: s.saved, dir: s.dir });
+    return t('summary.sentence.saved', { count: s.saved, dir });
   }
 
   return t('summary.sentence.nothingSaved');

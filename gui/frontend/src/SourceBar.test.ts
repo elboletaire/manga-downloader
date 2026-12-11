@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createMockApi } from './mock';
-import { pasteValue, SourceBar } from './SourceBar';
+import { nextShared, pasteValue, SourceBar } from './SourceBar';
 import { isMac, shortcutLabel } from './settingsShortcut';
 import type { State } from './types';
 
@@ -142,5 +142,22 @@ describe('SourceBar load button', () => {
     const html = render(await createMockApi({ scenario: 'loaded', freeze: true }).state());
     expect(html).toContain(' Reload</button>');
     expect(html).not.toContain('>Load<');
+  });
+});
+
+describe('nextShared', () => {
+  const SHARED = 'https://mangadex.org/title/abc-123/one-piece';
+
+  it('takes a shared link as the first hand-over', () => {
+    expect(nextShared(undefined, SHARED)).toEqual({ url: SHARED, n: 1 });
+  });
+
+  it('counts the same link again as a new hand-over', () => {
+    expect(nextShared({ url: SHARED, n: 1 }, SHARED)).toEqual({ url: SHARED, n: 2 });
+  });
+
+  it('leaves the hand-over as it was for an empty take', () => {
+    expect(nextShared(undefined, '')).toBeUndefined();
+    expect(nextShared({ url: SHARED, n: 3 }, '')).toEqual({ url: SHARED, n: 3 });
   });
 });

@@ -2,6 +2,7 @@
   "url": {
     "label": "Series URL",
     "placeholder": "Paste the link to a series or one of its chapters",
+    "placeholderShort": "Series or chapter link",
     "clear": "Clear",
     "clearLabel": "Clear the URL",
     "paste": "Paste",

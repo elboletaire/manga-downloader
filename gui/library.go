@@ -832,6 +832,9 @@ func libraryKeys() []LibraryKeyDTO {
 // that names no output-dir gives it the app's download folder (nameOutputDir), and
 // only that once per launch: a key the user removed stays removed.
 func (a *App) Library() LibraryDTO {
+	if isMobile() {
+		return LibraryDTO{}
+	}
 	dto, _ := a.ctrl.lib.refresh(false)
 	if !dto.Exists || dto.Error != nil || a.libraryNamed.Load() {
 		return dto
@@ -846,11 +849,17 @@ func (a *App) Library() LibraryDTO {
 
 // LibraryRun returns the library update in progress, or the last one
 func (a *App) LibraryRun() LibraryRunDTO {
+	if isMobile() {
+		return LibraryRunDTO{}
+	}
 	return a.ctrl.libraryRunDTO()
 }
 
 // LibraryKeys returns the settings a library file can hold
 func (a *App) LibraryKeys() []LibraryKeyDTO {
+	if isMobile() {
+		return []LibraryKeyDTO{}
+	}
 	return libraryKeys()
 }
 
@@ -858,6 +867,9 @@ func (a *App) LibraryKeys() []LibraryKeyDTO {
 // changed. An error is a file that couldn't be read at all; a broken file is in
 // the view. It's refused while a library update runs.
 func (a *App) ReloadLibrary() (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	if a.ctrl.lib.updating() {
 		return a.ctrl.lib.snapshot(), uiErr("errors.libraryUpdating", nil, nil)
 	}
@@ -867,6 +879,9 @@ func (a *App) ReloadLibrary() (LibraryDTO, error) {
 // CheckLibrary looks at the file and the cache, and reads the file again only
 // when it changed on disk. The window calls it when it gets the focus.
 func (a *App) CheckLibrary() LibraryDTO {
+	if isMobile() {
+		return LibraryDTO{}
+	}
 	dto, _ := a.ctrl.lib.refresh(false)
 	return dto
 }
@@ -874,11 +889,17 @@ func (a *App) CheckLibrary() LibraryDTO {
 // DismissLibraryNotice hides the notice of what changed on disk and clears the
 // entries' file tags (see LibraryDTO.Notice)
 func (a *App) DismissLibraryNotice() {
+	if isMobile() {
+		return
+	}
 	a.ctrl.lib.dismissNotice()
 }
 
 // OpenLibraryFile opens the series.yaml in the system's handler for it
 func (a *App) OpenLibraryFile() error {
+	if isMobile() {
+		return uiErr("errors.mobileLibrary", nil, nil)
+	}
 	path := a.ctrl.lib.path
 	if _, err := os.Stat(path); path == "" || err != nil {
 		return uiErr("errors.libraryMissing", map[string]any{"path": path}, nil)
@@ -891,6 +912,9 @@ func (a *App) OpenLibraryFile() error {
 // file manager. It's refused while the file names no folder, so the window should
 // also disable the button when outputDir is "".
 func (a *App) OpenLibraryFolder() error {
+	if isMobile() {
+		return uiErr("errors.mobileLibrary", nil, nil)
+	}
 	dir := a.ctrl.lib.outputDir()
 	if dir == "" {
 		return uiErr("errors.libraryNoFolder", nil, nil)
@@ -930,6 +954,9 @@ type LibraryFilesDTO struct {
 // ones left out. A folder that isn't there yet is not known. It's allowed
 // during a run, as the folder only changes by it.
 func (a *App) LibraryFiles(id int) (LibraryFilesDTO, error) {
+	if isMobile() {
+		return LibraryFilesDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	out := LibraryFilesDTO{Files: []LibraryFileDTO{}}
 	settings, dir, known, err := a.ctrl.lib.seriesDir(id)
 	if err != nil {
@@ -986,6 +1013,9 @@ func (a *App) LibraryFiles(id int) (LibraryFilesDTO, error) {
 // system's file manager. It's refused when the series has no folder of its own yet
 // or series folders are off; the window hides the button then.
 func (a *App) OpenLibrarySeriesFolder(id int) error {
+	if isMobile() {
+		return uiErr("errors.mobileLibrary", nil, nil)
+	}
 	settings, dir, known, err := a.ctrl.lib.seriesDir(id)
 	if err != nil {
 		return err
@@ -1286,6 +1316,9 @@ func (l *libraryState) saveLocked(op libraryOp, check libraryCheck) error {
 // (trimmed), and one the library has for the same language already is refused.
 // A file that doesn't exist yet also gets the app's download folder as output-dir.
 func (a *App) AddLibraryEntry(url string) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	dto, id, err := a.addEntry(url, grabber.Settings{})
 	if err != nil {
 		return dto, err
@@ -1333,6 +1366,9 @@ func (a *App) addEntry(url string, filters grabber.Settings) (LibraryDTO, int, e
 // SetLibraryEntryURL sets the URL of the series with id, saved as typed. An empty
 // URL removes the series, as RemoveLibraryEntry does.
 func (a *App) SetLibraryEntryURL(id int, url string) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	url = strings.TrimSpace(url)
 
 	return a.ctrl.editEntry(id, func(d *library.Doc, rows []libraryRow) error {
@@ -1354,6 +1390,9 @@ func (a *App) SetLibraryEntryURL(id int, url string) (LibraryDTO, error) {
 
 // RemoveLibraryEntry removes the series with id
 func (a *App) RemoveLibraryEntry(id int) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
 		i, err := rowIndex(rows, id)
 		if err != nil {
@@ -1367,6 +1406,9 @@ func (a *App) RemoveLibraryEntry(id int) (LibraryDTO, error) {
 // MoveLibraryEntry moves the series with id so that it ends at position to, a
 // 0-based index. A position past either end moves it to that end.
 func (a *App) MoveLibraryEntry(id, to int) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	return a.ctrl.lib.edit(func(d *library.Doc, rows []libraryRow) error {
 		from, err := rowIndex(rows, id)
 		if err != nil {
@@ -1381,6 +1423,9 @@ func (a *App) MoveLibraryEntry(id, to int) (LibraryDTO, error) {
 // built-in default clears the key instead, except for output-dir, which is always
 // written.
 func (a *App) SetLibraryDefault(key, value string) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	return a.ctrl.lib.edit(func(d *library.Doc, _ []libraryRow) error {
 		before := d.File()
 		if def, ok := libraryDefault(key); ok && key != "output-dir" && value == def {
@@ -1397,6 +1442,9 @@ func (a *App) SetLibraryDefault(key, value string) (LibraryDTO, error) {
 
 // ClearLibraryDefault removes key from the file's defaults
 func (a *App) ClearLibraryDefault(key string) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	return a.ctrl.lib.edit(func(d *library.Doc, _ []libraryRow) error {
 		before := d.File()
 		if err := d.ClearDefault(key); err != nil {
@@ -1410,6 +1458,9 @@ func (a *App) ClearLibraryDefault(key string) (LibraryDTO, error) {
 // SetLibraryOption sets key to value on the series with id. A value the setting
 // refuses on its own is refused, whatever else the series has wrong.
 func (a *App) SetLibraryOption(id int, key, value string) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	return a.ctrl.editEntry(id, func(d *library.Doc, rows []libraryRow) error {
 		i, err := rowIndex(rows, id)
 		if err != nil {
@@ -1426,6 +1477,9 @@ func (a *App) SetLibraryOption(id int, key, value string) (LibraryDTO, error) {
 
 // ClearLibraryOption removes key from the series with id
 func (a *App) ClearLibraryOption(id int, key string) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	return a.ctrl.editEntry(id, func(d *library.Doc, rows []libraryRow) error {
 		i, err := rowIndex(rows, id)
 		if err != nil {
@@ -1443,6 +1497,9 @@ func (a *App) ClearLibraryOption(id int, key string) (LibraryDTO, error) {
 // ClearLibraryOptions removes from the series with id every setting the
 // own-options panel can clear. output-dir stays as it is.
 func (a *App) ClearLibraryOptions(id int) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	keys := panelKeys()
 
 	return a.ctrl.editEntry(id, func(d *library.Doc, rows []libraryRow) error {
@@ -1475,6 +1532,9 @@ func panelKeys() []string {
 // ChooseLibraryFolder asks for the folder with the native picker and writes it as
 // the defaults' output-dir. A cancelled picker changes nothing.
 func (a *App) ChooseLibraryFolder(title string) (LibraryDTO, error) {
+	if isMobile() {
+		return LibraryDTO{}, uiErr("errors.mobileLibrary", nil, nil)
+	}
 	dto := a.ctrl.lib.snapshot()
 	if a.ctrl.lib.updating() {
 		return dto, errLibraryUpdating

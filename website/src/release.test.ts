@@ -25,7 +25,7 @@ describe('detectPlatform', () => {
     [UA.mac, 'macos', 'unknown'],
     [UA.linux, 'linux', 'amd64'],
     [UA.linuxArm, 'linux', 'arm64'],
-    [UA.android, 'unknown', 'unknown'],
+    [UA.android, 'android', 'unknown'],
     [UA.iphone, 'unknown', 'unknown'],
     [UA.cros, 'unknown', 'amd64'],
     ['', 'unknown', 'unknown'],
@@ -35,7 +35,8 @@ describe('detectPlatform', () => {
 
   it('prefers userAgentData over the user agent string', () => {
     expect(detectPlatform({ userAgent: UA.win, uaPlatform: 'macOS' }).os).toBe('macos')
-    expect(detectPlatform({ userAgent: UA.win, uaPlatform: 'Android' }).os).toBe('unknown')
+    expect(detectPlatform({ userAgent: UA.win, uaPlatform: 'Android' }).os).toBe('android')
+    expect(detectPlatform({ userAgent: UA.android, uaPlatform: 'Chrome OS' }).os).toBe('unknown')
   })
 
   it('uses the high-entropy architecture hints', () => {
@@ -101,6 +102,14 @@ const cliOnly: Release = {
     asset('manga-downloader-v1.10.0-windows-amd64.zip'),
     asset('manga-downloader-v1.10.0-darwin-arm64.tar.gz'),
     asset('manga-downloader-v1.10.0-linux-amd64.tar.gz'),
+  ],
+}
+
+const withAPK: Release = {
+  ...cliOnly,
+  assets: [
+    asset('manga-downloader-android-v1.10.0-arm64.apk'),
+    asset('manga-downloader-android-v1.10.0-x86_64.apk'),
   ],
 }
 
@@ -176,6 +185,28 @@ describe('chooseDownload', () => {
     })
   })
 
+  it('offers the arm64 APK on Android', () => {
+    const c = chooseDownload(withAPK, { os: 'android', arch: 'unknown' })
+    expect(c).toEqual({
+      kind: 'apk',
+      href: withAPK.assets[0].browser_download_url,
+      label: 'Download for Android',
+      detail: 'Android app v1.10.0 · ARM64 · 10.0 MB',
+    })
+  })
+
+  it('falls back to the generic button on Android when the APK is missing', () => {
+    const generic = {
+      kind: 'page',
+      href: '#downloads',
+      label: 'Download the desktop app',
+      detail: 'Pick your system in the downloads below',
+    }
+    expect(chooseDownload(cliOnly, { os: 'android', arch: 'unknown' })).toEqual(generic)
+    expect(chooseDownload(null, { os: 'android', arch: 'unknown' })).toEqual(generic)
+    expect(chooseDownload(withAllGUI, { os: 'android', arch: 'unknown' })).toEqual(generic)
+  })
+
   it('keeps a generic desktop app button for unsupported systems', () => {
     const generic = { kind: 'page', href: '#downloads', label: 'Download the desktop app' }
     expect(chooseDownload(withGUI, { os: 'unknown', arch: 'unknown' })).toMatchObject(generic)
@@ -195,6 +226,17 @@ describe('resolveAssets', () => {
     const row = resolveAssets(r, ['gui-darwin-universal.dmg'])[0]
     expect(row).toMatchObject({ key: 'gui-darwin-universal.dmg', available: true, name: 'manga-downloader-gui-v1.10.0-darwin-universal.zip' })
     expect(row.href).toMatch(/darwin-universal\.zip$/)
+  })
+
+  it('names the Android APKs', () => {
+    const rows = resolveAssets({ ...withAPK, assets: withAPK.assets.slice(0, 1) }, ['android-arm64.apk', 'android-x86_64.apk'])
+    expect(rows[0]).toMatchObject({ available: true, name: 'manga-downloader-android-v1.10.0-arm64.apk' })
+    expect(rows[1]).toMatchObject({ available: false, href: withAPK.html_url })
+  })
+
+  it('names the iOS IPA', () => {
+    const r: Release = { ...cliOnly, assets: [asset('manga-downloader-ios-v1.10.0.ipa')] }
+    expect(resolveAssets(r, ['ios.ipa'])[0]).toMatchObject({ available: true, name: 'manga-downloader-ios-v1.10.0.ipa' })
   })
 
   it('falls back to the releases page without a release', () => {

@@ -13,6 +13,7 @@ import { AlertIcon, GearIcon, LinkIcon, RefreshIcon, Spinner } from './icons';
 import { Mascot, useExpression, Wordmark } from './Mascot';
 import type { Expression } from './expression';
 import { isBusy } from './run';
+import { isMobile } from './platform';
 import type { FilterChoice, Options, State } from './types';
 
 /** What the clipboard's text means for the URL box: trimmed, or '' when there is nothing to paste */
@@ -32,6 +33,8 @@ export function Brand({ expression }: { expression: Expression }) {
 
 interface SettingsButtonProps {
   open: boolean;
+  /** Names the shortcut in the label; a phone has no keyboard to use it */
+  shortcut?: boolean;
   /** The simple view's button shows its label; the full view's is the gear alone */
   simple?: boolean;
   /** So the dialog can hand focus back to it when it closes */
@@ -39,9 +42,9 @@ interface SettingsButtonProps {
   onOpen: () => void;
 }
 
-export function SettingsButton({ open, simple = false, buttonRef, onOpen }: SettingsButtonProps) {
+export function SettingsButton({ open, shortcut = true, simple = false, buttonRef, onOpen }: SettingsButtonProps) {
   const { t } = useI18n();
-  const label = `${t('settings.open')} (${shortcutLabel(isMac())})`;
+  const label = shortcut ? `${t('settings.open')} (${shortcutLabel(isMac())})` : t('settings.open');
   return (
     <button
       ref={buttonRef}
@@ -60,8 +63,25 @@ export function SettingsButton({ open, simple = false, buttonRef, onOpen }: Sett
   );
 }
 
+/** A link handed to the window from outside, such as a phone's share; n counts the hand-overs, so a link can come again */
+export interface SharedLink {
+  url: string;
+  n: number;
+}
+
+/** The incoming link after url is handed over: "" changes nothing, any other URL counts one more hand-over */
+export function nextShared(prev: SharedLink | undefined, url: string): SharedLink | undefined {
+  if (url === '') {
+    return prev;
+  }
+
+  return { url, n: (prev?.n ?? 0) + 1 };
+}
+
 interface Props {
   state: State;
+  /** A link shared into the window: it loads like a pasted one, and waits while a load runs */
+  incoming?: SharedLink;
   onLoad: (url: string) => void;
   /** The clipboard's text, read by the Paste button */
   readClipboard: () => Promise<string>;
@@ -90,6 +110,7 @@ interface Props {
 
 export function SourceBar({
   state,
+  incoming,
   onLoad,
   readClipboard,
   onClear,
@@ -132,6 +153,12 @@ export function SourceBar({
       }
     }, AUTO_LOAD_DELAY_MS);
   };
+  // the count, not the URL, marks a new hand-over, so the same link can load again later
+  useEffect(() => {
+    if (incoming !== undefined) {
+      changeUrl(incoming.url, true);
+    }
+  }, [incoming?.n]);
   const input = useRef<HTMLInputElement>(null);
   // the pasted text goes through changeUrl like typed text, marked as pasted; the
   // field keeps the focus whether or not there was anything to paste
@@ -155,6 +182,12 @@ export function SourceBar({
   const identified = filtersIdentified(state);
   const languageStale = state.loaded && state.options.language !== state.loadedLanguage;
   const scanlatorStale = state.loaded && !sameScanlator(state.options.scanlator, state.loadedScanlator);
+  // on a phone a filter the loaded series doesn't offer is left out, and so is its row when nothing else is
+  const mobile = isMobile(state);
+  const languageControl = filterControl(state, state.languages);
+  const scanlatorControl = filterControl(state, state.scanlators);
+  const showLanguage = !mobile || languageControl !== 'disabled';
+  const showScanlator = !mobile || scanlatorControl !== 'disabled';
   // a pick is applied with the reload of the series, in one step (see onPick)
   const pick = (patch: Partial<Options>) => {
     void onPick(patch);
@@ -163,7 +196,13 @@ export function SourceBar({
   const problem = loadRefusal !== '' ? loadRefusal : state.loaded ? say(t, state.loadErrorMsg, state.loadError) : '';
 
   const settings = (
-    <SettingsButton open={settingsOpen} simple={simple} buttonRef={settingsRef} onOpen={onOpenSettings} />
+    <SettingsButton
+      open={settingsOpen}
+      shortcut={!isMobile(state)}
+      simple={simple}
+      buttonRef={settingsRef}
+      onOpen={onOpenSettings}
+    />
   );
 
   return (
@@ -171,6 +210,8 @@ export function SourceBar({
       {/* data-flip marks what glides from the simple view into place (flip.ts) */}
       <div className="source-row">
         <Brand expression={expression} />
+        {/* a phone's box is too narrow for the sentence, so it's told above the box */}
+        {simple && mobile && <p className="start-lead">{t('source.url.placeholder')}</p>}
         {!simple && nav}
         <form
           className="url-form"
@@ -186,12 +227,12 @@ export function SourceBar({
             <LinkIcon className="url-icon" />
             <input
               ref={input}
-              // the simple view is only the URL box, so it starts in it
-              autoFocus={simple}
+              // the simple view is only the URL box, so it starts in it; a phone would only show a ring, with no keyboard
+              autoFocus={simple && !mobile}
               type="url"
               className="url-input"
               aria-label={t('source.url.label')}
-              placeholder={t('source.url.placeholder')}
+              placeholder={mobile ? t('source.url.placeholderShort') : t('source.url.placeholder')}
               value={url}
               // readOnly, not disabled: a disabled input drops focus while a load runs
               readOnly={busy}
@@ -267,35 +308,39 @@ export function SourceBar({
         )}
       </div>
 
-      {!simple && (
+      {!simple && (showLanguage || showScanlator || !mobile || state.stale) && (
         <div className="filter-row">
           <span className="filter-label">{t('source.filter.heading')}</span>
-          <FilterField
-            kind="language"
-            label={t('source.filter.language')}
-            typed={state.options.language}
-            choice={state.languages}
-            control={filterControl(state, state.languages)}
-            loaded={state.loaded}
-            busy={busy}
-            flagged={languageStale}
-            onPick={(language) => pick({ language })}
-            onOptions={onOptions}
-            onError={onError}
-          />
-          <FilterField
-            kind="scanlator"
-            label={t('source.filter.scanlator')}
-            typed={state.options.scanlator}
-            choice={state.scanlators}
-            control={filterControl(state, state.scanlators)}
-            loaded={state.loaded}
-            busy={busy}
-            flagged={scanlatorStale}
-            onPick={(scanlator) => pick({ scanlator })}
-            onOptions={onOptions}
-            onError={onError}
-          />
+          {showLanguage && (
+            <FilterField
+              kind="language"
+              label={t('source.filter.language')}
+              typed={state.options.language}
+              choice={state.languages}
+              control={languageControl}
+              loaded={state.loaded}
+              busy={busy}
+              flagged={languageStale}
+              onPick={(language) => pick({ language })}
+              onOptions={onOptions}
+              onError={onError}
+            />
+          )}
+          {showScanlator && (
+            <FilterField
+              kind="scanlator"
+              label={t('source.filter.scanlator')}
+              typed={state.options.scanlator}
+              choice={state.scanlators}
+              control={scanlatorControl}
+              loaded={state.loaded}
+              busy={busy}
+              flagged={scanlatorStale}
+              onPick={(scanlator) => pick({ scanlator })}
+              onOptions={onOptions}
+              onError={onError}
+            />
+          )}
           {state.stale ? (
             <div className="stale-note" role="status">
               <AlertIcon />

@@ -15,6 +15,7 @@ import (
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/notice"
+	"github.com/elboletaire/manga-downloader/packer"
 	"github.com/elboletaire/manga-downloader/ranges"
 )
 
@@ -88,6 +89,8 @@ type Job struct {
 	StatusMsg *Message
 	// Volume is set on the row of a volume
 	Volume bool
+	// File is the row's file in the summary's Dir, saved or already there
+	File string
 	// existing is set when the file was already there, so the job cost no work
 	existing bool
 }
@@ -139,7 +142,13 @@ type Summary struct {
 	// (empty when none was written)
 	Bundled bool
 	Bundle  string
-	Skipped int
+	// Files are the names of the files the run saved, in Dir: each chapter's
+	// or volume's file, or the bundle's (what ShareLast shares)
+	Files []string
+	// ExistingFiles are the names, in Dir, of the files the run skipped because
+	// they were already there
+	ExistingFiles []string
+	Skipped       int
 	// Existing counts the chapters left out because their file was already in
 	// the output folder (--skip-existing), kept apart from Skipped; a bundle
 	// that was already there counts all its chapters
@@ -174,7 +183,10 @@ type runStats struct {
 	volumes  int
 	skipped  int
 	existing int
-	failures []Failure
+	files    []string
+	// existingFiles are the files skipped because they were already there
+	existingFiles []string
+	failures      []Failure
 }
 
 // runState is the progress of one run: the rows the Series screen shows and
@@ -317,6 +329,9 @@ type Controller struct {
 	// closingBrowser counts the Clears whose browser is still closing: no probe
 	// starts meanwhile (see nextProbe)
 	closingBrowser int
+	// keepRun is called with true when a run starts and false when it ends; the
+	// App sets it on mobile (see keepRunning), nil elsewhere
+	keepRun func(on bool)
 }
 
 // busyLocked reports whether a load, a download or a library update is going:
@@ -1412,6 +1427,8 @@ func (c *Controller) Summary() *Summary {
 	}
 	s := *c.cur.summary
 	s.Failures = append([]Failure(nil), c.cur.summary.Failures...)
+	s.Files = append([]string(nil), c.cur.summary.Files...)
+	s.ExistingFiles = append([]string(nil), c.cur.summary.ExistingFiles...)
 	return &s
 }
 
@@ -1531,6 +1548,9 @@ func (c *Controller) Start() error {
 		// Hold keeps the browser open; releasing closes it when the download is done
 		release := browser.Hold()
 		defer release()
+		// the keep-alive ends with the run, whether it saves, fails or is cancelled
+		c.keepRunning(true)
+		defer c.keepRunning(false)
 		c.run(ctx, r, series, settings, chapters, skip, rng)
 	}()
 	return nil
@@ -1553,14 +1573,16 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 	}
 
 	s := &Summary{
-		Dir:      series.Dir(),
-		Bundled:  r.bundle != nil,
-		Saved:    r.stats.saved,
-		Volumes:  r.stats.volumes,
-		Parts:    r.runinfo.Parts,
-		Skipped:  r.stats.skipped,
-		Existing: r.stats.existing,
-		Failures: r.stats.failures,
+		Dir:           series.Dir(),
+		Bundled:       r.bundle != nil,
+		Saved:         r.stats.saved,
+		Volumes:       r.stats.volumes,
+		Parts:         r.runinfo.Parts,
+		Skipped:       r.stats.skipped,
+		Existing:      r.stats.existing,
+		Files:         r.stats.files,
+		ExistingFiles: r.stats.existingFiles,
+		Failures:      r.stats.failures,
 	}
 	switch {
 	case errors.As(err, &serr) && (serr.Setting == "output-dir" || serr.Setting == "series-folder"):
@@ -1587,8 +1609,10 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 	case errors.Is(err, core.ErrExists):
 		// the bundle is named by Download's file; none of its chapters was fetched
 		s.Existing = r.runinfo.Chapters
+		s.ExistingFiles = []string{file}
 		m := msg("job.reason.exists", map[string]any{"name": file})
 		if r.bundle != nil {
+			r.bundle.File = file
 			r.bundle.setReason(m)
 		}
 		c.appendLogLocked(LogInfo, fmt.Sprintf("skipping %s: it's already in the folder", file))
@@ -1606,11 +1630,15 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 		c.appendLogLocked(LogError, m.Text)
 	default:
 		s.Bundle = file
+		if file != "" {
+			s.Files = []string{file}
+		}
 	}
 	if r.bundle != nil {
 		switch {
 		case s.Bundle != "":
 			r.bundle.State = JobDone
+			r.bundle.File = file
 			r.bundle.Done = r.bundle.Total
 		case errors.Is(err, core.ErrExists):
 			r.bundle.State = JobSkipped
@@ -1618,6 +1646,10 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 			r.bundle.State = JobFailed
 		}
 		r.bundle.clearStatus()
+	}
+	// a raw run's files are folders, which the share sheet can't take
+	if settings.Format == packer.FormatRaw {
+		s.Files, s.ExistingFiles = nil, nil
 	}
 	r.summary = s
 	c.running = false
@@ -1627,6 +1659,27 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 		c.cancel()
 		c.cancel = nil
 	}
+}
+
+// keepRunning calls the keep-alive hook, which keeps a phone running while a
+// run goes (see App.keepRunning). A no-op when no hook is set, as on desktop.
+func (c *Controller) keepRunning(on bool) {
+	if c.keepRun != nil {
+		c.keepRun(on)
+	}
+}
+
+// RunProgress counts the rows of the current or last run that have ended (done,
+// failed or skipped) out of the run's rows
+func (c *Controller) RunProgress() (ended, total int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, j := range c.cur.jobs {
+		if j.State == JobDone || j.State == JobFailed || j.State == JobSkipped {
+			ended++
+		}
+	}
+	return ended, c.cur.runinfo.Rows
 }
 
 // Cancel stops the run from starting new chapters. Chapters already in
@@ -1815,6 +1868,7 @@ func (e events) Exists(listed grabber.Filterable, name string) {
 	c, r := e.c, e.r
 	c.mu.Lock()
 	r.stats.existing++
+	r.stats.existingFiles = append(r.stats.existingFiles, name)
 	reason := msg("job.reason.exists", map[string]any{"name": name})
 	j := r.fetching[listed]
 	if ch, ok := listed.(*grabber.Chapter); j == nil && ok {
@@ -1823,11 +1877,12 @@ func (e events) Exists(listed grabber.Filterable, name string) {
 	if j != nil {
 		j.State = JobSkipped
 		j.existing = true
+		j.File = name
 		j.setReason(reason)
 		j.clearStatus()
 		delete(r.fetching, listed)
 	} else if r.bundle == nil {
-		j = &Job{Title: grabber.ChapterLabel(listed), Tags: r.releaseTags(listed), Number: listed.GetNumber(), State: JobSkipped, existing: true}
+		j = &Job{Title: grabber.ChapterLabel(listed), Tags: r.releaseTags(listed), Number: listed.GetNumber(), State: JobSkipped, existing: true, File: name}
 		j.setReason(reason)
 		r.jobs = append(r.jobs, j)
 	}
@@ -1932,7 +1987,9 @@ func (e events) Packed(ch *grabber.Chapter, name string, err error) {
 		c.appendLogLocked(LogError, fmt.Sprintf("%s: packing: %s", r.releaseLabel(ch), err))
 	} else {
 		r.stats.saved++
+		r.stats.files = append(r.stats.files, name)
 		if j != nil {
+			j.File = name
 			j.State = JobDone
 			// the skipped pages were never counted, so the bar is exact only now
 			j.Done = j.Total
@@ -2065,9 +2122,11 @@ func (e events) VolumePacked(v *core.Volume, name string, err error) {
 	case errors.Is(err, core.ErrExists):
 		// its file is already there, so none of its chapters was fetched
 		r.stats.existing += len(v.Chapters)
+		r.stats.existingFiles = append(r.stats.existingFiles, name)
 		if j != nil {
 			j.State = JobSkipped
 			j.existing = true
+			j.File = name
 			j.setReason(msg("job.reason.exists", map[string]any{"name": name}))
 		}
 		c.appendLogLocked(LogInfo, fmt.Sprintf("skipping %s: it's already in the folder", name))
@@ -2080,7 +2139,9 @@ func (e events) VolumePacked(v *core.Volume, name string, err error) {
 		c.appendLogLocked(LogError, fmt.Sprintf("error packing %s: %s", label, err))
 	default:
 		r.stats.volumes++
+		r.stats.files = append(r.stats.files, name)
 		if j != nil {
+			j.File = name
 			j.State = JobDone
 			j.Done = j.Total
 		}
