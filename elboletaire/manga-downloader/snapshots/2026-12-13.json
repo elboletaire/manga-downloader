@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "date": "2026-12-13",
-  "takenAt": "2026-12-13T05:22:32.682Z",
+  "takenAt": "2026-12-13T07:03:46.028Z",
   "repo": {
     "stars": 963,
     "forks": 88,
     "watchers": 5,
-    "openIssues": 21
+    "openIssues": 22
   },
   "docker": {
     "image": "elboletaire/manga-downloader",
-    "pulls": 61751
+    "pulls": 61753
   },
   "releases": [
     {
@@ -20,7 +20,7 @@
       "assets": [
         {
           "name": "manga-downloader-gui-v28.2.0-darwin-universal.dmg",
-          "downloads": 76
+          "downloads": 80
         },
         {
           "name": "manga-downloader-gui-v28.2.0-darwin-universal.zip",
@@ -28,23 +28,23 @@
         },
         {
           "name": "manga-downloader-gui-v28.2.0-linux-amd64.tar.gz",
-          "downloads": 58
+          "downloads": 60
         },
         {
           "name": "manga-downloader-gui-v28.2.0-linux-arm64.tar.gz",
-          "downloads": 9
+          "downloads": 10
         },
         {
           "name": "manga-downloader-gui-v28.2.0-SHA256SUMS.txt",
-          "downloads": 62
+          "downloads": 63
         },
         {
           "name": "manga-downloader-gui-v28.2.0-windows-amd64-installer.exe",
-          "downloads": 299
+          "downloads": 304
         },
         {
           "name": "manga-downloader-gui-v28.2.0-windows-amd64.zip",
-          "downloads": 61
+          "downloads": 62
         },
         {
           "name": "manga-downloader-gui-v28.2.0-windows-arm64-installer.exe",

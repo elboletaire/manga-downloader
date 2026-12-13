@@ -55,8 +55,8 @@
 <g class="gs-rise" style="animation-delay:446ms"><path d="M699.6 252.0V232.1H716.9V252.0Z" fill="#4189ea"><title>v27.1.0, Desktop app: 447</title></path><path d="M699.6 230.1V227.8Q699.6 223.8 703.6 223.8H712.9Q716.9 223.8 716.9 227.8V230.1Z" fill="#dd5f2f"><title>v27.1.0, CLI: 158</title></path></g>
 <g class="gs-rise" style="animation-delay:459ms"><path d="M718.9 252.0V159.6H736.3V252.0Z" fill="#4189ea"><title>v28.0.0, Desktop app: 2001</title></path><path d="M718.9 157.6V135.1Q718.9 131.1 722.9 131.1H732.3Q736.3 131.1 736.3 135.1V157.6Z" fill="#dd5f2f"><title>v28.0.0, CLI: 590</title></path></g>
 <g class="gs-rise" style="animation-delay:473ms"><path d="M738.3 252.0V209.9H755.6V252.0Z" fill="#4189ea"><title>v28.1.0, Desktop app: 923</title></path><path d="M738.3 207.9V198.0Q738.3 194.0 742.3 194.0H751.6Q755.6 194.0 755.6 198.0V207.9Z" fill="#dd5f2f"><title>v28.1.0, CLI: 319</title></path></g>
-<g class="gs-rise" style="animation-delay:486ms"><path d="M757.6 252.0V226.8H775.0V252.0Z" fill="#4189ea"><title>v28.2.0, Desktop app: 562</title></path><path d="M757.6 224.8V221.6Q757.6 217.6 761.6 217.6H771.0Q775.0 217.6 775.0 221.6V224.8Z" fill="#dd5f2f"><title>v28.2.0, CLI: 176</title></path></g>
-<g class="gs-fade" style="animation-delay:1600ms"><text x="766.3" y="209.6" fill="#f0efec" text-anchor="middle" font-size="12" font-weight="600">738</text></g>
+<g class="gs-rise" style="animation-delay:486ms"><path d="M757.6 252.0V226.2H775.0V252.0Z" fill="#4189ea"><title>v28.2.0, Desktop app: 575</title></path><path d="M757.6 224.2V221.0Q757.6 217.0 761.6 217.0H771.0Q775.0 217.0 775.0 221.0V224.2Z" fill="#dd5f2f"><title>v28.2.0, CLI: 176</title></path></g>
+<g class="gs-fade" style="animation-delay:1600ms"><text x="766.3" y="209.0" fill="#f0efec" text-anchor="middle" font-size="12" font-weight="600">751</text></g>
 <text x="69.7" y="272.0" fill="#a09f98" text-anchor="middle">v1.11.0</text>
 <text x="127.7" y="272.0" fill="#a09f98" text-anchor="middle">v1.13.0</text>
 <text x="185.8" y="272.0" fill="#a09f98" text-anchor="middle">v1.15.1</text>
