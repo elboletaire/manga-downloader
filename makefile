@@ -756,7 +756,7 @@ grabber/readsnk:
 	go run . https://ww12.readsnk.com/manga/shingeki-no-kyojin/ 139
 
 grabber/readsololeveling:
-	go run . https://ww4.readsololeveling.org/manga/solo-leveling-ragnarok/ 40
+	go run . https://ww5.readsololeveling.org/series/OnSYBIWKqQkHjInP8nUAwuy6/solo-leveling-ragnarok-novel 40
 
 grabber/scaninmortal:
 	go run . https://scan-inmortal.com/mg/en-kunlun-vive-un-dragon/ 18
@@ -787,7 +787,7 @@ grabber/mangasushi:
 	go run . https://mangasushi.org/manga/lonely-attack-on-the-different-world/ 324
 # Madara under /read-N/ (not /manga/), matched by the generic Tcb grabber
 grabber/mangaowl:
-	go run . https://mangaowl.io/read-1/beyond-the-limit/ 1
+	go run . https://mangaowl.io/read-1/serpent-ancestor/ 100
 # more Madara sites, matched by the generic Tcb grabber (no code changes)
 grabber/mangaisekaithai:
 	go run . https://www.mangaisekaithai.net/manga/isekai-koushoku-musou-roku-isekai-tensei-no-chie-to-chikara-wo-tada-hitasura-xxxx-suru-tame-ni-tsukau/ 58.1
@@ -826,7 +826,7 @@ grabber/anikiga:
 grabber/apollcomics:
 	go run . https://apollcomics.es/manga/las-manos-sanadoras-del-doctor/ 40-41
 grabber/fbsquadx:
-	go run . https://fbsquadx.com/manga/minmotion-syndrome/ 60-61
+	go run . https://squadxfbs.com/manga/minmotion-syndrome/ 60-61
 grabber/kombatch:
 	go run . https://kombatch.cc/manga/secret-class/ 318-319
 grabber/mundomanhwa:
@@ -847,7 +847,7 @@ grabber/tortugaceviri:
 # Its markup is a customized Madara theme, matched by the existing Tcb
 # grabber with zero new code.
 grabber/mangalivre:
-	go run . https://mangalivre.to/manga/chainsaw-man-pt-br/ 232
+	go run . https://mangalivre.to/manga/gachiakuta-ptbr/ 171
 # tritinia.org is a plain Madara wordpress site, already matched by the
 # generic Tcb grabber (no new code needed)
 grabber/tritinia:
@@ -2175,7 +2175,7 @@ grabber/singmanga:
 grabber/slowmanga:
 	go run . https://www.slowmanga.net/manga/eternally-regressing-knight/ 108
 grabber/speedmanga:
-	go run . https://speed-manga.net/manga/the-eternal-supreme/ 257
+	go run . https://speed-manga.com/manga/the-eternal-supreme/ 257
 grabber/tanukimanga:
 	go run . https://www.tanuki-manga.net/manga/magic-emperor/ 459
 grabber/tilkiscans:
@@ -2349,7 +2349,7 @@ grabber/myreadingcomic:
 	go run . https://myreadingcomic.com/comic/wireless-onahole/ 63
 
 grabber/narasininja:
-	go run . https://narasininja.net/komik/one-piece 611
+	go run . https://narasininja.net/komik/one-piece 1150
 
 grabber/novelcrow:
 	go run . https://novelcrow.com/comic/forbidden-fruits-tal3s-of-debauchery/ 5
@@ -2592,13 +2592,13 @@ SMOKE_RESULTS ?= smoke-results.txt
 # targets CI can't run, so they stay out of the rotation (check them locally)
 SMOKE_EXCLUDE =
 # 403 from GitHub's runners, while residential connections work
-SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline
+SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline chikari ikuhentai mangakulesi tenshimanga sxfmanga
 # Cloudflare-blocked, or rate-limited hard (429, or the app API)
 SMOKE_EXCLUDE += mangitto mangaplus
 # 429, reset, 530, a non-blog page or a stalled origin from GitHub's runners, while they pass locally
 SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legionscans asialotuss mangastep ecchidoujin
 # Blogger answers GitHub's runners with 429s
-SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga
+SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga shadowceviri yokaiteam
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
