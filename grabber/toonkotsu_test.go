@@ -4,6 +4,7 @@ package grabber
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 )
@@ -16,18 +17,34 @@ const (
 	toonkotsuTitlePath  = "/title/vuymw7-momogusa-san-ga-monogusa-sugiru"
 )
 
-// toonkotsuRoutes serves the series at its own path and at the old /title/ link,
-// which redirects there on the site, and the reader
+// toonkotsuRoutes serves the series and the reader
 func toonkotsuRoutes() map[string]string {
 	return map[string]string{
 		toonkotsuSeriesPath: "toonkotsu_series.html",
-		toonkotsuTitlePath:  "toonkotsu_series.html",
 		toonkotsuReaderPath: "toonkotsu_reader.html",
 	}
 }
 
+// newToonkotsuServer serves routes from the Toonkotsu fixtures, and answers the old
+// /title/ links with a 301 to the series, as the site does
+func newToonkotsuServer(t *testing.T, routes map[string]string) (string, *requestCounter) {
+	t.Helper()
+
+	ident := &identifyServer{origin: "https://toonkotsu.com", routes: routes}
+	srv, hits := newCountingServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/title/") {
+			http.Redirect(w, r, "http://"+r.Host+toonkotsuSeriesPath, http.StatusMovedPermanently)
+			return
+		}
+		ident.ServeHTTP(w, r)
+	})
+	ident.base = srv.URL
+
+	return srv.URL, hits
+}
+
 func TestToonkotsuTest(t *testing.T) {
-	base, _ := newFixtureServer(t, "https://toonkotsu.com", map[string]string{
+	base, _ := newToonkotsuServer(t, map[string]string{
 		toonkotsuSeriesPath: "toonkotsu_series.html",
 		toonkotsuReaderPath: "toonkotsu_reader.html",
 		"/other":            "lunatoons_series.html",
@@ -37,6 +54,7 @@ func TestToonkotsuTest(t *testing.T) {
 		want string // the series URL Test moves to, "" when it declines
 	}{
 		{toonkotsuSeriesPath, base + toonkotsuSeriesPath},
+		{toonkotsuTitlePath, base + toonkotsuSeriesPath},
 		{toonkotsuReaderPath, base + toonkotsuSeriesPath},
 		{"/other", ""},
 	}
@@ -53,7 +71,7 @@ func TestToonkotsuTest(t *testing.T) {
 }
 
 func TestToonkotsuFetchChapters(t *testing.T) {
-	base, hits := newFixtureServer(t, "https://toonkotsu.com", toonkotsuRoutes())
+	base, hits := newToonkotsuServer(t, toonkotsuRoutes())
 	tk := NewToonkotsu(&Grabber{URL: base + toonkotsuSeriesPath})
 
 	title, err := tk.FetchTitle()
@@ -126,7 +144,7 @@ func TestToonkotsuFetchChapters(t *testing.T) {
 }
 
 func TestToonkotsuFetchChapter(t *testing.T) {
-	base, _ := newFixtureServer(t, "https://toonkotsu.com", toonkotsuRoutes())
+	base, _ := newToonkotsuServer(t, toonkotsuRoutes())
 	tk := NewToonkotsu(&Grabber{URL: base + toonkotsuReaderPath})
 	if ok, err := tk.Test(); !ok || err != nil {
 		t.Fatalf("Test() = %v, %v, want a match", ok, err)
@@ -205,6 +223,7 @@ func TestToonkotsuLinkRoundTrip(t *testing.T) {
 	linkRoundTrip(t, func(g *Grabber) Site { return NewToonkotsu(g) }, fixtures, []linkCase{
 		{link: series},
 		{link: series + "/"},
+		{link: "https://www.toonkotsu.com/manga/wzgnh5s5k"},
 		{link: reader, wantID: want},
 		{link: reader + "/", wantID: want},
 		{link: reader + "?x=1", wantID: want},

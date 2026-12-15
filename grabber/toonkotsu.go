@@ -15,7 +15,7 @@ import (
 	"github.com/elboletaire/manga-downloader/http"
 )
 
-// Toonkotsu is a grabber for toonkotsu.com, rebuilt on Next.js. The series page
+// Toonkotsu is a grabber for toonkotsu.com, a Next.js site. The series page
 // lists every release in its payload, and each page is a plain GET by release id.
 type Toonkotsu struct {
 	*Grabber
@@ -69,12 +69,13 @@ func (t *Toonkotsu) Test() (bool, error) {
 
 	isSeries := strings.Contains(body, `data-chapter-key=`) && strings.Contains(stream, `{"heads":[`)
 	isReader := strings.Contains(stream, `"chapter":{"id":"`) && strings.Contains(body, `/api/page/`)
-	if !isSeries && !isReader {
-		return false, nil
-	}
-	if !isReader {
+	// checked first, so a series URL never falls through to the reader branch
+	if isSeries {
 		t.URL = finalURL
 		return true, nil
+	}
+	if !isReader {
+		return false, nil
 	}
 
 	final, err := url.Parse(finalURL)
