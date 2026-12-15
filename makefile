@@ -2175,7 +2175,7 @@ grabber/singmanga:
 grabber/slowmanga:
 	go run . https://www.slowmanga.net/manga/eternally-regressing-knight/ 108
 grabber/speedmanga:
-	go run . https://speed-manga.net/manga/the-eternal-supreme/ 257
+	go run . https://speed-manga.com/manga/the-eternal-supreme/ 257
 grabber/tanukimanga:
 	go run . https://www.tanuki-manga.net/manga/magic-emperor/ 459
 grabber/tilkiscans:

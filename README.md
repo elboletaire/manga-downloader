@@ -847,7 +847,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [snscoeurturkey.blogspot.com](https://snscoeurturkey.blogspot.com) | Turkish, mostly NSFW | 2026-11-30 |
 | [solooscan.blogspot.com](https://solooscan.blogspot.com) | Portuguese | 2026-12-07 |
 | [spanish.seraphic-deviltry.com](https://spanish.seraphic-deviltry.com) | Spanish, NSFW | 2026-12-15 |
-| [speed-manga.net](https://speed-manga.net) | Thai | ❌ failing since 2026-11-09 (checked 2026-12-15) |
+| [speed-manga.com](https://speed-manga.com) | Thai, former speed-manga.net | ❌ failing since 2026-11-09 (checked 2026-12-15) |
 | [springtoons.com](https://springtoons.com) | English, mostly NSFW, BL | 2026-12-15 |
 | [spyxfamilymanga.com](https://spyxfamilymanga.com) | English, single series, use a chapter URL | 2026-12-15 |
 | [squadxfbs.com](https://squadxfbs.com) | Fleur Blanche Scan, Portuguese, former fbsquadx.com | ❌ failing since 2026-11-16 (checked 2026-12-15) |
