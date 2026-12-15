@@ -30,7 +30,6 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
 - **dragonballmangaa.com** (removed Dec 2026): every page image is hotlinked from thedragonballsuper.online, which is now parked, failing since 2026-11-09.
 - **kaijuno8chapters.com** (removed Dec 2026): NXDOMAIN, the registration expired 2026-10-31.
 - **nirvanamanga.com** (removed Dec 2026): Cloudflare 526 (invalid origin certificate), failing since 2026-11-09.
-- **aquareader.org** (removed Dec 2026): 410 "moved to aquamanga.io", which is supported (`grabber/aquamanga`).
 - **bluesolo.org** (removed Dec 2026): every URL 301s to its MangaDex group page, and mangadex is supported.
 
 ## Per-grabber notes
