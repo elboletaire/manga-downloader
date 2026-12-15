@@ -357,8 +357,7 @@ func (p mangaskaiPayload) row(ref json.RawMessage) (mangaskaiRow, error) {
 
 // mangaskaiSeries returns the title and the chapter rows of a series page,
 // read from its __NUXT_DATA__ payload. The payload has cycles, so the walk
-// follows the fixed path to the chapters rather than resolving every reference;
-// only that path is an error, a malformed row is skipped.
+// follows the fixed path to the chapters, failing only there; a bad row is skipped.
 func mangaskaiSeries(body, slug string) (string, []mangaskaiRow, error) {
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(body))
 	if err != nil {
