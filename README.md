@@ -114,17 +114,15 @@ your system. Or get it from the [releases page][releases]:
   desktops already have; `install.sh` tells you how to get it if it's
   missing.
 
-
   **Arch Linux (community-maintained)**: Install the desktop app from the
   [AUR](https://aur.archlinux.org/packages/manga-downloader-gui-bin):
-  
+
   ~~~bash
   yay -S manga-downloader-gui-bin
   ~~~
 
   Maintained by [@Cypher-Monarch](https://aur.archlinux.org/account/Cypher-Monarch)
   on the AUR, not by this project. It repackages the official release archives.
-
 
 > [!NOTE]
 > **Windows** may show SmartScreen's *"Windows protected your PC"* for the
