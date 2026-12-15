@@ -41,13 +41,10 @@ type TeamshadowiChapter struct {
 }
 
 // teamshadowiChapterRe matches reader URLs like /read/{slug}/{chapter}
-var teamshadowiChapterRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?team-?shadowi\.(?:com|org)/read/([^/?#]+)/`)
+var teamshadowiChapterRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?(?:teamshadowi\.org|team-shadowi\.com)/read/([^/?#]+)/`)
 
-// teamshadowiHostRe matches the current domain and the old one, with or without the dash
-var teamshadowiHostRe = regexp.MustCompile(`(?i)team-?shadowi\.(?:com|org)`)
-
-// teamshadowiOldHostRe matches the retired team-shadowi.com host, which now shows a static "moved" page
-var teamshadowiOldHostRe = regexp.MustCompile(`(?i)^(?:www\.)?team-shadowi\.com$`)
+// teamshadowiHostRe matches the current domain and the old one, with or without www.
+var teamshadowiHostRe = regexp.MustCompile(`(?i)^(?:www\.)?(?:teamshadowi\.org|team-shadowi\.com)$`)
 
 // teamshadowiSeriesRe captures the slug of a series URL, /series/{slug}
 var teamshadowiSeriesRe = regexp.MustCompile(`/series/([^/?#]+)`)
@@ -60,13 +57,13 @@ func (t *Teamshadowi) LinkedID() string {
 // Test returns true if the URL is a teamshadowi.org or team-shadowi.com URL.
 // Domain-matched because the site is browser-gated, so its markup can't be read without one.
 func (t *Teamshadowi) Test() (bool, error) {
-	if !teamshadowiHostRe.MatchString(t.URL) {
+	u, err := url.Parse(t.URL)
+	if err != nil || !teamshadowiHostRe.MatchString(u.Hostname()) {
 		return false, nil
 	}
 
 	// the old host is a static "moved" page, so point the URL at the new one
-	u, err := url.Parse(t.URL)
-	if err == nil && teamshadowiOldHostRe.MatchString(u.Hostname()) {
+	if strings.EqualFold(strings.TrimPrefix(u.Hostname(), "www."), "team-shadowi.com") {
 		u.Scheme = "https"
 		u.Host = "www.teamshadowi.org"
 		u.RawQuery = ""

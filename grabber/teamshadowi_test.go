@@ -30,6 +30,20 @@ func TestTeamshadowiTestRewritesOldHost(t *testing.T) {
 	}
 }
 
+func TestTeamshadowiTestRejectsOtherHosts(t *testing.T) {
+	for _, input := range []string{
+		"https://other.site/?ref=teamshadowi.org",
+		"https://teamshadowi.org.evil.example/series/the-regressed-mercenary-has-a-plan",
+		"https://team-shadowi.com.evil.example/read/the-regressed-mercenary-has-a-plan/109",
+	} {
+		ts := &Teamshadowi{Grabber: &Grabber{URL: input}}
+		ok, err := ts.Test()
+		if err != nil || ok {
+			t.Errorf("Test(%q) = %v, %v; want false, nil", input, ok, err)
+		}
+	}
+}
+
 func TestTeamshadowiResolveSeriesURL(t *testing.T) {
 	cases := []struct {
 		input string
