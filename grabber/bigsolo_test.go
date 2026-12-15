@@ -3,6 +3,7 @@
 package grabber
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -170,4 +171,48 @@ func findBigsoloChapter(t *testing.T, chapters Filterables, number float64) Filt
 	}
 	t.Fatalf("no chapter %v", number)
 	return nil
+}
+
+// a site's flags decode as bools, numbers or strings, and anything else is false
+func TestJSONBool(t *testing.T) {
+	tests := []struct {
+		json string
+		want bool
+	}{
+		{`true`, true}, {`false`, false}, {`1`, true}, {`0`, false}, {`2.5`, true},
+		{`"true"`, true}, {`"false"`, false}, {`"1"`, false}, {`""`, false},
+		{`null`, false}, {`[]`, false}, {`{}`, false},
+	}
+	for _, tt := range tests {
+		var b jsonBool
+		if err := json.Unmarshal([]byte(tt.json), &b); err != nil {
+			t.Errorf("Unmarshal(%s) error = %v", tt.json, err)
+			continue
+		}
+		if bool(b) != tt.want {
+			t.Errorf("Unmarshal(%s) = %v, want %v", tt.json, b, tt.want)
+		}
+	}
+}
+
+// a position decodes as a number or a numeric string, and anything else is 0
+func TestJSONInt(t *testing.T) {
+	tests := []struct {
+		json string
+		want int
+	}{
+		{`3`, 3}, {`3.9`, 3}, {`"7"`, 7}, {`" 7 "`, 7}, {`"7.5"`, 7},
+		{`"abc"`, 0}, {`""`, 0}, {`"NaN"`, 0}, {`"Inf"`, 0},
+		{`null`, 0}, {`true`, 0}, {`[]`, 0},
+	}
+	for _, tt := range tests {
+		var n jsonInt
+		if err := json.Unmarshal([]byte(tt.json), &n); err != nil {
+			t.Errorf("Unmarshal(%s) error = %v", tt.json, err)
+			continue
+		}
+		if int(n) != tt.want {
+			t.Errorf("Unmarshal(%s) = %d, want %d", tt.json, n, tt.want)
+		}
+	}
 }

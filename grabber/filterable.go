@@ -5,6 +5,7 @@ package grabber
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
@@ -126,6 +127,53 @@ func (v *jsonVolume) UnmarshalJSON(b []byte) error {
 		text = strconv.FormatFloat(x, 'f', -1, 64)
 	}
 	*v = jsonVolume(parseVolume(text))
+
+	return nil
+}
+
+// jsonBool is a flag as a site's JSON sends it: a bool, a number or a string.
+// Only true, a nonzero number or "true" count; anything else reads as false
+// and never fails the decode, so one odd flag can't fail a whole listing.
+type jsonBool bool
+
+func (v *jsonBool) UnmarshalJSON(b []byte) error {
+	*v = false
+
+	var raw any
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return nil
+	}
+	switch x := raw.(type) {
+	case bool:
+		*v = jsonBool(x)
+	case float64:
+		*v = x != 0
+	case string:
+		*v = x == "true"
+	}
+
+	return nil
+}
+
+// jsonInt is a whole number as a site's JSON sends it: a number, a numeric
+// string or null. Anything else reads as 0 and never fails the decode.
+type jsonInt int
+
+func (v *jsonInt) UnmarshalJSON(b []byte) error {
+	*v = 0
+
+	var raw any
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return nil
+	}
+	switch x := raw.(type) {
+	case float64:
+		*v = jsonInt(x)
+	case string:
+		if n, err := strconv.ParseFloat(strings.TrimSpace(x), 64); err == nil && !math.IsNaN(n) && !math.IsInf(n, 0) {
+			*v = jsonInt(n)
+		}
+	}
 
 	return nil
 }

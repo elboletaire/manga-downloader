@@ -79,7 +79,7 @@ func (b *Bigsolo) FetchChapters() (chapters Filterables, errs []error) {
 		}
 		switch {
 		// licensed chapters have no pages on the site, so they can't be read
-		case c.Licensed || c.Source.Service == "":
+		case bool(c.Licensed) || c.Source.Service == "":
 			bchap.Locked = true
 		case c.Source.Service == "imgchest" && c.Source.Id != "":
 			bchap.ID = c.Source.Id
@@ -268,7 +268,7 @@ type bigsoloSeries struct {
 	Chapters map[string]struct {
 		Title    string     `json:"title"`
 		Volume   jsonVolume `json:"volume"`
-		Licensed bool       `json:"licensed"`
+		Licensed jsonBool   `json:"licensed"`
 		Source   struct {
 			Service string `json:"service"`
 			Id      string `json:"id"`
@@ -284,9 +284,9 @@ type bigsoloReader struct {
 	Chapter struct {
 		Id     string `json:"id"`
 		Images []struct {
-			Filename string `json:"filename"`
-			Position int    `json:"position"`
-			URL      string `json:"url"`
+			Filename string  `json:"filename"`
+			Position jsonInt `json:"position"`
+			URL      string  `json:"url"`
 		} `json:"images"`
 	} `json:"chapter"`
 }
