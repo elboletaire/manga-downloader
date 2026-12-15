@@ -290,7 +290,7 @@ func extractBalancedJSON(s, marker string) (string, error) {
 	return "", fmt.Errorf("unbalanced JSON object after marker %q", marker)
 }
 
-// teamshadowiPublicData is the JSON payload embedded in team-shadowi.com
+// teamshadowiPublicData is the JSON payload embedded in teamshadowi.org
 // series pages
 type teamshadowiPublicData struct {
 	Series struct {

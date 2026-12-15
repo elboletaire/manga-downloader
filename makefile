@@ -377,7 +377,6 @@ grabber: \
 	grabber/kansai \
 	grabber/kaynscan \
 	grabber/kazokuden \
-	grabber/kencomics \
 	grabber/keroscans \
 	grabber/kimicomi \
 	grabber/klikmanga \
@@ -540,7 +539,6 @@ grabber: \
 	grabber/tankouhentai \
 	grabber/tarotscans \
 	grabber/tcb \
-	grabber/templetoons \
 	grabber/thebeginningaftertheendmanga \
 	grabber/thebluelock \
 	grabber/thegirlfromrandomchatting \
@@ -1205,6 +1203,7 @@ grabber/browser: \
 	grabber/japscan \
 	grabber/joilmang \
 	grabber/kappabeast \
+	grabber/kencomics \
 	grabber/lectorxd \
 	grabber/linkmanga \
 	grabber/mangakakalot \
@@ -1219,6 +1218,7 @@ grabber/browser: \
 	grabber/setsuscans \
 	grabber/sushiscan \
 	grabber/teamshadowi \
+	grabber/templetoons \
 	grabber/toongod \
 	grabber/toonily \
 	grabber/toonx \
