@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -258,9 +259,8 @@ func TestRasterizeRejects(t *testing.T) {
 		{"tile header over the cap", svgPageOf(4, 4, fmt.Sprintf(`<image width="4" height="4" href="%s"/>`, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(huge))), "over the limits"},
 		{"too many elements", svgPageOf(4, 4, manyImages.String()), "image and use elements"},
 		{"too many nodes", svgPageOf(4, 4, strings.Repeat("<g/>", svgMaxNodes)), "more than 10000 elements"},
+		// 1.5M levels prove a clean refusal rather than a stack overflow
 		{"nesting past the limit", svgPageOf(4, 4, strings.Repeat("<g>", 1_500_000)+strings.Repeat("</g>", 1_500_000)), "nested deeper than 32"},
-		{"scaled box over the work cap", svgPageOf(1, 1, fmt.Sprintf(`<image x="-250000" width="500000" height="1" preserveAspectRatio="none" href="%s"/>`,
-			dataHref(pngBytes(t, solidImage(1, 100, red))))), "too large"},
 		{"no raster images", svgPageOf(4, 4, `<g id="empty"/>`), "no raster images"},
 		{"malformed xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg"><image></svg>`), "reading the svg"},
 		{"custom entity", []byte(`<!DOCTYPE svg [<!ENTITY e "x">]><svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><image width="4" height="4" id="&e;"/></svg>`), "reading the svg"},
@@ -279,6 +279,43 @@ func TestRasterizeRejects(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestRasterizeLargeScaledTile scales tiles whose box times side is over the
+// CatmullRom cap: they render, and a huge off-canvas box allocates almost nothing.
+func TestRasterizeLargeScaledTile(t *testing.T) {
+	t.Run("a box far off the canvas", func(t *testing.T) {
+		page := svgPageOf(1, 1, fmt.Sprintf(`<image x="-250000" width="500000" height="1" preserveAspectRatio="none" href="%s"/>`,
+			dataHref(pngBytes(t, solidImage(1, 100, red)))))
+
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		out, err := rasterizeSVG(page, grabber.JPEGQualityDefault)
+		runtime.ReadMemStats(&after)
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertPixel(t, decodeSVGResult(t, out), 0, 0, red)
+		if grown := after.TotalAlloc - before.TotalAlloc; grown > 8<<20 {
+			t.Errorf("rendering allocated %d bytes, want a few MB at most", grown)
+		}
+	})
+
+	t.Run("a tall tile in a box one pixel taller", func(t *testing.T) {
+		page := svgPageOf(800, 10001, fmt.Sprintf(`<image width="800" height="10001" preserveAspectRatio="none" href="%s"/>`,
+			dataHref(pngBytes(t, solidImage(800, 10000, blue)))))
+
+		out, err := rasterizeSVG(page, grabber.JPEGQualityDefault)
+		if err != nil {
+			t.Fatal(err)
+		}
+		img := decodeSVGResult(t, out)
+		if b := img.Bounds(); b.Dx() != 800 || b.Dy() != 10001 {
+			t.Fatalf("result is %v, want 800x10001", b)
+		}
+		assertPixel(t, img, 400, 5000, blue)
+		assertPixel(t, img, 0, 10000, blue)
+	})
 }
 
 // TestRasterizePaintedCap draws one tile over itself until the painted total

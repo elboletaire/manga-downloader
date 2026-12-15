@@ -30,15 +30,15 @@ const (
 
 // Guards, checked before anything is allocated. The canvas is 4 bytes a pixel
 // (160 MB at the cap) and the tiles up to 8 (AVIF decodes to RGBA64), so about
-// 320 MB; scaling also needs 32 bytes a pixel of temporary buffer.
+// 320 MB; CatmullRom scaling also needs 32 bytes an entry of temporary buffer.
 const (
 	svgMaxSide     = 65535 // JPEG's own limit on each side
 	svgMaxPixels   = 40_000_000
 	svgMaxElements = 256 // image and use elements
 	svgMaxNodes    = 10_000
 	svgMaxDepth    = 32
-	// svgMaxScaleWork caps a scaled box times its tile's side, which sizes
-	// CatmullRom's temporary buffer: 32 bytes an entry, 160 MB at the cap
+	// svgMaxScaleWork picks the scaler: above it a scaled box times its tile's
+	// side would need a CatmullRom buffer of 32 bytes an entry (160 MB at the cap)
 	svgMaxScaleWork = svgMaxPixels / 8
 	// svgMaxPainted caps the box area painted over all images, so repeated
 	// draws can't keep the packer busy
@@ -459,7 +459,8 @@ func (r *svgRaster) drawImage(dst *image.RGBA, el *svgNode, dx, dy float64) erro
 	if box.Empty() {
 		return nil
 	}
-	r.painted += int64(box.Dx()) * int64(box.Dy())
+	vis := box.Intersect(dst.Bounds())
+	r.painted += int64(vis.Dx()) * int64(vis.Dy())
 	if r.painted > svgMaxPainted {
 		return fmt.Errorf("images are painted over more than %d px", svgMaxPainted)
 	}
@@ -467,9 +468,11 @@ func (r *svgRaster) drawImage(dst *image.RGBA, el *svgNode, dx, dy float64) erro
 		draw.Draw(dst, box, tile, bounds.Min, draw.Over)
 		return nil
 	}
-	// checked by division, as the canvas is, so the products can't overflow
+	// checked by division, as the canvas is, so the products can't overflow.
+	// ApproxBiLinear needs no buffer and only visits the box's visible pixels.
 	if box.Dx() > svgMaxScaleWork/bounds.Dy() || box.Dy() > svgMaxScaleWork/bounds.Dx() {
-		return fmt.Errorf("an image is scaled to %dx%d px, too large", box.Dx(), box.Dy())
+		xdraw.ApproxBiLinear.Scale(dst, box, tile, bounds, xdraw.Over, nil)
+		return nil
 	}
 	xdraw.CatmullRom.Scale(dst, box, tile, bounds, xdraw.Over, nil)
 	return nil
