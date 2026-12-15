@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[611 supported sites](#supported-sites)**, from big aggregators to small
+- **[605 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -344,7 +344,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 611 supported sites</b></summary>
+<summary><b>Show all 605 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -374,7 +374,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [apenasuma-fa.blogspot.com](https://apenasuma-fa.blogspot.com) | Portuguese | 2026-11-30 |
 | [apollcomics.es](https://apollcomics.es) | Spanish | 2026-12-15 |
 | [aquamanga.io](https://aquamanga.io) | English, manhua | 2026-12-02 |
-| [aquareader.org](https://aquareader.org) | English | ❌ failing since 2026-11-29 (checked 2026-12-15) |
 | [arbxcomix.com](https://arbxcomix.com) | Arabic, mostly NSFW | 2026-12-07 |
 | [archiviumbar.com](https://archiviumbar.com) | Spanish | 2026-12-15 |
 | [arcurafansub.com](https://arcurafansub.com) \* | Turkish | 2026-12-15 |
@@ -390,7 +389,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [asurascans.com](https://asurascans.com) | Asura Scans, former asuratoon.com | 2026-12-07 |
 | [athreascans.com](https://athreascans.com) | English | 2026-12-15 |
 | [atsu.moe](https://atsu.moe) | Atsumaru | 2026-12-07 |
-| [auntmanhwa.com](https://auntmanhwa.com) | English, mostly NSFW | ❌ failing since 2026-11-09 (checked 2026-12-15) |
 | [aurorascans.com](https://aurorascans.com) | redirects to qimanga.com | 2026-12-07 |
 | [azorafly.com](https://azorafly.com) | Azorafly, Arabic | 2026-12-07 |
 | [bacakomik.my](https://bacakomik.my) | Indonesian | 2026-12-15 |
@@ -402,7 +400,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [bigcomics.jp](https://bigcomics.jp) | Japanese, Big Comics (Comici) | 2026-12-15 |
 | [bigsolo.org](https://bigsolo.org) |  | 2026-10-15 |
 | [blackcloveronline.com](https://blackcloveronline.com) | Black Clover | 2026-12-15 |
-| [bluesolo.org](https://bluesolo.org) | Blue Solo, French scantrad | ❌ failing since 2026-12-07 (checked 2026-12-07) |
 | [bokunohero-academia.online](https://bokunohero-academia.online) | English, single series | 2026-12-07 |
 | [boruto2bluevortex.com](https://boruto2bluevortex.com) | English, single series | 2026-12-07 |
 | [bunmanga.com](https://bunmanga.com) | English | 2026-12-07 |
@@ -458,7 +455,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [doujindistrict.com](https://doujindistrict.com) | English, mostly NSFW | 2026-12-07 |
 | [doujinmoon.com](https://doujinmoon.com) | Thai, mostly NSFW | 2026-12-15 |
 | [doujinx-h.com](https://doujinx-h.com) | Thai, mostly NSFW | 2026-12-07 |
-| [dragonballmangaa.com](https://dragonballmangaa.com) | Dragon Ball Super | ❌ failing since 2026-11-09 (checked 2026-12-15) |
 | [dragonballsupermanga.com](https://dragonballsupermanga.com) | English, single series, use a chapter URL | 2026-12-07 |
 | [dragontea.ink](https://dragontea.ink) \* |  | 2026-12-15 |
 | [dragontranslation.org](https://dragontranslation.org) | Spanish, mostly NSFW | 2026-12-07 |
@@ -547,7 +543,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [joilmang.com](https://joilmang.com) \* | Russian | 2026-11-29 |
 | [jojolandsmanga.com](https://jojolandsmanga.com) | The JoJoLands | 2026-11-30 |
 | [jujutsukaisenmanga.pro](https://jujutsukaisenmanga.pro) | Jujutsu Kaisen | 2026-11-30 |
-| [kaijuno8chapters.com](https://kaijuno8chapters.com) | English, single series | ❌ failing since 2026-11-02 (checked 2026-12-15) |
 | [kaijunochapter.com](https://kaijunochapter.com) | English, single series | 2026-11-30 |
 | [kaliscan.org](https://kaliscan.org) | English, mostly NSFW | 2026-11-30 |
 | [kansai.mag-garden.co.jp](https://kansai.mag-garden.co.jp) | Japanese, Mag Garden Kansai (Comici) | 2026-12-15 |
@@ -754,7 +749,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [nhaduong.com](https://nhaduong.com) | Vietnamese | 2026-12-07 |
 | [niji-translations.com](https://niji-translations.com) | Niji, Arabic, yuri | 2026-12-15 |
 | [ninjacomics.xyz](https://ninjacomics.xyz) | Portuguese | 2026-12-15 |
-| [nirvanamanga.com](https://nirvanamanga.com) | Turkish | ❌ failing since 2026-11-09 (checked 2026-12-15) |
 | [nocfsb.com](https://nocfsb.com) | Portuguese, mostly NSFW | 2026-12-07 |
 | [nonafansub.com](https://nonafansub.com) | Turkish, NSFW | ❌ failing since 2026-11-23 (checked 2026-12-15) |
 | [noranofansub.com](https://www.noranofansub.com) | NoraNoFansub, Spanish | 2026-12-15 |

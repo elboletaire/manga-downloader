@@ -248,7 +248,6 @@ grabber: \
 	grabber/apenasumafa \
 	grabber/apothecary \
 	grabber/aquamanga \
-	grabber/aquareader \
 	grabber/arbxcomix \
 	grabber/arhentai \
 	grabber/arlas \
@@ -266,7 +265,6 @@ grabber: \
 	grabber/bigsolo \
 	grabber/blackcloveronline \
 	grabber/bluelockmanga \
-	grabber/bluesolo \
 	grabber/bokunoheroacademia \
 	grabber/booklista \
 	grabber/boruto2bluevortex \
@@ -309,7 +307,6 @@ grabber: \
 	grabber/divascans \
 	grabber/doujindesu \
 	grabber/doujinxh \
-	grabber/dragonballmangaa \
 	grabber/dragonballsupermanga \
 	grabber/dragontranslation \
 	grabber/drakecomic \
@@ -370,7 +367,6 @@ grabber: \
 	grabber/jujutsukaisenmanga \
 	grabber/jujutsukaisenonline \
 	grabber/kaijimanga \
-	grabber/kaijuno8chapters \
 	grabber/kaijunochapter \
 	grabber/kaliscan \
 	grabber/kamisama \
@@ -703,8 +699,6 @@ grabber/aurorascans:
 # deduped), so this target also exercises the 下一頁 part-following logic.
 grabber/baozimh:
 	go run . https://www.twmanga.com/comic/zhihuojintiandelunhuiqishi-leehyunminiankanara 100
-grabber/bluesolo:
-	go run . https://bluesolo.org/comics/frieren 147
 # single-manga WordPress site, rotating wN. subdomains; use a chapter slightly
 # behind the newest to keep the target stable as new chapters release
 grabber/chainsawman:
@@ -873,9 +867,6 @@ grabber/blackcloveronline:
 
 grabber/chainsawmannmanga:
 	go run . https://chainsawmannmanga.com/chainsaw-man-manga-chapter-100/ 100
-
-grabber/dragonballmangaa:
-	go run . https://dragonballmangaa.com/category/all-chapters/ 10
 
 grabber/jujutsukaisenmanga:
 	go run . https://jujutsukaisenmanga.pro/jujutsu-kaisen-chapter-100/ 100
@@ -1350,8 +1341,6 @@ grabber/smuglo:
 	go run . https://manga.smuglo.li/series/aikatsu-secret-story/ 4
 
 # Madara sites matched by the generic Tcb grabber (same ajax/chapters endpoint)
-grabber/aquareader:
-	go run . https://aquareader.org/manga/reality-quest/reality-quest/ 227
 grabber/lovesjane:
 	go run . https://lovesjane.site/manga/confession-agent/ 31
 grabber/manhwa68:
@@ -1450,7 +1439,6 @@ grabber/html: \
 	grabber/asterscans \
 	grabber/asura \
 	grabber/athreascans \
-	grabber/auntmanhwa \
 	grabber/bacakomik \
 	grabber/bananascans \
 	grabber/blmangafree \
@@ -1586,7 +1574,6 @@ grabber/html: \
 	grabber/nekoproject \
 	grabber/ngomik \
 	grabber/nifteam \
-	grabber/nirvanamanga \
 	grabber/nocfsb \
 	grabber/nonafansub \
 	grabber/noranofansub \
@@ -2142,8 +2129,6 @@ grabber/nekoproject:
 	go run . https://nekoproject.org/manga/daija-ni-totsuida-musume/ 21
 grabber/ngomik:
 	go run . https://02.ngomik.cc/manga/magic-emperor/ 462
-grabber/nirvanamanga:
-	go run . https://nirvanamanga.com/manga/operation-true-love/ 54
 grabber/nocfsb:
 	go run . https://nocfsb.com/manga/zona-0-restart/ 34
 grabber/noromax02:
@@ -2293,9 +2278,6 @@ grabber/4porncomic:
 grabber/arcurafansub:
 	go run . --browser-visible https://arcurafansub.com/manga/a-ghostly-song/ 24
 
-grabber/auntmanhwa:
-	go run . https://auntmanhwa.com/manhwa/milk-my-strawberries-uncensored/ 30
-
 grabber/bacakomik:
 	go run . https://bacakomik.my/komik/883432-eleceed/ 212
 
@@ -2433,9 +2415,6 @@ grabber/inkapk:
 
 grabber/jujutsukaisenonline:
 	go run . https://w28.jujutsukaisen-online.com/ 150
-
-grabber/kaijuno8chapters:
-	go run . https://kaijuno8chapters.com/ 13
 
 grabber/lectordarkroomfansub:
 	go run . https://lector-darkroomfansub.blogspot.com/2023/03/hosaka-san-to-miyoshi-kun.html 8

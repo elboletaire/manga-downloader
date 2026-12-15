@@ -195,8 +195,8 @@ func TestToivoLiteChapterList(t *testing.T) {
 const toivoLiteUnnumberedListHTML = `<!doctype html>
 <html><body>
 <div id="Chapters_List"><div class="ceo_latest_comics_widget"><ul>
-  <li><a href="https://kaijuno8chapters.com/manga/kaiju-no-8-chapter-26/">Kaiju no 8, Chapter 26</a></li>
-  <li><a href="https://kaijuno8chapters.com/manga/kaiju-no-8-ex-kaiju-no-8-manga-online/">Kaiju no 8 Ex &#8211; Kaiju no 8 Manga Online</a></li>
+  <li><a href="https://example.com/manga/kaiju-no-8-chapter-26/">Kaiju no 8, Chapter 26</a></li>
+  <li><a href="https://example.com/manga/kaiju-no-8-ex-kaiju-no-8-manga-online/">Kaiju no 8 Ex &#8211; Kaiju no 8 Manga Online</a></li>
   <li><a href="https://w30.read-tokyorevengers.com/manga/chapter-204-give-me-a-hand/">Tokyo Manji Revengers 204: Give Me a Hand</a></li>
   <li><a href="https://w28.jujutsukaisen-online.com/manga/jujutsu-kaisen-modulo-chapter-25/">Jujutsu Kaisen Modulo &#8211; Chapter 25</a></li>
   <li><a href="https://w30.read-tokyorevengers.com/manga/tokyo-manji-revengers-chapter-12-1-extra-zero/">Tokyo Manji Revengers &#8211; Chapter 12.1 Extra Zero</a></li>
