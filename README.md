@@ -364,7 +364,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [allporncomic.io](https://allporncomic.io) | English, mostly NSFW | 2026-12-15 |
 | [amangaplanet.com.tr](https://www.amangaplanet.com.tr) | Turkish | 2026-12-15 |
 | [anikiga.com](https://anikiga.com) | Turkish | 2026-12-15 |
-| [anime-sama.to](https://anime-sama.to) | French, also English editions; each scan edition (specials, colour) has its own URL | ❌ failing since 2026-12-15 (checked 2026-12-15) |
+| [anime-sama.tv](https://anime-sama.tv) | French, also English editions; each scan edition (specials, colour) has its own URL; former anime-sama.to | ❌ failing since 2026-12-15 (checked 2026-12-15) |
 | [animeallstar1.com](https://www.animeallstar1.com) | AnimeAllStar, Spanish | 2026-11-30 |
 | [animeallstar30.com](https://animeallstar30.com) | AnimeAllStar, Spanish | 2026-12-15 |
 | [animeshinigami.com](https://www.animeshinigami.com) | Italian | 2026-12-15 |
