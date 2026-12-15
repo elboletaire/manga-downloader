@@ -8,6 +8,42 @@ import (
 	"testing"
 )
 
+func TestTeamshadowiTestRewritesOldHost(t *testing.T) {
+	cases := []struct {
+		input string
+		want  string
+	}{
+		{"https://team-shadowi.com/read/the-regressed-mercenary-has-a-plan/109", "https://www.teamshadowi.org/read/the-regressed-mercenary-has-a-plan/109"},
+		{"https://www.team-shadowi.com/series/the-regressed-mercenary-has-a-plan?x=1#p", "https://www.teamshadowi.org/series/the-regressed-mercenary-has-a-plan"},
+		{"https://www.teamshadowi.org/series/the-regressed-mercenary-has-a-plan", "https://www.teamshadowi.org/series/the-regressed-mercenary-has-a-plan"},
+	}
+
+	for _, c := range cases {
+		ts := &Teamshadowi{Grabber: &Grabber{URL: c.input}}
+		ok, err := ts.Test()
+		if err != nil || !ok {
+			t.Errorf("Test(%q) = %v, %v; want true, nil", c.input, ok, err)
+		}
+		if ts.URL != c.want {
+			t.Errorf("Test(%q) rewrote URL to %q, want %q", c.input, ts.URL, c.want)
+		}
+	}
+}
+
+func TestTeamshadowiTestRejectsOtherHosts(t *testing.T) {
+	for _, input := range []string{
+		"https://other.site/?ref=teamshadowi.org",
+		"https://teamshadowi.org.evil.example/series/the-regressed-mercenary-has-a-plan",
+		"https://team-shadowi.com.evil.example/read/the-regressed-mercenary-has-a-plan/109",
+	} {
+		ts := &Teamshadowi{Grabber: &Grabber{URL: input}}
+		ok, err := ts.Test()
+		if err != nil || ok {
+			t.Errorf("Test(%q) = %v, %v; want false, nil", input, ok, err)
+		}
+	}
+}
+
 func TestTeamshadowiResolveSeriesURL(t *testing.T) {
 	cases := []struct {
 		input string
@@ -23,6 +59,9 @@ func TestTeamshadowiResolveSeriesURL(t *testing.T) {
 		{"https://team-shadowi.com/series/the-regressed-mercenary-has-a-plan", "https://team-shadowi.com/series/the-regressed-mercenary-has-a-plan"},
 		// unrelated paths unchanged
 		{"https://team-shadowi.com/browse", "https://team-shadowi.com/browse"},
+		{"https://www.teamshadowi.org/read/the-regressed-mercenary-has-a-plan/109", "https://www.teamshadowi.org/series/the-regressed-mercenary-has-a-plan"},
+		{"https://teamshadowi.org/read/the-regressed-mercenary-has-a-plan/109?foo=1", "https://teamshadowi.org/series/the-regressed-mercenary-has-a-plan"},
+		{"https://www.teamshadowi.org/series/the-regressed-mercenary-has-a-plan", "https://www.teamshadowi.org/series/the-regressed-mercenary-has-a-plan"},
 	}
 
 	for _, c := range cases {
@@ -87,10 +126,13 @@ func TestTeamshadowiLinkedID(t *testing.T) {
 	}
 	const series = "/read/the-regressed-mercenary-has-a-plan/"
 	cases := map[string]string{
-		"https://team-shadowi.com" + series + "110":                          series + "110",
-		"https://team-shadowi.com" + series + "110/":                         series + "110",
-		"https://www.team-shadowi.com" + series + "2?x=1#p":                  series + "2",
-		"https://team-shadowi.com/series/the-regressed-mercenary-has-a-plan": "",
+		"https://team-shadowi.com" + series + "110":                             series + "110",
+		"https://team-shadowi.com" + series + "110/":                            series + "110",
+		"https://www.team-shadowi.com" + series + "2?x=1#p":                     series + "2",
+		"https://team-shadowi.com/series/the-regressed-mercenary-has-a-plan":    "",
+		"https://www.teamshadowi.org" + series + "110":                          series + "110",
+		"https://teamshadowi.org" + series + "2/?x=1":                           series + "2",
+		"https://www.teamshadowi.org/series/the-regressed-mercenary-has-a-plan": "",
 	}
 	for link, want := range cases {
 		ts := &Teamshadowi{Grabber: &Grabber{URL: link, link: link, Settings: &Settings{}}, data: data}

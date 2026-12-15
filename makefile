@@ -377,7 +377,6 @@ grabber: \
 	grabber/kansai \
 	grabber/kaynscan \
 	grabber/kazokuden \
-	grabber/kencomics \
 	grabber/keroscans \
 	grabber/kimicomi \
 	grabber/klikmanga \
@@ -540,7 +539,6 @@ grabber: \
 	grabber/tankouhentai \
 	grabber/tarotscans \
 	grabber/tcb \
-	grabber/templetoons \
 	grabber/thebeginningaftertheendmanga \
 	grabber/thebluelock \
 	grabber/thegirlfromrandomchatting \
@@ -668,7 +666,7 @@ grabber/manhwagalaxy:
 grabber/mgeko:
 	go run . https://www.mgeko.cc/manga/solo-leveling-mg1/ 198
 grabber/mangaball:
-	go run . https://mangaball.com/title-detail/baki-gaiden-shin-chiharu-6a5ffe5d90273b5b995225d2/ 1
+	go run . https://mangaball.net/title-detail/baki-gaiden-shin-chiharu-6a5ffe5d90273b5b995225d2/ 1
 grabber/mangadot:
 	go run . https://mangadot.net/manga/229 112
 # the site's JSON API; a mid-series chapter of a finished series
@@ -756,7 +754,7 @@ grabber/readsnk:
 	go run . https://ww12.readsnk.com/manga/shingeki-no-kyojin/ 139
 
 grabber/readsololeveling:
-	go run . https://ww4.readsololeveling.org/manga/solo-leveling-ragnarok/ 40
+	go run . https://ww5.readsololeveling.org/series/OnSYBIWKqQkHjInP8nUAwuy6/solo-leveling-ragnarok-novel 40
 
 grabber/scaninmortal:
 	go run . https://scan-inmortal.com/mg/en-kunlun-vive-un-dragon/ 18
@@ -787,7 +785,7 @@ grabber/mangasushi:
 	go run . https://mangasushi.org/manga/lonely-attack-on-the-different-world/ 324
 # Madara under /read-N/ (not /manga/), matched by the generic Tcb grabber
 grabber/mangaowl:
-	go run . https://mangaowl.io/read-1/beyond-the-limit/ 1
+	go run . https://mangaowl.io/read-1/serpent-ancestor/ 100
 # more Madara sites, matched by the generic Tcb grabber (no code changes)
 grabber/mangaisekaithai:
 	go run . https://www.mangaisekaithai.net/manga/isekai-koushoku-musou-roku-isekai-tensei-no-chie-to-chikara-wo-tada-hitasura-xxxx-suru-tame-ni-tsukau/ 58.1
@@ -826,7 +824,7 @@ grabber/anikiga:
 grabber/apollcomics:
 	go run . https://apollcomics.es/manga/las-manos-sanadoras-del-doctor/ 40-41
 grabber/fbsquadx:
-	go run . https://fbsquadx.com/manga/minmotion-syndrome/ 60-61
+	go run . https://squadxfbs.com/manga/minmotion-syndrome/ 60-61
 grabber/kombatch:
 	go run . https://kombatch.cc/manga/secret-class/ 318-319
 grabber/mundomanhwa:
@@ -847,7 +845,7 @@ grabber/tortugaceviri:
 # Its markup is a customized Madara theme, matched by the existing Tcb
 # grabber with zero new code.
 grabber/mangalivre:
-	go run . https://mangalivre.to/manga/chainsaw-man-pt-br/ 232
+	go run . https://mangalivre.to/manga/gachiakuta-ptbr/ 171
 # tritinia.org is a plain Madara wordpress site, already matched by the
 # generic Tcb grabber (no new code needed)
 grabber/tritinia:
@@ -1046,8 +1044,8 @@ grabber/fmteam:
 # each scan edition (scan, scan_special, ...) and language (vf, va) is its own URL;
 # specials go through the same JSON endpoint, 25.5 is a short 6-page special
 grabber/animesama:
-	go run . https://anime-sama.to/catalogue/chainsaw-man/scan/vf/ 100
-	go run . https://anime-sama.to/catalogue/chainsaw-man/scan_special/vf/ 25.5
+	go run . https://anime-sama.tv/catalogue/chainsaw-man/scan/vf/ 100
+	go run . https://anime-sama.tv/catalogue/chainsaw-man/scan_special/vf/ 25.5
 # note: the newest 1-2 chapters can be "early access" (locked behind coins),
 # pick a chapter a bit behind the tip if this starts 404ing on pages
 grabber/genztoon:
@@ -1157,7 +1155,7 @@ grabber/mangatimesquare:
 # uses a real (headless) browser: the site is behind a cloudflare challenge
 # that plain HTTP gets a 403 on; the series' payload is in the rendered page
 grabber/teamshadowi:
-	go run . https://www.team-shadowi.com/series/the-regressed-mercenary-has-a-plan 98
+	go run . https://www.teamshadowi.org/series/the-regressed-mercenary-has-a-plan 98
 grabber/taiyo:
 	go run . https://taiyo.moe/media/000bdf97-407f-4ca8-95a1-ee2a3114e73a 82
 grabber/stonescape:
@@ -1173,12 +1171,12 @@ grabber/pornhwareader:
 # its chapter API serves headless browsers a captcha, so it opens a visible window
 grabber/comix:
 	go run . https://comix.li/title/e1wlg-the-scandal-maker-has-returned 24
-# uses a real (headless) browser: the whole site sits behind a cloudflare
-# Turnstile challenge that plain HTTP is redirected to, and headless clears it
-# in a few seconds; the reader's page list is in the RSC payload, and the
-# images then download over plain HTTP. No --browser-visible needed.
+# uses a visible browser window: the whole site sits behind a cloudflare
+# Turnstile challenge that only a visible window clears (RequireVisible in
+# plainhtmlbrowser.go), so headless fails; the page list is in the RSC payload,
+# and the images then download over plain HTTP.
 grabber/templetoons:
-	go run . https://templetoons.com/comic/bl-antidote 88
+	go run . https://templecomic.com/comic/bl-antidote 88
 # reader route 403s cloudflare on direct navigation, but not through the
 # app's own client-side (SPA) routing, which is what the grabber uses; no
 # --browser-visible needed, the challenge is never actually triggered
@@ -1205,6 +1203,7 @@ grabber/browser: \
 	grabber/japscan \
 	grabber/joilmang \
 	grabber/kappabeast \
+	grabber/kencomics \
 	grabber/lectorxd \
 	grabber/linkmanga \
 	grabber/mangakakalot \
@@ -1219,6 +1218,7 @@ grabber/browser: \
 	grabber/setsuscans \
 	grabber/sushiscan \
 	grabber/teamshadowi \
+	grabber/templetoons \
 	grabber/toongod \
 	grabber/toonily \
 	grabber/toonx \
@@ -1390,7 +1390,7 @@ grabber/scanpinkrosa:
 grabber/keroscans:
 	go run . https://keroscans.net/series/comic/my-beloved-daughter-is-a-villainess 10
 grabber/kencomics:
-	go run . https://kencomics.com/series/till-i-send-you-to-hell 65
+	go run . https://kencomics.com/manga/till-i-send-you-to-hell 65
 grabber/toongodcc:
 	go run . https://toongod.cc/webtoon/yuan-zun/ 5
 grabber/hentai20lol:
@@ -2175,7 +2175,7 @@ grabber/singmanga:
 grabber/slowmanga:
 	go run . https://www.slowmanga.net/manga/eternally-regressing-knight/ 108
 grabber/speedmanga:
-	go run . https://speed-manga.net/manga/the-eternal-supreme/ 257
+	go run . https://speed-manga.com/manga/the-eternal-supreme/ 257
 grabber/tanukimanga:
 	go run . https://www.tanuki-manga.net/manga/magic-emperor/ 459
 grabber/tilkiscans:
@@ -2343,13 +2343,13 @@ grabber/merlinshoujo:
 	go run . https://merlinshoujo.com/manga/akademinin-onur-ogrencisi/ 63
 
 grabber/mhscans:
-	go run . https://mhscans.com/comics/mhscans-el-maestro-de-la-mazmorra/ 88
+	go run . https://mhscans.com/comics/el-maestro-de-la-mazmorra 88
 
 grabber/myreadingcomic:
 	go run . https://myreadingcomic.com/comic/wireless-onahole/ 63
 
 grabber/narasininja:
-	go run . https://narasininja.net/komik/one-piece 611
+	go run . https://narasininja.net/komik/one-piece 1150
 
 grabber/novelcrow:
 	go run . https://novelcrow.com/comic/forbidden-fruits-tal3s-of-debauchery/ 5
@@ -2592,15 +2592,15 @@ SMOKE_RESULTS ?= smoke-results.txt
 # targets CI can't run, so they stay out of the rotation (check them locally)
 SMOKE_EXCLUDE =
 # 403 from GitHub's runners, while residential connections work
-SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline
+SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline chikari ikuhentai mangakulesi tenshimanga sxfmanga
 # Cloudflare-blocked, or rate-limited hard (429, or the app API)
 SMOKE_EXCLUDE += mangitto mangaplus
 # 429, reset, 530, a non-blog page or a stalled origin from GitHub's runners, while they pass locally
 SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legionscans asialotuss mangastep ecchidoujin
 # Blogger answers GitHub's runners with 429s
-SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga
+SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga shadowceviri yokaiteam
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
-SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga
+SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)
