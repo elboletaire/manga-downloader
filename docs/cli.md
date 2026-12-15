@@ -416,6 +416,11 @@ JPEG, PNG and GIF pages are never re-encoded by `--convert-images`. If a page
 fails to convert, it's kept as it was and a warning is shown, so the rest of the
 chapter isn't lost.
 
+Some sites serve a page as an SVG file that only stacks image tiles. Such a page
+is always flattened into one JPEG at `--jpeg-quality`, in every format, even
+with `--convert-images none`. An SVG holding anything else (drawings, text,
+linked files) is kept as it is with a warning, and nothing is fetched from it.
+
 `--compress` is for file size instead: it re-encodes JPEG, PNG, WebP and AVIF
 pages to JPEG, but only when the JPEG comes out smaller, and keeps the original
 otherwise (flat artwork is often smaller as a PNG). GIF pages are left alone,
@@ -442,7 +447,7 @@ warning.
 > The AVIF decoder is embedded as WebAssembly, so you don't need to install any
 > system library. It's slower on the 32-bit builds (`linux-386` and
 > `windows-32bit-legacy`), so use `--convert-images none` there if speed
-> matters.
+> matters. A page served as an SVG still has its AVIF tiles decoded there.
 
 ## Skipping pages
 

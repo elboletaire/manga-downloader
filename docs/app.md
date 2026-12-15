@@ -52,7 +52,9 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    together). Under *Pages*, *Convert to JPEG* ticks *AVIF* (on by default,
    and always on for EPUB, since readers can't show it) and *WebP* (both *AVIF*
    and *WebP* are always on for PDF), and
-   *Compress pages* saves a page as JPEG when that makes it smaller. *Skip
+   *Compress pages* saves a page as JPEG when that makes it smaller (a page
+   served as an SVG of image tiles is always flattened to JPEG, with no control
+   for it). *Skip
    pages* drops positions from every chapter (`2`, or `-1` for the last page).
    Under *Advanced* are the *Filename template*, the *JPEG quality* of every
    page saved as JPEG, *Chapters at once* (1 to 5, default 5), *Pages at once*
