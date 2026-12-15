@@ -389,11 +389,9 @@ func titleBeyondNumber(title string, number float64) string {
 
 // namePages names a chapter's pages sequentially (000.jpg, 001.png, ...),
 // restarting at 000 for each call, with extensions detected from the image
-// bytes. An SVG page is flattened to JPEG at quality (see rasterizeSVG), and
-// pages in always or whenSmaller (see pageFormats) are transcoded to JPEG
-// first, so e-readers that can't render AVIF (or WebP) still get a readable
-// archive. format is the output format: an EPUB leaves out the pages it can't
-// show, and ArchiveEPUB warns about each of them.
+// bytes. SVG pages are flattened to JPEG, and pages in always or whenSmaller
+// (see pageFormats) are transcoded, so e-readers get formats they can show.
+// format is the output format; ArchiveEPUB leaves out and warns about the rest.
 func namePages(pages []*downloader.File, always, whenSmaller grabber.ConvertFormats, quality int, format string) []File {
 	named := make([]File, len(pages))
 	for i, page := range pages {

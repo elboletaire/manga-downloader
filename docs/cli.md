@@ -447,7 +447,8 @@ warning.
 > The AVIF decoder is embedded as WebAssembly, so you don't need to install any
 > system library. It's slower on the 32-bit builds (`linux-386` and
 > `windows-32bit-legacy`), so use `--convert-images none` there if speed
-> matters. A page served as an SVG still has its AVIF tiles decoded there.
+> matters. Even with `--convert-images none`, an SVG page's AVIF tiles are still
+> decoded, since the page is flattened to JPEG.
 
 ## Skipping pages
 

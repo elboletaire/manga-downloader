@@ -28,12 +28,21 @@ const (
 	xmlNamespace   = "http://www.w3.org/XML/1998/namespace"
 )
 
-// Guards, checked before anything is allocated, so a hostile page can't make
-// the packer hold more than about 160 MB of pixels for its canvas or tiles.
+// Guards, checked before anything is allocated. The canvas is 4 bytes a pixel
+// (160 MB at the cap) and the tiles up to 8 (AVIF decodes to RGBA64), so about
+// 320 MB; scaling also needs 32 bytes a pixel of temporary buffer.
 const (
 	svgMaxSide     = 65535 // JPEG's own limit on each side
 	svgMaxPixels   = 40_000_000
 	svgMaxElements = 256 // image and use elements
+	svgMaxNodes    = 10_000
+	svgMaxDepth    = 32
+	// svgMaxScaleWork caps a scaled box times its tile's side, which sizes
+	// CatmullRom's temporary buffer: 32 bytes an entry, 160 MB at the cap
+	svgMaxScaleWork = svgMaxPixels / 8
+	// svgMaxPainted caps the box area painted over all images, so repeated
+	// draws can't keep the packer busy
+	svgMaxPainted = 4 * svgMaxPixels
 	// svgMaxCoord bounds the canvas coordinates of a placed image, so the
 	// conversion to int can't overflow; anything past it isn't on the canvas
 	svgMaxCoord = 4 * svgMaxSide
@@ -128,9 +137,9 @@ type svgNode struct {
 // instructions, comments and directives are skipped, which with the strict
 // decoder means no entity is expanded and no DTD is read.
 func parseSVG(data []byte) (*svgNode, error) {
-	d := xml.NewDecoder(bytes.NewReader(data))
+	p := &svgParser{d: xml.NewDecoder(bytes.NewReader(data))}
 	for {
-		tok, err := d.Token()
+		tok, err := p.d.Token()
 		if err != nil {
 			return nil, fmt.Errorf("reading the svg: %w", err)
 		}
@@ -138,22 +147,28 @@ func parseSVG(data []byte) (*svgNode, error) {
 			if start.Name.Space != svgNamespace || start.Name.Local != "svg" {
 				return nil, fmt.Errorf("root element is <%s>, not an svg", start.Name.Local)
 			}
-			return parseSVGElement(d, start, true)
+			return p.element(start, true, 0)
 		}
 	}
 }
 
-// parseSVGElement reads start and its content, validating each element and
-// attribute. It returns nil for title, desc and metadata, whose content is
-// skipped unread.
-func parseSVGElement(d *xml.Decoder, start xml.StartElement, root bool) (*svgNode, error) {
+// svgParser counts the elements it reads, so the node cap holds for the page.
+type svgParser struct {
+	d     *xml.Decoder
+	nodes int
+}
+
+// element reads start and its content, validating each element and attribute,
+// at the given depth below the root. It returns nil for title, desc and
+// metadata, whose content is skipped unread.
+func (p *svgParser) element(start xml.StartElement, root bool, depth int) (*svgNode, error) {
 	if start.Name.Space != svgNamespace {
 		return nil, fmt.Errorf("element <%s> is not in the SVG namespace", start.Name.Local)
 	}
 	name := start.Name.Local
 	switch name {
 	case "title", "desc", "metadata":
-		return nil, d.Skip()
+		return nil, p.d.Skip()
 	case "svg":
 		if !root {
 			return nil, errors.New("nested <svg> is not supported")
@@ -161,6 +176,12 @@ func parseSVGElement(d *xml.Decoder, start xml.StartElement, root bool) (*svgNod
 	case "image", "use", "defs", "g":
 	default:
 		return nil, fmt.Errorf("unsupported element <%s>", name)
+	}
+	if depth > svgMaxDepth {
+		return nil, fmt.Errorf("elements nested deeper than %d", svgMaxDepth)
+	}
+	if p.nodes++; p.nodes > svgMaxNodes {
+		return nil, fmt.Errorf("more than %d elements", svgMaxNodes)
 	}
 
 	node := &svgNode{name: name, attrs: make(map[string]string, len(start.Attr))}
@@ -173,7 +194,7 @@ func parseSVGElement(d *xml.Decoder, start xml.StartElement, root bool) (*svgNod
 	}
 
 	for {
-		tok, err := d.Token()
+		tok, err := p.d.Token()
 		if err != nil {
 			return nil, fmt.Errorf("reading the svg: %w", err)
 		}
@@ -182,7 +203,7 @@ func parseSVGElement(d *xml.Decoder, start xml.StartElement, root bool) (*svgNod
 			if name == "image" || name == "use" {
 				return nil, fmt.Errorf("<%s> can't have children", name)
 			}
-			child, err := parseSVGElement(d, t, false)
+			child, err := p.element(t, false, depth+1)
 			if err != nil {
 				return nil, err
 			}
@@ -356,10 +377,11 @@ func (v svgView) rect(x, y, w, h float64) (image.Rectangle, error) {
 // svgRaster holds what painting needs: the view, the images by id, and the
 // tiles decoded so far, each decoded once however many times it's used.
 type svgRaster struct {
-	view   svgView
-	ids    map[string]*svgNode
-	tiles  map[*svgNode]image.Image
-	pixels int
+	view    svgView
+	ids     map[string]*svgNode
+	tiles   map[*svgNode]image.Image
+	pixels  int
+	painted int64
 }
 
 // paint draws n's descendants in document order onto dst. Anything inside
@@ -437,11 +459,19 @@ func (r *svgRaster) drawImage(dst *image.RGBA, el *svgNode, dx, dy float64) erro
 	if box.Empty() {
 		return nil
 	}
+	r.painted += int64(box.Dx()) * int64(box.Dy())
+	if r.painted > svgMaxPainted {
+		return fmt.Errorf("images are painted over more than %d px", svgMaxPainted)
+	}
 	if box.Dx() == bounds.Dx() && box.Dy() == bounds.Dy() {
 		draw.Draw(dst, box, tile, bounds.Min, draw.Over)
-	} else {
-		xdraw.CatmullRom.Scale(dst, box, tile, bounds, xdraw.Over, nil)
+		return nil
 	}
+	// checked by division, as the canvas is, so the products can't overflow
+	if box.Dx() > svgMaxScaleWork/bounds.Dy() || box.Dy() > svgMaxScaleWork/bounds.Dx() {
+		return fmt.Errorf("an image is scaled to %dx%d px, too large", box.Dx(), box.Dy())
+	}
+	xdraw.CatmullRom.Scale(dst, box, tile, bounds, xdraw.Over, nil)
 	return nil
 }
 

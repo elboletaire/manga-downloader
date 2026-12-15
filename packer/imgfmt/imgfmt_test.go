@@ -28,6 +28,7 @@ func TestSniff(t *testing.T) {
 		{"svg with a doctype", []byte(`<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg></svg>`), "svg"},
 		{"svg with a BOM", []byte("\xef\xbb\xbf \n<svg xmlns=\"http://www.w3.org/2000/svg\"/>"), "svg"},
 		{"svg tag with a longer name", []byte("<svgfoo></svgfoo>"), ""},
+		{"doctype naming a longer name", []byte("<!DOCTYPE svgfoo><svg/>"), ""},
 		{"html", []byte("<html><body></body></html>"), ""},
 		{"xml prolog only", []byte(`<?xml version="1.0"?>`), ""},
 		{"unterminated prolog", []byte(`<?xml version="1.0"`), ""},

@@ -55,10 +55,8 @@ func isAvif(data []byte) bool {
 	return bytes.Equal(brand, []byte("avif")) || bytes.Equal(brand, []byte("avis"))
 }
 
-// isSVG reports whether data opens with an SVG document: after an optional
-// BOM, whitespace, processing instructions and comments, either an <svg> tag
-// or a DOCTYPE naming svg. Only the first HeadSize bytes are looked at, so a
-// prolog longer than that is not recognised.
+// isSVG reports whether data opens with an SVG document, after a BOM, whitespace,
+// processing instructions and comments. Only the first HeadSize bytes are read.
 func isSVG(data []byte) bool {
 	if len(data) > HeadSize {
 		data = data[:HeadSize]
@@ -88,13 +86,18 @@ func isSVG(data []byte) bool {
 // isSVGOpener reports whether data starts with an <svg> tag or a <!DOCTYPE svg>
 // declaration, the two ways an SVG document can open.
 func isSVGOpener(data []byte) bool {
-	if len(data) >= len("<!DOCTYPE svg") && bytes.EqualFold(data[:len("<!DOCTYPE svg")], []byte("<!DOCTYPE svg")) {
-		return true
+	if n := len("<!DOCTYPE svg"); len(data) > n && bytes.EqualFold(data[:n], []byte("<!DOCTYPE svg")) {
+		return isTagEnd(data[n])
 	}
-	if len(data) <= len("<svg") || !bytes.HasPrefix(data, []byte("<svg")) {
-		return false
+	if n := len("<svg"); len(data) > n && bytes.HasPrefix(data, []byte("<svg")) {
+		return isTagEnd(data[n])
 	}
-	switch data[len("<svg")] {
+	return false
+}
+
+// isTagEnd reports whether c can follow an element name: whitespace, '>' or '/'.
+func isTagEnd(c byte) bool {
+	switch c {
 	case ' ', '\t', '\r', '\n', '>', '/':
 		return true
 	}

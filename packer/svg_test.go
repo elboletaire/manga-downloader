@@ -13,6 +13,7 @@ import (
 	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -256,6 +257,10 @@ func TestRasterizeRejects(t *testing.T) {
 		{"canvas area over the cap", svgPageOf(10000, 5000, fmt.Sprintf(`<image width="1" height="1" href="%s"/>`, tile)), "is over"},
 		{"tile header over the cap", svgPageOf(4, 4, fmt.Sprintf(`<image width="4" height="4" href="%s"/>`, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(huge))), "over the limits"},
 		{"too many elements", svgPageOf(4, 4, manyImages.String()), "image and use elements"},
+		{"too many nodes", svgPageOf(4, 4, strings.Repeat("<g/>", svgMaxNodes)), "more than 10000 elements"},
+		{"nesting past the limit", svgPageOf(4, 4, strings.Repeat("<g>", 1_500_000)+strings.Repeat("</g>", 1_500_000)), "nested deeper than 32"},
+		{"scaled box over the work cap", svgPageOf(1, 1, fmt.Sprintf(`<image x="-250000" width="500000" height="1" preserveAspectRatio="none" href="%s"/>`,
+			dataHref(pngBytes(t, solidImage(1, 100, red))))), "too large"},
 		{"no raster images", svgPageOf(4, 4, `<g id="empty"/>`), "no raster images"},
 		{"malformed xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg"><image></svg>`), "reading the svg"},
 		{"custom entity", []byte(`<!DOCTYPE svg [<!ENTITY e "x">]><svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><image width="4" height="4" id="&e;"/></svg>`), "reading the svg"},
@@ -273,6 +278,19 @@ func TestRasterizeRejects(t *testing.T) {
 				t.Errorf("error %q, want it to mention %q", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+// TestRasterizePaintedCap draws one tile over itself until the painted total
+// is refused. Each draw is in bounds and needs no scaling, so only the cap stops it.
+func TestRasterizePaintedCap(t *testing.T) {
+	tile := pngBytes(t, solidImage(2000, 2000, red))
+	body := fmt.Sprintf(`<defs><image id="t" width="2000" height="2000" href="%s"/></defs>`, dataHref(tile)) +
+		strings.Repeat(`<use href="#t"/>`, svgMaxElements-1)
+
+	_, err := rasterizeSVG(svgPageOf(2000, 2000, body), grabber.JPEGQualityDefault)
+	if err == nil || !strings.Contains(err.Error(), "painted over") {
+		t.Errorf("rasterizeSVG error %v, want the painted total refused", err)
 	}
 }
 
@@ -359,6 +377,14 @@ func TestArchivesTakeFlattenedSVG(t *testing.T) {
 	if pages != len(files) {
 		t.Errorf("EPUB reported %d pages, want %d", pages, len(files))
 	}
+	_, contents := readEPUB(t, epub)
+	for _, name := range []string{"OEBPS/images/0001.jpg", "OEBPS/images/0002.jpg"} {
+		if data, ok := contents[name]; !ok {
+			t.Errorf("EPUB has no %s", name)
+		} else if got := imgfmt.Sniff(data); got != "jpg" {
+			t.Errorf("EPUB %s sniffs as %q, want jpg", name, got)
+		}
+	}
 
 	pages = 0
 	pdf := filepath.Join(t.TempDir(), "book.pdf")
@@ -367,5 +393,12 @@ func TestArchivesTakeFlattenedSVG(t *testing.T) {
 	}
 	if pages != len(files) {
 		t.Errorf("PDF reported %d pages, want %d", pages, len(files))
+	}
+	data, err := os.ReadFile(pdf)
+	if err != nil {
+		t.Fatalf("reading the pdf: %v", err)
+	}
+	if got := strings.Count(string(data), "/Type /Page /Parent"); got != len(files) {
+		t.Errorf("PDF has %d pages, want %d", got, len(files))
 	}
 }
