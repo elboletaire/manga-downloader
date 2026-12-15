@@ -475,7 +475,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [euphoriascan.com](https://euphoriascan.com) | Portuguese | 2026-12-07 |
 | [evascans.net](https://evascans.net) | former evascans.org | 2026-12-07 |
 | [fanfox.net](https://fanfox.net) | Manga Fox | 2026-12-15 |
-| [fbsquadx.com](https://fbsquadx.com) | Fleur Blanche Scan, Spanish | ❌ failing since 2026-11-16 (checked 2026-12-15) |
 | [feelweb.jp](https://feelweb.jp) | Japanese, Feel Web (GigaViewer) | 2026-12-07 |
 | [fenixproject.website](https://fenixproject.website) | Portuguese | 2026-12-07 |
 | [fin-manga.com](https://www.fin-manga.com) | Thai, some NSFW | 2026-12-15 |
@@ -851,6 +850,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [speed-manga.net](https://speed-manga.net) | Thai | ❌ failing since 2026-11-09 (checked 2026-12-15) |
 | [springtoons.com](https://springtoons.com) | English, mostly NSFW, BL | 2026-12-15 |
 | [spyxfamilymanga.com](https://spyxfamilymanga.com) | English, single series, use a chapter URL | 2026-12-15 |
+| [squadxfbs.com](https://squadxfbs.com) | Fleur Blanche Scan, Portuguese, former fbsquadx.com | ❌ failing since 2026-11-16 (checked 2026-12-15) |
 | [stonescape.xyz](https://stonescape.xyz) |  | 2026-12-15 |
 | [studio.booklista.co.jp](https://studio.booklista.co.jp) | Japanese (Comici), mostly NSFW | 2026-12-15 |
 | [submanhwa.com](https://submanhwa.com) | Spanish | 2026-12-10 |

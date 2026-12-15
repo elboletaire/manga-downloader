@@ -826,7 +826,7 @@ grabber/anikiga:
 grabber/apollcomics:
 	go run . https://apollcomics.es/manga/las-manos-sanadoras-del-doctor/ 40-41
 grabber/fbsquadx:
-	go run . https://fbsquadx.com/manga/minmotion-syndrome/ 60-61
+	go run . https://squadxfbs.com/manga/minmotion-syndrome/ 60-61
 grabber/kombatch:
 	go run . https://kombatch.cc/manga/secret-class/ 318-319
 grabber/mundomanhwa:
