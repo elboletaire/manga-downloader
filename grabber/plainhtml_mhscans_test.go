@@ -115,6 +115,41 @@ func TestMhscansChapterList(t *testing.T) {
 	}
 }
 
+// TestMhscansFullSeriesPage checks that a series page already holding every
+// chapter, as the site now renders it, isn't listed twice when the walk reads
+// the /chapters fragments the same rows came from
+func TestMhscansFullSeriesPage(t *testing.T) {
+	series := mhscansFixture(t, "series.html")
+	chapters2 := mhscansFixture(t, "chapters-2.html")
+	chapters3 := mhscansFixture(t, "chapters-3.html")
+	full := strings.Replace(series, "</body></html>", chapters2+chapters3+"</body></html>", 1)
+	fragments := map[string]string{
+		"1": full,
+		"2": chapters2,
+		"3": chapters3,
+	}
+	srv, _ := mhscansServer(t, full, fragments, "")
+	m := NewPlainHTML(&Grabber{URL: srv.URL + "/comics/" + slugOf(full), Settings: &Settings{}})
+	if ok, err := m.Test(); err != nil || !ok {
+		t.Fatalf("Test() = %v, %v; want true", ok, err)
+	}
+
+	chapters, errs := m.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatalf("FetchChapters() errors = %v", errs)
+	}
+	if len(chapters) != 90 {
+		t.Fatalf("FetchChapters() = %d chapters, want 90", len(chapters))
+	}
+	ids := map[string]bool{}
+	for _, f := range chapters {
+		ids[f.(*PlainHTMLChapter).ID] = true
+	}
+	if len(ids) != 90 {
+		t.Errorf("FetchChapters() has %d distinct IDs, want 90", len(ids))
+	}
+}
+
 // TestMhscansRepeatedPageStops checks that without a usable X-Pages (none, 0 or
 // junk) the walk still ends at the first repeated page, with no duplicate rows
 func TestMhscansRepeatedPageStops(t *testing.T) {

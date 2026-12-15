@@ -722,9 +722,9 @@ var plainHTMLSelectors = []SiteSelector{
 		ChapterTitleStrip: `(?i)^Dandadan chapter \d+(\.\d+)?$`,
 		Image:             ".entry-content img",
 	},
-	// mhscans.com (Spanish): the series page renders only the newest 30
-	// chapters (ChaptersPath walks the rest); a paid row links to the login
-	// page, which marks it Locked.
+	// mhscans.com (Spanish): the series page may render only the newest 30
+	// chapters or all of them (ChaptersPath walks the rest, skipping rows
+	// already listed); a paid row links to the login page, which marks it Locked.
 	{
 		Title:             "h1",
 		Rows:              `a[data-chapter-label][href^="/leer/"], a[data-chapter-label][href^="/auth/login"]`,
@@ -1574,6 +1574,8 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 		idRe = regexp.MustCompile(m.site.IDRe)
 	}
 	lockedNumbers := m.islandLockedNumbers()
+	// a Paginated listing's later pages can repeat rows the first page holds
+	seen := map[string]bool{}
 	lists := []*goquery.Selection{m.rows}
 	if m.site.Paginated {
 		more, listErrs := m.listingPages()
@@ -1632,6 +1634,12 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 				// the ID is read before ChapterQuery is appended, so it never
 				// carries the query
 				id := releaseID(u, idRe)
+				if m.site.Paginated {
+					if seen[id] {
+						continue
+					}
+					seen[id] = true
+				}
 				// a row linking the page itself (href "#") is no release a link names
 				if link != "" && !pageHref(upload.href) {
 					if m.linkedID == "" && sameRelease(link, u, idRe) {
