@@ -259,6 +259,9 @@ func TestReaderChapterPageSlots(t *testing.T) {
 			if got := p.Headers["Accept"]; got != m.selector.PageAccept {
 				t.Errorf("page %s Accept = %q, want %q", p.URL, got, m.selector.PageAccept)
 			}
+			if got := p.Headers["Sec-Fetch-Dest"]; got != "image" {
+				t.Errorf("page %s Sec-Fetch-Dest = %q, want image", p.URL, got)
+			}
 		}
 	})
 

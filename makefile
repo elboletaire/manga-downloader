@@ -1178,7 +1178,7 @@ grabber/comix:
 # in a few seconds; the reader's page list is in the RSC payload, and the
 # images then download over plain HTTP. No --browser-visible needed.
 grabber/templetoons:
-	go run . https://templetoons.com/comic/bl-antidote 88
+	go run . https://templecomic.com/comic/bl-antidote 88
 # reader route 403s cloudflare on direct navigation, but not through the
 # app's own client-side (SPA) routing, which is what the grabber uses; no
 # --browser-visible needed, the challenge is never actually triggered
