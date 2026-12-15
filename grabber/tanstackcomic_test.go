@@ -4,7 +4,11 @@ package grabber
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"testing"
+
+	"github.com/elboletaire/manga-downloader/http"
 )
 
 // a series page's seroval stream, trimmed to the shape the site serializes:
@@ -404,5 +408,28 @@ func TestHivetoonsIsIdentified(t *testing.T) {
 	}
 	if _, ok := site.(*TanstackComic); !ok {
 		t.Fatalf("IdentifySite() = %T, want *TanstackComic", site)
+	}
+}
+
+// only a 403 is the Cloudflare challenge; other statuses and errors must not
+// start a browser (getPage also gates on the host, see NeedsVisible)
+func TestIsChallenge(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"403", &http.StatusError{Code: 403}, true},
+		{"wrapped 403", fmt.Errorf("fetch: %w", &http.StatusError{Code: 403}), true},
+		{"404", &http.StatusError{Code: 404}, false},
+		{"503", &http.StatusError{Code: 503}, false},
+		{"not a status error", errors.New("connection reset"), false},
+		{"no error", nil, false},
+	}
+
+	for _, c := range cases {
+		if got := isChallenge(c.err); got != c.want {
+			t.Errorf("isChallenge(%s) = %v, want %v", c.name, got, c.want)
+		}
 	}
 }

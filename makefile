@@ -347,7 +347,6 @@ grabber: \
 	grabber/hentaixyuri \
 	grabber/hhentai \
 	grabber/hijala \
-	grabber/hivetoons \
 	grabber/hniscantrad \
 	grabber/houseofotakusv2 \
 	grabber/hunlightcomics \
@@ -417,6 +416,7 @@ grabber: \
 	grabber/mangaparktv \
 	grabber/mangareadersite \
 	grabber/mangashelf \
+	grabber/mangaskai \
 	grabber/mangatodayfun \
 	grabber/mangatop \
 	grabber/mangazegra \
@@ -1021,7 +1021,7 @@ grabber/danke:
 # recognised by its series API, not its domain
 grabber/hachirumi:
 	go run . https://hachirumi.com/read/manga/a-boy-and-his-crossdressing-older-brother/ 1
-# chapter pages are hosted on imgchest.com, not bigsolo.org itself
+# pages come from the site's /data/reader JSON, served from cdn.bigsolo.org
 grabber/bigsolo:
 	go run . https://bigsolo.org/manga/wind-breaker 222
 # needs the site's cookie + proof-of-work handshake (see grabber/batcave.go)
@@ -1058,6 +1058,7 @@ grabber/kaynscan:
 # does the rest client-side), so the grabber reads the full list out of the
 # page's TanStack (seroval) data; use a chapter well behind that window so the
 # smoke run proves the embedded list is what's being read
+# opens a visible browser to pass Cloudflare, then reads over plain HTTP
 grabber/hivetoons:
 	go run . https://hivetoons.org/series/eleceed 200
 
@@ -1191,6 +1192,7 @@ grabber/browser: \
 	grabber/celestialmoonscan \
 	grabber/dragontea \
 	grabber/gaiatoon \
+	grabber/hivetoons \
 	grabber/japscan \
 	grabber/joilmang \
 	grabber/kappabeast \
@@ -1536,7 +1538,6 @@ grabber/html: \
 	grabber/mangapill \
 	grabber/mangaread \
 	grabber/mangareadz \
-	grabber/mangasorigines \
 	grabber/mangastep \
 	grabber/mangasusuku \
 	grabber/mangatellers \
@@ -1751,8 +1752,8 @@ grabber/dynastyscans:
 	go run . https://dynasty-scans.com/series/please_bully_me_miss_villainess 162
 grabber/mangaread:
 	go run . https://www.mangaread.org/manga/one-piece/ 1188
-grabber/mangasorigines:
-	go run . https://mangas-origines.fr/oeuvre/girl-crush/ 30-31
+grabber/mangaskai:
+	go run . https://mangaskai.com/manga/girl-crush/ 30-31
 # its image CDN caches random origin 404s, so pages opt into the cache-busting retry
 grabber/mangazin:
 	go run . https://mangazin.org/manga/the-cold-blooded-warrior/ 75-76
@@ -2571,7 +2572,7 @@ SMOKE_RESULTS ?= smoke-results.txt
 # targets CI can't run, so they stay out of the rotation (check them locally)
 SMOKE_EXCLUDE =
 # 403 from GitHub's runners, while residential connections work
-SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline chikari ikuhentai mangakulesi tenshimanga sxfmanga
+SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangaskai dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline chikari ikuhentai mangakulesi tenshimanga sxfmanga
 # Cloudflare-blocked, or rate-limited hard (429, or the app API)
 SMOKE_EXCLUDE += mangitto mangaplus
 # 429, reset, 530, a non-blog page or a stalled origin from GitHub's runners, while they pass locally

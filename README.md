@@ -398,7 +398,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [beyondtheataraxia.com](https://www.beyondtheataraxia.com) | Italian | 2026-12-07 |
 | [bibibi-comic.com](https://bibibi-comic.com) | Japanese (Comici) | 2026-12-15 |
 | [bigcomics.jp](https://bigcomics.jp) | Japanese, Big Comics (Comici) | 2026-12-15 |
-| [bigsolo.org](https://bigsolo.org) |  | 2026-10-15 |
+| [bigsolo.org](https://bigsolo.org) |  | 2026-12-15 |
 | [blackcloveronline.com](https://blackcloveronline.com) | Black Clover | 2026-12-15 |
 | [bokunohero-academia.online](https://bokunohero-academia.online) | English, single series | 2026-12-07 |
 | [boruto2bluevortex.com](https://boruto2bluevortex.com) | English, single series | 2026-12-07 |
@@ -521,7 +521,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [heros-web.com](https://heros-web.com) | Japanese, Hero's Web (Comici) | 2026-12-15 |
 | [hhentai.fr](https://hhentai.fr) | French, mostly NSFW | ❌ failing since 2026-11-29 (checked 2026-12-15) |
 | [hirayareads.com](https://hirayareads.com) | English | 2026-12-07 |
-| [hivetoons.org](https://hivetoons.org) | HiveToons, VoidScans | 2026-10-15 |
+| [hivetoons.org](https://hivetoons.org) \* | HiveToons, VoidScans | 2026-12-15 |
 | [hni-scantrad.net](https://hni-scantrad.net) | HNI-scantrad, French and English | 2026-12-07 |
 | [hotcabaretscan.com](https://hotcabaretscan.com) | Portuguese | 2026-12-15 |
 | [houseofotakusv2.xyz](https://houseofotakusv2.xyz) | Spanish | 2026-12-15 |
@@ -675,8 +675,8 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangaread.org](https://www.mangaread.org) |  | 2026-12-15 |
 | [mangareader.site](https://mangareader.site) | MangaReader, English | 2026-12-15 |
 | [mangareadz.com](https://www.mangareadz.com) | English | 2026-12-07 |
-| [mangas-origines.fr](https://mangas-origines.fr) | French | 2026-10-18 |
 | [mangashelf.co.il](https://mangashelf.co.il) | Hebrew | 2026-12-07 |
+| [mangaskai.com](https://mangaskai.com) | Mangas Kaï, French, former mangas-origines.fr | 2026-12-15 |
 | [mangaspa.nikkan-spa.jp](https://mangaspa.nikkan-spa.jp) | Japanese (Comici), mostly NSFW | 2026-12-15 |
 | [mangastep.com](https://mangastep.com) | Thai | 2026-12-15 |
 | [mangasushi.org](https://mangasushi.org) |  | 2026-12-15 |
