@@ -17,7 +17,7 @@ import (
 	"github.com/elboletaire/manga-downloader/notice"
 )
 
-// AnimeSama is a grabber for anime-sama.to. Each scan edition and language is its
+// AnimeSama is a grabber for anime-sama.tv. Each scan edition and language is its
 // own page, whose chapter list scans.js builds from a page-count endpoint and an
 // inline script; it's mirrored here without a browser.
 type AnimeSama struct {
@@ -90,10 +90,29 @@ var animeSamaArgUnescaper = strings.NewReplacer(`\"`, `"`, `\'`, `'`, `\\`, `\`)
 // animeSamaURLRe matches a catalogue URL on any of the site's mirrors
 var animeSamaURLRe = regexp.MustCompile(`(?i)^https?://(www\.)?anime-sama\.(to|tv|si|org)/catalogue/[^/?#]+`)
 
-// Test returns true if the URL is an anime-sama.to catalogue URL. It decides
-// from the URL alone.
+// Test returns true if the URL is an anime-sama catalogue URL, rewriting an
+// old mirror's URL to anime-sama.tv first: the old hosts redirect to a
+// transfer page, which has no edition to read.
 func (a *AnimeSama) Test() (bool, error) {
-	return animeSamaURLRe.MatchString(a.URL), nil
+	if !animeSamaURLRe.MatchString(a.URL) {
+		return false, nil
+	}
+	return true, a.moveURL()
+}
+
+// moveURL points an old mirror's URL at anime-sama.tv, keeping the path
+func (a *AnimeSama) moveURL() error {
+	uri, err := url.Parse(a.URL)
+	if err != nil {
+		return err
+	}
+	if strings.EqualFold(uri.Hostname(), "anime-sama.tv") {
+		return nil
+	}
+	uri.Scheme = "https"
+	uri.Host = "anime-sama.tv"
+	a.URL = uri.String()
+	return nil
 }
 
 // FetchTitle returns the edition's title

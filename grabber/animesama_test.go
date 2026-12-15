@@ -30,6 +30,23 @@ func TestAnimeSamaTest(t *testing.T) {
 			t.Errorf("Test(%q) = %v, want %v", tt.url, got, tt.want)
 		}
 	}
+
+	moved := []struct {
+		url, want string
+	}{
+		{"https://anime-sama.to/catalogue/chainsaw-man/scan/vf/", "https://anime-sama.tv/catalogue/chainsaw-man/scan/vf/"},
+		{"http://anime-sama.si/catalogue/chainsaw-man/", "https://anime-sama.tv/catalogue/chainsaw-man/"},
+		{"https://anime-sama.tv/catalogue/chainsaw-man/scan/vf/", "https://anime-sama.tv/catalogue/chainsaw-man/scan/vf/"},
+	}
+	for _, tt := range moved {
+		a := NewAnimeSama(&Grabber{URL: tt.url})
+		if _, err := a.Test(); err != nil {
+			t.Fatalf("Test(%q): %v", tt.url, err)
+		}
+		if a.URL != tt.want {
+			t.Errorf("Test(%q) moved the URL to %q, want %q", tt.url, a.URL, tt.want)
+		}
+	}
 }
 
 func TestAnimeSamaPath(t *testing.T) {
