@@ -71,16 +71,18 @@ func isChallenge(err error) bool {
 	return errors.As(err, &se) && se.Code == 403
 }
 
-// getPage returns the body of rawURL over plain HTTP. Only a challenge starts
-// a browser, to warm the clearance; its HTML is discarded, since TanStack
-// strips the stream scripts the grabber reads from the rendered DOM.
+// getPage returns the body of rawURL over plain HTTP. Only a challenge on a
+// host declared with RequireVisible starts a browser, to warm the clearance;
+// its HTML is discarded, since TanStack strips the stream scripts the grabber
+// reads from the rendered DOM.
 func (t *TanstackComic) getPage(rawURL, referer, wait string) (string, error) {
 	body, err := http.GetText(http.RequestParams{URL: rawURL, Referer: referer})
-	if err == nil || !isChallenge(err) {
+	if err == nil || !isChallenge(err) || !browser.NeedsVisible(rawURL) {
 		return body, err
 	}
 	if _, berr := browser.GetHTML(rawURL, wait, 0); berr != nil {
-		return "", err
+		// keep berr so browser.ErrNeedsPerson still reaches the callers
+		return "", fmt.Errorf("%w (plain HTTP: %w)", berr, err)
 	}
 	return http.GetText(http.RequestParams{URL: rawURL, Referer: referer})
 }

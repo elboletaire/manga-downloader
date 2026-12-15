@@ -412,7 +412,7 @@ func TestHivetoonsIsIdentified(t *testing.T) {
 }
 
 // only a 403 is the Cloudflare challenge; other statuses and errors must not
-// start a browser
+// start a browser (getPage also gates on the host, see NeedsVisible)
 func TestIsChallenge(t *testing.T) {
 	cases := []struct {
 		name string
