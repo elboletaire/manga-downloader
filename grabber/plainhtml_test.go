@@ -1447,6 +1447,25 @@ func TestPlainHTMLSelectorRegexps(t *testing.T) {
 				t.Errorf("selector %q: %v", s.Rows, err)
 			}
 		}
+		checkLockedRe(t, s.Rows, s.LockedRe)
+	}
+	for _, s := range browserSelectors {
+		checkLockedRe(t, s.Rows, s.LockedRe)
+	}
+}
+
+// checkLockedRe fails when a LockedRe doesn't compile or has no capture group
+// for the locked chapter's number, which FetchChapters reads as match[1]
+func checkLockedRe(t *testing.T, rows, pattern string) {
+	t.Helper()
+	if pattern == "" {
+		return
+	}
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		t.Errorf("selector %q LockedRe: %v", rows, err)
+	} else if re.NumSubexp() < 1 {
+		t.Errorf("selector %q LockedRe has no capture group", rows)
 	}
 }
 
