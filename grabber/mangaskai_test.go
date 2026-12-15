@@ -181,3 +181,33 @@ func TestMangaskaiLinkedID(t *testing.T) {
 		}
 	}
 }
+
+// TestMangaskaiLinkRoundTrip lands pasted chapter links on their chapter, in each
+// spelling and on both hosts, and a series link on nothing
+func TestMangaskaiLinkRoundTrip(t *testing.T) {
+	const series = "https://mangaskai.com/manga/girl-crush"
+	const reader = series + "/chapitre-30"
+	const wwwSeries = "https://www.mangaskai.com/manga/girl-crush"
+	const wwwReader = wwwSeries + "/chapitre-30"
+	fixtures := map[string]string{
+		series:          "mangaskai/series.html",
+		series + "/":    "mangaskai/series.html",
+		wwwSeries:       "mangaskai/series.html",
+		wwwSeries + "/": "mangaskai/series.html",
+		reader:          "mangaskai/reader.html",
+		reader + "/":    "mangaskai/reader.html",
+		wwwReader:       "mangaskai/reader.html",
+		wwwReader + "/": "mangaskai/reader.html",
+	}
+	const want = "/manga/girl-crush/chapitre-30"
+	linkRoundTrip(t, func(g *Grabber) Site { return NewMangaskai(g) }, fixtures, []linkCase{
+		{link: series + "/"},
+		{link: series},
+		{link: wwwSeries + "/"},
+		{link: reader + "/", wantID: want},
+		{link: reader, wantID: want},
+		{link: reader + "/?x=1", wantID: want},
+		{link: reader + "/#frag", wantID: want},
+		{link: wwwReader + "/", wantID: want},
+	})
+}
