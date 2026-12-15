@@ -1792,6 +1792,7 @@ grabber/komikmanga:
 	go run . https://komikmanga.com/manga/Unrivaled-Spear-Demon 55
 grabber/komikstation:
 	go run . https://komikstation.org/manga/boukun-wo-teki-ni-mawashita-akujo-desu-ga-bankaisa-sete-itadakimasu/ 10
+# the shield is solved in Go, so no browser: the series and the reader come over HTTP
 grabber/mangavault:
 	go run . https://mangavault.lat/manga/control-mental-f7d784 20
 grabber/mangaworld:
@@ -2493,7 +2494,7 @@ grabber/yokaiteam:
 grabber/yurimoonsub:
 	go run . https://yurimoonsub.blogspot.com/2026/03/murmur.html 10
 
-# no code: PlainHTML selector entries (themesia, Madara, Next.js, FoOlSlide, mangavault)
+# no code: PlainHTML selector entries (themesia, Madara, Next.js, FoOlSlide)
 
 grabber/blmangafree:
 	go run . https://ww5.blmangafree.com/ 200
