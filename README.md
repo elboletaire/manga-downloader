@@ -863,7 +863,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [tanuki-manga.net](https://www.tanuki-manga.net) | Thai | 2026-12-15 |
 | [tarotscans.com](https://www.tarotscans.com) | Turkish | 2026-12-15 |
 | [tcbonepiecechapters.com](https://tcbonepiecechapters.com) | TCB Scans, former tcbscans.com | 2026-12-15 |
-| [team-shadowi.com](https://www.team-shadowi.com) \* |  | 2026-10-18 |
+| [teamshadowi.org](https://www.teamshadowi.org) \* | former team-shadowi.com | 2026-10-18 |
 | [templetoons.com](https://templetoons.com) \* | Temple Scan | 2026-11-11 |
 | [tenshimanga.com](https://tenshimanga.com) | Turkish | ❌ failing since 2026-12-15 (checked 2026-12-15) |
 | [thaimanga.net](https://www.thaimanga.net) | Thai | ❌ failing since 2026-12-15 (checked 2026-12-15) |

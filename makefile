@@ -1157,7 +1157,7 @@ grabber/mangatimesquare:
 # uses a real (headless) browser: the site is behind a cloudflare challenge
 # that plain HTTP gets a 403 on; the series' payload is in the rendered page
 grabber/teamshadowi:
-	go run . https://www.team-shadowi.com/series/the-regressed-mercenary-has-a-plan 98
+	go run . https://www.teamshadowi.org/series/the-regressed-mercenary-has-a-plan 98
 grabber/taiyo:
 	go run . https://taiyo.moe/media/000bdf97-407f-4ca8-95a1-ee2a3114e73a 82
 grabber/stonescape:
