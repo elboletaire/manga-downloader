@@ -317,6 +317,7 @@ func registeredSites(g *Grabber, plainHTML *PlainHTML) []Site {
 		NewMangagoByMarkup(g),
 		NewSubmanhwa(g),
 		NewMangaskai(g),
+		NewXcomic(g),
 		plainHTML,
 		NewTcb(g),
 		NewJestful(g),

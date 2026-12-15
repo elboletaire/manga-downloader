@@ -561,6 +561,7 @@ grabber: \
 	grabber/webtoons \
 	grabber/witchtoons \
 	grabber/wolfscanbr \
+	grabber/xcomic \
 	grabber/xsanomanga \
 	grabber/yaoiscan \
 	grabber/yokaiteam \
@@ -1182,6 +1183,10 @@ grabber/oremanga:
 	go run . https://www.oremanga.net/manga/blue-lock 367
 grabber/siikomik:
 	go run . https://siikomik.com/komik/reverse-try/ 1
+
+grabber/xcomic:
+	go run . https://xcomic.me/source/m7jej8 150
+	go run . https://xcomic.me/chapter/blrd367
 
 # sites needing a real browser: not part of the `grabber` target since they
 # open a Chrome window and may require solving an interactive challenge

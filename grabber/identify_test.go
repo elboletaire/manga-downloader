@@ -317,6 +317,24 @@ func TestIdentifySiteOrder(t *testing.T) {
 			want: (*Mangaskai)(nil),
 		},
 		{
+			name:   "xcomic series page",
+			origin: "https://xcomic.me",
+			path:   "/source/m7jej8",
+			routes: map[string]string{
+				"/source/m7jej8": "xcomic_series.html",
+			},
+			want: (*Xcomic)(nil),
+		},
+		{
+			name:   "xcomic chapter page",
+			origin: "https://xcomic.me",
+			path:   "/chapter/blrd367",
+			routes: map[string]string{
+				"/chapter/blrd367": "xcomic_chapter.html",
+			},
+			want: (*Xcomic)(nil),
+		},
+		{
 			name:   "pizzareader series page",
 			origin: "https://lupiteam.net",
 			path:   "/comics/area-no-kishi",

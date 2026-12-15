@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[605 supported sites](#supported-sites)**, from big aggregators to small
+- **[606 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -367,7 +367,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 605 supported sites</b></summary>
+<summary><b>Show all 606 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -959,6 +959,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [ww8.read7deadlysins.com](https://ww8.read7deadlysins.com) | English | 2026-12-07 |
 | [ww9.readfairytail.com](https://ww9.readfairytail.com) | English | 2026-12-07 |
 | [www2.gachiakutas.com](https://www2.gachiakutas.com) | English, single series | 2026-12-15 |
+| [xcomic.me](https://xcomic.me) | Multilingual, one source per language | 2026-12-15 |
 | [xn--l3c0azab5a2gta.com](https://www.xn--l3c0azab5a2gta.com) | Thai | 2026-12-07 |
 | [xsano-manga.com](https://www.xsano-manga.com) | Arabic | 2026-12-07 |
 | [yakshacomics.com](https://yakshacomics.com) | English | 2026-12-07 |
