@@ -896,7 +896,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [toonhunter.com](https://toonhunter.com) | Thai, mostly NSFW | 2026-12-15 |
 | [toonily.com](https://toonily.com) \* |  | 2026-12-15 |
 | [toonizy.com](https://toonizy.com) | English | 2026-12-07 |
-| [toonkotsu.com](https://toonkotsu.com) | English, several groups per chapter | ❌ failing since 2026-12-15 (checked 2026-12-15) |
+| [toonkotsu.com](https://toonkotsu.com) | English, several groups per chapter | 2026-12-15 |
 | [toonx.to](https://toonx.to) \* | mostly NSFW | 2026-11-28 |
 | [toonz.to](https://toonz.to) \* |  | 2026-11-28 |
 | [topcomicporno.com](https://topcomicporno.com) | Spanish, mostly NSFW | 2026-12-07 |
