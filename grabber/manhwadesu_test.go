@@ -58,17 +58,26 @@ func TestManhwadesuReaderImagesAndSeriesLink(t *testing.T) {
 		t.Fatal("no manhwadesu.email entry")
 	}
 	doc := manhwadesuFixture(t, "chapter.html")
-	// the reader's trailing placeholders come back too: the data: one as "",
-	// the theme's svg, which chapter building drops
+	m := &PlainHTMLBrowser{
+		PlainHTML: &PlainHTML{Grabber: &Grabber{URL: "https://manhwadesu.email/wireless-onahole-chapter-62/"}, site: sel.SiteSelector},
+		selector:  sel,
+	}
+	f := &PlainHTMLChapter{Chapter: Chapter{Title: "Chapter 62", Number: 62}, URL: "https://manhwadesu.email/wireless-onahole-chapter-62/"}
+	chapter, err := m.readerChapter(f, doc)
+	if err != nil {
+		t.Fatalf("readerChapter() error = %v", err)
+	}
 	want := []string{
 		"https://cdn.gilakomik.id/wireless-onahole/chapter-62/image-1.webp",
 		"https://cdn.gilakomik.id/wireless-onahole/chapter-62/image-2.webp",
 		"https://cdn.gilakomik.id/wireless-onahole/chapter-62/image-3.webp",
-		"",
-		"https://manhwadesu.email/wp-content/themes/mangareader/assets/img/readerarea.svg",
 	}
-	if got := getPlainHTMLImageURL(sel.Image, doc); !reflect.DeepEqual(got, want) {
-		t.Errorf("images = %v, want %v", got, want)
+	var got []string
+	for _, p := range chapter.Pages {
+		got = append(got, p.URL)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("pages = %v, want %v", got, want)
 	}
 	if got := doc.Find(sel.SeriesLink).AttrOr("href", ""); got != "https://manhwadesu.email/komik/wireless-onahole/" {
 		t.Errorf("SeriesLink href = %q", got)

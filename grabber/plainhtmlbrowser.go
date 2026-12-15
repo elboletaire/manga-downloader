@@ -264,10 +264,9 @@ var browserSelectors = []BrowserSiteSelector{
 		ChaptersWait: "#chapterlist li[data-num]",
 		ImageWait:    "#readerarea img",
 	},
-	// gaiatoon.com, arcurafansub.com and manhwadesu (.email, and the .wiki
-	// it redirects from): the same Themesia theme behind a cloudflare
-	// challenge, with chapters one segment deep, so they find their series
-	// through .allc like ravenscans.
+	// gaiatoon.com, arcurafansub.com and manhwadesu: the same Themesia theme
+	// behind a cloudflare challenge, with chapters one segment deep, so they
+	// find their series through .allc like ravenscans.
 	{
 		SiteSelector: SiteSelector{
 			Title:        "h1.entry-title",
