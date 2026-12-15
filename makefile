@@ -847,7 +847,7 @@ grabber/tortugaceviri:
 # Its markup is a customized Madara theme, matched by the existing Tcb
 # grabber with zero new code.
 grabber/mangalivre:
-	go run . https://mangalivre.to/manga/chainsaw-man-pt-br/ 232
+	go run . https://mangalivre.to/manga/gachiakuta-ptbr/ 171
 # tritinia.org is a plain Madara wordpress site, already matched by the
 # generic Tcb grabber (no new code needed)
 grabber/tritinia:
