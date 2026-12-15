@@ -521,7 +521,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [heros-web.com](https://heros-web.com) | Japanese, Hero's Web (Comici) | 2026-12-15 |
 | [hhentai.fr](https://hhentai.fr) | French, mostly NSFW | ❌ failing since 2026-11-29 (checked 2026-12-15) |
 | [hirayareads.com](https://hirayareads.com) | English | 2026-12-07 |
-| [hivetoons.org](https://hivetoons.org) | HiveToons, VoidScans | 2026-10-15 |
+| [hivetoons.org](https://hivetoons.org) \* | HiveToons, VoidScans | 2026-12-15 |
 | [hni-scantrad.net](https://hni-scantrad.net) | HNI-scantrad, French and English | 2026-12-07 |
 | [hotcabaretscan.com](https://hotcabaretscan.com) | Portuguese | 2026-12-15 |
 | [houseofotakusv2.xyz](https://houseofotakusv2.xyz) | Spanish | 2026-12-15 |

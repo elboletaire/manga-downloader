@@ -12,8 +12,14 @@ import (
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/http"
 )
+
+func init() {
+	// hivetoons' managed challenge never passes headless
+	browser.RequireVisible("hivetoons.org")
+}
 
 // tanstackDomains are the TanStack Start comic sites matched by domain, with
 // no fetch. Other hosts are detected by markup (NewTanstackComicByMarkup).
@@ -37,7 +43,9 @@ var tanstackSeriesURLRe = regexp.MustCompile(`^/series/[^/]+(/chapter-[^/]+)?/?$
 // Reader pages are fully server rendered too: page images sit in plain
 // <img data-reader-page-image> tags, no browser needed. Recently released
 // chapters can be paywalled (coins/early access); those render zero reader
-// images.
+// images. hivetoons.org answers plain HTTP with a Cloudflare managed challenge
+// (403) until a browser has passed it, so getPage renders the page once to
+// warm the clearance and then fetches it over plain HTTP again.
 type TanstackComic struct {
 	*Grabber
 	// byMarkup also detects the hosts not in tanstackDomains (NewTanstackComicByMarkup)
@@ -54,6 +62,29 @@ func NewTanstackComic(g *Grabber) *TanstackComic {
 // series or chapter URL on any host whose page has the TanStack markup.
 func NewTanstackComicByMarkup(g *Grabber) *TanstackComic {
 	return &TanstackComic{Grabber: g, byMarkup: true}
+}
+
+// isChallenge reports whether err is a 403, the status a Cloudflare challenge
+// answers plain HTTP with
+func isChallenge(err error) bool {
+	var se *http.StatusError
+	return errors.As(err, &se) && se.Code == 403
+}
+
+// getPage returns the body of rawURL over plain HTTP. Only a challenge on a
+// host declared with RequireVisible starts a browser, to warm the clearance;
+// its HTML is discarded, since TanStack strips the stream scripts the grabber
+// reads from the rendered DOM.
+func (t *TanstackComic) getPage(rawURL, referer, wait string) (string, error) {
+	body, err := http.GetText(http.RequestParams{URL: rawURL, Referer: referer})
+	if err == nil || !isChallenge(err) || !browser.NeedsVisible(rawURL) {
+		return body, err
+	}
+	if _, berr := browser.GetHTML(rawURL, wait, 0); berr != nil {
+		// keep berr so browser.ErrNeedsPerson still reaches the callers
+		return "", fmt.Errorf("%w (plain HTTP: %w)", berr, err)
+	}
+	return http.GetText(http.RequestParams{URL: rawURL, Referer: referer})
 }
 
 // tanstackChapterSlugRe captures the chapter slug of a chapter path,
@@ -197,16 +228,12 @@ func (t *TanstackComic) FetchChapter(f Filterable) (*Chapter, error) {
 		return nil, err
 	}
 
-	body, err := http.Get(http.RequestParams{
-		URL:     uri,
-		Referer: t.URL,
-	})
+	body, err := t.getPage(uri, t.URL, "img[data-reader-page-image]")
 	if err != nil {
 		return nil, err
 	}
-	defer body.Close()
 
-	doc, err := goquery.NewDocumentFromReader(body)
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
@@ -256,10 +283,7 @@ func (t *TanstackComic) fetchSeries() (*tanstackSeries, error) {
 		return t.series, nil
 	}
 
-	body, err := http.GetText(http.RequestParams{
-		URL:     t.URL,
-		Referer: t.BaseUrl(),
-	})
+	body, err := t.getPage(t.URL, t.BaseUrl(), "a[href*=\"/chapter-\"]")
 	if err != nil {
 		return nil, err
 	}
