@@ -833,6 +833,10 @@ type SiteSelector struct {
 	// page's island props: it reports whether a chapter object there (one with
 	// a "number" and a "slug") is paid; rows with that number become Locked.
 	LockedIsland func(chapter map[string]any) bool
+	// LockedRe is for sites that state the lock only in a script payload (Next.js
+	// escaped JSON): its first capture over the series page's HTML is a locked
+	// chapter's number.
+	LockedRe string
 	// VolumeHeader matches the header naming a row's volume ("Volume 33"): the
 	// nearest one before the row, among the siblings of the row and its
 	// ancestors up to VolumeScope, the row's closest enclosing element.
@@ -1574,6 +1578,17 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 		idRe = regexp.MustCompile(m.site.IDRe)
 	}
 	lockedNumbers := m.islandLockedNumbers()
+	if m.site.LockedRe != "" && m.doc != nil {
+		if lockedNumbers == nil {
+			lockedNumbers = map[float64]bool{}
+		}
+		html, _ := m.doc.Html()
+		for _, match := range regexp.MustCompile(m.site.LockedRe).FindAllStringSubmatch(html, -1) {
+			if number, err := strconv.ParseFloat(match[1], 64); err == nil {
+				lockedNumbers[number] = true
+			}
+		}
+	}
 	lists := []*goquery.Selection{m.rows}
 	if m.site.Paginated {
 		more, listErrs := m.listingPages()

@@ -374,6 +374,19 @@ var browserSelectors = []BrowserSiteSelector{
 		ImageWait:       "img.reading-image",
 		SeriesPathDepth: 2,
 	},
+	// kencomics.com: Next.js, and its reader API is Cloudflare-blocked for plain HTTP.
+	{
+		SiteSelector: SiteSelector{
+			Title:    "h1",
+			Rows:     "article.sr-only nav ul li a",
+			Image:    `img[alt^="Page "]`,
+			LockedRe: `\\?"chapter_number\\?":([\d.]+),\\?"is_locked\\?":true`,
+		},
+		Domains:         []string{"kencomics.com"},
+		ChaptersWait:    "h1",
+		ImageWait:       `img[alt^="Page "]`,
+		SeriesPathDepth: 2,
+	},
 }
 
 // PlainHTMLBrowser is the browser-rendered variant of PlainHTML: pages are

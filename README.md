@@ -556,7 +556,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [kappabeast.com](https://kappabeast.com) \* |  | 2026-10-15 |
 | [kaynscans.com](https://kaynscans.com) | Kayn Scans, former kaynscan.org | 2026-11-30 |
 | [kazokuden.com](https://www.kazokuden.com) | Spanish | 2026-11-30 |
-| [kencomics.com](https://kencomics.com) | Ken Scans, English, locked chapters skipped | ❌ failing since 2026-12-07 (checked 2026-12-07) |
+| [kencomics.com](https://kencomics.com) \* | Ken Scans, English, locked chapters skipped | ❌ failing since 2026-12-07 (checked 2026-12-07) |
 | [kensscan.com](https://kensscan.com) | English | 2026-12-15 |
 | [keroscans.net](https://keroscans.net) | English, locked chapters skipped | 2026-12-15 |
 | [kewnscans.org](https://kewnscans.org) | English | 2026-11-30 |
