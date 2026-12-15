@@ -802,3 +802,35 @@ func TestTcbUndoubledHref(t *testing.T) {
 		})
 	}
 }
+
+// cocomic.co's desire-scans-child reader keeps its pages in an asura image
+// stream, with the URL in both src and data-src, and no .reading-content.
+func TestTcbReaderPageImagesAsuraStream(t *testing.T) {
+	const page = `<html><head><link rel="stylesheet" href="/wp-content/themes/asura/style.css"></head><body>
+<div class="asura-stream-images">
+	<img class="asura-webtoon-slice" src="https://img.cocomic.co/the_ogre_s_bride/chapter-28/001.jpg" data-src="https://img.cocomic.co/the_ogre_s_bride/chapter-28/001.jpg">
+	<img class="asura-webtoon-slice" src="https://img.cocomic.co/the_ogre_s_bride/chapter-28/002.jpg" data-src="https://img.cocomic.co/the_ogre_s_bride/chapter-28/002.jpg">
+	<img class="asura-webtoon-slice" src="https://img.cocomic.co/the_ogre_s_bride/chapter-28/003.jpg" data-src="https://img.cocomic.co/the_ogre_s_bride/chapter-28/003.jpg">
+</div>
+<img src="/wp-content/themes/asura/logo.png">
+</body></html>`
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(page))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tcb := NewTcb(&Grabber{URL: "https://cocomic.co/manga/the_ogre_s_bride/", Settings: &Settings{}})
+	pages := tcb.readerPageImages(&TcbChapter{Chapter{Title: "chapter-28", Number: 28}, ""}, 0, doc)
+	want := []string{
+		"https://img.cocomic.co/the_ogre_s_bride/chapter-28/001.jpg",
+		"https://img.cocomic.co/the_ogre_s_bride/chapter-28/002.jpg",
+		"https://img.cocomic.co/the_ogre_s_bride/chapter-28/003.jpg",
+	}
+	if len(pages) != len(want) {
+		t.Fatalf("got %d pages, want %d: %+v", len(pages), len(want), pages)
+	}
+	for i, p := range pages {
+		if p.URL != want[i] {
+			t.Errorf("page %d = %q, want %q", i, p.URL, want[i])
+		}
+	}
+}
