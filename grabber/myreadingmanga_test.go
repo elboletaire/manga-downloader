@@ -109,14 +109,17 @@ func TestMyReadingMangaLastPage(t *testing.T) {
 	}
 }
 
-func TestMyReadingMangaChallengePage(t *testing.T) {
+func TestMyReadingMangaChallenged(t *testing.T) {
 	// the challenge page has no post content, so page() renders it in the browser
-	body, err := os.ReadFile("testdata/myreadingmanga/challenge.html")
+	challenge, err := os.ReadFile("testdata/myreadingmanga/challenge.html")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(body), myreadingmangaContent) {
-		t.Error("the challenge page holds post content")
+	if !myreadingmangaChallenged(string(challenge)) {
+		t.Error("the challenge page is not reported as a challenge")
+	}
+	if myreadingmangaChallenged(myreadingmangaFixture(t, "post.html")) {
+		t.Error("the post page is reported as a challenge")
 	}
 }
 
@@ -216,25 +219,6 @@ func TestMyReadingMangaFetchChapter(t *testing.T) {
 	}
 }
 
-func TestMyReadingMangaLinkedID(t *testing.T) {
-	cases := []struct {
-		link string
-		want string
-	}{
-		{"https://myreadingmanga.info/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/", ""},
-		{"https://myreadingmanga.info/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng", ""},
-		{"https://myreadingmanga.info/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/", "/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/"},
-		{"https://www.myreadingmanga.info/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/?x=1#frag", "/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/?x=1"},
-	}
-
-	for _, c := range cases {
-		m := &MyReadingManga{Grabber: &Grabber{URL: myreadingmangaSeriesURL, link: c.link}}
-		if got := m.LinkedID(); got != c.want {
-			t.Errorf("LinkedID(%q) = %q, want %q", c.link, got, c.want)
-		}
-	}
-}
-
 func TestMyReadingMangaLinkRoundTrip(t *testing.T) {
 	fixtures := map[string]string{
 		"https://myreadingmanga.info/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/":   "myreadingmanga/post.html",
@@ -247,14 +231,103 @@ func TestMyReadingMangaLinkRoundTrip(t *testing.T) {
 		{link: base + "/", wantID: ""},
 		{link: base + "/2/", wantID: "/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/2/"},
 		{link: base + "/3/?x=1", wantID: "/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/"},
+		{link: base + "/4/", wantID: "/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/"},
 	}
 
 	linkRoundTrip(t, func(g *Grabber) Site { return NewMyReadingManga(g) }, fixtures, cases)
 }
 
 func TestMyReadingMangaTitleDropsUpdateNote(t *testing.T) {
-	got := sanitizeTitle(myreadingmangaUpdateRe.ReplaceAllString("[SANSHOU Uo] Kimi ga Iu ni wa Inu no Koi [Eng] (update c.8)", ""))
-	if want := "[SANSHOU Uo] Kimi ga Iu ni wa Inu no Koi [Eng]"; got != want {
-		t.Errorf("title = %q, want %q", got, want)
+	// the title read from the recorded post, through the same helper fetchSeries uses
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(myreadingmangaFixture(t, "post.html")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]string{
+		doc.Find("h1.entry-title").First().Text():     "[SANSHOU Uo] Kimi ga Iu ni wa Inu no Koi [Eng]",
+		"[Someone] Title (update c.2) [Eng] - Part 2": "[Someone] Title [Eng] - Part 2",
+		"[Someone] Title [Eng]":                       "[Someone] Title [Eng]",
+	}
+	for raw, want := range cases {
+		if got := myreadingmangaTitle(raw); got != want {
+			t.Errorf("myreadingmangaTitle(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
+func TestMyReadingMangaLinkedID(t *testing.T) {
+	// the listed galleries: page 4 continues the Epilogue that page 3 opens
+	galleries := []myreadingmangaGallery{
+		{url: myreadingmangaSeriesURL, marker: "Chapter 1"},
+		{url: myreadingmangaSeriesURL + "2/", marker: "Chapter 1.1"},
+		{url: myreadingmangaSeriesURL + "3/", marker: "Epilogue"},
+		{url: myreadingmangaSeriesURL + "4/"},
+	}
+	cases := []struct {
+		link string
+		want string
+	}{
+		{myreadingmangaSeriesURL, ""},
+		{"https://myreadingmanga.info/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng", ""},
+		{myreadingmangaSeriesURL + "2/", "/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/2/"},
+		{myreadingmangaSeriesURL + "3/", "/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/"},
+		{myreadingmangaSeriesURL + "4/", "/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/"},
+		{"https://www.myreadingmanga.info/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/?x=1#frag", "/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/3/"},
+		{"https://myreadingmanga.info/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/9/", ""},
+	}
+
+	for _, c := range cases {
+		m := &MyReadingManga{Grabber: &Grabber{URL: myreadingmangaSeriesURL, link: c.link}}
+		if got := m.LinkedID(); got != "" {
+			t.Errorf("LinkedID(%q) before the listing = %q, want none", c.link, got)
+		}
+		m.series = &myreadingmangaSeries{galleries: galleries}
+		if got := m.LinkedID(); got != c.want {
+			t.Errorf("LinkedID(%q) = %q, want %q", c.link, got, c.want)
+		}
+	}
+}
+
+func TestMyReadingMangaFetchChapterFromID(t *testing.T) {
+	// a plain chapter, given by its ID alone, reads its galleries from the listing
+	m := NewMyReadingManga(&Grabber{URL: "https://myreadingmanga.info/x/"})
+	m.images = map[string][]string{
+		"https://myreadingmanga.info/x/3/": {"https://i6.example/3-1.webp"},
+		"https://myreadingmanga.info/x/4/": {"https://i6.example/4-1.webp", "https://i6.example/4-2.webp"},
+	}
+	m.series = &myreadingmangaSeries{galleries: []myreadingmangaGallery{
+		{url: "https://myreadingmanga.info/x/", marker: "Chapter 1"},
+		{url: "https://myreadingmanga.info/x/2/", marker: "Chapter 2"},
+		{url: "https://myreadingmanga.info/x/3/", marker: "Epilogue"},
+		{url: "https://myreadingmanga.info/x/4/"},
+	}}
+
+	got, err := m.FetchChapter(&Chapter{ID: "/x/3/", Title: "Epilogue", Label: Label{Style: LabelUnnumbered}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Pages) != 3 || got.ID != "/x/3/" {
+		t.Errorf("got %d pages, ID %q; want 3 pages of /x/3/", len(got.Pages), got.ID)
+	}
+
+	if _, err := m.FetchChapter(&Chapter{ID: "/x/9/"}); err == nil {
+		t.Error("a chapter the listing lacks fetched without an error")
+	}
+}
+
+func TestMyReadingMangaMarkers(t *testing.T) {
+	cases := map[string]struct {
+		number float64
+		title  string
+	}{
+		"Chapter 8 (End)": {8, ""},
+		"Prologue":        {0, "Prologue"},
+		"Extra":           {0, "Extra"},
+	}
+	for marker, want := range cases {
+		c := newMyReadingMangaChapter(myreadingmangaGallery{url: "https://myreadingmanga.info/x/", marker: marker})
+		if c.Number != want.number || c.Title != want.title {
+			t.Errorf("marker %q = number %v, title %q; want %v, %q", marker, c.Number, c.Title, want.number, want.title)
+		}
 	}
 }

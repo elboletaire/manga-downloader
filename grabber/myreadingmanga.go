@@ -61,11 +61,12 @@ var myreadingmangaSections = map[string]bool{
 	"page": true, "tag": true, "category": true, "author": true, "search": true,
 }
 
-// myreadingmangaMarkerRe matches the chapter marker a gallery page opens with
-var myreadingmangaMarkerRe = regexp.MustCompile(`^Chapter ([0-9]+(?:\.[0-9]+)?)$|^Epilogue$`)
+// myreadingmangaMarkerRe matches the chapter marker a gallery page opens with: its
+// number is the first capture, and the words after a numbered chapter are not part of it
+var myreadingmangaMarkerRe = regexp.MustCompile(`^Chapter ([0-9]+(?:\.[0-9]+)?)(?: \([^)]*\))?$|^(?:Prologue|Epilogue|Extra)$`)
 
 // myreadingmangaUpdateRe matches the "(update c.8)" note a title carries once the post is updated
-var myreadingmangaUpdateRe = regexp.MustCompile(`\s*\(update[^)]*\)\s*$`)
+var myreadingmangaUpdateRe = regexp.MustCompile(`\s*\(update[^)]*\)`)
 
 // myreadingmangaContent is what a post page holds and a challenge page never does
 const myreadingmangaContent = `class="entry-content"`
@@ -88,10 +89,26 @@ func (m *MyReadingManga) resolveSeriesURL() error {
 	return nil
 }
 
-// LinkedID returns the chapter a gallery link names (/post/3/ names the chapter
-// its third page opens), "" for the post's own URL
+// LinkedID returns the chapter a gallery link names: the one its page belongs to,
+// so /post/4/ names the chapter that /post/3/ opens when page 4 continues it. ""
+// for the post's own URL, or before the listing has read the galleries.
 func (m *MyReadingManga) LinkedID() string {
-	return m.pathLinkedID(m.URL)
+	link := m.pasted()
+	if m.series == nil || samePath(link, m.URL) {
+		return ""
+	}
+
+	id := ""
+	for _, g := range m.series.galleries {
+		if g.marker != "" || id == "" {
+			id = chapterURLID(g.url)
+		}
+		if samePath(link, g.url) {
+			return id
+		}
+	}
+
+	return ""
 }
 
 // FetchTitle fetches and returns the post's title
@@ -153,13 +170,13 @@ func newMyReadingMangaChapter(g myreadingmangaGallery) *MyReadingMangaChapter {
 
 // FetchChapter returns the page images of the chapter's gallery pages, in order
 func (m *MyReadingManga) FetchChapter(f Filterable) (*Chapter, error) {
-	mchap, ok := f.(*MyReadingMangaChapter)
-	if !ok {
-		return nil, errors.New("invalid chapter type")
+	galleries, err := m.chapterGalleries(f)
+	if err != nil {
+		return nil, err
 	}
 
 	var pages []Page
-	for _, u := range mchap.Galleries {
+	for _, u := range galleries {
 		images, err := m.galleryImages(u)
 		if err != nil {
 			return nil, err
@@ -176,10 +193,42 @@ func (m *MyReadingManga) FetchChapter(f Filterable) (*Chapter, error) {
 		Title:      f.GetTitle(),
 		Number:     f.GetNumber(),
 		Label:      labelOf(f),
-		ID:         mchap.ID,
+		ID:         filterableID(f),
 		Pages:      pages,
 		PagesCount: int64(len(pages)),
 	}, nil
+}
+
+// chapterGalleries returns the gallery pages of a chapter. A chapter from this
+// grabber's listing carries them; a plain *Chapter, one given by its ID alone,
+// gets them from the post's galleries, which the listing reads once.
+func (m *MyReadingManga) chapterGalleries(f Filterable) ([]string, error) {
+	if mchap, ok := f.(*MyReadingMangaChapter); ok {
+		return mchap.Galleries, nil
+	}
+
+	series, err := m.fetchSeries()
+	if err != nil {
+		return nil, err
+	}
+	var galleries []string
+	opener := ""
+	for _, g := range series.galleries {
+		if g.marker != "" || opener == "" {
+			if len(galleries) > 0 {
+				break // the next chapter starts here
+			}
+			opener = chapterURLID(g.url)
+		}
+		if opener == filterableID(f) {
+			galleries = append(galleries, g.url)
+		}
+	}
+	if len(galleries) == 0 {
+		return nil, errors.New("this chapter is not in the post's listing")
+	}
+
+	return galleries, nil
 }
 
 // galleryImages returns the page images of a gallery, from what the listing read
@@ -214,7 +263,7 @@ func (m *MyReadingManga) fetchSeries() (*myreadingmangaSeries, error) {
 	}
 
 	series := &myreadingmangaSeries{
-		title: sanitizeTitle(myreadingmangaUpdateRe.ReplaceAllString(doc.Find("h1.entry-title").First().Text(), "")),
+		title: myreadingmangaTitle(doc.Find("h1.entry-title").First().Text()),
 	}
 	m.images = make(map[string][]string)
 	total := 0
@@ -290,9 +339,30 @@ func (m *MyReadingManga) page(rawURL string) (string, error) {
 	if err != nil && !(errors.As(err, &status) && (status.Code == 403 || status.Code == 503)) {
 		return "", err
 	}
-	if err == nil && strings.Contains(body, myreadingmangaContent) {
+	if err == nil && !myreadingmangaChallenged(body) {
 		return body, nil
 	}
 
 	return browser.GetHTML(rawURL, ".entry-content", 0)
+}
+
+// myreadingmangaChallenged reports whether a plain response is a challenge page
+// rather than the post: a post page always holds its content
+func myreadingmangaChallenged(body string) bool {
+	return !strings.Contains(body, myreadingmangaContent)
+}
+
+// myreadingmangaTitle returns a post's title without its "(update c.8)" note, which
+// changes with each update, wherever the title puts it
+func myreadingmangaTitle(raw string) string {
+	return sanitizeTitle(myreadingmangaUpdateRe.ReplaceAllString(raw, " "))
+}
+
+// filterableID returns the Chapter.ID of a chapter, "" for one that has none
+func filterableID(f Filterable) string {
+	if r, ok := f.(interface{ GetID() string }); ok {
+		return r.GetID()
+	}
+
+	return ""
 }
