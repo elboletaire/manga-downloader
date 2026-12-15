@@ -1402,6 +1402,39 @@ func TestPlainHTMLLockedIsland(t *testing.T) {
 	}
 }
 
+func TestPlainHTMLLockedRe(t *testing.T) {
+	const rows = `<h1>T</h1><article class="sr-only"><nav><ul>
+		<li><a href="/manga/t/chapter-68">Till I send you to hell Chapter 68</a></li>
+		<li><a href="/manga/t/chapter-67">Till I send you to hell Chapter 67</a></li>
+	</ul></nav></article>`
+	cases := []struct {
+		name, html string
+		locked     map[float64]bool
+	}{
+		{"payload", rows + `<script>self.__next_f.push([1,"{\"chapters\":[{\"chapter_number\":68,\"is_locked\":true},{\"chapter_number\":67,\"is_locked\":false}]}"])</script>`, map[float64]bool{68: true}},
+		{"no payload", rows, map[float64]bool{}},
+	}
+	browser, ok := matchBrowserSelector("kencomics.com")
+	if !ok {
+		t.Fatal("kencomics.com has no browser selector")
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			m := PlainHTML{Grabber: &Grabber{URL: "https://kencomics.com/manga/t"}, doc: docFromHTML(t, tc.html), site: browser.SiteSelector}
+			m.rows = m.doc.Find(m.site.Rows)
+			chapters, _ := m.FetchChapters()
+			if len(chapters) != 2 {
+				t.Fatalf("got %d chapters, want 2", len(chapters))
+			}
+			for _, c := range chapters {
+				if got := LockedOf(c); got != tc.locked[c.GetNumber()] {
+					t.Errorf("chapter %v locked = %v, want %v", c.GetNumber(), got, tc.locked[c.GetNumber()])
+				}
+			}
+		})
+	}
+}
+
 // the selectors' regexps compile with MustCompile at run time, so a typo
 // would panic on the first site that reaches it
 func TestPlainHTMLSelectorRegexps(t *testing.T) {

@@ -1390,7 +1390,7 @@ grabber/scanpinkrosa:
 grabber/keroscans:
 	go run . https://keroscans.net/series/comic/my-beloved-daughter-is-a-villainess 10
 grabber/kencomics:
-	go run . https://kencomics.com/series/till-i-send-you-to-hell 65
+	go run . https://kencomics.com/manga/till-i-send-you-to-hell 65
 grabber/toongodcc:
 	go run . https://toongod.cc/webtoon/yuan-zun/ 5
 grabber/hentai20lol:
@@ -2600,7 +2600,7 @@ SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legio
 # Blogger answers GitHub's runners with 429s
 SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga shadowceviri yokaiteam
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
-SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga
+SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)
