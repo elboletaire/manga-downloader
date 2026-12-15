@@ -2349,7 +2349,7 @@ grabber/myreadingcomic:
 	go run . https://myreadingcomic.com/comic/wireless-onahole/ 63
 
 grabber/narasininja:
-	go run . https://narasininja.net/komik/one-piece 611
+	go run . https://narasininja.net/komik/one-piece 1150
 
 grabber/novelcrow:
 	go run . https://novelcrow.com/comic/forbidden-fruits-tal3s-of-debauchery/ 5
