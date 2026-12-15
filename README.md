@@ -630,7 +630,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [manga18.me](https://manga18.me) | English, NSFW | 2026-12-07 |
 | [manga18free.com](https://manga18free.com) | English, mostly NSFW | ❌ failing since 2026-11-30 (checked 2026-11-30) |
 | [manga18fx.com](https://manga18fx.com) | English, NSFW | 2026-12-07 |
-| [mangaball.com](https://mangaball.com) | former mangaball.net | 2026-10-18 |
+| [mangaball.net](https://mangaball.net) | former mangaball.com | 2026-10-18 |
 | [mangabats.com](https://www.mangabats.com) | former mangabat.com | 2026-10-19 |
 | [mangaberri.com](https://mangaberri.com) |  | 2026-12-15 |
 | [mangabolt.com](https://mangabolt.com) | English, use a series URL | 2026-12-15 |

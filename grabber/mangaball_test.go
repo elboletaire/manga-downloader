@@ -60,7 +60,7 @@ func TestMangaballChapterDetail(t *testing.T) {
 	if err := m.resolveSeriesURL(); err != nil {
 		t.Fatalf("resolveSeriesURL() error = %v", err)
 	}
-	if want := "https://mangaball.com/title-detail/685155e3702284f834178602"; m.URL != want {
+	if want := "https://mangaball.net/title-detail/685155e3702284f834178602"; m.URL != want {
 		t.Errorf("series URL = %q, want %q", m.URL, want)
 	}
 
@@ -73,13 +73,18 @@ func TestMangaballChapterDetail(t *testing.T) {
 	}
 }
 
-func TestMangaballResolveNetSeries(t *testing.T) {
-	m := NewMangaball(&Grabber{URL: "https://www.mangaball.net/title-detail/x-685155e3702284f834178602/"})
-	if err := m.resolveSeriesURL(); err != nil {
-		t.Fatal(err)
-	}
-	if want := "https://mangaball.com/title-detail/x-685155e3702284f834178602/"; m.URL != want {
-		t.Errorf("URL = %q, want %q", m.URL, want)
+func TestMangaballResolveSeriesHost(t *testing.T) {
+	for _, u := range []string{
+		"https://www.mangaball.com/title-detail/x-685155e3702284f834178602/",
+		"https://www.mangaball.net/title-detail/x-685155e3702284f834178602/",
+	} {
+		m := NewMangaball(&Grabber{URL: u})
+		if err := m.resolveSeriesURL(); err != nil {
+			t.Fatal(err)
+		}
+		if want := "https://mangaball.net/title-detail/x-685155e3702284f834178602/"; m.URL != want {
+			t.Errorf("resolveSeriesURL(%q) = %q, want %q", u, m.URL, want)
+		}
 	}
 }
 

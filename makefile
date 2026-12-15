@@ -668,7 +668,7 @@ grabber/manhwagalaxy:
 grabber/mgeko:
 	go run . https://www.mgeko.cc/manga/solo-leveling-mg1/ 198
 grabber/mangaball:
-	go run . https://mangaball.com/title-detail/baki-gaiden-shin-chiharu-6a5ffe5d90273b5b995225d2/ 1
+	go run . https://mangaball.net/title-detail/baki-gaiden-shin-chiharu-6a5ffe5d90273b5b995225d2/ 1
 grabber/mangadot:
 	go run . https://mangadot.net/manga/229 112
 # the site's JSON API; a mid-series chapter of a finished series
