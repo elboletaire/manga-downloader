@@ -959,7 +959,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [ww8.read7deadlysins.com](https://ww8.read7deadlysins.com) | English | 2026-12-07 |
 | [ww9.readfairytail.com](https://ww9.readfairytail.com) | English | 2026-12-07 |
 | [www2.gachiakutas.com](https://www2.gachiakutas.com) | English, single series | 2026-12-15 |
-| [xcomic.me](https://xcomic.me) | Multilingual, one source per language | 2026-12-15 |
+| [xcomic.me](https://xcomic.me) | multilingual, one source per language | 2026-12-15 |
 | [xn--l3c0azab5a2gta.com](https://www.xn--l3c0azab5a2gta.com) | Thai | 2026-12-07 |
 | [xsano-manga.com](https://www.xsano-manga.com) | Arabic | 2026-12-07 |
 | [yakshacomics.com](https://yakshacomics.com) | English | 2026-12-07 |

@@ -43,11 +43,27 @@ var xcomicLabelRe = regexp.MustCompile(`^(?:Vol(?:ume)?\.?\s*(\d+)\s+)?Ch(?:apte
 // xcomicRestatedRe matches the number and volume a row's title restates
 var xcomicRestatedRe = regexp.MustCompile(`^Chapter [0-9.]+(?: - Volume \d+)?`)
 
-// xcomicTagsRe matches the scanlator tags ending a row's title, "(1r0n)", "[1r0n]", "{pre}"
-var xcomicTagsRe = regexp.MustCompile(`(?:\s*[(\[{][^)\]}]*[)\]}])+\s*$`)
+// xcomicTagsRe matches the scanlator tags ending a row's title, "(1r0n)", "[1r0n]", "{pre}":
+// a bracket group with a letter and no space, so "(2)" or "(Part 2)" stays in the title
+var xcomicTagsRe = regexp.MustCompile(`(?:\s*[(\[{][^\s()\[\]{}]*\pL[^\s()\[\]{}]*[)\]}])+\s*$`)
 
-// xcomicTotalRe reads the series' own chapter count from "Chapters 281"
-var xcomicTotalRe = regexp.MustCompile(`Chapters (\d+)`)
+// xcomicTotalRe reads the series' own chapter count from "Chapters 281", and
+// xcomicItemsRe the listing's row count from "Showing 1 to 198 of 281 items"
+var (
+	xcomicTotalRe = regexp.MustCompile(`Chapters ([\d,.\s]+)`)
+	xcomicItemsRe = regexp.MustCompile(`of ([\d,.\s]+) items`)
+)
+
+// xcomicCount parses a count that may carry thousands separators
+func xcomicCount(text string) (int, error) {
+	digits := strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, text)
+	return strconv.Atoi(digits)
+}
 
 // Test returns true if the URL is a source, chapter or title page of xcomic.me,
 // matched by its Qwik state. Only a page on those paths is fetched.
@@ -184,7 +200,7 @@ func (x *Xcomic) FetchChapters() (Filterables, []error) {
 
 	var rows []xcomicRow
 	seen := map[string]bool{}
-	total := -1
+	total, items := -1, -1
 	for page := 1; ; page++ {
 		body, err := xcomicPage(fmt.Sprintf("%s?page=%d", x.URL, page), x.BaseUrl()+"/")
 		if err != nil {
@@ -195,11 +211,15 @@ func (x *Xcomic) FetchChapters() (Filterables, []error) {
 			return nil, []error{err}
 		}
 		if total < 0 {
-			m := xcomicTotalRe.FindStringSubmatch(doc.Find("#chapters").Text())
-			if m == nil {
+			if m := xcomicTotalRe.FindStringSubmatch(doc.Find("#chapters").Text()); m != nil {
+				total, _ = xcomicCount(m[1])
+			}
+			if m := xcomicItemsRe.FindStringSubmatch(doc.Text()); m != nil {
+				items, _ = xcomicCount(m[1])
+			}
+			if total < 0 && items < 0 {
 				return nil, []error{fmt.Errorf("xcomic chapters %s: no chapter count on the page", x.URL)}
 			}
-			total, _ = strconv.Atoi(m[1])
 		}
 		pageRows, err := xcomicRows(doc)
 		if err != nil {
@@ -220,12 +240,19 @@ func (x *Xcomic) FetchChapters() (Filterables, []error) {
 		}
 	}
 
-	numbers := map[float64]bool{}
-	for _, row := range rows {
-		numbers[row.number] = true
-	}
-	if len(numbers) != total {
-		return nil, []error{fmt.Errorf("xcomic chapters %s: listed %d chapters, the site counts %d", x.URL, len(numbers), total)}
+	// the listing's own row count is the check; the distinct numbers are the fallback
+	if items >= 0 {
+		if len(rows) != items {
+			return nil, []error{fmt.Errorf("xcomic chapters %s: listed %d chapters, the site lists %d", x.URL, len(rows), items)}
+		}
+	} else {
+		numbers := map[float64]bool{}
+		for _, row := range rows {
+			numbers[row.number] = true
+		}
+		if len(numbers) != total {
+			return nil, []error{fmt.Errorf("xcomic chapters %s: listed %d chapters, the site counts %d", x.URL, len(numbers), total)}
+		}
 	}
 
 	var chapters Filterables
@@ -271,29 +298,39 @@ func (x *Xcomic) FetchChapter(f Filterable) (*Chapter, error) {
 	return chapter, nil
 }
 
-// xcomicPageURLs reads the page URLs of a chapter page's Qwik state. The state
-// stores a value by reference when it repeats, which this doesn't resolve, so
-// it fails rather than guess a URL.
+// xcomicPageURLs reads the page URLs of a chapter page's Qwik state, following
+// the references a repeated value is stored as
 func xcomicPageURLs(body string) ([]string, error) {
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
-	var state []any
-	if err := json.Unmarshal([]byte(doc.Find(`script[type="qwik/state"]`).First().Text()), &state); err != nil {
+	var root []any
+	if err := json.Unmarshal([]byte(doc.Find(`script[type="qwik/state"]`).First().Text()), &root); err != nil {
 		return nil, fmt.Errorf("xcomic state: %w", err)
 	}
-	pairs := xcomicImageUrls(state)
+	pairs := xcomicImageUrls(root)
 	if pairs == nil {
 		return nil, errors.New("xcomic state: no imageUrls")
 	}
+	if len(pairs)%2 != 0 {
+		return nil, errors.New("xcomic state: imageUrls is not a list of pairs")
+	}
 
+	state := xcomicState(root)
 	var urls []string
-	for i := 0; i+1 < len(pairs); i += 2 {
-		tag, _ := pairs[i].(float64)
-		u, _ := pairs[i+1].(string)
-		if tag != 0 || !strings.HasPrefix(u, "https://") {
-			return nil, fmt.Errorf("xcomic state: page %d is not a literal URL (tag %v)", i/2+1, pairs[i])
+	for i := 0; i < len(pairs)/2; i++ {
+		tag, value, err := xcomicPair(pairs, i)
+		if err != nil {
+			return nil, fmt.Errorf("xcomic state: page %d: %w", i+1, err)
+		}
+		resolved, err := state.decode(tag, value, 0)
+		if err != nil {
+			return nil, fmt.Errorf("xcomic state: page %d: %w", i+1, err)
+		}
+		u, ok := resolved.(string)
+		if !ok || !strings.HasPrefix(u, "https://") {
+			return nil, fmt.Errorf("xcomic state: page %d is not a URL", i+1)
 		}
 		urls = append(urls, u)
 	}
@@ -301,6 +338,82 @@ func xcomicPageURLs(body string) ([]string, error) {
 		return nil, errors.New("xcomic state: imageUrls is empty")
 	}
 	return urls, nil
+}
+
+// xcomicState is a Qwik state, its root a flat list read as (tag, value) pairs
+type xcomicState []any
+
+// xcomicMaxRefDepth bounds the references a value may chain through, so a
+// reference cycle in a broken page fails instead of recursing forever
+const xcomicMaxRefDepth = 32
+
+// xcomicPair returns pair i of a flat list of (tag, value) pairs
+func xcomicPair(flat []any, i int) (float64, any, error) {
+	if i < 0 || 2*i+1 >= len(flat) {
+		return 0, nil, fmt.Errorf("pair %d outside %d pairs", i, len(flat)/2)
+	}
+	tag, ok := flat[2*i].(float64)
+	if !ok {
+		return 0, nil, fmt.Errorf("pair %d has no tag", i)
+	}
+	return tag, flat[2*i+1], nil
+}
+
+// decode returns the value of a pair. Literals (tags 0 and 3) come back as they
+// are, containers (tags 4, 5 and 35) as their flat list, and a reference (tag 1)
+// as the value its path names.
+func (s xcomicState) decode(tag float64, value any, depth int) (any, error) {
+	if depth > xcomicMaxRefDepth {
+		return nil, errors.New("references nest too deep")
+	}
+	switch tag {
+	case 0, 3:
+		return value, nil
+	case 1:
+		path, ok := value.(string)
+		if !ok {
+			return nil, errors.New("reference without a path")
+		}
+		return s.resolve(path, depth+1)
+	case 4, 5, 35:
+		flat, ok := value.([]any)
+		if !ok {
+			return nil, fmt.Errorf("container tag %v holds no list", tag)
+		}
+		return flat, nil
+	}
+	return nil, fmt.Errorf("unsupported tag %v", tag)
+}
+
+// resolve follows a reference path: its first index is a pair of the root, and
+// each later one a pair of the container the path has reached
+func (s xcomicState) resolve(path string, depth int) (any, error) {
+	var cur any
+	for n, field := range strings.Fields(path) {
+		i, err := strconv.Atoi(field)
+		if err != nil {
+			return nil, fmt.Errorf("reference %q: %w", path, err)
+		}
+		flat := []any(s)
+		if n > 0 {
+			container, ok := cur.([]any)
+			if !ok {
+				return nil, fmt.Errorf("reference %q indexes a literal", path)
+			}
+			flat = container
+		}
+		tag, value, err := xcomicPair(flat, i)
+		if err != nil {
+			return nil, fmt.Errorf("reference %q: %w", path, err)
+		}
+		if cur, err = s.decode(tag, value, depth); err != nil {
+			return nil, err
+		}
+	}
+	if cur == nil {
+		return nil, fmt.Errorf("reference %q is empty", path)
+	}
+	return cur, nil
 }
 
 // xcomicImageUrls returns the (tag, value) pairs after the "imageUrls" key of

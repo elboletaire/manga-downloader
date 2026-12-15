@@ -3,6 +3,8 @@
 package grabber
 
 import (
+	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,7 +15,9 @@ import (
 func TestXcomicTest(t *testing.T) {
 	base, hits := newFixtureServer(t, "https://xcomic.me", map[string]string{
 		"/source/m7jej8":   "xcomic_series.html",
+		"/source/x":        "xcomic_foreign.html",
 		"/chapter/blrd367": "xcomic_chapter.html",
+		"/title/mgo5j":     "xcomic_title.html",
 	})
 
 	cases := []struct {
@@ -23,6 +27,9 @@ func TestXcomicTest(t *testing.T) {
 		{"/source/m7jej8", true},
 		{"/source/m7jej8?page=2", true},
 		{"/chapter/blrd367", true},
+		{"/title/mgo5j", true},
+		// a page without the site's Qwik state is not xcomic, whatever its path
+		{"/source/x", false},
 		// outside the source, chapter and title paths the page is never fetched
 		{"/", false},
 		{"/about", false},
@@ -138,15 +145,36 @@ func TestXcomicPageURLs(t *testing.T) {
 		t.Errorf("urls = %v", urls)
 	}
 
-	// a page stored by reference (tag 1) can't be read without the state's table
+	// a reference that resolves to nothing, to a literal or to an unsupported
+	// tag, or a reference cycle, fails the chapter rather than guessing a URL
 	for name, state := range map[string]string{
-		"reference":    `[5,[0,"imageUrls",4,[0,"https://i.example/1.webp",1,268]]]`,
-		"not a URL":    `[5,[0,"imageUrls",4,[0,"/1.webp"]]]`,
-		"no imageUrls": `[5,[0,"chaNum",0,1]]`,
+		"out of range":    `[5,[0,"imageUrls",4,[1,"7"]]]`,
+		"indexes literal": `[0,"x",5,[0,"imageUrls",4,[1,"0 1"]]]`,
+		"unsupported tag": `[10,"0AA",5,[0,"imageUrls",4,[1,"0"]]]`,
+		"cycle":           `[1,"0",5,[0,"imageUrls",4,[1,"0"]]]`,
+		"not a URL":       `[5,[0,"imageUrls",4,[0,"/1.webp"]]]`,
+		"no imageUrls":    `[5,[0,"chaNum",0,1]]`,
 	} {
 		if _, err := xcomicPageURLs(page(state)); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+}
+
+// TestXcomicPageURLsReferences resolves a page whose state stores a repeated
+// URL by reference, as the site does (its pages are a path through the root pairs)
+func TestXcomicPageURLsReferences(t *testing.T) {
+	body, err := os.ReadFile("testdata/identify/xcomic_chapter_refs.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	urls, err := xcomicPageURLs(string(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"https://img.example/1.webp", "https://img.example/2.webp", "https://img.example/2.webp"}
+	if !slices.Equal(urls, want) {
+		t.Errorf("urls = %v, want %v", urls, want)
 	}
 }
 
