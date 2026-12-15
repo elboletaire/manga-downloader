@@ -387,9 +387,9 @@ func titleBeyondNumber(title string, number float64) string {
 	return title
 }
 
-// namePages names a chapter's pages sequentially (000.jpg, 001.png, ...) from
-// their sniffed bytes. SVG pages are flattened to JPEG and pages in always or
-// whenSmaller (see pageFormats) are transcoded, for the output format.
+// namePages names a chapter's pages (000.jpg, 001.png, ...) from their sniffed
+// bytes, flattening SVG pages and transcoding always/whenSmaller (pageFormats).
+// An EPUB leaves out the pages it can't show, and ArchiveEPUB warns about them.
 func namePages(pages []*downloader.File, always, whenSmaller grabber.ConvertFormats, quality int, format string) []File {
 	named := make([]File, len(pages))
 	for i, page := range pages {
