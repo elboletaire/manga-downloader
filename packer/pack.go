@@ -389,16 +389,25 @@ func titleBeyondNumber(title string, number float64) string {
 
 // namePages names a chapter's pages sequentially (000.jpg, 001.png, ...),
 // restarting at 000 for each call, with extensions detected from the image
-// bytes. Pages in always or whenSmaller (see pageFormats) are transcoded to
-// JPEG at quality first, so e-readers that can't render AVIF (or WebP) still
-// get a readable archive. format is the output format: an EPUB leaves out the
-// pages it can't show, and ArchiveEPUB warns about each of them.
+// bytes. An SVG page is flattened to JPEG at quality (see rasterizeSVG), and
+// pages in always or whenSmaller (see pageFormats) are transcoded to JPEG
+// first, so e-readers that can't render AVIF (or WebP) still get a readable
+// archive. format is the output format: an EPUB leaves out the pages it can't
+// show, and ArchiveEPUB warns about each of them.
 func namePages(pages []*downloader.File, always, whenSmaller grabber.ConvertFormats, quality int, format string) []File {
 	named := make([]File, len(pages))
 	for i, page := range pages {
 		data, ext := page.Data, extFromContent(page.Data)
 
-		if always.Has(ext) || whenSmaller.Has(ext) {
+		if ext == "svg" {
+			if raster, err := rasterizeSVG(data, quality); err != nil {
+				// the original stays, as for a failed conversion below: the page is
+				// reported, not lost with the chapter
+				notice.Warn("- warning: page %03d: converting svg to jpeg: %s (keeping the original)", i, err)
+			} else {
+				data, ext = raster, "jpg"
+			}
+		} else if always.Has(ext) || whenSmaller.Has(ext) {
 			converted, err := convertToJPEG(data, quality)
 			switch {
 			case err != nil:

@@ -40,6 +40,7 @@ func TestVerifyArchive(t *testing.T) {
 	}
 	html := []byte("<html><body>Cloudflare</body></html>")
 	avif := []byte("\x00\x00\x00\x1cftypavif\x00\x00\x00\x00avif")
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`)
 
 	tests := []struct {
 		name      string
@@ -51,6 +52,8 @@ func TestVerifyArchive(t *testing.T) {
 		{name: "html named as jpg", files: append(good[:2:2], packer.File{Name: "002.jpg", Data: html}), wantErr: "is not a recognised image"},
 		{name: "avif rejected", files: append(good[:2:2], packer.File{Name: "002.avif", Data: avif}), wantErr: "is AVIF"},
 		{name: "avif allowed", files: append(good[:2:2], packer.File{Name: "002.avif", Data: avif}), allowAvif: true},
+		{name: "svg rejected", files: append(good[:2:2], packer.File{Name: "002.svg", Data: svg}), wantErr: "is SVG"},
+		{name: "svg named jpg rejected", files: append(good[:2:2], packer.File{Name: "002.jpg", Data: svg}), wantErr: "is SVG"},
 		{name: "too few pages", files: good[:2], wantErr: "only 2 image entries"},
 	}
 

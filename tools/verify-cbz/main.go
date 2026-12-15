@@ -11,7 +11,9 @@
 // e-reader can render them, so an AVIF entry means that conversion silently
 // didn't happen - the most likely cause being a build that lost its
 // "-tags nodynamic". Pass -allow-avif to check an archive downloaded with
-// --convert-images=none.
+// --convert-images=none. An SVG entry is a failure too: the downloader
+// flattens SVG pages to JPEG, so one that is left means that flattening
+// failed and the page was kept as it came.
 //
 // A CDN's placeholder picture served for every page (a "404" image, say) is
 // valid on its own, so the pages of each chapter are compared by their bytes
@@ -48,8 +50,8 @@ import (
 // contain to be considered valid.
 const MinPages = 3
 
-// headSize is what imgfmt.Sniff reads: AVIF and WebP are told apart by bytes 4-11.
-const headSize = 12
+// headSize is what imgfmt.Sniff reads at most, enough for an SVG's prolog.
+const headSize = imgfmt.HeadSize
 
 var allowAvif = flag.Bool("allow-avif", false, "accept AVIF entries (for archives downloaded with --convert-images=none)")
 
@@ -112,6 +114,9 @@ func (c *checker) check(name string, head []byte, sum pagecheck.Digest) error {
 	}
 	if format == "avif" && !*allowAvif {
 		return fmt.Errorf("entry %q is AVIF; it should have been converted to JPEG (pass -allow-avif if it was downloaded with --convert-images=none)", name)
+	}
+	if format == "svg" {
+		return fmt.Errorf("entry %q is SVG; it should have been flattened to JPEG", name)
 	}
 	// a page whose name disagrees with its bytes breaks reader software in
 	// confusing ways, and is exactly what a half-done conversion produces

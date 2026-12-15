@@ -45,6 +45,7 @@ func TestExtFromContentFallsBackToJPG(t *testing.T) {
 		want string
 	}{
 		{append([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}, []byte("png-data")...), "png"},
+		{[]byte(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`), "svg"},
 		{[]byte("not a recognisable image"), "jpg"}, // unrecognised content falls back to jpg
 	}
 

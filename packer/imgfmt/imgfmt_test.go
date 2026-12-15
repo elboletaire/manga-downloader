@@ -22,6 +22,15 @@ func TestSniff(t *testing.T) {
 		{"unknown", []byte("not a recognisable image"), ""},
 		{"empty", []byte{}, ""},
 		{"truncated ftyp box", []byte("\x00\x00\x00\x1cftyp"), ""}, // ftyp but no brand yet (< 12 bytes)
+		{"svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`), "svg"},
+		{"svg with xml prolog", []byte(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"></svg>`), "svg"},
+		{"svg after a comment", []byte(`<!-- drawn in Inkscape --><svg xmlns="http://www.w3.org/2000/svg"></svg>`), "svg"},
+		{"svg with a doctype", []byte(`<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg></svg>`), "svg"},
+		{"svg with a BOM", []byte("\xef\xbb\xbf \n<svg xmlns=\"http://www.w3.org/2000/svg\"/>"), "svg"},
+		{"svg tag with a longer name", []byte("<svgfoo></svgfoo>"), ""},
+		{"html", []byte("<html><body></body></html>"), ""},
+		{"xml prolog only", []byte(`<?xml version="1.0"?>`), ""},
+		{"unterminated prolog", []byte(`<?xml version="1.0"`), ""},
 	}
 	for _, c := range cases {
 		if got := Sniff(c.data); got != c.want {
