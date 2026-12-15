@@ -398,7 +398,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [beyondtheataraxia.com](https://www.beyondtheataraxia.com) | Italian | 2026-12-07 |
 | [bibibi-comic.com](https://bibibi-comic.com) | Japanese (Comici) | 2026-12-15 |
 | [bigcomics.jp](https://bigcomics.jp) | Japanese, Big Comics (Comici) | 2026-12-15 |
-| [bigsolo.org](https://bigsolo.org) |  | 2026-10-15 |
+| [bigsolo.org](https://bigsolo.org) |  | 2026-12-15 |
 | [blackcloveronline.com](https://blackcloveronline.com) | Black Clover | 2026-12-15 |
 | [bokunohero-academia.online](https://bokunohero-academia.online) | English, single series | 2026-12-07 |
 | [boruto2bluevortex.com](https://boruto2bluevortex.com) | English, single series | 2026-12-07 |
