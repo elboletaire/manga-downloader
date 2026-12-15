@@ -1584,6 +1584,9 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 		}
 		html, _ := m.doc.Html()
 		for _, match := range regexp.MustCompile(m.site.LockedRe).FindAllStringSubmatch(html, -1) {
+			if len(match) < 2 {
+				continue
+			}
 			if number, err := strconv.ParseFloat(match[1], 64); err == nil {
 				lockedNumbers[number] = true
 			}
