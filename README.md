@@ -680,8 +680,8 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangaread.org](https://www.mangaread.org) |  | 2026-12-15 |
 | [mangareader.site](https://mangareader.site) | MangaReader, English | 2026-12-15 |
 | [mangareadz.com](https://www.mangareadz.com) | English | 2026-12-07 |
-| [mangas-origines.fr](https://mangas-origines.fr) | French | 2026-10-18 |
 | [mangashelf.co.il](https://mangashelf.co.il) | Hebrew | 2026-12-07 |
+| [mangaskai.com](https://mangaskai.com) | Mangas Kaï, French, former mangas-origines.fr | 2026-12-15 |
 | [mangaspa.nikkan-spa.jp](https://mangaspa.nikkan-spa.jp) | Japanese (Comici), mostly NSFW | 2026-12-15 |
 | [mangastep.com](https://mangastep.com) | Thai | 2026-12-15 |
 | [mangasushi.org](https://mangasushi.org) |  | 2026-12-15 |
