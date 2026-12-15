@@ -350,7 +350,6 @@ grabber: \
 	grabber/hentaixyuri \
 	grabber/hhentai \
 	grabber/hijala \
-	grabber/hivetoons \
 	grabber/hniscantrad \
 	grabber/houseofotakusv2 \
 	grabber/hunlightcomics \
@@ -1067,6 +1066,7 @@ grabber/kaynscan:
 # does the rest client-side), so the grabber reads the full list out of the
 # page's TanStack (seroval) data; use a chapter well behind that window so the
 # smoke run proves the embedded list is what's being read
+# opens a visible browser to pass Cloudflare, then reads over plain HTTP
 grabber/hivetoons:
 	go run . https://hivetoons.org/series/eleceed 200
 
@@ -1200,6 +1200,7 @@ grabber/browser: \
 	grabber/celestialmoonscan \
 	grabber/dragontea \
 	grabber/gaiatoon \
+	grabber/hivetoons \
 	grabber/japscan \
 	grabber/joilmang \
 	grabber/kappabeast \
