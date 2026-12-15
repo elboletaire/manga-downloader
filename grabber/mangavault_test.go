@@ -8,12 +8,15 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/PuerkitoBio/goquery"
 )
 
 // mangavaultServer serves the saved pages and the APIs behind a shield. A
@@ -39,15 +42,15 @@ func (s *mangavaultServer) authorized(r *http.Request) bool {
 
 func mangavaultFixture(t *testing.T, name string) string {
 	t.Helper()
-	b, err := os.ReadFile("testdata/mangavault/" + name)
+	b, err := os.ReadFile("testdata/linked/mangavault/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return string(b)
 }
 
-// newMangavaultTestServer serves the fixtures at base; the shield asks for two zeros
-func newMangavaultTestServer(t *testing.T) (*httptest.Server, *mangavaultServer) {
+// mangavaultResetShield forgets the shield's solve, for this test and the next
+func mangavaultResetShield(t *testing.T) {
 	t.Helper()
 	mangavaultMu.Lock()
 	mangavaultShieldAt = time.Time{}
@@ -57,6 +60,12 @@ func newMangavaultTestServer(t *testing.T) (*httptest.Server, *mangavaultServer)
 		mangavaultShieldAt = time.Time{}
 		mangavaultMu.Unlock()
 	})
+}
+
+// newMangavaultTestServer serves the fixtures at base; the shield asks for two zeros
+func newMangavaultTestServer(t *testing.T) (*httptest.Server, *mangavaultServer) {
+	t.Helper()
+	mangavaultResetShield(t)
 
 	state := &mangavaultServer{}
 	mux := http.NewServeMux()
@@ -237,17 +246,36 @@ func TestMangavaultLinkedID(t *testing.T) {
 	}
 }
 
-func TestMangavaultLinkedIndex(t *testing.T) {
-	srv, _ := newMangavaultTestServer(t)
-	m := NewMangavault(&Grabber{URL: srv.URL + "/manga/control-mental-f7d784/", Settings: &Settings{}})
-	chapters, _ := m.FetchChapters()
+func TestMangavaultLinkRoundTrip(t *testing.T) {
+	mangavaultResetShield(t)
+	const series = "https://mangavault.lat/manga/control-mental-f7d784"
+	const chapter = series + "/58"
+	const id = "/manga/control-mental-f7d784/58"
 
-	m.link = "https://mangavault.lat/manga/control-mental-f7d784/58/"
-	if i, named := LinkedIndex(m, chapters); i != 0 || !named {
-		t.Errorf("a link to chapter 58 = %d, %v; want the first chapter, named", i, named)
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(mangavaultFixture(t, "series.html")))
+	if err != nil {
+		t.Fatal(err)
 	}
-	m.link = "https://mangavault.lat/manga/control-mental-f7d784/20"
-	if i, named := LinkedIndex(m, chapters); i != -1 || !named {
-		t.Errorf("a link to unlisted chapter 20 = %d, %v; want nothing, LinkMissing", i, named)
+	token := mangavaultIslandProp(doc, "SeriesChapters", "chaptersToken")
+	if token == "" {
+		t.Fatal("the series fixture holds no chaptersToken")
 	}
+
+	// the reader fixture stands for every chapter page; the link's own form is what varies
+	fixtures := map[string]string{
+		"https://mangavault.lat/api/v1/shield": "mangavault/shield.json",
+		series:                                 "mangavault/series.html",
+		series + "/":                           "mangavault/series.html",
+		chapter:                                "mangavault/reader.html",
+		chapter + "/":                          "mangavault/reader.html",
+		"https://mangavault.lat/api/v1/series-chapters?t=" + url.QueryEscape(token): "mangavault/series-chapters.json",
+	}
+	linkRoundTrip(t, func(g *Grabber) Site { return NewMangavault(g) }, fixtures, []linkCase{
+		{link: chapter, wantID: id},
+		{link: chapter + "/", wantID: id},
+		{link: chapter + "?x=1", wantID: id},
+		{link: chapter + "#comments", wantID: id},
+		{link: series, wantID: ""},
+		{link: series + "/", wantID: ""},
+	})
 }

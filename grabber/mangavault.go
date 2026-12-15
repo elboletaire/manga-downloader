@@ -34,8 +34,8 @@ func NewMangavault(g *Grabber) *Mangavault {
 // mangavaultPathRe matches a series or chapter path and captures the series slug and the chapter number
 var mangavaultPathRe = regexp.MustCompile(`^/manga/([^/?#]+)(?:/([^/?#]+))?/?$`)
 
-// mangavaultShieldTTL renews the shield before the site's client does, which
-// keeps its cookie for 5400 seconds
+// mangavaultShieldTTL is how long a solved shield lasts: as long as the site's
+// cookie, 5400 seconds. A 403 renews it sooner.
 const mangavaultShieldTTL = 5400 * time.Second
 
 // mangavaultMaxTries caps the shield search, as the site's own client does
@@ -60,15 +60,26 @@ func mangavaultSolve(nonce string, difficulty int) (int, error) {
 	return 0, fmt.Errorf("mangavault shield: no solution in %d tries", mangavaultMaxTries)
 }
 
-// mangavaultShield solves the shield at base and posts the answer, which sets
-// the cookie the APIs check. It's skipped while the last solve is fresh, unless force is set.
-func mangavaultShield(base string, force bool) error {
+// mangavaultSolvedAt returns when the shield was last solved, zero when it wasn't
+func mangavaultSolvedAt() time.Time {
 	mangavaultMu.Lock()
 	defer mangavaultMu.Unlock()
-	if !force && time.Since(mangavaultShieldAt) < mangavaultShieldTTL {
+	return mangavaultShieldAt
+}
+
+// mangavaultShield solves the shield at base and posts the answer, which sets
+// the cookie the APIs check. It's skipped when another caller solved it after
+// seen, the time the caller read, so concurrent 403s solve it once. Otherwise
+// it's skipped while the solve is fresh, unless force is set.
+func mangavaultShield(base string, seen time.Time, force bool) error {
+	mangavaultMu.Lock()
+	defer mangavaultMu.Unlock()
+	if mangavaultShieldAt != seen {
 		return nil
 	}
-	mangavaultShieldAt = time.Time{}
+	if !force && time.Since(seen) < mangavaultShieldTTL {
+		return nil
+	}
 
 	var shield struct {
 		Nonce      string          `json:"nonce"`
@@ -114,13 +125,15 @@ func mangavaultShield(base string, force bool) error {
 // mangavaultAPI reads an API endpoint behind the shield into dst. A 403 means
 // the shield lapsed, so it's solved again and the request sent once more.
 func mangavaultAPI(base, endpoint, referer string, dst any) error {
-	if err := mangavaultShield(base, false); err != nil {
+	seen := mangavaultSolvedAt()
+	if err := mangavaultShield(base, seen, false); err != nil {
 		return err
 	}
+	seen = mangavaultSolvedAt()
 	text, err := http.GetText(http.RequestParams{URL: base + endpoint, Referer: referer})
 	var status *http.StatusError
 	if errors.As(err, &status) && status.Code == 403 {
-		if err := mangavaultShield(base, true); err != nil {
+		if err := mangavaultShield(base, seen, true); err != nil {
 			return err
 		}
 		text, err = http.GetText(http.RequestParams{URL: base + endpoint, Referer: referer})

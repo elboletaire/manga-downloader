@@ -418,6 +418,7 @@ grabber: \
 	grabber/mangaskai \
 	grabber/mangatodayfun \
 	grabber/mangatop \
+	grabber/mangavault \
 	grabber/mangazegra \
 	grabber/manga18free \
 	grabber/mangaball \
@@ -1540,7 +1541,6 @@ grabber/html: \
 	grabber/mangasusuku \
 	grabber/mangatellers \
 	grabber/mangatrend \
-	grabber/mangavault \
 	grabber/mangaworld \
 	grabber/mangawow \
 	grabber/mangazin \
