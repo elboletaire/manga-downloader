@@ -1030,7 +1030,7 @@ grabber/danke:
 # recognised by its series API, not its domain
 grabber/hachirumi:
 	go run . https://hachirumi.com/read/manga/a-boy-and-his-crossdressing-older-brother/ 1
-# chapter pages are hosted on imgchest.com, not bigsolo.org itself
+# pages come from the site's /data/reader JSON, served from cdn.bigsolo.org
 grabber/bigsolo:
 	go run . https://bigsolo.org/manga/wind-breaker 222
 # needs the site's cookie + proof-of-work handshake (see grabber/batcave.go)
