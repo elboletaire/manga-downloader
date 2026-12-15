@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"path"
 	"regexp"
 	"sort"
 	"strconv"
@@ -167,7 +166,7 @@ func (b *Bigsolo) fetchReaderChapter(bchap *BigsoloChapter) (*Chapter, error) {
 	slug := series.Slug
 	if slug == "" {
 		u, _ := url.Parse(b.URL)
-		slug = path.Base(u.Path)
+		slug = bigsoloSlug(u.Path)
 	}
 
 	uri := b.BaseUrl() + "/data/reader/" + url.PathEscape(slug) + "/" + url.PathEscape(bchap.Key)
@@ -246,18 +245,34 @@ func (b *Bigsolo) fetchSeries() (*bigsoloSeries, error) {
 }
 
 // bigsoloSeriesURL moves the old single-segment series links (bigsolo.org/{slug},
-// now 404) to their /manga/{slug} page. Anything else is returned as it is.
+// now 404) and the chapter links (/manga/{slug}/{key}[/{page}]) to their
+// /manga/{slug} page. Anything else is returned as it is.
 func bigsoloSeriesURL(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil || strings.TrimPrefix(u.Hostname(), "www.") != "bigsolo.org" {
 		return raw
 	}
-	slug := strings.Trim(u.Path, "/")
-	if slug == "" || slug == "manga" || strings.Contains(slug, "/") {
+	segs := strings.Split(strings.Trim(u.Path, "/"), "/")
+	var slug string
+	switch {
+	case len(segs) == 1 && segs[0] != "" && segs[0] != "manga":
+		slug = segs[0]
+	case len(segs) >= 3 && segs[0] == "manga" && bigsoloKeyRe.MatchString(segs[2]):
+		slug = segs[1]
+	default:
 		return raw
 	}
 	u.Path = "/manga/" + slug
 	return u.String()
+}
+
+// bigsoloKeyRe matches a chapter key in a chapter link, such as "222" or "18.5"
+var bigsoloKeyRe = regexp.MustCompile(`^\d+(\.\d+)?$`)
+
+// bigsoloSlug is the series slug, the segment after /manga/ in a series path
+func bigsoloSlug(p string) string {
+	slug, _, _ := strings.Cut(strings.TrimPrefix(strings.Trim(p, "/"), "manga/"), "/")
+	return slug
 }
 
 // bigsoloSeries is the series info embedded in the series page's

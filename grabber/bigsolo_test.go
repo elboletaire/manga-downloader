@@ -62,6 +62,12 @@ func TestBigsoloSeriesURL(t *testing.T) {
 		{"https://bigsolo.org/", "https://bigsolo.org/"},
 		{"https://bigsolo.org", "https://bigsolo.org"},
 		{"https://example.org/wind-breaker", "https://example.org/wind-breaker"},
+		// chapter links, with a page, a decimal key, a trailing slash or a query
+		{"https://bigsolo.org/manga/wind-breaker/222", "https://bigsolo.org/manga/wind-breaker"},
+		{"https://bigsolo.org/manga/wind-breaker/222/1", "https://bigsolo.org/manga/wind-breaker"},
+		{"https://bigsolo.org/manga/osananananajimi/18.5", "https://bigsolo.org/manga/osananananajimi"},
+		{"https://bigsolo.org/manga/wind-breaker/222/", "https://bigsolo.org/manga/wind-breaker"},
+		{"https://bigsolo.org/manga/wind-breaker/222/1/?x=1", "https://bigsolo.org/manga/wind-breaker?x=1"},
 	}
 	for _, tt := range tests {
 		if got := bigsoloSeriesURL(tt.in); got != tt.want {
@@ -213,6 +219,22 @@ func TestJSONInt(t *testing.T) {
 		}
 		if int(n) != tt.want {
 			t.Errorf("Unmarshal(%s) = %d, want %d", tt.json, n, tt.want)
+		}
+	}
+}
+
+// the series slug is the segment after /manga/, for series and chapter paths alike
+func TestBigsoloSlug(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{"/manga/wind-breaker", "wind-breaker"},
+		{"/manga/wind-breaker/", "wind-breaker"},
+		{"/manga/wind-breaker/222/1", "wind-breaker"},
+		{"/manga/osananananajimi/18.5", "osananananajimi"},
+		{"/wind-breaker", "wind-breaker"},
+	}
+	for _, tt := range tests {
+		if got := bigsoloSlug(tt.in); got != tt.want {
+			t.Errorf("bigsoloSlug(%q) = %q, want %q", tt.in, got, tt.want)
 		}
 	}
 }
