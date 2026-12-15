@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[605 supported sites](#supported-sites)**, from big aggregators to small
+- **[606 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -367,7 +367,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 605 supported sites</b></summary>
+<summary><b>Show all 606 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -761,6 +761,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mrtenzus.com](https://mrtenzus.com) | Portuguese | ❌ failing since 2026-11-23 (checked 2026-12-15) |
 | [mundomanhwa.com](https://mundomanhwa.com) | Spanish | 2026-12-15 |
 | [myreadingcomic.com](https://myreadingcomic.com) | English, mostly NSFW | 2026-12-07 |
+| [myreadingmanga.info](https://myreadingmanga.info) \* | multilingual, NSFW | 2026-12-15 |
 | [nabicix.com](https://www.nabicix.com) | Turkish, former nabimanga.com | 2026-12-15 |
 | [namicomic.jp](https://namicomic.jp) | Japanese (Comici) | 2026-12-15 |
 | [narasininja.net](https://narasininja.net) | Indonesian | 2026-12-15 |
