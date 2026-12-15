@@ -600,8 +600,8 @@ func tcbHasProse(doc *goquery.Document) bool {
 	return strings.TrimSpace(content.Text()) != ""
 }
 
-// tcbPageSelector matches a reader's page elements. The asura stream is outside
-// .reading-content, since that theme (cocomic.co) doesn't use the wrapper.
+// tcbPageSelector matches a reader's page elements: its images, the canvases some
+// themes paint pages on (URL in data-page-url), and the asura theme's stream (cocomic.co), which has no .reading-content.
 const tcbPageSelector = "div.reading-content img, div.reading-content canvas[data-page-url], div.asura-stream-images img"
 
 // tcbImageURL returns a reader image's URL from the first lazy-load attribute
