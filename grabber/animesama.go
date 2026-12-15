@@ -100,14 +100,11 @@ func (a *AnimeSama) Test() (bool, error) {
 	return true, a.moveURL()
 }
 
-// moveURL points an old mirror's URL at anime-sama.tv, keeping the path
+// moveURL points the URL at https://anime-sama.tv, keeping the path, query and fragment
 func (a *AnimeSama) moveURL() error {
 	uri, err := url.Parse(a.URL)
 	if err != nil {
 		return err
-	}
-	if strings.EqualFold(uri.Hostname(), "anime-sama.tv") {
-		return nil
 	}
 	uri.Scheme = "https"
 	uri.Host = "anime-sama.tv"

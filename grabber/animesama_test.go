@@ -37,6 +37,8 @@ func TestAnimeSamaTest(t *testing.T) {
 		{"https://anime-sama.to/catalogue/chainsaw-man/scan/vf/", "https://anime-sama.tv/catalogue/chainsaw-man/scan/vf/"},
 		{"http://anime-sama.si/catalogue/chainsaw-man/", "https://anime-sama.tv/catalogue/chainsaw-man/"},
 		{"https://anime-sama.tv/catalogue/chainsaw-man/scan/vf/", "https://anime-sama.tv/catalogue/chainsaw-man/scan/vf/"},
+		{"http://anime-sama.tv/catalogue/chainsaw-man/scan/vf/", "https://anime-sama.tv/catalogue/chainsaw-man/scan/vf/"},
+		{"https://www.anime-sama.to/catalogue/x/scan/vf/?a=1#b", "https://anime-sama.tv/catalogue/x/scan/vf/?a=1#b"},
 	}
 	for _, tt := range moved {
 		a := NewAnimeSama(&Grabber{URL: tt.url})
