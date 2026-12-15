@@ -1173,10 +1173,10 @@ grabber/pornhwareader:
 # its chapter API serves headless browsers a captcha, so it opens a visible window
 grabber/comix:
 	go run . https://comix.li/title/e1wlg-the-scandal-maker-has-returned 24
-# uses a real (headless) browser: the whole site sits behind a cloudflare
-# Turnstile challenge that plain HTTP is redirected to, and headless clears it
-# in a few seconds; the reader's page list is in the RSC payload, and the
-# images then download over plain HTTP. No --browser-visible needed.
+# uses a visible browser window: the whole site sits behind a cloudflare
+# Turnstile challenge that only a visible window clears (RequireVisible in
+# plainhtmlbrowser.go), so headless fails; the page list is in the RSC payload,
+# and the images then download over plain HTTP.
 grabber/templetoons:
 	go run . https://templecomic.com/comic/bl-antidote 88
 # reader route 403s cloudflare on direct navigation, but not through the

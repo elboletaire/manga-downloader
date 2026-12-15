@@ -72,6 +72,7 @@ type BrowserSiteSelector struct {
 	PageSlots string
 	// PageAccept overrides the Accept header the pages download with, for an
 	// image host that refuses the browser's image Accept (it lists image/webp).
+	// The pages also send Sec-Fetch-Dest: image, which that host requires.
 	PageAccept string
 }
 
@@ -566,7 +567,8 @@ func (m *PlainHTMLBrowser) readerChapter(f Filterable, doc *goquery.Document) (*
 	return chapter, nil
 }
 
-// applyPageAccept sends the chapter's pages with the given Accept, when one is set
+// applyPageAccept sends the chapter's pages with the given Accept, when one is
+// set, and with the Sec-Fetch-Dest: image a browser sends for an image
 func applyPageAccept(chapter *Chapter, accept string) {
 	if accept == "" {
 		return
