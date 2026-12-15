@@ -2592,7 +2592,7 @@ SMOKE_RESULTS ?= smoke-results.txt
 # targets CI can't run, so they stay out of the rotation (check them locally)
 SMOKE_EXCLUDE =
 # 403 from GitHub's runners, while residential connections work
-SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline chikari ikuhentai mangakulesi tenshimanga sxfmanga
+SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangaskai dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline chikari ikuhentai mangakulesi tenshimanga sxfmanga
 # Cloudflare-blocked, or rate-limited hard (429, or the app API)
 SMOKE_EXCLUDE += mangitto mangaplus
 # 429, reset, 530, a non-blog page or a stalled origin from GitHub's runners, while they pass locally

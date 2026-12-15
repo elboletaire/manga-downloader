@@ -100,11 +100,16 @@ func TestMangaskaiFetchChapters(t *testing.T) {
 		t.Fatal(errs)
 	}
 
-	wantNumbers := []float64{2.5, 1}
+	// the row with a dangling index is skipped, the others are listed in order:
+	// an ext of -1 or null reads as no title, and a one-shot has no number
+	wantNumbers := []float64{3, 0, 2.5, 1}
 	wantIDs := []string{
+		"/manga/some-series/chapitre-3",
+		"/manga/some-series/oneshot",
 		"/manga/some-series/chapitre-2-5",
 		"/manga/some-series/chapitre-1",
 	}
+	wantStyles := []LabelStyle{LabelNumbered, LabelUnnumbered, LabelNumbered, LabelNumbered}
 	if len(filterables) != len(wantNumbers) {
 		t.Fatalf("got %d chapters, want %d", len(filterables), len(wantNumbers))
 	}
@@ -113,9 +118,18 @@ func TestMangaskaiFetchChapters(t *testing.T) {
 		if c.Number != wantNumbers[i] || c.ID != wantIDs[i] {
 			t.Errorf("chapter %d = number %v ID %q, want %v %q", i, c.Number, c.ID, wantNumbers[i], wantIDs[i])
 		}
+		if c.Label.Style != wantStyles[i] {
+			t.Errorf("chapter %d label style = %v, want %v", i, c.Label.Style, wantStyles[i])
+		}
 		if c.Language != "fr" || c.URL != base+wantIDs[i]+"/" {
 			t.Errorf("chapter %d = language %q URL %q", i, c.Language, c.URL)
 		}
+	}
+	if c := filterables[1].(*MangaskaiChapter); c.Title != "Oneshot" {
+		t.Errorf("one-shot title = %q, want its name", c.Title)
+	}
+	if c := filterables[0].(*MangaskaiChapter); c.Title != "" {
+		t.Errorf("chapter 3 title = %q, want none", c.Title)
 	}
 }
 

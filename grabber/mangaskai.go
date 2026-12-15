@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
@@ -111,7 +113,7 @@ func (m *Mangaskai) FetchTitle() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	payloadTitle, _, err := mangaskaiSeries(body)
+	payloadTitle, _, err := mangaskaiSeries(body, mangaskaiSeriesSlug(m.URL))
 	if err != nil {
 		return "", fmt.Errorf("mangaskai title %s: %w", m.URL, err)
 	}
@@ -134,11 +136,15 @@ func (m *Mangaskai) FetchTitle() (string, error) {
 // them while the page shows the newest 40
 func (m *Mangaskai) FetchChapters() (Filterables, []error) {
 	m.resolveSeriesURL()
+	seriesSlug := mangaskaiSeriesSlug(m.URL)
+	if seriesSlug == "" {
+		return nil, []error{fmt.Errorf("mangaskai chapters %s: not a series URL", m.URL)}
+	}
 	body, err := mangaskaiPage(m.URL, m.BaseUrl()+"/")
 	if err != nil {
 		return nil, []error{err}
 	}
-	_, rows, err := mangaskaiSeries(body)
+	_, rows, err := mangaskaiSeries(body, seriesSlug)
 	if err != nil {
 		return nil, []error{fmt.Errorf("mangaskai chapters %s: %w", m.URL, err)}
 	}
@@ -146,26 +152,27 @@ func (m *Mangaskai) FetchChapters() (Filterables, []error) {
 		return nil, []error{fmt.Errorf("mangaskai chapters %s: no chapters listed", m.URL)}
 	}
 
-	seriesSlug := mangaskaiSeriesSlug(m.URL)
-	if seriesSlug == "" {
-		return nil, []error{fmt.Errorf("mangaskai chapters %s: not a series URL", m.URL)}
-	}
 	var chapters Filterables
 	for _, row := range rows {
-		number, ok := parseChapterNumber(row.nom)
-		if !ok {
-			continue
-		}
 		id := "/manga/" + seriesSlug + "/" + row.slug
+		chapter := Chapter{
+			ID:       id,
+			Title:    strings.TrimSpace(row.ext),
+			Language: "fr",
+			Label:    Label{Style: LabelNumbered},
+		}
+		if number, ok := parseChapterNumber(row.nom); ok {
+			chapter.Number = number
+		} else {
+			// a one-shot or prologue has no number: listed unnumbered, its name as the title
+			chapter.Label.Style = LabelUnnumbered
+			if chapter.Title == "" {
+				chapter.Title = strings.TrimSpace(row.nom)
+			}
+		}
 		chapters = append(chapters, &MangaskaiChapter{
-			Chapter: Chapter{
-				ID:       id,
-				Title:    strings.TrimSpace(row.ext),
-				Number:   number,
-				Language: "fr",
-				Label:    Label{Style: LabelNumbered},
-			},
-			URL: m.BaseUrl() + id + "/",
+			Chapter: chapter,
+			URL:     m.BaseUrl() + id + "/",
 		})
 	}
 
@@ -307,20 +314,52 @@ func (o mangaskaiObject) get(key string) (int, error) {
 	return i, nil
 }
 
-// fiche returns the index of the series entry, keyed "fiche-{slug}"
-func (o mangaskaiObject) fiche() (int, error) {
-	for key, i := range o {
+// fiche returns the index of the series entry, keyed "fiche-{slug}". The URL's
+// own slug is looked up first; the sorted prefix scan only covers a missing key.
+func (o mangaskaiObject) fiche(slug string) (int, error) {
+	if i, ok := o["fiche-"+slug]; ok {
+		return i, nil
+	}
+	for _, key := range slices.Sorted(maps.Keys(o)) {
 		if strings.HasPrefix(key, "fiche-") {
-			return i, nil
+			return o[key], nil
 		}
 	}
 	return 0, errors.New("mangaskai payload: no series entry")
 }
 
+// row reads a chapter row. A missing, null or non-string ext reads as "" (devalue
+// writes null as a literal and undefined as -1), and a row whose object, nom or
+// slug won't decode is an error for the caller to skip.
+func (p mangaskaiPayload) row(ref json.RawMessage) (mangaskaiRow, error) {
+	i, err := p.ref(ref)
+	if err != nil {
+		return mangaskaiRow{}, err
+	}
+	obj, err := p.object(i)
+	if err != nil {
+		return mangaskaiRow{}, err
+	}
+	var row mangaskaiRow
+	if row.nom, err = p.field(obj, "nom"); err != nil {
+		return mangaskaiRow{}, err
+	}
+	if row.slug, err = p.field(obj, "slug"); err != nil {
+		return mangaskaiRow{}, err
+	}
+	if row.slug == "" {
+		return mangaskaiRow{}, errors.New("mangaskai payload: row without a slug")
+	}
+	// field returns "" on any failure, which is the ext of a row without one
+	row.ext, _ = p.field(obj, "ext")
+	return row, nil
+}
+
 // mangaskaiSeries returns the title and the chapter rows of a series page,
 // read from its __NUXT_DATA__ payload. The payload has cycles, so the walk
-// follows the fixed path to the chapters rather than resolving every reference.
-func mangaskaiSeries(body string) (string, []mangaskaiRow, error) {
+// follows the fixed path to the chapters rather than resolving every reference;
+// only that path is an error, a malformed row is skipped.
+func mangaskaiSeries(body, slug string) (string, []mangaskaiRow, error) {
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(body))
 	if err != nil {
 		return "", nil, err
@@ -354,7 +393,7 @@ func mangaskaiSeries(body string) (string, []mangaskaiRow, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	ficheIdx, err := keys.fiche()
+	ficheIdx, err := keys.fiche(slug)
 	if err != nil {
 		return "", nil, err
 	}
@@ -389,23 +428,9 @@ func mangaskaiSeries(body string) (string, []mangaskaiRow, error) {
 	}
 	var rows []mangaskaiRow
 	for _, ref := range refs {
-		i, err := p.ref(ref)
+		row, err := p.row(ref)
 		if err != nil {
-			return "", nil, err
-		}
-		obj, err := p.object(i)
-		if err != nil {
-			return "", nil, err
-		}
-		row := mangaskaiRow{}
-		if row.nom, err = p.field(obj, "nom"); err != nil {
-			return "", nil, err
-		}
-		if row.ext, err = p.field(obj, "ext"); err != nil {
-			return "", nil, err
-		}
-		if row.slug, err = p.field(obj, "slug"); err != nil {
-			return "", nil, err
+			continue
 		}
 		rows = append(rows, row)
 	}
