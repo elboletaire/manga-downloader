@@ -933,8 +933,8 @@ environment variables and the [library](docs/cli.md#library), with its
 | [ww12.readsnk.com](https://ww12.readsnk.com) | English | 2026-12-07 |
 | [ww12.tokyoghoulre.com](https://ww12.tokyoghoulre.com) | English | 2026-12-07 |
 | [ww13.readonepiece.com](https://ww13.readonepiece.com) | English | 2026-12-07 |
-| [ww4.readsololeveling.org](https://ww4.readsololeveling.org/manga/solo-leveling-ragnarok/) | English | ❌ failing since 2026-12-15 (checked 2026-12-15) |
 | [ww5.blmangafree.com](https://ww5.blmangafree.com) | English, single series | 2026-12-15 |
+| [ww5.readsololeveling.org](https://ww5.readsololeveling.org) | English, use a series URL | — |
 | [ww6.readchainsawman.com](https://ww6.readchainsawman.com) | English | 2026-12-07 |
 | [ww6.readjujutsukaisen.com](https://ww6.readjujutsukaisen.com/manga/jujutsu-kaisen/) | English | 2026-12-07 |
 | [ww6.readkingdom.com](https://ww6.readkingdom.com) | English | 2026-12-07 |

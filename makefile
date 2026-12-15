@@ -756,7 +756,7 @@ grabber/readsnk:
 	go run . https://ww12.readsnk.com/manga/shingeki-no-kyojin/ 139
 
 grabber/readsololeveling:
-	go run . https://ww4.readsololeveling.org/manga/solo-leveling-ragnarok/ 40
+	go run . https://ww5.readsololeveling.org/series/OnSYBIWKqQkHjInP8nUAwuy6/solo-leveling-ragnarok-novel 40
 
 grabber/scaninmortal:
 	go run . https://scan-inmortal.com/mg/en-kunlun-vive-un-dragon/ 18
