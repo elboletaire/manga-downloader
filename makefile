@@ -321,7 +321,6 @@ grabber: \
 	grabber/fmteam \
 	grabber/frieren \
 	grabber/galaxscanlator \
-	grabber/garciamanga \
 	grabber/gcomi \
 	grabber/gakamangas \
 	grabber/gdscans \
@@ -783,8 +782,6 @@ grabber/mangaowl:
 # more Madara sites, matched by the generic Tcb grabber (no code changes)
 grabber/mangaisekaithai:
 	go run . https://www.mangaisekaithai.net/manga/isekai-koushoku-musou-roku-isekai-tensei-no-chie-to-chikara-wo-tada-hitasura-xxxx-suru-tame-ni-tsukau/ 58.1
-grabber/garciamanga:
-	go run . https://garciamanga.com/manga/boruto-english/ 16
 grabber/spanishseraphicdeviltry:
 	go run . https://spanish.seraphic-deviltry.com/manga/by-my-side/ 1
 grabber/manhwaden:

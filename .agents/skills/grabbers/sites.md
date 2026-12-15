@@ -31,6 +31,7 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
 - **kaijuno8chapters.com** (removed Dec 2026): NXDOMAIN, the registration expired 2026-10-31.
 - **nirvanamanga.com** (removed Dec 2026): Cloudflare 526 (invalid origin certificate), failing since 2026-11-09.
 - **bluesolo.org** (removed Dec 2026): every URL 301s to its MangaDex group page, and mangadex is supported.
+- **garciamanga.com** (removed Dec 2026): hosting suspended (cPanel "Account Suspended"), failing since 2026-11-16.
 
 ## Per-grabber notes
 
