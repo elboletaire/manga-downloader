@@ -28,6 +28,8 @@ func init() {
 	browser.RequireVisible("linkmanga.com")
 	browser.RequireVisible("readcomicsonline.ru")
 	browser.RequireVisible("manhwaread.com")
+	browser.RequireVisible("templecomic.com")
+	browser.RequireVisible("templetoons.com")
 	// joilmang.com (Vercel's Security Checkpoint) isn't declared: a headless
 	// browser passes it, checked 2026-11-21
 }
@@ -70,6 +72,7 @@ type BrowserSiteSelector struct {
 	PageSlots string
 	// PageAccept overrides the Accept header the pages download with, for an
 	// image host that refuses the browser's image Accept (it lists image/webp).
+	// The pages also send Sec-Fetch-Dest: image, which that host requires.
 	PageAccept string
 }
 
@@ -220,9 +223,9 @@ var browserSelectors = []BrowserSiteSelector{
 		ImageWait:    "#strip-reader",
 		Novel:        `span.text-violet-400:contains("NOVEL")`,
 	},
-	// templetoons.com (Temple Scan): Next.js behind a Cloudflare challenge that
-	// headless clears. Its reader mounts pages on scroll, so it's scrolled until
-	// every page slot has its image.
+	// templecomic.com (Temple Scan, formerly templetoons.com): Next.js behind a
+	// Cloudflare challenge that only a visible window clears. Its reader mounts
+	// pages on scroll, so it's scrolled until every page slot has its image.
 	{
 		SiteSelector: SiteSelector{
 			Title:        "h1#series-title",
@@ -231,7 +234,7 @@ var browserSelectors = []BrowserSiteSelector{
 			ChapterTitle: "span.font-semibold",
 			Image:        `img[src*="/uploads/"]`,
 		},
-		Domains:         []string{"templetoons.com"},
+		Domains:         []string{"templecomic.com", "templetoons.com"},
 		ChaptersWait:    `a[id^="chapter-link-"]`,
 		ImageWait:       "img",
 		SeriesPathDepth: 2,
@@ -564,7 +567,8 @@ func (m *PlainHTMLBrowser) readerChapter(f Filterable, doc *goquery.Document) (*
 	return chapter, nil
 }
 
-// applyPageAccept sends the chapter's pages with the given Accept, when one is set
+// applyPageAccept sends the chapter's pages with the given Accept, when one is
+// set, and with the Sec-Fetch-Dest: image a browser sends for an image
 func applyPageAccept(chapter *Chapter, accept string) {
 	if accept == "" {
 		return
@@ -574,5 +578,7 @@ func applyPageAccept(chapter *Chapter, accept string) {
 			chapter.Pages[i].Headers = map[string]string{}
 		}
 		chapter.Pages[i].Headers["Accept"] = accept
+		// the same host 403s a page request without the Sec-Fetch-Dest a browser sends
+		chapter.Pages[i].Headers["Sec-Fetch-Dest"] = "image"
 	}
 }
