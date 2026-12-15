@@ -209,6 +209,34 @@ func TestMhscansLockedChapter(t *testing.T) {
 	}
 }
 
+// TestMhscansLockedChaptersDedupe checks that two paid rows, which share their
+// login link as ID, are both listed, while the page the walk re-reads adds none
+func TestMhscansLockedChaptersDedupe(t *testing.T) {
+	series := mhscansFixture(t, "cronicas-two-locked.html")
+	srv, _ := mhscansServer(t, series, map[string]string{"1": series, "2": series}, "")
+	m := NewPlainHTML(&Grabber{URL: srv.URL + "/comics/" + slugOf(series), Settings: &Settings{}})
+	if ok, err := m.Test(); err != nil || !ok {
+		t.Fatalf("Test() = %v, %v; want true", ok, err)
+	}
+
+	chapters, errs := m.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatalf("FetchChapters() errors = %v", errs)
+	}
+	if len(chapters) != 4 {
+		t.Fatalf("FetchChapters() = %d chapters, want 4", len(chapters))
+	}
+	locked := 0
+	for _, f := range chapters {
+		if f.(*PlainHTMLChapter).Locked {
+			locked++
+		}
+	}
+	if locked != 2 {
+		t.Errorf("FetchChapters() has %d locked chapters, want 2", locked)
+	}
+}
+
 // TestMhscansReaderResolvesSeries checks that a pasted /leer/<id> link resolves
 // to its series, which lists every chapter
 func TestMhscansReaderResolvesSeries(t *testing.T) {

@@ -1635,10 +1635,12 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 				// carries the query
 				id := releaseID(u, idRe)
 				if m.site.Paginated {
-					if seen[id] {
+					// a locked row's ID is its login link, shared by every locked chapter
+					key := strings.Join([]string{id, strconv.FormatFloat(number, 'g', -1, 64), strings.Join(upload.groups, ", ")}, "\x00")
+					if seen[key] {
 						continue
 					}
-					seen[id] = true
+					seen[key] = true
 				}
 				// a row linking the page itself (href "#") is no release a link names
 				if link != "" && !pageHref(upload.href) {
