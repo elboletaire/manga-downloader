@@ -2592,13 +2592,13 @@ SMOKE_RESULTS ?= smoke-results.txt
 # targets CI can't run, so they stay out of the rotation (check them locally)
 SMOKE_EXCLUDE =
 # 403 from GitHub's runners, while residential connections work
-SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline
+SMOKE_EXCLUDE += mangaball mangalib silentquill bigsolo luascans hivetoons eldermanga eskimangalar limonmanga uzaymanga afroditscans mangasorigines dandadanmanga gutsberserk hanamiheaven deatte5 frieren lgbtics novelcrow yurionline chikari ikuhentai mangakulesi tenshimanga sxfmanga
 # Cloudflare-blocked, or rate-limited hard (429, or the app API)
 SMOKE_EXCLUDE += mangitto mangaplus
 # 429, reset, 530, a non-blog page or a stalled origin from GitHub's runners, while they pass locally
 SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legionscans asialotuss mangastep ecchidoujin
 # Blogger answers GitHub's runners with 429s
-SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga
+SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga shadowceviri yokaiteam
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
