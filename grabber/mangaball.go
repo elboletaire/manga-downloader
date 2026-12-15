@@ -14,8 +14,8 @@ import (
 )
 
 // Mangaball reads everything from mangaball.net's JSON API, as its HTML pages
-// sit behind a Turnstile challenge. The image CDN takes the downloader's
-// default Referer, the series URL on mangaball.net.
+// sit behind a Turnstile challenge. The image CDN wants the site's origin
+// (https://mangaball.net) as Referer, which the downloader sends by default.
 type Mangaball struct {
 	*Grabber
 	title string
@@ -37,8 +37,9 @@ var mangaballSite = "https://mangaball.net"
 // hex case handled inline via (?:www\.)? / (?i))
 var mangaballChapterRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?mangaball\.(com|net)/chapter-detail/([a-f0-9]+)`)
 
-// mangaballComRe matches the host of mangaball.com URLs
-var mangaballComRe = regexp.MustCompile(`(?i)//(?:www\.)?mangaball\.com`)
+// mangaballHostRe matches the host of mangaball.com and mangaball.net URLs,
+// with or without www., which the Referer would otherwise carry
+var mangaballHostRe = regexp.MustCompile(`(?i)//(?:www\.)?mangaball\.(?:com|net)`)
 
 // mangaballMaxConcurrency caps the user's concurrency: the image CDN answers
 // 429 to bursts, and these values downloaded whole series cleanly.
@@ -110,7 +111,7 @@ func (m *Mangaball) resolveSeriesURL() error {
 		return nil
 	}
 
-	m.URL = mangaballComRe.ReplaceAllString(m.URL, "//mangaball.net")
+	m.URL = mangaballHostRe.ReplaceAllString(m.URL, "//mangaball.net")
 	return nil
 }
 
