@@ -3,6 +3,7 @@
 package grabber
 
 import (
+	"encoding/json"
 	"os"
 	"slices"
 	"strings"
@@ -175,6 +176,31 @@ func TestXcomicPageURLsReferences(t *testing.T) {
 	want := []string{"https://img.example/1.webp", "https://img.example/2.webp", "https://img.example/2.webp"}
 	if !slices.Equal(urls, want) {
 		t.Errorf("urls = %v, want %v", urls, want)
+	}
+}
+
+// TestXcomicStateNumericReference resolves a bare number inside a container to
+// the root pair it names, on the shape of the real state: root pair 268 is the
+// path "266 1 1", which walks through pair 266 to "es_419"
+func TestXcomicStateNumericReference(t *testing.T) {
+	// pair 3 holds the object 266 walks into, its pair 11 a container whose
+	// pair 1 is a list with "es_419" as its pair 1
+	object := `[` + strings.Repeat(`0,"x",`, 11) + `5,[0,"zero",4,[0,"zero",0,"es_419"]]]`
+	root := `[0,"x",0,"x",0,"x",35,[5,` + object + `]` + strings.Repeat(`,0,"x"`, 262) + `,1,"3 0 11",0,"x",1,"266 1 1"]`
+	var pairs []any
+	if err := json.Unmarshal([]byte(root), &pairs); err != nil {
+		t.Fatal(err)
+	}
+	state := xcomicState(pairs)
+
+	for name, value := range map[string]any{"number": float64(268), "path": "266 1 1"} {
+		got, err := state.decode(1, value, 0)
+		if err != nil || got != "es_419" {
+			t.Errorf("%s reference = %v, %v, want es_419", name, got, err)
+		}
+	}
+	if _, err := state.decode(1, float64(999), 0); err == nil {
+		t.Error("a reference past the root resolved")
 	}
 }
 

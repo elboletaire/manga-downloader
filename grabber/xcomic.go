@@ -370,11 +370,15 @@ func (s xcomicState) decode(tag float64, value any, depth int) (any, error) {
 	case 0, 3:
 		return value, nil
 	case 1:
-		path, ok := value.(string)
-		if !ok {
-			return nil, errors.New("reference without a path")
+		// a root pair holds its path as a string, while a reference nested in a
+		// container is the bare number of a root pair
+		switch ref := value.(type) {
+		case string:
+			return s.resolve(ref, depth+1)
+		case float64:
+			return s.resolve(strconv.FormatFloat(ref, 'f', -1, 64), depth+1)
 		}
-		return s.resolve(path, depth+1)
+		return nil, errors.New("reference without a path or index")
 	case 4, 5, 35:
 		flat, ok := value.([]any)
 		if !ok {
