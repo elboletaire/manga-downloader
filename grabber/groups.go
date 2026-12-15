@@ -14,8 +14,8 @@ type groupsGetter interface {
 	GetGroups() []string
 }
 
-// feedTeam is a group a feed names as having made a chapter (bluesolo and
-// fmteam share the shape). The list can hold nulls, see teamNames
+// feedTeam is a group a feed names as having made a chapter (fmteam's feed
+// has the same shape). The list can hold nulls, see teamNames
 type feedTeam struct {
 	Name string `json:"name"`
 }

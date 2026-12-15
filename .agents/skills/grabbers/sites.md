@@ -26,6 +26,11 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
 - **sakuramangas.org** (#90): the wall is client-side image decryption, **not** Cloudflare — two earlier investigations got this wrong. Pages exist only as `blob:`s their cipher decodes on genuine, dwelt human interaction; every automated recipe produced zero decoded images, and direct URLs 403 past the first few. Beating it properly means reverse-engineering rotating obfuscated keys, PoW headers and CSRF tokens — the stack that got the dedicated Tachiyomi extension delisted. Not worth it. Two techniques from it *are* reusable, though:
   - **CF clearance by attaching to a user-launched Chrome**: a Chrome the user starts with `--remote-debugging-port` (no debugger attached at challenge time) clears the challenge; chromedp then attaches via `NewRemoteAllocator` and reuses the cached `cf_clearance`, plus `BringToFront()` since attached tabs are backgrounded. It's our chromedp-*launched* Chrome that CF detects, not headed mode — so this is the move for "works in my Chrome, not in automated Chrome".
   - **CDP `Input.dispatch*Event` produces `isTrusted:true` events**, which drive reader gestures that a page's JS ignores from synthetic `dispatchEvent`/`.click()` calls.
+- **auntmanhwa.com** (removed Dec 2026): the origin is gone; the domain serves a hosting default certificate and 404s, failing since 2026-11-09.
+- **dragonballmangaa.com** (removed Dec 2026): every page image is hotlinked from thedragonballsuper.online, which is now parked, failing since 2026-11-09.
+- **kaijuno8chapters.com** (removed Dec 2026): NXDOMAIN, the registration expired 2026-10-31.
+- **nirvanamanga.com** (removed Dec 2026): Cloudflare 526 (invalid origin certificate), failing since 2026-11-09.
+- **bluesolo.org** (removed Dec 2026): every URL 301s to its MangaDex group page, and mangadex is supported.
 
 ## Per-grabber notes
 
