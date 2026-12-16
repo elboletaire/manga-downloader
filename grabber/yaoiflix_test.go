@@ -10,7 +10,8 @@ import (
 
 // yaoiflixSeriesHTML is a trimmed copy of a yaoiflix.nl series page: rows are
 // links under /bolum-N, the number in a span with an HTML comment after
-// "Bölüm ", and the page sits inside a ul.divide-y like mangavault's.
+// "Bölüm ", and the rows sit inside a ul.divide-y, a list a loose selector
+// would also match.
 const yaoiflixSeriesHTML = `<html><head><title>A Guide Thicker Than Blood Bölüm 65 Oku</title></head><body>
 <h1 class="mt-3">A Guide Thicker Than Blood</h1>
 <ul class="divide-y divide-line"><li class="group flex"><a class="min-w-0" href="/manga/a-guide-thicker-than-blood-1/bolum-65"><div><span class="font-semibold">Bölüm <!-- -->65</span></div><div><time>4 Kasım 2026</time><span class="flex items-center gap-1"><svg class="lucide lucide-eye size-3" aria-hidden="true"></svg>3</span></div></a></li>
@@ -42,7 +43,7 @@ func TestYaoiflix(t *testing.T) {
 		t.Fatalf("Test() = %v, %v; want the series to match", ok, err)
 	}
 	if m.site.Rows != `ul.divide-y li.group > a[href*="/bolum-"]` {
-		t.Errorf("Test() matched with selector %q, want the yaoiflix one (mangavault's shadows it)", m.site.Rows)
+		t.Errorf("Test() matched with selector %q, want the yaoiflix one (a loose ul.divide-y a entry shadows it)", m.site.Rows)
 	}
 
 	title, err := m.FetchTitle()

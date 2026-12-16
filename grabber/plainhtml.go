@@ -124,8 +124,7 @@ var plainHTMLSelectors = []SiteSelector{
 		},
 	},
 	// yaoiflix.nl (Turkish, Next.js, formerly yaoiflix.fit): server-rendered
-	// rows with "Bölüm N" in a span, and plain <img>s on yaoicdn.xyz. It goes
-	// before mangavault, whose "ul.divide-y a" matches the same list.
+	// rows with "Bölüm N" in a span, and plain <img>s on yaoicdn.xyz.
 	{
 		Title:             "h1",
 		Rows:              `ul.divide-y li.group > a[href*="/bolum-"]`,
@@ -136,7 +135,7 @@ var plainHTMLSelectors = []SiteSelector{
 	},
 	// yaoihub.io (Next.js, former yaoihub.org): yaoiflix's rows, linking to
 	// /read/{slug}/chapter-N with "Chapter N" in span.font-semibold; the row's
-	// other span is its view count, which mangavault's bare "span" would append.
+	// other span is its view count, which the selector leaves out.
 	{
 		Title:             "h1",
 		Rows:              `ul.divide-y li.group > a[href^="/read/"][href*="/chapter-"]`,
@@ -528,24 +527,14 @@ var plainHTMLSelectors = []SiteSelector{
 		VolumeHeader: "div.volume-row",
 		VolumeScope:  ".volume",
 	},
-	// visorotaku.com (Spanish): mangavault's rows, but "Capítulo N" plus a page
-	// count, and plain <img>s on its CDN. Its ul carries divide-line.
+	// visorotaku.com (Spanish): "Capítulo N" plus a page count, and plain
+	// <img>s on its CDN. Its ul carries divide-line.
 	{
 		Title:        "h1",
 		Rows:         `ul.divide-line a[href*="/leer/"]`,
 		Chapter:      "span.text-sm",
 		ChapterTitle: "span.text-sm",
 		Image:        `img[alt*=" pág. "]`,
-	},
-	// mangavault.lat (Spanish, Astro): the series page lists every chapter
-	// as a plain link in one <ul> (the "Cap. N" label is a span), and the
-	// reader's pages are plain <img> tags on media.mangavault.lat
-	{
-		Title:        "h1",
-		Rows:         "ul.divide-y a",
-		Chapter:      "span",
-		ChapterTitle: "span",
-		Image:        `img[src*="media.mangavault.lat"]`,
 	},
 	// scan-vf.net (French, MyMangaReaderCMS): each chapter is an <h5> row
 	// whose link text ("Jujutsu Kaisen Modulo 25") has no chapter keyword,

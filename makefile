@@ -321,7 +321,6 @@ grabber: \
 	grabber/fmteam \
 	grabber/frieren \
 	grabber/galaxscanlator \
-	grabber/garciamanga \
 	grabber/gcomi \
 	grabber/gakamangas \
 	grabber/gdscans \
@@ -419,6 +418,7 @@ grabber: \
 	grabber/mangaskai \
 	grabber/mangatodayfun \
 	grabber/mangatop \
+	grabber/mangavault \
 	grabber/mangazegra \
 	grabber/manga18free \
 	grabber/mangaball \
@@ -561,6 +561,7 @@ grabber: \
 	grabber/webtoons \
 	grabber/witchtoons \
 	grabber/wolfscanbr \
+	grabber/xcomic \
 	grabber/xsanomanga \
 	grabber/yaoiscan \
 	grabber/yokaiteam \
@@ -783,8 +784,6 @@ grabber/mangaowl:
 # more Madara sites, matched by the generic Tcb grabber (no code changes)
 grabber/mangaisekaithai:
 	go run . https://www.mangaisekaithai.net/manga/isekai-koushoku-musou-roku-isekai-tensei-no-chie-to-chikara-wo-tada-hitasura-xxxx-suru-tame-ni-tsukau/ 58.1
-grabber/garciamanga:
-	go run . https://garciamanga.com/manga/boruto-english/ 16
 grabber/spanishseraphicdeviltry:
 	go run . https://spanish.seraphic-deviltry.com/manga/by-my-side/ 1
 grabber/manhwaden:
@@ -1183,6 +1182,10 @@ grabber/oremanga:
 grabber/siikomik:
 	go run . https://siikomik.com/komik/reverse-try/ 1
 
+grabber/xcomic:
+	go run . https://xcomic.me/source/m7jej8 150
+	go run . https://xcomic.me/chapter/blrd367
+
 # sites needing a real browser: not part of the `grabber` target since they
 # open a Chrome window and may require solving an interactive challenge
 # (cloudflare). Run them one by one and solve the challenge if prompted.
@@ -1203,6 +1206,7 @@ grabber/browser: \
 	grabber/mangamoins \
 	grabber/manhuatop \
 	grabber/manhuaus \
+	grabber/manhwadesu \
 	grabber/manhwaread \
 	grabber/myreadingmanga \
 	grabber/natomanga \
@@ -1548,7 +1552,6 @@ grabber/html: \
 	grabber/mangasusuku \
 	grabber/mangatellers \
 	grabber/mangatrend \
-	grabber/mangavault \
 	grabber/mangaworld \
 	grabber/mangawow \
 	grabber/mangazin \
@@ -1562,7 +1565,6 @@ grabber/html: \
 	grabber/manhwabreakup \
 	grabber/manhwabuddy \
 	grabber/manhwaddict \
-	grabber/manhwadesu \
 	grabber/manhwagalaxy \
 	grabber/manhwahub \
 	grabber/manhwalist \
@@ -1801,6 +1803,7 @@ grabber/komikmanga:
 	go run . https://komikmanga.com/manga/Unrivaled-Spear-Demon 55
 grabber/komikstation:
 	go run . https://komikstation.org/manga/boukun-wo-teki-ni-mawashita-akujo-desu-ga-bankaisa-sete-itadakimasu/ 10
+# the shield is solved in Go, so no browser: the series and the reader come over HTTP
 grabber/mangavault:
 	go run . https://mangavault.lat/manga/control-mental-f7d784 20
 grabber/mangaworld:
@@ -2122,8 +2125,9 @@ grabber/manhuabug:
 	go run . https://www.manhuabug.com/manga/the-legend-god-of-war-in-the-city/ 117
 grabber/manhwabreakup:
 	go run . https://www.manhwabreakup.com/manga/you-flirted-with-me-now-you-want-to-run/ 1
+# uses a real (visible) browser: the Cloudflare check never passes headless
 grabber/manhwadesu:
-	go run . https://manhwadesu.wiki/komik/wireless-onahole/ 62
+	go run . --browser-visible https://manhwadesu.email/komik/wireless-onahole/ 62
 grabber/manhwahub:
 	go run . https://manhwahub.to/manhwa/someone-stop-her/ 110
 grabber/manhwalist:
@@ -2501,7 +2505,7 @@ grabber/yokaiteam:
 grabber/yurimoonsub:
 	go run . https://yurimoonsub.blogspot.com/2026/03/murmur.html 10
 
-# no code: PlainHTML selector entries (themesia, Madara, Next.js, FoOlSlide, mangavault)
+# no code: PlainHTML selector entries (themesia, Madara, Next.js, FoOlSlide)
 
 grabber/blmangafree:
 	go run . https://ww5.blmangafree.com/ 200
