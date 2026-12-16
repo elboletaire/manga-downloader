@@ -253,7 +253,8 @@ func loadOptions(path string, s *grabber.Settings) error {
 	if err := json.Unmarshal(data, &o); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
-	// files from before "Pack as" saved the bundle switch on its own
+	// files from before "Pack as" saved the bundle switch on its own, and files
+	// from before optionsVersion lack it (see the svg migration below)
 	var legacy struct {
 		Bundle         *bool   `json:"bundle"`
 		PackAs         *string `json:"packAs"`

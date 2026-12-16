@@ -2,9 +2,10 @@
 
 // verify-cbz checks that the given .cbz and .cbr files are real chapter
 // archives: they must exist, contain at least MinPages entries, and every
-// entry must be a non-empty image (JPG/PNG/GIF/WebP, checked by magic bytes)
-// whose extension matches its actual content. Both formats go through the
-// same checks; a .cbr is read with go-rar, anything else as a zip.
+// entry must be a non-empty image (JPG/PNG/GIF/WebP, SVG with -allow-svg,
+// checked by magic bytes) whose extension matches its actual content. Both
+// formats go through the same checks; a .cbr is read with go-rar, anything
+// else as a zip.
 //
 // AVIF entries are a failure by default: the downloader converts AVIF pages
 // to JPEG (--convert-images, on by default) precisely because no dedicated
