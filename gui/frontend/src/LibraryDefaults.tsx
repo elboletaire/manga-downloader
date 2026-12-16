@@ -9,6 +9,7 @@ import {
   convertFlagsOf,
   convertPdfHint,
   convertValueOf,
+  svgSwitchOf,
   webpSwitchOf,
 } from './convertImages';
 import { Check, Segmented, Switch, TextField } from './fields';
@@ -65,6 +66,7 @@ export function LibraryDefaults({ library, keys, updating, writing = false, writ
   const flags = convertFlagsOf(o.convertImages);
   const avif = avifSwitchOf(flags, o.format);
   const webp = webpSwitchOf(flags, o.format);
+  const svg = svgSwitchOf(flags, o.format);
 
   /** Runs a write, one at a time; a refusal rejects, so the control it came from can show it */
   const write = async (run: () => Promise<unknown>): Promise<void> => {
@@ -254,6 +256,13 @@ export function LibraryDefaults({ library, keys, updating, writing = false, writ
               disabled={webp.disabled}
               locked={locked}
               onChange={(on) => change('convertImages', convertValueOf({ ...flags, webp: on }))}
+            />
+            <Check
+              label={t('options.pages.svg')}
+              checked={svg.checked}
+              disabled={svg.disabled}
+              locked={locked}
+              onChange={(on) => change('convertImages', convertValueOf({ ...flags, svg: on }))}
             />
           </div>
           <p className="hint">

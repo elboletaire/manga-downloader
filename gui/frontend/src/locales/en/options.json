@@ -50,9 +50,10 @@
     "convert": "Convert to JPEG",
     "avif": "AVIF",
     "webp": "WebP",
-    "convertHint": "Most e-readers can't open AVIF; WebP is unreliable on e-ink.",
-    "avifEpub": "Always on for EPUB: readers can't show AVIF.",
-    "convertPdf": "Always on for PDF: PDFs can't embed AVIF or WebP.",
+    "svg": "SVG",
+    "convertHint": "Most e-readers can't open AVIF or SVG pages; WebP is unreliable on e-ink.",
+    "avifEpub": "Always on for EPUB: readers can't show AVIF or SVG pages.",
+    "convertPdf": "Always on for PDF: PDFs can't embed AVIF, WebP or SVG.",
     "compress": {
       "label": "Compress pages",
       "hint": "Saves pages as JPEG when that makes them smaller. JPEG pages only shrink at a lower JPEG quality, set under Advanced."

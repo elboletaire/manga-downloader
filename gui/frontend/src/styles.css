@@ -1584,6 +1584,7 @@ fieldset[aria-disabled='true'] .segmented label {
 
 .check-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
