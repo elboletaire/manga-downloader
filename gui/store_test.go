@@ -186,6 +186,11 @@ func TestConvertImagesSVGMigration(t *testing.T) {
 		{"none stays", `{"convertImages":"none"}`, "none"},
 		{"current version keeps avif", `{"optionsVersion":1,"convertImages":"avif"}`, "avif"},
 		{"current version keeps avif,webp", `{"optionsVersion":1,"convertImages":"avif,webp"}`, "avif,webp"},
+		{"padded avif is trimmed before adding svg", `{"convertImages":" avif "}`, "avif,svg"},
+		// the fallback already holds svg, so it's not added twice
+		{"invalid value falls back to the default", `{"convertImages":"png"}`, "avif,svg"},
+		{"no convert-images key keeps the default", `{"format":"cbz"}`, "avif,svg"},
+		{"current version keeps none", `{"optionsVersion":1,"convertImages":"none"}`, "none"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

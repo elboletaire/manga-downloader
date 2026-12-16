@@ -295,8 +295,8 @@ func loadOptions(path string, s *grabber.Settings) error {
 		notice.Warn("ignoring the saved convert-images %q, using %q: %v", o.ConvertImages, grabber.ConvertImagesDefault, err)
 		o.ConvertImages = grabber.ConvertImagesDefault
 	}
-	// files older than optionsVersion converted AVIF only, so they gain svg once;
-	// "none" and an empty value stay as they are
+	// before optionsVersion SVG pages were always flattened, so an older choice
+	// gains svg once; "none" and empty stay as they are
 	if formats, _ := grabber.ParseConvertFormats(o.ConvertImages); legacy.OptionsVersion < optionsVersion && len(formats) > 0 && !formats.Has(grabber.ConvertSVG) {
 		o.ConvertImages = strings.TrimSpace(o.ConvertImages) + "," + grabber.ConvertSVG
 	}
