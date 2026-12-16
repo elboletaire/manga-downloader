@@ -106,6 +106,8 @@ describe('AVIF under Convert to JPEG', () => {
     const markup = options(state);
     expect(avifInput(markup)).toMatch(/checked=""/);
     expect(avifInput(markup)).toMatch(/disabled=""/);
+    expect(svgInput(markup)).toMatch(/checked=""/);
+    expect(svgInput(markup)).toMatch(/disabled=""/);
     expect(markup).toContain(avifEpubHint(en).replace("'", '&#x27;'));
   });
 
@@ -120,14 +122,6 @@ describe('AVIF under Convert to JPEG', () => {
     expect(svgInput(markup)).toMatch(/checked=""/);
     expect(svgInput(markup)).toMatch(/disabled=""/);
     expect(markup).toContain(convertPdfHint(en).replace("'", '&#x27;'));
-  });
-
-  it('locks SVG on for EPUB, whatever the saved value', async () => {
-    const base = await createMockApi({ scenario: 'loaded', freeze: true }).state();
-    const state: State = { ...base, options: { ...base.options, format: 'epub', convertImages: 'none' } };
-    const markup = options(state);
-    expect(svgInput(markup)).toMatch(/checked=""/);
-    expect(svgInput(markup)).toMatch(/disabled=""/);
   });
 
   it('follows the saved value for the other formats', async () => {

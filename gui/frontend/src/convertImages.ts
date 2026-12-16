@@ -34,7 +34,7 @@ export function convertValueOf(flags: ConvertFlags): string {
   return formats.length > 0 ? formats.join(',') : 'none';
 }
 
-/** Shown under the AVIF box while the format is EPUB, which always converts it */
+/** Shown under the conversion boxes while the format is EPUB, which always converts AVIF and SVG */
 export function avifEpubHint(t: T): string {
   return t('options.pages.avifEpub');
 }
