@@ -881,7 +881,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [tarotscans.com](https://www.tarotscans.com) | Turkish | 2026-12-15 |
 | [tcbonepiecechapters.com](https://tcbonepiecechapters.com) | TCB Scans, former tcbscans.com | 2026-12-15 |
 | [teamshadowi.org](https://www.teamshadowi.org) \* | former team-shadowi.com | 2026-12-15 |
-| [templecomic.com](https://templecomic.com) \* | Temple Scan, former templetoons.com | 2026-12-15 |
+| [templecomic.com](https://templecomic.com) \* | Temple Scan, former templetoons.com | 2026-12-16 |
 | [tenshimanga.com](https://tenshimanga.com) | Turkish | 2026-12-15 |
 | [thaimanga.net](https://www.thaimanga.net) | Thai | ❌ failing since 2026-12-15 (checked 2026-12-15) |
 | [the-apothecary-diaries.com](https://the-apothecary-diaries.com) | The Apothecary Diaries | 2026-12-07 |
