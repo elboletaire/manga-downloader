@@ -1208,6 +1208,7 @@ grabber/browser: \
 	grabber/manhuaus \
 	grabber/manhwadesu \
 	grabber/manhwaread \
+	grabber/myreadingmanga \
 	grabber/natomanga \
 	grabber/paradisebl \
 	grabber/ravenscans \
@@ -1249,6 +1250,11 @@ grabber/lectorxd:
 	go run . 'https://lectorxd.com/manhwa/oda-de-los-valientes/leer/18?g=112'
 	go run . https://lectorxd.com/manga/junket-bank 50
 	go run . https://lectorxd.com/one_shot/gokurakugai-sanbandoori-no-ken 1
+
+# uses a real (visible) browser for the Cloudflare check, then reads the gallery pages over
+# plain HTTP; chapter 2 is the "Chapter 2" marker of the post
+grabber/myreadingmanga:
+	go run . https://myreadingmanga.info/sanshou-uo-kimi-ga-iu-ni-wa-inu-no-koi-eng/ 2
 
 # uses a real (visible) browser: the Cloudflare challenge never passes headless
 grabber/vermanhwa:

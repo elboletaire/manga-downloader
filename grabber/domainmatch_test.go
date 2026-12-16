@@ -66,6 +66,7 @@ var domainMatchedGrabbers = map[string]string{
 	"Meowing":           "no-fetch fast path and URL rewrite (old Genz Toon hosts) next to its markup tester",
 	"Mgeko":             "predates the rule; a markup tester is owed",
 	"Mkissa":            "browser-gated (Chrome renders the page)",
+	"MyReadingManga":    "browser-gated (a visible Chrome clears its Cloudflare check)",
 	"Naver":             "single-service API (its own site API)",
 	"Oremanga":          "single-service API (its own site API)",
 	"PlainHTMLBrowser":  "browser-gated (Chrome renders the page)",
