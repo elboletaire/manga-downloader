@@ -5,12 +5,16 @@ package grabber
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/elboletaire/manga-downloader/browser"
+	"github.com/elboletaire/manga-downloader/http"
+	"github.com/elboletaire/manga-downloader/notice"
 )
 
 // Cloudflare blocks the headless browser on these sites outright
@@ -30,8 +34,6 @@ func init() {
 	browser.RequireVisible("linkmanga.com")
 	browser.RequireVisible("readcomicsonline.ru")
 	browser.RequireVisible("manhwaread.com")
-	browser.RequireVisible("templecomic.com")
-	browser.RequireVisible("templetoons.com")
 	// joilmang.com (Vercel's Security Checkpoint) isn't declared: a headless
 	// browser passes it, checked 2026-11-21
 }
@@ -76,7 +78,28 @@ type BrowserSiteSelector struct {
 	// image host that refuses the browser's image Accept (it lists image/webp).
 	// The pages also send Sec-Fetch-Dest: image, which that host requires.
 	PageAccept string
+	// Plain reads the series and reader over plain HTTP first; the browser
+	// renders a page only when that fails
+	Plain *PlainReader
 }
+
+// PlainReader reads a browser site over plain HTTP first; the browser renders
+// a page only when that fails (a challenge, or a reader it can't decode)
+type PlainReader struct {
+	// Pages returns a reader's page URLs from its HTML; get fetches another
+	// URL of the site, resolved against the reader's
+	Pages func(html string, get func(ref string) (string, error)) ([]string, error)
+	// VisibleFallback declares the entry's Domains with browser.RequireVisible
+	// when the browser is first needed, so a run that stays on plain HTTP opens no window
+	VisibleFallback bool
+}
+
+// Seams for the browser calls, swapped out by the tests
+var (
+	browserGetHTML           = browser.GetHTML
+	browserGetHTMLWithScroll = browser.GetHTMLWithScroll
+	browserRequireVisible    = browser.RequireVisible
+)
 
 // templetoonsPagesMountedJS counts the reader's page slots that have their image
 const templetoonsPagesMountedJS = `(function(){var s=document.querySelectorAll("[data-index]"),n=0;` +
@@ -225,9 +248,10 @@ var browserSelectors = []BrowserSiteSelector{
 		ImageWait:    "#strip-reader",
 		Novel:        `span.text-violet-400:contains("NOVEL")`,
 	},
-	// templecomic.com (Temple Scan, formerly templetoons.com): Next.js behind a
-	// Cloudflare challenge that only a visible window clears. Its reader mounts
-	// pages on scroll, so it's scrolled until every page slot has its image.
+	// templecomic.com (Temple Scan, formerly templetoons.com): plain HTTP with a
+	// browser's navigation headers, pages decoded from the flight payload
+	// (templecomic.go); the browser fields are the fallback for its Cloudflare
+	// challenge, which only a visible window clears.
 	{
 		SiteSelector: SiteSelector{
 			Title:        "h1#series-title",
@@ -240,6 +264,7 @@ var browserSelectors = []BrowserSiteSelector{
 		ChaptersWait:    `a[id^="chapter-link-"]`,
 		ImageWait:       "img",
 		SeriesPathDepth: 2,
+		Plain:           &PlainReader{Pages: templecomicPages, VisibleFallback: true},
 		ReaderScroll: &browser.Scroll{
 			Done:     templetoonsReaderReadyJS,
 			Progress: templetoonsPagesMountedJS,
@@ -400,6 +425,8 @@ var browserSelectors = []BrowserSiteSelector{
 type PlainHTMLBrowser struct {
 	*PlainHTML
 	selector BrowserSiteSelector
+	// fellBack notes the first fallback to the browser, once per grabber
+	fellBack sync.Once
 }
 
 // NewPlainHTMLBrowser returns a new PlainHTMLBrowser grabber
@@ -447,10 +474,9 @@ func (m *PlainHTMLBrowser) pathSeriesURL() string {
 }
 
 // Test matches the URL against the registered browser-based site domains and,
-// on match, renders the series page in the browser. When the URL looks like a
-// chapter URL (more path segments than SeriesPathDepth), the series URL is
-// reconstructed from the path and rendered directly, avoiding a timeout that
-// would occur while waiting for chapter-list rows on a reader page.
+// on match, renders the series page (an entry with Plain reads it over plain
+// HTTP first). A chapter URL is trimmed to its series URL and rendered directly,
+// avoiding a timeout while waiting for chapter-list rows on a reader page.
 func (m *PlainHTMLBrowser) Test() (bool, error) {
 	u, err := url.Parse(m.URL)
 	if err != nil {
@@ -490,9 +516,21 @@ func (m *PlainHTMLBrowser) Test() (bool, error) {
 		waitSel = m.selector.ChaptersWait + ", " + m.selector.ImageWait
 	}
 
+	if m.selector.Plain != nil {
+		err := m.plainSeries(renderURL)
+		if err == nil {
+			m.URL = renderURL
+			return true, nil
+		}
+		if errors.Is(err, errNovel) {
+			return false, err
+		}
+		m.fallBack(err)
+	}
+
 	// GetHTML tries headless first and, if the page is behind a challenge,
 	// automatically reopens a visible window and retries — no flag needed.
-	html, err := browser.GetHTML(renderURL, waitSel, 0)
+	html, err := browserGetHTML(renderURL, waitSel, 0)
 	if err != nil {
 		return false, err
 	}
@@ -523,7 +561,7 @@ func (m *PlainHTMLBrowser) Test() (bool, error) {
 			if href, ok := link.Attr("href"); ok {
 				seriesURL := resolveURLRelative(href, parsedURL)
 				if seriesURL != "" && seriesURL != renderURL {
-					seriesHTML, serr := browser.GetHTML(seriesURL, m.selector.ChaptersWait, 0)
+					seriesHTML, serr := browserGetHTML(seriesURL, m.selector.ChaptersWait, 0)
 					if serr == nil {
 						seriesDoc, serr := goquery.NewDocumentFromReader(strings.NewReader(seriesHTML))
 						if serr == nil {
@@ -551,12 +589,20 @@ func (m *PlainHTMLBrowser) Test() (bool, error) {
 func (m *PlainHTMLBrowser) FetchChapter(f Filterable) (*Chapter, error) {
 	chap := f.(*PlainHTMLChapter)
 
+	if m.selector.Plain != nil {
+		chapter, err := m.plainChapter(f, chap.URL)
+		if err == nil {
+			return chapter, nil
+		}
+		m.fallBack(err)
+	}
+
 	var html string
 	var err error
 	if m.selector.ReaderScroll != nil {
-		html, err = browser.GetHTMLWithScroll(chap.URL, m.selector.ImageWait, *m.selector.ReaderScroll, 0)
+		html, err = browserGetHTMLWithScroll(chap.URL, m.selector.ImageWait, *m.selector.ReaderScroll, 0)
 	} else {
-		html, err = browser.GetHTML(chap.URL, m.selector.ImageWait, 0)
+		html, err = browserGetHTML(chap.URL, m.selector.ImageWait, 0)
 	}
 	if err != nil {
 		return nil, err
@@ -596,4 +642,93 @@ func applyPageAccept(chapter *Chapter, accept string) {
 		// the same host 403s a page request without the Sec-Fetch-Dest a browser sends
 		chapter.Pages[i].Headers["Sec-Fetch-Dest"] = "image"
 	}
+}
+
+// plainGet fetches rawURL as a browser's top-level navigation does: templecomic
+// answers a request without these headers with a redirect to its challenge
+func (m *PlainHTMLBrowser) plainGet(rawURL string, retry bool) (string, error) {
+	body, _, err := http.GetFinal(http.RequestParams{
+		URL:          rawURL,
+		DisableRetry: !retry,
+		Accept:       "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+		Headers: map[string]string{
+			"Sec-Fetch-Dest": "document",
+			"Sec-Fetch-Mode": "navigate",
+			"Sec-Fetch-Site": "none",
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	defer body.Close()
+	html, err := io.ReadAll(body)
+	return string(html), err
+}
+
+// plainSeries reads the series page over plain HTTP, the way Test reads it in the browser
+func (m *PlainHTMLBrowser) plainSeries(renderURL string) error {
+	html, err := m.plainGet(renderURL, false)
+	if err != nil {
+		return err
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return err
+	}
+	rows := doc.Find(m.site.Rows)
+	if rows.Length() == 0 {
+		return errors.New("no chapter list in the page")
+	}
+	if m.selector.Novel != "" && doc.Find(m.selector.Novel).Length() > 0 {
+		return errNovel
+	}
+	m.doc = doc
+	m.rows = rows
+	return nil
+}
+
+// plainChapter reads the reader page over plain HTTP and decodes its pages
+func (m *PlainHTMLBrowser) plainChapter(f Filterable, pageURL string) (*Chapter, error) {
+	html, err := m.plainGet(pageURL, true)
+	if err != nil {
+		return nil, err
+	}
+	base, err := url.Parse(pageURL)
+	if err != nil {
+		return nil, err
+	}
+	get := func(ref string) (string, error) {
+		u, err := url.Parse(ref)
+		if err != nil {
+			return "", err
+		}
+		return http.GetText(http.RequestParams{URL: base.ResolveReference(u).String(), Referer: pageURL})
+	}
+	urls, err := m.selector.Plain.Pages(html, get)
+	if err != nil {
+		return nil, err
+	}
+	if len(urls) == 0 {
+		return nil, errors.New("no pages in the reader")
+	}
+	chapter := m.chapterFromImages(f, urls)
+	if len(chapter.Pages) == 0 {
+		return nil, errors.New("no pages in the reader")
+	}
+	applyPageAccept(chapter, m.selector.PageAccept)
+	return chapter, nil
+}
+
+// fallBack moves a read that plain HTTP couldn't do to the browser. A visible
+// window is declared only here, so a run that stays on plain HTTP opens none.
+func (m *PlainHTMLBrowser) fallBack(err error) {
+	if m.selector.Plain.VisibleFallback {
+		for _, domain := range m.selector.Domains {
+			browserRequireVisible(domain)
+		}
+	}
+	m.fellBack.Do(func() {
+		u, _ := url.Parse(m.URL)
+		notice.Warn("%s couldn't be read over plain HTTP (%v): using the browser instead.", u.Host, err)
+	})
 }
