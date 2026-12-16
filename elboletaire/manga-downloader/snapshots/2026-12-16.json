@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-16",
-  "takenAt": "2026-12-16T06:47:12.047Z",
+  "takenAt": "2026-12-16T08:09:09.017Z",
   "repo": {
     "stars": 980,
     "forks": 90,
@@ -10,7 +10,7 @@
   },
   "docker": {
     "image": "elboletaire/manga-downloader",
-    "pulls": 62372
+    "pulls": 62376
   },
   "releases": [
     {
@@ -20,7 +20,7 @@
       "assets": [
         {
           "name": "manga-downloader-gui-v28.2.0-darwin-universal.dmg",
-          "downloads": 177
+          "downloads": 179
         },
         {
           "name": "manga-downloader-gui-v28.2.0-darwin-universal.zip",
@@ -28,7 +28,7 @@
         },
         {
           "name": "manga-downloader-gui-v28.2.0-linux-amd64.tar.gz",
-          "downloads": 122
+          "downloads": 123
         },
         {
           "name": "manga-downloader-gui-v28.2.0-linux-arm64.tar.gz",
@@ -36,11 +36,11 @@
         },
         {
           "name": "manga-downloader-gui-v28.2.0-SHA256SUMS.txt",
-          "downloads": 104
+          "downloads": 106
         },
         {
           "name": "manga-downloader-gui-v28.2.0-windows-amd64-installer.exe",
-          "downloads": 667
+          "downloads": 671
         },
         {
           "name": "manga-downloader-gui-v28.2.0-windows-amd64.zip",
@@ -48,7 +48,7 @@
         },
         {
           "name": "manga-downloader-gui-v28.2.0-windows-arm64-installer.exe",
-          "downloads": 51
+          "downloads": 53
         },
         {
           "name": "manga-downloader-gui-v28.2.0-windows-arm64.zip",
@@ -108,7 +108,7 @@
         },
         {
           "name": "manga-downloader-v28.2.0-windows-amd64.zip",
-          "downloads": 169
+          "downloads": 171
         },
         {
           "name": "manga-downloader-v28.2.0-windows-amd64.zip.md5",
@@ -916,7 +916,7 @@
         },
         {
           "name": "manga-downloader-gui-v25.4.1-windows-amd64-installer.exe",
-          "downloads": 200
+          "downloads": 201
         },
         {
           "name": "manga-downloader-gui-v25.4.1-windows-amd64.zip",
