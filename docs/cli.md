@@ -404,27 +404,34 @@ That writes `Series 19 - Chapter 19 [Group].cbz` next to the chapters without pa
 
 Most e-readers can't display AVIF, so a chapter with AVIF pages looks empty on
 the device even though the download succeeded. **AVIF pages are converted to
-JPEG by default.** WebP renders fine in phone apps but is unreliable on e-ink,
-so converting it is opt-in:
+JPEG by default**, and so are SVG pages (see below). WebP renders fine in phone
+apps but is unreliable on e-ink, so converting it is opt-in:
 
 ~~~bash
-manga-downloader --convert-images avif,webp [url] 1-10   # strict e-ink setup
-manga-downloader --convert-images none [url] 1-10        # keep pages untouched
+manga-downloader --convert-images avif,webp,svg [url] 1-10   # strict e-ink setup
+manga-downloader --convert-images none [url] 1-10            # keep pages untouched
 ~~~
+
+The value is the whole list of formats to convert (`avif`, `webp` and `svg`;
+the default is `avif,svg`), not an addition to the default: with
+`--convert-images avif,webp`, SVG pages aren't converted.
 
 JPEG, PNG and GIF pages are never re-encoded by `--convert-images`. If a page
 fails to convert, it's kept as it was and a warning is shown, so the rest of the
 chapter isn't lost.
 
-Some sites serve a page as an SVG file that only stacks image tiles. Such a page
-is always flattened into one JPEG at `--jpeg-quality`, in every format, even
-with `--convert-images none`. An SVG holding anything else (drawings, text,
-linked files) is kept as it is with a warning, and nothing is fetched from it.
+Some sites serve a page as an SVG file that only stacks image tiles. With `svg`
+in the list, such a page is flattened into one JPEG at `--jpeg-quality`. Without
+it (or with `none`), the page is saved as the site served it, as `NNN.svg`: use
+that to keep the original files, after checking that your reader opens SVG. An
+SVG holding anything else (drawings, text, linked files) can't be flattened, so
+it's kept as it is with a warning, and nothing is fetched from it.
 
 `--compress` is for file size instead: it re-encodes JPEG, PNG, WebP and AVIF
 pages to JPEG, but only when the JPEG comes out smaller, and keeps the original
 otherwise (flat artwork is often smaller as a PNG). GIF pages are left alone,
-since re-encoding one keeps only its first frame. It works with any
+since re-encoding one keeps only its first frame, and so are SVG pages, which
+only `--convert-images` flattens. It works with any
 `--convert-images` value, and doesn't resize pages. A format `--convert-images`
 asks for is always converted, whatever the size.
 
@@ -433,12 +440,12 @@ JPEG, by `--convert-images` and `--compress` alike. JPEG pages only shrink
 noticeably at a lower quality, so `--compress --jpeg-quality 70` is the setting
 to try on a JPEG-heavy site; at 90 most of them come out bigger and are kept.
 
-EPUB is an exception, since readers can't show AVIF at all: AVIF pages are
-always converted for it, even with `--convert-images none`. A page an EPUB can't
-show (anything but JPEG, PNG, GIF or WebP, such as an AVIF that failed to convert)
-is left out with a warning instead of being kept.
+EPUB is an exception, since readers can't show AVIF or SVG pages at all: both
+are always converted for it, even with `--convert-images none`. A page an EPUB
+can't show (anything but JPEG, PNG, GIF or WebP, such as an AVIF that failed to
+convert) is left out with a warning instead of being kept.
 
-PDF converts both AVIF and WebP pages to JPEG automatically (even with
+PDF converts AVIF, WebP and SVG pages to JPEG automatically (even with
 `--convert-images none`), embeds JPEG directly and PNG/GIF losslessly
 (animated GIFs keep only their first frame), and skips unreadable pages with a
 warning.
@@ -447,8 +454,7 @@ warning.
 > The AVIF decoder is embedded as WebAssembly, so you don't need to install any
 > system library. It's slower on the 32-bit builds (`linux-386` and
 > `windows-32bit-legacy`), so use `--convert-images none` there if speed
-> matters. Even with `--convert-images none`, an SVG page's AVIF tiles are still
-> decoded, since the page is flattened to JPEG.
+> matters.
 
 ## Skipping pages
 
@@ -630,7 +636,7 @@ the check.
 | `--filename-template` | `-t`  | Template for the file names                                    | [see File names](#file-names) |
 | `--language`          | `-l`  | Only download the specified language                           | site default   |
 | `--scanlator`         | `-s`  | Only download the specified scanlation group (or `all`)        | `all`          |
-| `--convert-images`    |       | Formats to JPEG: `avif`, `webp` or `none`                      | `avif`         |
+| `--convert-images`    |       | Formats to JPEG: `avif`, `webp`, `svg` or `none`               | `avif,svg`     |
 | `--compress`          |       | Re-encode pages to JPEG when that's smaller (not GIF)          | off            |
 | `--jpeg-quality`      |       | JPEG quality of re-encoded pages (1-100); lower shrinks JPEG pages more | `90`           |
 | `--skip-pages`        |       | Pages to exclude from every chapter (`-1` is the last)         | none           |
