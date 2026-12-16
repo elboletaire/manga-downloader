@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/core"
@@ -171,11 +172,74 @@ func TestLoadOptionsCorruptFileLeavesSettings(t *testing.T) {
 	}
 }
 
+// a file from before svg was a convert-images format gains svg once on load,
+// keeping what it converted, and a file that has the version is taken as it is
+func TestConvertImagesSVGMigration(t *testing.T) {
+	tests := []struct {
+		name string
+		file string
+		want string
+	}{
+		{"avif gains svg", `{"convertImages":"avif"}`, "avif,svg"},
+		{"avif,webp gains svg", `{"convertImages":"avif,webp"}`, "avif,webp,svg"},
+		{"webp gains svg", `{"convertImages":"webp"}`, "webp,svg"},
+		{"none stays", `{"convertImages":"none"}`, "none"},
+		{"current version keeps avif", `{"optionsVersion":1,"convertImages":"avif"}`, "avif"},
+		{"current version keeps avif,webp", `{"optionsVersion":1,"convertImages":"avif,webp"}`, "avif,webp"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "gui.json")
+			if err := os.WriteFile(path, []byte(tt.file), 0600); err != nil {
+				t.Fatal(err)
+			}
+			s := defaultSettings()
+			if err := loadOptions(path, s); err != nil {
+				t.Fatal(err)
+			}
+			if s.ConvertImages != tt.want {
+				t.Errorf("convert-images %q, want %q", s.ConvertImages, tt.want)
+			}
+		})
+	}
+}
+
+// the saved file records the options version, so the migration runs once
+func TestSaveOptionsWritesVersion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "gui.json")
+	if err := saveOptions(path, OptionsDTO{ConvertImages: "avif"}, defaultPrefs()); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved struct {
+		OptionsVersion int `json:"optionsVersion"`
+	}
+	if err := json.Unmarshal(data, &saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved.OptionsVersion != optionsVersion {
+		t.Errorf("saved optionsVersion %d, want %d in %s", saved.OptionsVersion, optionsVersion, data)
+	}
+	if !strings.Contains(string(data), `"optionsVersion": 1`) {
+		t.Errorf("the file doesn't hold \"optionsVersion\": 1: %s", data)
+	}
+	s := defaultSettings()
+	if err := loadOptions(path, s); err != nil {
+		t.Fatal(err)
+	}
+	if s.ConvertImages != "avif" {
+		t.Errorf("a saved avif loaded as %q, want avif", s.ConvertImages)
+	}
+}
+
 // every convert-images value the window can save must come back unchanged,
 // so a preference written by one run loads in the next
 func TestConvertImagesValuesSurviveSaving(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "gui.json")
-	for _, value := range []string{"avif", "avif,webp", "webp", "none"} {
+	for _, value := range []string{"avif", "avif,svg", "avif,webp,svg", "avif,webp", "webp", "svg", "none"} {
 		if err := saveOptions(path, OptionsDTO{ConvertImages: value}, defaultPrefs()); err != nil {
 			t.Fatal(err)
 		}

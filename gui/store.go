@@ -52,10 +52,15 @@ type PrefsDTO struct {
 	StartOnLibrary bool `json:"startOnLibrary"`
 }
 
+// optionsVersion is the version of the saved options: 1 means convertImages
+// knows svg, so an older file's AVIF-only choice gains it once on load
+const optionsVersion = 1
+
 // guiFile is what gui.json holds: the options and the preferences, flat
 type guiFile struct {
 	OptionsDTO
 	PrefsDTO
+	OptionsVersion int `json:"optionsVersion"`
 }
 
 // defaultPrefs are the preferences of a first run, and of any key gui.json leaves out
@@ -250,8 +255,9 @@ func loadOptions(path string, s *grabber.Settings) error {
 	}
 	// files from before "Pack as" saved the bundle switch on its own
 	var legacy struct {
-		Bundle *bool   `json:"bundle"`
-		PackAs *string `json:"packAs"`
+		Bundle         *bool   `json:"bundle"`
+		PackAs         *string `json:"packAs"`
+		OptionsVersion int     `json:"optionsVersion"`
 	}
 	_ = json.Unmarshal(data, &legacy)
 	if legacy.PackAs == nil && legacy.Bundle != nil {
@@ -288,6 +294,11 @@ func loadOptions(path string, s *grabber.Settings) error {
 	if _, err := grabber.ParseConvertFormats(o.ConvertImages); err != nil {
 		notice.Warn("ignoring the saved convert-images %q, using %q: %v", o.ConvertImages, grabber.ConvertImagesDefault, err)
 		o.ConvertImages = grabber.ConvertImagesDefault
+	}
+	// files older than optionsVersion converted AVIF only, so they gain svg once;
+	// "none" and an empty value stay as they are
+	if formats, _ := grabber.ParseConvertFormats(o.ConvertImages); legacy.OptionsVersion < optionsVersion && len(formats) > 0 && !formats.Has(grabber.ConvertSVG) {
+		o.ConvertImages = strings.TrimSpace(o.ConvertImages) + "," + grabber.ConvertSVG
 	}
 	// the range core.Validate enforces at Start, so a saved 0 falls back now
 	if o.JPEGQuality < 1 || o.JPEGQuality > 100 {
@@ -337,7 +348,7 @@ func saveOptions(path string, o OptionsDTO, p PrefsDTO) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(guiFile{OptionsDTO: o, PrefsDTO: p}, "", "  ")
+	data, err := json.MarshalIndent(guiFile{OptionsDTO: o, PrefsDTO: p, OptionsVersion: optionsVersion}, "", "  ")
 	if err != nil {
 		return err
 	}

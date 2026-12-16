@@ -14,6 +14,9 @@ func TestParseConvertFormats(t *testing.T) {
 		{"avif,webp", []string{"avif", "webp"}, false},
 		{"  AVIF , WebP ", []string{"avif", "webp"}, false}, // trimmed and lowercased
 		{"avif,avif", []string{"avif"}, false},              // duplicates are set semantics
+		{"svg", []string{"svg"}, false},
+		{"avif,svg", []string{"avif", "svg"}, false},
+		{"avif,webp,svg", []string{"avif", "webp", "svg"}, false},
 		{"none", nil, false},
 		{"", nil, false},
 		// already e-reader friendly, converting them would be a lossy downgrade
@@ -24,6 +27,7 @@ func TestParseConvertFormats(t *testing.T) {
 		// "none" is exclusive: combining it with a format is a contradiction
 		{"avif,none", nil, true},
 		{"none,avif", nil, true},
+		{"svg,none", nil, true},
 		// a trailing comma is a typo, not an empty token to ignore
 		{"avif,", nil, true},
 	}
@@ -50,6 +54,18 @@ func TestParseConvertFormats(t *testing.T) {
 				t.Errorf("ParseConvertFormats(%q) = %v, missing %q", c.in, got, format)
 			}
 		}
+	}
+}
+
+// TestConvertImagesDefaultConvertsAVIFAndSVG pins the default --convert-images
+// value, which the flag, the app and the saved options all start from.
+func TestConvertImagesDefaultConvertsAVIFAndSVG(t *testing.T) {
+	formats, err := ParseConvertFormats(ConvertImagesDefault)
+	if err != nil {
+		t.Fatalf("ParseConvertFormats(%q): %s", ConvertImagesDefault, err)
+	}
+	if len(formats) != 2 || !formats.Has(ConvertAVIF) || !formats.Has(ConvertSVG) {
+		t.Errorf("ParseConvertFormats(%q) = %v, want avif and svg", ConvertImagesDefault, formats)
 	}
 }
 

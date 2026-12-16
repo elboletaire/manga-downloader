@@ -356,7 +356,7 @@ func TestNamePagesFlattensSVG(t *testing.T) {
 
 	for _, format := range []string{FormatCBZ, FormatCBR, FormatEPUB, FormatPDF, FormatRaw} {
 		t.Run(format, func(t *testing.T) {
-			named := namePages([]*downloader.File{{Data: page}}, nil, nil, grabber.JPEGQualityDefault, format)
+			named := namePages([]*downloader.File{{Data: page}}, grabber.ConvertFormats{grabber.ConvertSVG: true}, nil, grabber.JPEGQualityDefault, format)
 
 			if named[0].Name != "000.jpg" {
 				t.Errorf("page named %q, want %q", named[0].Name, "000.jpg")
@@ -376,7 +376,7 @@ func TestNamePagesEncodesSVGOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("rasterizeSVG: %s", err)
 	}
-	named := namePages([]*downloader.File{{Data: page}}, nil, grabber.ConvertFormats{"jpg": true}, grabber.JPEGQualityDefault, FormatCBZ)
+	named := namePages([]*downloader.File{{Data: page}}, grabber.ConvertFormats{grabber.ConvertSVG: true}, grabber.ConvertFormats{"jpg": true}, grabber.JPEGQualityDefault, FormatCBZ)
 
 	if !bytes.Equal(named[0].Data, want) {
 		t.Error("the page was re-encoded, want the rasterised JPEG as it is")
@@ -387,7 +387,7 @@ func TestNamePagesKeepsUnflattenableSVG(t *testing.T) {
 	warnings := captureWarnings(t)
 	page := svgPageOf(4, 4, `<rect width="4" height="4"/>`)
 
-	named := namePages([]*downloader.File{{Data: page}}, nil, nil, grabber.JPEGQualityDefault, FormatCBZ)
+	named := namePages([]*downloader.File{{Data: page}}, grabber.ConvertFormats{grabber.ConvertSVG: true}, nil, grabber.JPEGQualityDefault, FormatCBZ)
 
 	if named[0].Name != "000.svg" {
 		t.Errorf("page named %q, want %q", named[0].Name, "000.svg")
@@ -400,10 +400,66 @@ func TestNamePagesKeepsUnflattenableSVG(t *testing.T) {
 	}
 }
 
+// TestSVGKeptUnlessConverted pins the default: an SVG page is left as it came
+// for the formats that don't need it, with no warning, and EPUB and PDF
+// flatten it, as they can't show it.
+func TestSVGKeptUnlessConverted(t *testing.T) {
+	warnings := captureWarnings(t)
+	page := svgPageOf(4, 2, fmt.Sprintf(`<image width="4" height="2" href="%s"/>`,
+		dataHref(pngBytes(t, solidImage(4, 2, red)))))
+
+	for _, format := range []string{FormatCBZ, FormatCBR, FormatRaw} {
+		t.Run(format, func(t *testing.T) {
+			always, whenSmaller := pageFormats(format, grabber.ConvertFormats{}, false)
+			named := namePages([]*downloader.File{{Data: page}}, always, whenSmaller, grabber.JPEGQualityDefault, format)
+
+			if named[0].Name != "000.svg" {
+				t.Errorf("page named %q, want %q", named[0].Name, "000.svg")
+			}
+			if !bytes.Equal(named[0].Data, page) {
+				t.Error("page bytes were modified, want the original kept as-is")
+			}
+		})
+	}
+	if len(*warnings) != 0 {
+		t.Errorf("warnings are %q, want none", *warnings)
+	}
+
+	for _, format := range []string{FormatEPUB, FormatPDF} {
+		t.Run(format, func(t *testing.T) {
+			always, whenSmaller := pageFormats(format, grabber.ConvertFormats{}, false)
+			named := namePages([]*downloader.File{{Data: page}}, always, whenSmaller, grabber.JPEGQualityDefault, format)
+
+			if named[0].Name != "000.jpg" {
+				t.Errorf("page named %q, want %q", named[0].Name, "000.jpg")
+			}
+			decodeSVGResult(t, named[0].Data)
+		})
+	}
+}
+
+// TestSVGKeptWithCompress pins that --compress leaves an SVG alone: it's never
+// in the whenSmaller set, so the page keeps its bytes and extension.
+func TestSVGKeptWithCompress(t *testing.T) {
+	page := svgPageOf(4, 2, fmt.Sprintf(`<image width="4" height="2" href="%s"/>`,
+		dataHref(pngBytes(t, solidImage(4, 2, red)))))
+
+	always, whenSmaller := pageFormats(FormatCBZ, grabber.ConvertFormats{}, true)
+	named := namePages([]*downloader.File{{Data: page}}, always, whenSmaller, grabber.JPEGQualityDefault, FormatCBZ)
+
+	if named[0].Name != "000.svg" {
+		t.Errorf("page named %q, want %q", named[0].Name, "000.svg")
+	}
+	if !bytes.Equal(named[0].Data, page) {
+		t.Error("page bytes were modified, want the original kept as-is")
+	}
+}
+
 func TestArchivesTakeFlattenedSVG(t *testing.T) {
 	page := svgPageOf(4, 2, fmt.Sprintf(`<image width="4" height="2" href="%s"/>`,
 		dataHref(pngBytes(t, solidImage(4, 2, red)))))
-	files := namePages([]*downloader.File{{Data: page}, {Data: page}}, nil, nil, grabber.JPEGQualityDefault, FormatEPUB)
+	always, whenSmaller := pageFormats(FormatEPUB, grabber.ConvertFormats{}, false)
+	files := namePages([]*downloader.File{{Data: page}, {Data: page}}, always, whenSmaller, grabber.JPEGQualityDefault, FormatEPUB)
 
 	pages := 0
 	progress := func(page, _ int) { pages += page }

@@ -46,6 +46,7 @@ func TestVerifyArchive(t *testing.T) {
 		name      string
 		files     []packer.File
 		allowAvif bool
+		allowSvg  bool
 		wantErr   string // a substring of the error; empty means it must pass
 	}{
 		{name: "valid", files: good},
@@ -54,6 +55,8 @@ func TestVerifyArchive(t *testing.T) {
 		{name: "avif allowed", files: append(good[:2:2], packer.File{Name: "002.avif", Data: avif}), allowAvif: true},
 		{name: "svg rejected", files: append(good[:2:2], packer.File{Name: "002.svg", Data: svg}), wantErr: "is SVG"},
 		{name: "svg named jpg rejected", files: append(good[:2:2], packer.File{Name: "002.jpg", Data: svg}), wantErr: "is SVG"},
+		{name: "svg allowed", files: append(good[:2:2], packer.File{Name: "002.svg", Data: svg}), allowSvg: true},
+		{name: "svg named jpg with allow-svg", files: append(good[:2:2], packer.File{Name: "002.jpg", Data: svg}), allowSvg: true, wantErr: "is named"},
 		{name: "too few pages", files: good[:2], wantErr: "only 2 image entries"},
 	}
 
@@ -65,7 +68,8 @@ func TestVerifyArchive(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(format+" "+tt.name, func(t *testing.T) {
 				*allowAvif = tt.allowAvif
-				defer func() { *allowAvif = false }()
+				*allowSvg = tt.allowSvg
+				defer func() { *allowAvif, *allowSvg = false, false }()
 
 				err := verify(write(t, tt.files))
 				switch {

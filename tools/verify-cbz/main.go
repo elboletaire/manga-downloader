@@ -11,9 +11,10 @@
 // e-reader can render them, so an AVIF entry means that conversion silently
 // didn't happen - the most likely cause being a build that lost its
 // "-tags nodynamic". Pass -allow-avif to check an archive downloaded with
-// --convert-images=none. An SVG entry is a failure too: the downloader
-// flattens SVG pages to JPEG, so one that is left means that flattening
-// failed and the page was kept as it came.
+// --convert-images=none. SVG entries are a failure the same way: the downloader
+// flattens SVG pages to JPEG by default, so one that is left means that
+// flattening failed. Pass -allow-svg to check an archive downloaded without svg
+// in --convert-images.
 //
 // A CDN's placeholder picture served for every page (a "404" image, say) is
 // valid on its own, so the pages of each chapter are compared by their bytes
@@ -25,7 +26,7 @@
 // The downloader exits 0 even when individual chapters or pages fail, so
 // smoke tests must inspect the produced archives to detect broken sites.
 //
-// Usage: go run ./tools/verify-cbz [-allow-avif] file1.cbz [file2.cbr ...]
+// Usage: go run ./tools/verify-cbz [-allow-avif] [-allow-svg] file1.cbz [file2.cbr ...]
 package main
 
 import (
@@ -54,12 +55,13 @@ const MinPages = 3
 const headSize = imgfmt.HeadSize
 
 var allowAvif = flag.Bool("allow-avif", false, "accept AVIF entries (for archives downloaded with --convert-images=none)")
+var allowSvg = flag.Bool("allow-svg", false, "accept SVG entries (for archives downloaded without svg in --convert-images)")
 
 func main() {
 	flag.Parse()
 
 	if flag.NArg() < 1 {
-		fmt.Fprintln(os.Stderr, "usage: verify-cbz [-allow-avif] file1.cbz [file2.cbr ...]")
+		fmt.Fprintln(os.Stderr, "usage: verify-cbz [-allow-avif] [-allow-svg] file1.cbz [file2.cbr ...]")
 		os.Exit(2)
 	}
 
@@ -115,8 +117,8 @@ func (c *checker) check(name string, head []byte, sum pagecheck.Digest) error {
 	if format == "avif" && !*allowAvif {
 		return fmt.Errorf("entry %q is AVIF; it should have been converted to JPEG (pass -allow-avif if it was downloaded with --convert-images=none)", name)
 	}
-	if format == "svg" {
-		return fmt.Errorf("entry %q is SVG; it should have been flattened to JPEG", name)
+	if format == "svg" && !*allowSvg {
+		return fmt.Errorf("entry %q is SVG; it should have been flattened to JPEG (pass -allow-svg if it was downloaded without svg in --convert-images)", name)
 	}
 	// a page whose name disagrees with its bytes breaks reader software in
 	// confusing ways, and is exactly what a half-done conversion produces
