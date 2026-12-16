@@ -153,16 +153,6 @@ func TestChapterLinkIDs(t *testing.T) {
 			"https://vortexscans.org/series/some-manga/chapter-12/": "chapter-12",
 			"https://vortexscans.org/series/some-manga":             "",
 		}},
-		{"toonkotsu", func(g *Grabber) Linker { return NewToonkotsu(g) }, map[string]string{
-			// the series page links chapter 37 to 4972384, one of its three
-			// listed releases (4972384, 4972755, 5278993)
-			"https://toonkotsu.com/title/vuymw7-momogusa-san-ga-monogusa-sugiru/4972384-chapter-37":   "4972384",
-			"https://toonkotsu.com/title/vuymw7-momogusa-san-ga-monogusa-sugiru/5278993-chapter-37/1": "5278993",
-			// a release without a number is its label's slug after the id
-			"https://toonkotsu.com/title/hhimlm-solo-leveling/4575274-side-story-15-the-hours-between": "4575274",
-			"https://toonkotsu.com/title/hhimlm-solo-leveling/4575274":                                 "4575274",
-			"https://toonkotsu.com/title/vuymw7-momogusa-san-ga-monogusa-sugiru":                       "",
-		}},
 		{"webtoons", func(g *Grabber) Linker { return NewWebtoons(g) }, map[string]string{
 			"https://www.webtoons.com/en/fantasy/tower-of-god/season-1-ep-1/viewer?title_no=95&episode_no=1": "1",
 			"https://m.webtoons.com/en/fantasy/tower-of-god/list?title_no=95":                                "",

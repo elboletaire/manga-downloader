@@ -85,7 +85,6 @@ var domainMatchedGrabbers = map[string]string{
 	"TanstackComic":     "no-fetch fast path next to its markup tester",
 	"Teamshadowi":       "browser-gated (Chrome renders the page)",
 	"ToivoLite":         "no-fetch fast path next to its markup tester",
-	"Toonkotsu":         "markup hidden (Cloudflare challenge; API)",
 	"Toonz":             "browser-gated (Chrome renders the page)",
 	"Utoon":             "predates the rule; a markup tester is owed",
 	"Webtoons":          "single-service API (its own site API)",

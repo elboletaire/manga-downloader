@@ -145,6 +145,24 @@ func TestIdentifySiteOrder(t *testing.T) {
 			want: (*Meowing)(nil),
 		},
 		{
+			name:   "toonkotsu series page",
+			origin: "https://toonkotsu.com",
+			path:   "/manga/wzgnh5s5k",
+			routes: map[string]string{
+				"/manga/wzgnh5s5k": "toonkotsu_series.html",
+			},
+			want: (*Toonkotsu)(nil),
+		},
+		{
+			name:   "toonkotsu reader page",
+			origin: "https://toonkotsu.com",
+			path:   "/read/wzgnh5s5k~x~usgmbaimj3qf~ch0038",
+			routes: map[string]string{
+				"/read/wzgnh5s5k~x~usgmbaimj3qf~ch0038": "toonkotsu_reader.html",
+			},
+			want: (*Toonkotsu)(nil),
+		},
+		{
 			name:   "themesia series page",
 			origin: "https://kingofshojo.com",
 			path:   "/manga/although-i-was-a-condemned-witch-everyone-dotes-on-me-after-regressing/",
