@@ -1,0 +1,105 @@
+name: Sign with SignPath
+description: Signs the Windows binaries in a directory through SignPath, or copies them unsigned when there's no token, then checks the signatures
+inputs:
+  api-token:
+    description: SignPath API token. Empty when the run can't read the secrets, as on forks
+    required: false
+    default: ""
+  organization-id:
+    description: SignPath organization ID
+    required: true
+  project-slug:
+    description: SignPath project slug
+    required: true
+  signing-policy-slug:
+    description: SignPath signing policy slug
+    required: true
+  artifact-configuration-slug:
+    description: SignPath artifact configuration slug
+    required: false
+    default: ""
+  github-artifact-id:
+    description: ID of the upload-artifact step that holds the unsigned directory
+    required: true
+  version:
+    description: X.Y.Z, given to the artifact configuration as its version parameter
+    required: true
+  unsigned-directory:
+    description: Directory of unsigned binaries, copied to output-directory when there's no token
+    required: true
+  output-directory:
+    description: Where the signed (or unsigned) files end up
+    required: true
+  require-signing:
+    description: "'true' to fail, instead of shipping unsigned files, when there's no token"
+    required: true
+  wait-timeout-seconds:
+    description: How long SignPath may take to sign
+    required: true
+  expected-signer:
+    description: A name the signer's subject must contain. Empty skips the check
+    required: false
+    default: ""
+outputs:
+  signed:
+    description: "'true' when SignPath signed the files, 'false' when they are the unsigned copy"
+    value: ${{ steps.fallback.outputs.signed || steps.verify.outputs.signed }}
+runs:
+  using: composite
+  steps:
+  - name: Refuse to ship unsigned binaries
+    if: inputs.api-token == '' && inputs.require-signing == 'true'
+    shell: bash
+    run: |
+      echo "::error::no SignPath token, and this run has to be signed"
+      exit 1
+  - id: fallback
+    if: inputs.api-token == ''
+    shell: bash
+    env:
+      UNSIGNED_DIRECTORY: ${{ inputs.unsigned-directory }}
+      OUTPUT_DIRECTORY: ${{ inputs.output-directory }}
+    run: |
+      mkdir -p "$OUTPUT_DIRECTORY"
+      cp -R "$UNSIGNED_DIRECTORY/." "$OUTPUT_DIRECTORY/"
+      echo "::notice::no SignPath token, so the Windows binaries ship unsigned"
+      echo "signed=false" >> "$GITHUB_OUTPUT"
+  - name: Submit the signing request
+    if: inputs.api-token != ''
+    uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+    with:
+      api-token: ${{ inputs.api-token }}
+      organization-id: ${{ inputs.organization-id }}
+      project-slug: ${{ inputs.project-slug }}
+      signing-policy-slug: ${{ inputs.signing-policy-slug }}
+      artifact-configuration-slug: ${{ inputs.artifact-configuration-slug }}
+      github-artifact-id: ${{ inputs.github-artifact-id }}
+      parameters: |
+        version: "${{ inputs.version }}"
+      wait-for-completion: "true"
+      wait-for-completion-timeout-in-seconds: ${{ inputs.wait-timeout-seconds }}
+      output-artifact-directory: ${{ inputs.output-directory }}
+  - id: verify
+    if: inputs.api-token != ''
+    shell: bash
+    env:
+      OUTPUT_DIRECTORY: ${{ inputs.output-directory }}
+      EXPECTED_SIGNER: ${{ inputs.expected-signer }}
+      VERIFY: ${{ github.action_path }}/../../../scripts/verify-authenticode.sh
+      # SHA-256 7B:9D:55:3E:1C:92:CB:6E:88:03:E1:37:F4:F2:87:D4:36:37:57:F5:D4:4B:37:D5:2F:9F:CA:22:FB:97:DF:86
+      CA_FILE: ${{ github.action_path }}/../../../packaging/windows/globalsign-codesigning-root-r45.pem
+    run: |
+      sudo apt-get update -o Acquire::Retries=3
+      sudo apt-get install -y -o Acquire::Retries=3 osslsigncode
+      mapfile -d '' -t exes < <(find "$OUTPUT_DIRECTORY" -type f -name '*.exe' -print0)
+      if [ "${#exes[@]}" -eq 0 ]; then
+        echo "::error::SignPath returned no .exe under $OUTPUT_DIRECTORY"
+        exit 1
+      fi
+      args=()
+      # release runs pin the signing root, so the signature has to verify against it
+      if [ -n "$EXPECTED_SIGNER" ]; then
+        args=(--signer "$EXPECTED_SIGNER" --ca-file "$CA_FILE")
+      fi
+      "$VERIFY" "${args[@]}" "${exes[@]}"
+      echo "signed=true" >> "$GITHUB_OUTPUT"

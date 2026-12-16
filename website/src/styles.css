@@ -1677,6 +1677,19 @@ code {
   color: var(--muted);
 }
 
+/* The code signing policy and privacy text: paragraphs with a gap, and subheads set off from the text above. */
+.policy {
+  max-width: 720px;
+}
+
+.policy > * + * {
+  margin-top: 16px;
+}
+
+.policy .subhead {
+  margin: 32px 0 0;
+}
+
 /* footer ---------------------------------------------------------------- */
 
 .site-footer {

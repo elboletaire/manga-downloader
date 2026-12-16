@@ -89,7 +89,7 @@
     "windowsPortable": "デスクトップアプリ：ポータブル版（zip）",
     "bit32": "32ビット",
     "appleSilicon": "Appleシリコン",
-    "foot": "Windows版のビルドには署名がないため、Windowsでは初回に警告が表示されます。<a href=\"#faq-smartscreen\">回避する方法はこちら</a>。"
+    "foot": "Windows版のデスクトップアプリとコマンドラインツールは、SignPathを通じて署名されています（<a href=\"#code-signing-policy\">コード署名ポリシー</a>を参照）。コード署名を始める前のリリースには署名がなく、新しい証明書の評価が十分に蓄積されるまでWindowsのSmartScreenが一定期間警告を出すことがあります。<a href=\"#faq-smartscreen\">回避する方法はこちら</a>。"
   },
   "library": {
     "kicker": "ライブラリ",
@@ -231,7 +231,7 @@
     "kicker": "よくある質問",
     "title": "うまくいかないとき",
     "smartscreenQ": "Windowsに「Windows によって PC が保護されました」と表示される",
-    "smartscreenA": "SmartScreenの警告です。アプリに署名がないというだけで表示されます。<strong>詳細情報</strong>をクリックし、次に<strong>実行</strong>をクリックしてください。Windowsは選択を覚えます。",
+    "smartscreenA": "SmartScreenの警告です。Windows版のデスクトップアプリとコマンドラインツールには署名がありますが、新しい証明書の評価が十分に蓄積されるまでSmartScreenが一定期間警告を出すことがあります。コード署名を始める前のリリースには、そもそも署名がありませんでした。<strong>詳細情報</strong>をクリックし、次に<strong>実行</strong>をクリックしてください。Windowsは選択を覚えます。",
     "gatekeeperQ": "macOSで開けない",
     "gatekeeperA": "v26.1.0以降、アプリとコマンドラインツールはAppleによる署名と公証を受けているため、この問題は起きないはずです。インターネットからダウンロードしたアプリを開くかどうか、macOSが一度だけ確認します。それより前のバージョンには署名がなく、Gatekeeperが初回にブロックします。一度開こうとして警告を閉じ、次に<strong>システム設定 → プライバシーとセキュリティ</strong>を開いて下にスクロールし、<strong>セキュリティ</strong>の<strong>このまま開く</strong>をクリックしてください。もう一度開いて確認します。この操作はアプリもコマンドラインツールも、それぞれ一度だけです。",
     "exeQ": "<code>manga-downloader.exe</code> をダブルクリックすると、一瞬ウィンドウが開くだけ",
@@ -251,7 +251,7 @@
     "libraryQ": "新しい話を自動でダウンロードできますか？",
     "libraryA": "はい。追いかけている作品を<a href=\"#library\">ライブラリ</a>に登録すると、更新のたびに、まだ持っていない話だけをダウンロードします。自動化するには、cron、タスクスケジューラ、Dockerなどから <code>manga-downloader library</code> を実行してください。",
     "dataQ": "アプリは何か送信していますか？",
-    "dataA": "アップデートの確認だけです。サーバーに最新リリースを問い合わせる際に、アプリの種類（デスクトップかコマンドラインか）とそのバージョン、お使いのOSとアーキテクチャを送信します。コマンドラインは、お使いのシステムの言語も送信します。デスクトップアプリは、アプリの表示言語を送信し、システムの言語に合わせている場合はシステムの言語も送信します。サーバーが応答しない場合は、代わりにGitHubに直接問い合わせます。サーバーはCloudflare上で動いており、ほかのWebホストと同じようにIPアドレスが見えます。IPアドレス自体は保存せず、毎月削除されるキーでソルトを加えたハッシュだけを保存して、1か月あたりの利用者数を数えています。キーが削除された後は、Cloudflareが30日間保持するバックアップから復元しない限り、ハッシュをIPアドレスと結びつけることはできません。コマンドラインは <code>version</code> または <code>--version</code> を実行したときにだけ確認します。確認をやめるには、アプリの設定で<em>起動時にアップデートを確認</em>をオフにするか、コマンドラインでは <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> を設定してください。"
+    "dataA": "アップデートの確認と、ご自身が指定したダウンロードだけです。詳細と、確認をオフにする方法は<a href=\"#privacy\">プライバシー</a>の項を参照してください。"
   },
   "theme": {
     "label": "テーマ",
@@ -266,7 +266,9 @@
     "releases": "リリース",
     "cliManual": "CLIマニュアル",
     "appManual": "アプリマニュアル",
-    "issue": "問題を報告"
+    "issue": "問題を報告",
+    "codeSigning": "コード署名ポリシー",
+    "privacy": "プライバシー"
   },
   "runtime": {
     "download": {
@@ -290,5 +292,25 @@
   "stats": {
     "downloads": "ダウンロード",
     "dockerPulls": "Docker pull"
+  },
+  "signing": {
+    "kicker": "コード署名ポリシー（Code signing policy）",
+    "attribution": "Free code signing provided by <a href=\"https://signpath.io\">SignPath.io</a>, certificate by <a href=\"https://signpath.org\">SignPath Foundation</a>",
+    "scope": "署名の対象は、Windows版のプログラムです。デスクトップアプリでは、インストーラー、インストーラーが配置するアンインストーラー、ポータブル版zipに入っているアプリが含まれます。コマンドラインツールでは、Windows版の各zipに入っているプログラムが含まれます。",
+    "build": "署名付きのリリースは、<a href=\"https://github.com/elboletaire/manga-downloader\">この公開リポジトリ</a>からGitHub Actionsでビルドされます。ほかの場所でビルドされたものは署名されません。Windowsでは発行元がSignPath Foundationと表示されます。",
+    "team": "コミッターおよびレビュー担当：Òscar Casajuana（<a href=\"https://github.com/elboletaire\">elboletaire</a>）。承認担当も同一人物です。ほかの人からの貢献はプルリクエストとして届き、メンテナーがレビューしてからマージします。",
+    "approval": "各リリースの署名は、手作業で承認しています。",
+    "privacy": "アプリがデータをどう扱うかは、<a href=\"#privacy\">プライバシー</a>の項に記載しています。"
+  },
+  "privacy": {
+    "kicker": "プライバシー",
+    "statement": "このプログラムは、ユーザー本人、またはインストールもしくは操作する人が特に要求しない限り、ネットワーク上のほかのシステムへ情報を送信することはありません。ただし、アップデートの確認は例外です。後述のとおり既定で有効になっていますが、アプリの設定でオフにできます。",
+    "updateTitle": "アップデートの確認",
+    "updateText": "サーバーに最新リリースを問い合わせる際に、アプリの種類（デスクトップかコマンドラインか）とそのバージョン、お使いのOSとアーキテクチャを送信します。コマンドラインは、お使いのシステムの言語も送信します。デスクトップアプリは、アプリの表示言語を送信し、システムの言語に合わせている場合はシステムの言語も送信します。サーバーが応答しない場合は、代わりにGitHubに直接問い合わせます。サーバーはCloudflare上で動いており、ほかのWebホストと同じようにIPアドレスが見えます。IPアドレス自体は保存せず、毎月削除されるキーでソルトを加えたハッシュだけを保存して、1か月あたりの利用者数を数えています。キーが削除された後は、Cloudflareが30日間保持するバックアップから復元しない限り、ハッシュをIPアドレスと結びつけることはできません。コマンドラインは <code>version</code> または <code>--version</code> を実行したときにだけ確認します。",
+    "othersTitle": "そのほかの通信",
+    "othersText": "アプリがダウンロードを行うのは、ユーザーが指定したサイトからだけです。一部のサイトでは、システムのChrome、Chromium、Brave、Edgeのいずれかのブラウザーを開きます。Windowsのインストーラーは、WebView2ランタイムがない場合にMicrosoftからダウンロードすることがあります。",
+    "offTitle": "アップデートの確認をオフにする",
+    "offText": "アプリの設定で<em>起動時にアップデートを確認</em>をオフにするか、コマンドラインでは <code>MANGA_DOWNLOADER_NO_UPDATE_CHECK=1</code> を設定してください。Windowsのインストーラー（英語表示）でも選べます。Privacyページで<em>Check for new versions when the app starts (you can change this later in Settings)</em>のチェックを外すか、<code>/NOUPDATECHECK</code> を付けて実行してください（サイレントインストールでは <code>/S</code> も付けます）。",
+    "policiesText": "プライバシーポリシー：<a href=\"https://www.cloudflare.com/privacypolicy/\">Cloudflare</a>、<a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">GitHub</a>、<a href=\"https://privacy.microsoft.com/privacystatement\">Microsoft</a>。"
   }
 }

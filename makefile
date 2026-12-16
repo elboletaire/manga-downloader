@@ -44,10 +44,19 @@ build/demo:
 	$(GOBUILD) -o manga-downloader .
 	@echo "demo build: serves demo/series and never touches the network"
 
-# what the release builds for each GOOS/GOARCH (from the environment, the host's
-# by default): manga-downloader, or manga-downloader.exe for windows
+# what the release builds for each GOOS/GOARCH (the host's by default):
+# manga-downloader, or manga-downloader.exe with a go-winres version resource.
+# go-winres runs on the host, so the target's GOOS and GOARCH are cleared for it
 build/release:
+ifeq ($(GOOS),windows)
+	tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp" rsrc_windows_$(GOARCH).syso' EXIT && trap 'exit 130' INT TERM && \
+	sed 's/@VERSION@/$(GUI_VERSION)/g' packaging/windows/winres.json > "$$tmp/winres.json" && \
+	env -u GOOS -u GOARCH CGO_ENABLED=0 go run github.com/tc-hib/go-winres@$(GO_WINRES_VERSION) \
+		make --in "$$tmp/winres.json" --out rsrc --arch $(GOARCH) && \
 	$(GOBUILD) -o manga-downloader$(EXE) .
+else
+	$(GOBUILD) -o manga-downloader$(EXE) .
+endif
 
 # prints a variable; fails if undefined, to catch typos in the workflows
 print-%: ; $(if $(filter undefined,$(origin $*)),$(error $* is not defined),$(info $($*)))@:
@@ -78,6 +87,8 @@ endif
 # point at another binary
 WAILS ?= wails3
 WAILS_VERSION = v3.1.0
+# the go-winres tool that build/release runs to embed the CLI's version resource
+GO_WINRES_VERSION = v0.3.3
 # the arch of the windows and linux targets (the release builds amd64 and arm64)
 GOARCH ?= $(shell go env GOARCH)
 # X.Y.Z for the Windows version resource, the installer and the bundle's
@@ -127,14 +138,30 @@ build/gui/windows: build/gui/frontend
 	GOOS=windows CGO_ENABLED=0 GOARCH=$(GOARCH) go build -trimpath -tags $(GUI_GO_TAGS) \
 		-ldflags="$(GUI_GO_LDFLAGS) -H windowsgui" -o build/bin/manga-downloader-gui.exe .
 ifneq ($(NSIS),)
+	$(MAKE) build/gui/windows/installer EXE=$(CURDIR)/gui/build/bin/manga-downloader-gui.exe
+endif
+
+# the installer for EXE, from project.nsi. UNINSTALLER_OUT copies the uninstaller out to sign;
+# SIGNED_UNINSTALLER (with UNSIGNED_UNINSTALLER, that copy) embeds it. The paths can't contain spaces.
+# !uninstfinalize needs makensis 3.08.
+build/gui/windows/installer:
+	$(if $(EXE),,$(error EXE is required: the Windows exe to package))
+	@command -v makensis >/dev/null || { echo "makensis isn't installed" >&2; exit 1; }
+	@v=$$(makensis -VERSION | sed 's/^v//; s/-.*//'); \
+	lowest=$$(printf '%s\n' 3.08 "$$v" | sort -V | head -1); \
+	[ "$$lowest" = 3.08 ] || { echo "makensis $$v is too old: the installer needs 3.08 or newer" >&2; exit 1; }
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && trap 'exit 130' INT TERM && \
+	mkdir -p build/bin && \
 	$(WAILS) update build-assets -name manga-downloader-gui -dir "$$tmp" -config build/config.yml -silent && \
 	cp "$$tmp/windows/nsis/wails_tools.nsh" build/windows/installer/ && \
 	$(WAILS) generate webview2bootstrapper -dir build/windows/installer && \
 	cd build/windows/installer && makensis \
-		-DARG_WAILS_$(if $(filter amd64,$(GOARCH)),AMD64,ARM64)_BINARY=$(CURDIR)/gui/build/bin/manga-downloader-gui.exe \
-		-DINFO_PRODUCTVERSION=$(GUI_VERSION) project.nsi
-endif
+		-DARG_WAILS_$(if $(filter amd64,$(GOARCH)),AMD64,ARM64)_BINARY=$(abspath $(EXE)) \
+		-DINFO_PRODUCTVERSION=$(GUI_VERSION) \
+		$(if $(UNINSTALLER_OUT),-DUNINSTALLER_OUT=$(abspath $(UNINSTALLER_OUT))) \
+		$(if $(SIGNED_UNINSTALLER),-DSIGNED_UNINSTALLER=$(abspath $(SIGNED_UNINSTALLER))) \
+		$(if $(UNSIGNED_UNINSTALLER),-DUNSIGNED_UNINSTALLER=$(abspath $(UNSIGNED_UNINSTALLER))) \
+		project.nsi
 
 # gui/build/bin/manga-downloader-gui (cgo, so the WebKitGTK 4.1 headers are needed)
 build/gui/linux: build/gui/frontend

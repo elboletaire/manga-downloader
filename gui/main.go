@@ -7,7 +7,10 @@ package main
 
 import (
 	"embed"
+	"fmt"
 	"log"
+	"os"
+	"slices"
 
 	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/library"
@@ -38,6 +41,16 @@ var assets embed.FS
 var appIcon []byte
 
 func main() {
+	// the Windows installer's privacy page runs this flag, so it returns before
+	// any window or Wails app exists.
+	if slices.Equal(os.Args[1:], []string{"--disable-update-check"}) {
+		if err := runDisableUpdateCheck(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
+
 	rt := &wailsRuntime{}
 	var app *App
 	// notify is called from the download goroutines too, so it reads app
@@ -86,6 +99,17 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+}
+
+// runDisableUpdateCheck resolves the config path the app uses and turns the
+// update check off there
+func runDisableUpdateCheck() error {
+	path, err := guiConfigPath()
+	if err != nil {
+		return err
+	}
+
+	return disableUpdateCheck(path)
 }
 
 // boundService registers the methods of s with the window. Wails takes a bound

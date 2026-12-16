@@ -412,3 +412,22 @@ your system's language when the app follows it). If our server doesn't answer,
 the app asks GitHub directly. The server runs on Cloudflare, which sees your IP
 address like any web host; only a hash of it, salted with a key deleted monthly,
 is kept, to count monthly users.
+
+The Windows installer asks about the check too. Its *Privacy* page says what the
+app sends, and that the installer downloads Microsoft's WebView2 runtime when
+your system doesn't have it. On a fresh install it ends with a checkbox, ticked
+by default: *Check for new versions when the app starts (you can change this
+later in Settings)*. Untick it and the app is installed with the check off;
+Settings turns it back on.
+
+`/NOUPDATECHECK` turns the check off on upgrades and silent installs; on a
+fresh install with the page shown, it only starts the checkbox unticked, and
+ticking it keeps the check on. The installer never turns the check on: an
+upgrade without `/NOUPDATECHECK` shows a note instead of the checkbox and keeps
+your setting. Silent installs (`/S`) and the app's own updates skip the page, so
+`/S /NOUPDATECHECK` is the unattended install with the check off.
+
+The installer saves that choice for the Windows account it runs as. If someone
+else's administrator account approves the installer's permission prompt (you use
+a standard account and they type their password), the choice goes to their
+profile, not yours: turn the check off in the app's Settings instead.

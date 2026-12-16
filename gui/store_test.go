@@ -430,3 +430,61 @@ func TestApplyPackAsParts(t *testing.T) {
 		t.Errorf("chapters after parts: %q bundle %v", s.Volumes, s.Bundle)
 	}
 }
+
+func TestDisableUpdateCheckWithoutAFileWritesTheDefaults(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sub", "gui.json")
+	if err := disableUpdateCheck(path); err != nil {
+		t.Fatal(err)
+	}
+	if got := loadPrefs(path); got != (PrefsDTO{CheckUpdates: false, SimpleStart: true}) {
+		t.Errorf("prefs = %+v, want the defaults with the check off", got)
+	}
+	s := defaultSettings()
+	if err := loadOptions(path, s); err != nil {
+		t.Fatal(err)
+	}
+	if got := optionsOf(*s); got != optionsOf(*defaultSettings()) {
+		t.Errorf("options = %+v, want the defaults", got)
+	}
+}
+
+func TestDisableUpdateCheckKeepsTheOtherOptionsAndPrefs(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "gui.json")
+	want := optionsOf(*defaultSettings())
+	want.OutputDir, want.Format, want.Language, want.PackAs = "/books", "epub", "es", PackVolumes
+	if err := saveOptions(path, want, PrefsDTO{UILanguage: "ca", CheckUpdates: true, StartOnLibrary: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := disableUpdateCheck(path); err != nil {
+		t.Fatal(err)
+	}
+	if got := loadPrefs(path); got != (PrefsDTO{UILanguage: "ca", CheckUpdates: false, StartOnLibrary: true}) {
+		t.Errorf("prefs = %+v, want the saved ones with the check off", got)
+	}
+	s := defaultSettings()
+	if err := loadOptions(path, s); err != nil {
+		t.Fatal(err)
+	}
+	if got := optionsOf(*s); got != want {
+		t.Errorf("options = %+v, want %+v", got, want)
+	}
+}
+
+func TestDisableUpdateCheckLeavesAFileThatDoesNotParse(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "gui.json")
+	broken := []byte(`{"format":`)
+	if err := os.WriteFile(path, broken, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := disableUpdateCheck(path); err == nil {
+		t.Fatal("a corrupt file was accepted")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != string(broken) {
+		t.Errorf("corrupt file was rewritten as %q", got)
+	}
+}

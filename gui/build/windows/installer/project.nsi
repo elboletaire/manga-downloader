@@ -10,6 +10,7 @@ Unicode true
 !include "wails_tools.nsh"
 
 !include "WordFunc.nsh"
+!include "nsDialogs.nsh"
 
 !insertmacro GetParameters
 !insertmacro VersionCompare
@@ -19,6 +20,8 @@ Unicode true
 
 Var MachineScope
 Var ExistingInstall
+Var UpdateCheck
+Var UpdateCheckBox
 !insertmacro GetOptions
 
 # The version information for this two must consist of 4 parts
@@ -50,6 +53,7 @@ ManifestDPIAware true
 !define MUI_PAGE_CUSTOMFUNCTION_PRE DirPre
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirLeave
 !insertmacro MUI_PAGE_DIRECTORY # In which folder install page.
+Page custom PrivacyPage PrivacyLeave
 !insertmacro MUI_PAGE_INSTFILES # Installing page.
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishShow
 !insertmacro MUI_PAGE_FINISH # Finished installation page.
@@ -58,9 +62,19 @@ ManifestDPIAware true
 
 !insertmacro MUI_LANGUAGE "English" # Set the Language of the installer
 
-## The following two statements can be used to sign the installer and the uninstaller. The path to the binaries are provided in %1
-#!uninstfinalize 'signtool --file "%1"'
-#!finalize 'signtool --file "%1"'
+# Two passes when the uninstaller is signed (see makefile's build/gui/windows/installer): the first
+# copies the unsigned uninstaller out, the second swaps in the signed one if the rebuilt file is identical.
+!ifdef SIGNED_UNINSTALLER
+  !ifndef UNSIGNED_UNINSTALLER
+    !error "SIGNED_UNINSTALLER needs UNSIGNED_UNINSTALLER, the copy pass 1 made"
+  !endif
+  !ifdef UNINSTALLER_OUT
+    !error "SIGNED_UNINSTALLER and UNINSTALLER_OUT can't be set together"
+  !endif
+  !uninstfinalize 'cmp -s "%1" "${UNSIGNED_UNINSTALLER}" || { echo "the rebuilt uninstaller differs from UNSIGNED_UNINSTALLER: was pass 2 run with another makensis, version or script?" >&2; exit 1; } && cp "${SIGNED_UNINSTALLER}" "%1"' = 0
+!else ifdef UNINSTALLER_OUT
+  !uninstfinalize 'cp "%1" "${UNINSTALLER_OUT}"' = 0
+!endif
 
 Name "${INFO_PRODUCTNAME}"
 OutFile "..\..\bin\manga-downloader-gui-${ARCH}-installer.exe" # Name of the installer's file.
@@ -82,6 +96,15 @@ ShowInstDetails show # This will always show the installation details.
 
 Function .onInit
     !insertmacro wails.checkArchitecture
+
+    # The update check is on unless /NOUPDATECHECK turns it off, which only ever disables it.
+    StrCpy $UpdateCheck 1
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/NOUPDATECHECK" $1
+    ${IfNot} ${Errors}
+        StrCpy $UpdateCheck 0
+    ${EndIf}
 
     SetRegView 64
     !insertmacro IsElevated $3
@@ -265,6 +288,68 @@ Function DirLeave
     Abort
 FunctionEnd
 
+# Says what goes over the network. Relaunches (in-app update) and silent installs skip it.
+Function PrivacyPage
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/relaunch" $1
+    ${IfNot} ${Errors}
+        Abort
+    ${EndIf}
+    IfSilent 0 +2
+    Abort
+
+    !insertmacro MUI_HEADER_TEXT "Privacy" "What Manga Downloader sends over the network"
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+        Abort
+    ${EndIf}
+
+    ${NSD_CreateLabel} 0 0 100% 56u "Manga Downloader downloads only from the sites you ask it to. One exception: when it starts, it asks our update server, hosted on Cloudflare, for the latest release. It sends the app's version and language, your operating system and its architecture. If that server doesn't answer, it asks GitHub instead."
+    Pop $1
+    ${NSD_CreateLabel} 0 62u 100% 24u "This installer downloads Microsoft's WebView2 runtime from Microsoft if your system doesn't have it."
+    Pop $1
+    ${NSD_CreateLink} 0 92u 100% 12u "Read the privacy statement"
+    Pop $1
+    ${NSD_OnClick} $1 PrivacyLink
+
+    ${If} $ExistingInstall == 1
+        ${If} $UpdateCheck == 0
+            ${NSD_CreateLabel} 0 116u 100% 24u "/NOUPDATECHECK turns the update check off. You can turn it back on in the app's Settings."
+        ${Else}
+            ${NSD_CreateLabel} 0 116u 100% 24u "Your current update check setting is kept. You can change it in the app's Settings."
+        ${EndIf}
+        Pop $1
+    ${Else}
+        ${NSD_CreateCheckbox} 0 116u 100% 12u "Check for new versions when the app starts (you can change this later in Settings)"
+        Pop $UpdateCheckBox
+        ${If} $UpdateCheck == 1
+            ${NSD_Check} $UpdateCheckBox
+        ${EndIf}
+        ${NSD_OnClick} $UpdateCheckBox PrivacyBoxClick
+    ${EndIf}
+
+    nsDialogs::Show
+FunctionEnd
+
+Function PrivacyLeave
+    ${If} $ExistingInstall == 0
+        ${NSD_GetState} $UpdateCheckBox $UpdateCheck
+    ${EndIf}
+FunctionEnd
+
+# Back doesn't run PrivacyLeave, so the state is kept on every click instead.
+Function PrivacyBoxClick
+    Pop $0
+    ${NSD_GetState} $UpdateCheckBox $UpdateCheck
+FunctionEnd
+
+Function PrivacyLink
+    Pop $0
+    ExecShell "open" "https://mangadownloader.cat/#privacy"
+FunctionEnd
+
 # Through explorer.exe so the app doesn't inherit the installer's elevation.
 Function LaunchApp
     Exec '"$WINDIR\explorer.exe" "$INSTDIR\${PRODUCT_EXECUTABLE}"'
@@ -324,6 +409,16 @@ Section
     ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
     IntFmt $0 "0x%08X" $0
     WriteRegDWORD SHCTX "${UNINST_KEY}" "EstimatedSize" "$0"
+
+    # Only turns the check off: an unticked box or /NOUPDATECHECK, never a turn-on.
+    ${If} $UpdateCheck == 0
+        ClearErrors
+        ExecWait '"$INSTDIR\${PRODUCT_EXECUTABLE}" --disable-update-check' $0
+        ${If} ${Errors}
+        ${OrIf} $0 != 0
+            DetailPrint "Couldn't turn off the update check. Turn it off in the app's Settings."
+        ${EndIf}
+    ${EndIf}
 SectionEnd
 
 # The scope follows where uninstall.exe lives. A per-machine uninstall needs admin, which

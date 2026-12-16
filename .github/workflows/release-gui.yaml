@@ -3,26 +3,46 @@ name: Release GUI
 on:
   release:
     types: [published]
+  # builds the Windows assets without publishing them, for testing signing
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "X.Y.Z to build, as the tag v<version>. Empty builds v0.0.<run number>."
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - .github/workflows/release-gui.yaml
+      - .github/actions/signpath/**
+      - gui/build/windows/**
+      - gui/build/config.yml
+      - makefile
+      - packaging/windows/**
+      - scripts/check-pe-metadata.sh
+      - scripts/verify-authenticode.sh
 
 permissions:
-  contents: write
+  contents: read
 
-# The GUI is a Wails app: a Go program embedding a React frontend that the
-# platform's webview shows. Linux needs the WebKitGTK headers, so it's built on
-# native runners. Windows needs no cgo, so both its architectures are built from
-# one Linux runner, and macOS is built on a Mac for the universal binary, which is
-# signed, notarized and stapled there. Each job builds through the makefile's
-# build/gui/<os> targets (wails3 tools, with the tags and ldflags from the
-# makefile, which takes the jobs' $TAG as its TAG). The frontend bindings are
-# committed, so the build doesn't generate them. Windows arm64 is built too, so
-# ARM Windows doesn't run the amd64 build emulated. Each Windows arch also gets an
-# NSIS installer (gui/build/windows/installer/project.nsi) next to its zip. The
-# macOS job ships a DMG (the download for people and for the cask) next to the
-# zip, which the one-click update still reads. The last job publishes the SHA-256
-# of every GUI asset for the app's one-click update.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || github.event_name == 'workflow_dispatch' && inputs.version != '' && format('v{0}', inputs.version) || format('v0.0.{0}', github.run_number) }}
+  SIGNING_POLICY: ${{ github.event_name == 'release' && vars.SIGNPATH_SIGNING_POLICY_SLUG || vars.SIGNPATH_TEST_SIGNING_POLICY_SLUG }}
+  # signing needs the secrets, which forks' pull requests don't get
+  REQUIRE_SIGNING: ${{ github.repository == 'elboletaire/manga-downloader' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+
+# Linux builds natively (WebKitGTK needs cgo), Windows cross-compiles both arches on one
+# Linux runner, macOS builds the universal app on a Mac. SignPath signs the Windows exes and
+# installers between the two NSIS passes (windows-sign-*); only release runs publish.
 jobs:
   linux:
     name: Linux ${{ matrix.goarch }}
+    if: github.event_name == 'release'
+    permissions:
+      contents: write
     strategy:
       matrix:
         include:
@@ -33,9 +53,17 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      TAG: ${{ github.event.release.tag_name }}
     steps:
     - uses: actions/checkout@v7
+    - name: Check the version
+      run: |
+        set -euo pipefail
+        version="${TAG#v}"
+        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::the tag $TAG isn't a numeric X.Y.Z version"
+          exit 1
+        fi
+        echo "VERSION_XYZ=$version" >> "$GITHUB_ENV"
     # cached .debs: the Ubuntu mirror can take 20+ minutes on a bad day
     - name: Install WebKitGTK
       uses: ./.github/actions/webkitgtk
@@ -60,7 +88,7 @@ jobs:
       working-directory: gui
       run: |
         set -euo pipefail
-        make -C .. build/gui/linux GOARCH=${{ matrix.goarch }} PRODUCT_VERSION="${TAG#v}"
+        make -C .. build/gui/linux GOARCH=${{ matrix.goarch }} PRODUCT_VERSION="$VERSION_XYZ"
         name="manga-downloader-gui-$TAG-linux-${{ matrix.goarch }}"
         rm -rf "stage/$name" && mkdir -p "stage/$name"
         cp build/bin/manga-downloader-gui ../LICENSE "stage/$name/"
@@ -80,11 +108,17 @@ jobs:
     # no cgo is needed to build the webview for Windows, so one Linux runner
     # does both architectures
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      TAG: ${{ github.event.release.tag_name }}
     steps:
     - uses: actions/checkout@v7
+    - name: Check the version
+      run: |
+        set -euo pipefail
+        version="${TAG#v}"
+        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::the tag $TAG isn't a numeric X.Y.Z version"
+          exit 1
+        fi
+        echo "VERSION_XYZ=$version" >> "$GITHUB_ENV"
     - uses: actions/setup-go@v7
       with:
         go-version: "1.26"
@@ -100,38 +134,226 @@ jobs:
         node-version: 22
         cache: pnpm
         cache-dependency-path: gui/frontend/pnpm-lock.yaml
-    - name: Install NSIS
-      run: sudo apt-get update && sudo apt-get install -y nsis
     - name: Install the Wails CLI
       run: make install/wails3
-    - name: Build and package
+    - name: Build
       working-directory: gui
+      run: make -C .. build/gui/windows GOARCH=${{ matrix.goarch }} PRODUCT_VERSION="$VERSION_XYZ"
+    # the signing jobs take the exe from here, so it's built once
+    - uses: actions/upload-artifact@v7
+      with:
+        name: gui-windows-exe-${{ matrix.goarch }}
+        path: gui/build/bin/manga-downloader-gui.exe
+        overwrite: true
+        retention-days: 7
+
+  windows-sign-binaries:
+    name: Sign the Windows binaries
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ github.event_name == 'release' && 345 || 45 }}
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      installers-artifact-id: ${{ steps.installers.outputs.artifact-id }}
+    steps:
+    - uses: actions/checkout@v7
+    - name: Check the version
       run: |
         set -euo pipefail
-        # the installer's VIProductVersion only takes X.Y.Z
-        if ! [[ "${TAG#v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-          echo "::error::the tag $TAG isn't a numeric X.Y.Z version, which the Windows installer needs"
+        version="${TAG#v}"
+        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::the tag $TAG isn't a numeric X.Y.Z version"
           exit 1
         fi
-        make -C .. build/gui/windows GOARCH=${{ matrix.goarch }} NSIS=1 PRODUCT_VERSION="${TAG#v}"
-        name="manga-downloader-gui-$TAG-windows-${{ matrix.goarch }}"
-        rm -rf "stage/$name" && mkdir -p "stage/$name"
-        cp build/bin/manga-downloader-gui.exe ../LICENSE "stage/$name/"
-        (cd stage && zip -qr "../$name.zip" "$name")
-        # the in-app updater looks the installer up by this name
-        installer="$name-installer.exe"
-        mv "build/bin/manga-downloader-gui-${{ matrix.goarch }}-installer.exe" "$installer"
-        gh release upload "$TAG" "$name.zip" "$installer" --clobber
+        echo "VERSION_XYZ=$version" >> "$GITHUB_ENV"
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: gui-windows-exe-*
+        path: ${{ runner.temp }}/built
+    - uses: actions/setup-go@v7
+      with:
+        go-version: "1.26"
+        check-latest: true
+        cache-dependency-path: |
+          go.sum
+          gui/go.sum
+    - name: Install NSIS, exiftool and the Wails CLI
+      run: |
+        set -euo pipefail
+        sudo apt-get update && sudo apt-get install -y nsis libimage-exiftool-perl
+        make install/wails3
+    # pass 1 copies each uninstaller out, so it can be signed; the installer it
+    # writes is discarded, pass 2 builds the one that ships
+    - name: Build the unsigned uninstallers
+      run: |
+        set -euo pipefail
+        for arch in amd64 arm64; do
+          mkdir -p "$RUNNER_TEMP/unsigned/$arch"
+          cp "$RUNNER_TEMP/built/gui-windows-exe-$arch/manga-downloader-gui.exe" "$RUNNER_TEMP/unsigned/$arch/"
+          make build/gui/windows/installer GOARCH="$arch" PRODUCT_VERSION="$VERSION_XYZ" \
+            EXE="$RUNNER_TEMP/unsigned/$arch/manga-downloader-gui.exe" \
+            UNINSTALLER_OUT="$RUNNER_TEMP/unsigned/$arch/uninstall.exe"
+        done
+    - name: Check the unsigned binaries' metadata
+      run: scripts/check-pe-metadata.sh "$VERSION_XYZ" "$RUNNER_TEMP"/unsigned/*/*.exe
+    - uses: actions/upload-artifact@v7
+      id: unsigned
+      with:
+        name: gui-binaries-unsigned
+        path: ${{ runner.temp }}/unsigned
+        overwrite: true
+        retention-days: 7
+    - name: Sign the binaries
+      uses: ./.github/actions/signpath
+      with:
+        api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+        organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+        signing-policy-slug: ${{ env.SIGNING_POLICY }}
+        artifact-configuration-slug: gui-binaries
+        github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+        version: ${{ env.VERSION_XYZ }}
+        unsigned-directory: ${{ runner.temp }}/unsigned
+        output-directory: ${{ runner.temp }}/signed
+        require-signing: ${{ env.REQUIRE_SIGNING }}
+        wait-timeout-seconds: ${{ github.event_name == 'release' && 19800 || 900 }}
+        expected-signer: ${{ github.event_name == 'release' && 'SignPath Foundation' || '' }}
+    - name: Check the signed binaries' metadata
+      run: scripts/check-pe-metadata.sh "$VERSION_XYZ" "$RUNNER_TEMP"/signed/*/*.exe
+    - uses: actions/upload-artifact@v7
+      with:
+        name: gui-binaries-signed
+        path: ${{ runner.temp }}/signed
+        overwrite: true
+        retention-days: 7
+    # pass 2 embeds the signed exe and uninstaller; it fails unless the rebuilt
+    # uninstaller is byte-identical to the unsigned one from pass 1
+    - name: Build the installers
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/installers"
+        for arch in amd64 arm64; do
+          make build/gui/windows/installer GOARCH="$arch" PRODUCT_VERSION="$VERSION_XYZ" \
+            EXE="$RUNNER_TEMP/signed/$arch/manga-downloader-gui.exe" \
+            SIGNED_UNINSTALLER="$RUNNER_TEMP/signed/$arch/uninstall.exe" \
+            UNSIGNED_UNINSTALLER="$RUNNER_TEMP/unsigned/$arch/uninstall.exe"
+          # the in-app updater looks the installer up by this name
+          mv "gui/build/bin/manga-downloader-gui-$arch-installer.exe" "$RUNNER_TEMP/installers/manga-downloader-gui-$TAG-windows-$arch-installer.exe"
+        done
+    - name: Check the installers' metadata
+      run: scripts/check-pe-metadata.sh "$VERSION_XYZ" "$RUNNER_TEMP"/installers/*.exe
+    - uses: actions/upload-artifact@v7
+      id: installers
+      with:
+        name: gui-installers-unsigned
+        path: ${{ runner.temp }}/installers
+        overwrite: true
+        retention-days: 7
+
+  windows-sign-installers:
+    name: Sign the Windows installers
+    needs: windows-sign-binaries
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ github.event_name == 'release' && 345 || 45 }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v7
+    - name: Check the version
+      run: |
+        set -euo pipefail
+        version="${TAG#v}"
+        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::the tag $TAG isn't a numeric X.Y.Z version"
+          exit 1
+        fi
+        echo "VERSION_XYZ=$version" >> "$GITHUB_ENV"
+    - uses: actions/download-artifact@v8
+      with:
+        name: gui-installers-unsigned
+        path: ${{ runner.temp }}/installers
+    - uses: actions/download-artifact@v8
+      with:
+        name: gui-binaries-signed
+        path: ${{ runner.temp }}/signed
+    - name: Sign the installers
+      uses: ./.github/actions/signpath
+      with:
+        api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+        organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+        signing-policy-slug: ${{ env.SIGNING_POLICY }}
+        artifact-configuration-slug: gui-installers
+        github-artifact-id: ${{ needs.windows-sign-binaries.outputs.installers-artifact-id }}
+        version: ${{ env.VERSION_XYZ }}
+        unsigned-directory: ${{ runner.temp }}/installers
+        output-directory: ${{ runner.temp }}/signed-installers
+        require-signing: ${{ env.REQUIRE_SIGNING }}
+        wait-timeout-seconds: ${{ github.event_name == 'release' && 19800 || 900 }}
+        expected-signer: ${{ github.event_name == 'release' && 'SignPath Foundation' || '' }}
+    - name: Check the signed installers' metadata
+      run: |
+        sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl
+        scripts/check-pe-metadata.sh "$VERSION_XYZ" "$RUNNER_TEMP"/signed-installers/*.exe
+    - name: Package the release files
+      run: |
+        set -euo pipefail
+        out="$RUNNER_TEMP/gui-release"
+        mkdir -p "$out" "$RUNNER_TEMP/stage"
+        cp "$RUNNER_TEMP"/signed-installers/*.exe "$out/"
+        for arch in amd64 arm64; do
+          name="manga-downloader-gui-$TAG-windows-$arch"
+          rm -rf "$RUNNER_TEMP/stage/$name" && mkdir -p "$RUNNER_TEMP/stage/$name"
+          cp "$RUNNER_TEMP/signed/$arch/manga-downloader-gui.exe" LICENSE "$RUNNER_TEMP/stage/$name/"
+          (cd "$RUNNER_TEMP/stage" && zip -qr "$out/$name.zip" "$name")
+        done
+        ls -l "$out"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: manga-downloader-gui-windows-${{ env.TAG }}
+        path: ${{ runner.temp }}/gui-release
+        retention-days: 7
+        overwrite: true
+
+  windows-publish:
+    name: Publish the Windows assets
+    needs: windows-sign-installers
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: manga-downloader-gui-windows-${{ env.TAG }}
+        path: ${{ runner.temp }}/gui-release
+    - name: Upload the Windows assets
+      run: gh release upload "$TAG" "$RUNNER_TEMP"/gui-release/* --clobber
 
   macos:
     name: macOS universal
+    if: github.event_name == 'release'
+    permissions:
+      contents: write
     runs-on: macos-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      TAG: ${{ github.event.release.tag_name }}
-      REQUIRE_SIGNING: ${{ github.repository == 'elboletaire/manga-downloader' }}
     steps:
     - uses: actions/checkout@v7
+    - name: Check the version
+      run: |
+        set -euo pipefail
+        version="${TAG#v}"
+        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::the tag $TAG isn't a numeric X.Y.Z version"
+          exit 1
+        fi
+        echo "VERSION_XYZ=$version" >> "$GITHUB_ENV"
     - name: Set up signing
       env:
         MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
@@ -163,7 +385,7 @@ jobs:
         set -euo pipefail
         # a single universal target keeps the bundle's name
         # ("Manga Downloader.app"), without an arch suffix
-        make -C .. build/gui/darwin PRODUCT_VERSION="${TAG#v}"
+        make -C .. build/gui/darwin PRODUCT_VERSION="$VERSION_XYZ"
     - name: Sign, notarize and package
       working-directory: gui
       run: |
@@ -177,12 +399,14 @@ jobs:
 
   checksums:
     name: Checksums
-    needs: [linux, windows, macos]
+    needs: [linux, windows-publish, macos]
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.event.release.tag_name }}
     steps:
     # the app's one-click update verifies what it downloads against this file
     - name: Publish the checksums of the GUI assets
@@ -209,7 +433,7 @@ jobs:
     name: Update the Homebrew cask
     needs: macos
     # prereleases don't go to the tap
-    if: ${{ !github.event.release.prerelease }}
+    if: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     # release.yaml and release-gui.yaml both push to the tap, one formula and one
     # cask each: one at a time, so neither has to win a race

@@ -1,0 +1,24 @@
+{
+	"RT_VERSION": {
+		"#1": {
+			"0000": {
+				"fixed": {
+					"file_version": "@VERSION@",
+					"product_version": "@VERSION@"
+				},
+				"info": {
+					"0409": {
+						"ProductName": "Manga Downloader",
+						"FileDescription": "Manga Downloader (command line)",
+						"CompanyName": "Òscar Casajuana",
+						"LegalCopyright": "Copyright (C) 2023-2026 Òscar Casajuana Alonso",
+						"OriginalFilename": "manga-downloader.exe",
+						"InternalName": "manga-downloader.exe",
+						"FileVersion": "@VERSION@",
+						"ProductVersion": "@VERSION@"
+					}
+				}
+			}
+		}
+	}
+}
