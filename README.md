@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[605 supported sites](#supported-sites)**, from big aggregators to small
+- **[604 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -367,7 +367,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 605 supported sites</b></summary>
+<summary><b>Show all 604 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -507,7 +507,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [gaiatoon.com](https://gaiatoon.com) \* | Turkish | 2026-12-15 |
 | [gakamangas.com](https://gakamangas.com) | English | 2026-12-07 |
 | [galaxscanlator.blogspot.com](https://galaxscanlator.blogspot.com) | Portuguese | 2026-12-15 |
-| [garciamanga.com](https://garciamanga.com) | Turkish | ❌ failing since 2026-11-16 (checked 2026-12-15) |
 | [gdscans.com](https://gdscans.com) | GalaxyDegenScans | 2026-12-15 |
 | [genztoons.net](https://genztoons.net) | Genz Toon, former genztoons.org, genzupdates.com | 2026-12-07 |
 | [ghostoon.com](https://ghostoon.com) | Turkish, mostly NSFW | 2026-12-07 |
