@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[606 supported sites](#supported-sites)**, from big aggregators to small
+- **[605 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -367,7 +367,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 606 supported sites</b></summary>
+<summary><b>Show all 605 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -507,7 +507,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [gaiatoon.com](https://gaiatoon.com) \* | Turkish | 2026-12-15 |
 | [gakamangas.com](https://gakamangas.com) | English | 2026-12-07 |
 | [galaxscanlator.blogspot.com](https://galaxscanlator.blogspot.com) | Portuguese | 2026-12-15 |
-| [garciamanga.com](https://garciamanga.com) | Turkish | ❌ failing since 2026-11-16 (checked 2026-12-15) |
 | [gdscans.com](https://gdscans.com) | GalaxyDegenScans | 2026-12-15 |
 | [genztoons.net](https://genztoons.net) | Genz Toon, former genztoons.org, genzupdates.com | 2026-12-07 |
 | [ghostoon.com](https://ghostoon.com) | Turkish, mostly NSFW | 2026-12-07 |
@@ -710,7 +709,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangatop.org](https://mangatop.org) | English | 2026-12-15 |
 | [mangatown.com](https://www.mangatown.com) |  | 2026-12-07 |
 | [mangatrend.org](https://mangatrend.org) | English | 2026-12-07 |
-| [mangavault.lat](https://mangavault.lat) | MangaVault | ❌ failing since 2026-11-30 (checked 2026-12-15) |
+| [mangavault.lat](https://mangavault.lat) | MangaVault | 2026-12-15 |
 | [mangaworld.me](https://www.mangaworld.me) | MangaWorld, Italian, former mangaworld.mx | 2026-12-15 |
 | [mangawow.org](https://mangawow.org) | MangaWOW, Turkish | 2026-12-07 |
 | [mangaxhentai.com](https://mangaxhentai.com) | Arabic, mostly NSFW | 2026-12-07 |
@@ -736,7 +735,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [manhwaclub.net](https://manhwaclub.net) | multilingual | 2026-12-15 |
 | [manhwaddict.com](https://manhwaddict.com) | English, NSFW | 2026-12-07 |
 | [manhwaden.com](https://www.manhwaden.com) | English | 2026-12-15 |
-| [manhwadesu.wiki](https://manhwadesu.wiki) | Indonesian, mostly NSFW | ❌ failing since 2026-12-15 (checked 2026-12-15) |
+| [manhwadesu.email](https://manhwadesu.email) \* | Indonesian, mostly NSFW, former manhwadesu.wiki | 2026-12-15 |
 | [manhwagalaxy.com](https://manhwagalaxy.com) | English, NSFW | 2026-12-07 |
 | [manhwahub.to](https://manhwahub.to) | English, mostly NSFW | 2026-12-15 |
 | [manhwanex.com](https://manhwanex.com) | English | ❌ failing since 2026-11-29 (checked 2026-12-15) |
