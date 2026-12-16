@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { browserSwitchOf } from './browserVisible';
 import { isBusy } from './run';
 import { countWriteOf } from './libraryOptions';
-import { avifEpubHint, avifSwitchOf, convertFlagsOf, convertPdfHint, convertValueOf, webpSwitchOf } from './convertImages';
+import { avifEpubHint, avifSwitchOf, convertFlagsOf, convertPdfHint, convertValueOf, svgSwitchOf, webpSwitchOf } from './convertImages';
 import { Check, Segmented, Switch, TextField } from './fields';
 import { errorMessage } from './format';
 import type { T as Translator } from './i18n';
@@ -95,6 +95,7 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
   const flags = convertFlagsOf(o.convertImages);
   const avif = avifSwitchOf(flags, o.format);
   const webp = webpSwitchOf(flags, o.format);
+  const svg = svgSwitchOf(flags, o.format);
   const browser = browserSwitchOf(state, t);
   const hints = packHints(t);
   const set = (patch: Partial<Options>) => {
@@ -218,6 +219,12 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
               checked={webp.checked}
               disabled={webp.disabled}
               onChange={(checked) => set({ convertImages: convertValueOf({ ...flags, webp: checked }) })}
+            />
+            <Check
+              label={t('options.pages.svg')}
+              checked={svg.checked}
+              disabled={svg.disabled}
+              onChange={(checked) => set({ convertImages: convertValueOf({ ...flags, svg: checked }) })}
             />
           </div>
           <p className="hint">

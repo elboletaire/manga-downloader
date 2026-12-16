@@ -9,6 +9,7 @@ import {
   convertFlagsOf,
   convertPdfHint,
   convertValueOf,
+  svgSwitchOf,
   webpSwitchOf,
 } from './convertImages';
 import { Check, Legend, Segmented, Switch, TextField } from './fields';
@@ -99,6 +100,7 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
   const flags = convertFlagsOf(shown('convertImages'));
   const avif = avifSwitchOf(flags, format);
   const webp = webpSwitchOf(flags, format);
+  const svg = svgSwitchOf(flags, format);
 
   const write = async (run: () => Promise<unknown>): Promise<void> => {
     if (busy.current) return;
@@ -473,6 +475,13 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
                   disabled={webp.disabled}
                   locked={locked}
                   onChange={(on) => act(() => request('convertImages', convertValueOf({ ...flags, webp: on })))}
+                />
+                <Check
+                  label={t('options.pages.svg')}
+                  checked={svg.checked}
+                  disabled={svg.disabled}
+                  locked={locked}
+                  onChange={(on) => act(() => request('convertImages', convertValueOf({ ...flags, svg: on })))}
                 />
               </div>
               <p className="hint">{hintOf}</p>

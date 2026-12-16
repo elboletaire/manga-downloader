@@ -40,17 +40,23 @@ func TestVerifyArchive(t *testing.T) {
 	}
 	html := []byte("<html><body>Cloudflare</body></html>")
 	avif := []byte("\x00\x00\x00\x1cftypavif\x00\x00\x00\x00avif")
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`)
 
 	tests := []struct {
 		name      string
 		files     []packer.File
 		allowAvif bool
+		allowSvg  bool
 		wantErr   string // a substring of the error; empty means it must pass
 	}{
 		{name: "valid", files: good},
 		{name: "html named as jpg", files: append(good[:2:2], packer.File{Name: "002.jpg", Data: html}), wantErr: "is not a recognised image"},
 		{name: "avif rejected", files: append(good[:2:2], packer.File{Name: "002.avif", Data: avif}), wantErr: "is AVIF"},
 		{name: "avif allowed", files: append(good[:2:2], packer.File{Name: "002.avif", Data: avif}), allowAvif: true},
+		{name: "svg rejected", files: append(good[:2:2], packer.File{Name: "002.svg", Data: svg}), wantErr: "is SVG"},
+		{name: "svg named jpg rejected", files: append(good[:2:2], packer.File{Name: "002.jpg", Data: svg}), wantErr: "is SVG"},
+		{name: "svg allowed", files: append(good[:2:2], packer.File{Name: "002.svg", Data: svg}), allowSvg: true},
+		{name: "svg named jpg with allow-svg", files: append(good[:2:2], packer.File{Name: "002.jpg", Data: svg}), allowSvg: true, wantErr: "is named"},
 		{name: "too few pages", files: good[:2], wantErr: "only 2 image entries"},
 	}
 
@@ -62,7 +68,8 @@ func TestVerifyArchive(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(format+" "+tt.name, func(t *testing.T) {
 				*allowAvif = tt.allowAvif
-				defer func() { *allowAvif = false }()
+				*allowSvg = tt.allowSvg
+				defer func() { *allowAvif, *allowSvg = false, false }()
 
 				err := verify(write(t, tt.files))
 				switch {

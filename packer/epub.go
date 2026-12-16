@@ -60,7 +60,7 @@ type BookInfo struct {
 }
 
 // epubMediaTypes are the image types EPUB 3 readers show, by file extension.
-// AVIF isn't among them, which is why it's converted before packing.
+// AVIF and SVG aren't among them, which is why they're converted before packing.
 var epubMediaTypes = map[string]string{
 	"jpg":  "image/jpeg",
 	"jpeg": "image/jpeg",

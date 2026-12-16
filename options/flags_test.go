@@ -22,7 +22,7 @@ func TestFlagsMatchRoot(t *testing.T) {
 		{"compress", "", "false", "bool"},
 		{"concurrency", "c", "5", "uint8"},
 		{"concurrency-pages", "C", "10", "uint8"},
-		{"convert-images", "", "avif", "string"},
+		{"convert-images", "", "avif,svg", "string"},
 		{"filename-template", "t", "{{.Series}} {{.Number}} - {{.Title}}{{if .Group}} [{{.Group}}]{{end}}{{if gt .Version 1}} v{{.Version}}{{end}}", "string"},
 		{"format", "f", "cbz", "string"},
 		{"jpeg-quality", "", "90", "int"},

@@ -49,8 +49,8 @@ type Settings struct {
 	// PDF (two-page spreads): "rtl" (manga) or "ltr". Only EPUB and PDF outputs read it
 	ReadingDirection string
 	// ConvertImages is the comma separated list of source image formats to
-	// transcode to JPEG when packing ("avif", "avif,webp" or "none"), so pages
-	// served in formats e-readers can't display end up readable
+	// transcode to JPEG when packing ("avif", "webp", "svg", or "none"; default
+	// "avif,svg"), so pages served in formats e-readers can't display end up readable
 	ConvertImages string
 	// JPEGQuality is the quality (1-100) pages re-encoded to JPEG are written
 	// at, by ConvertImages and Compress alike

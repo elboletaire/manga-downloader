@@ -95,12 +95,19 @@ describe('AVIF under Convert to JPEG', () => {
     return match ? match[0] : '';
   }
 
+  function svgInput(markup: string): string {
+    const match = markup.match(/<input[^>]*type="checkbox"[^>]*\/>\s*<span>SVG<\/span>/);
+    return match ? match[0] : '';
+  }
+
   it('is checked and locked, with the EPUB hint, when the format is EPUB', async () => {
     const base = await createMockApi({ scenario: 'loaded', freeze: true }).state();
     const state: State = { ...base, options: { ...base.options, format: 'epub', convertImages: 'none' } };
     const markup = options(state);
     expect(avifInput(markup)).toMatch(/checked=""/);
     expect(avifInput(markup)).toMatch(/disabled=""/);
+    expect(svgInput(markup)).toMatch(/checked=""/);
+    expect(svgInput(markup)).toMatch(/disabled=""/);
     expect(markup).toContain(avifEpubHint(en).replace("'", '&#x27;'));
   });
 
@@ -112,6 +119,8 @@ describe('AVIF under Convert to JPEG', () => {
     expect(avifInput(markup)).toMatch(/disabled=""/);
     expect(webpInput(markup)).toMatch(/checked=""/);
     expect(webpInput(markup)).toMatch(/disabled=""/);
+    expect(svgInput(markup)).toMatch(/checked=""/);
+    expect(svgInput(markup)).toMatch(/disabled=""/);
     expect(markup).toContain(convertPdfHint(en).replace("'", '&#x27;'));
   });
 
@@ -121,7 +130,17 @@ describe('AVIF under Convert to JPEG', () => {
     const markup = options(state);
     expect(avifInput(markup)).not.toMatch(/checked=""/);
     expect(avifInput(markup)).not.toMatch(/disabled=""/);
+    expect(svgInput(markup)).not.toMatch(/checked=""/);
+    expect(svgInput(markup)).not.toMatch(/disabled=""/);
     expect(markup).not.toContain(avifEpubHint(en).replace("'", '&#x27;'));
+  });
+
+  it('shows SVG checked for CBZ when the saved value includes it', async () => {
+    const base = await createMockApi({ scenario: 'loaded', freeze: true }).state();
+    const state: State = { ...base, options: { ...base.options, format: 'cbz', convertImages: 'avif,svg' } };
+    const markup = options(state);
+    expect(svgInput(markup)).toMatch(/checked=""/);
+    expect(svgInput(markup)).not.toMatch(/disabled=""/);
   });
 });
 

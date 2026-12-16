@@ -13,13 +13,14 @@ import (
 const (
 	ConvertAVIF = "avif"
 	ConvertWebP = "webp"
+	ConvertSVG  = "svg"
 	// ConvertImagesNone disables conversion entirely, keeping every page in
 	// the format the site served it in
 	ConvertImagesNone = "none"
-	// ConvertImagesDefault converts AVIF only: no e-reader can render it, so
-	// there's nothing to lose. WebP is left alone unless asked for, since
-	// phone readers handle it fine and transcoding costs quality and size.
-	ConvertImagesDefault = ConvertAVIF
+	// ConvertImagesDefault converts AVIF and SVG, which no e-reader renders (SVG
+	// pages are wrappers of raster tiles). WebP is left alone unless asked for:
+	// phone readers handle it and transcoding costs quality and size.
+	ConvertImagesDefault = ConvertAVIF + "," + ConvertSVG
 	// JPEGQualityDefault is the quality pages are re-encoded at. The stdlib
 	// default (75) visibly muddies the screentones and small lettering that
 	// make up most of a manga page.
@@ -37,7 +38,7 @@ func (c ConvertFormats) Has(format string) bool {
 }
 
 // ParseConvertFormats parses the --convert-images value: a comma separated
-// list of source formats to convert to JPEG ("avif", "avif,webp"), or "none"
+// list of source formats to convert to JPEG ("avif", "avif,svg"), or "none"
 // (or an empty string) to disable conversion. Formats e-readers already
 // handle (jpg/png/gif) are rejected rather than silently accepted, since
 // converting them would be a lossy downgrade for no compatibility gain.
@@ -54,7 +55,7 @@ func ParseConvertFormats(value string) (ConvertFormats, error) {
 		format := strings.ToLower(strings.TrimSpace(token))
 
 		switch format {
-		case ConvertAVIF, ConvertWebP:
+		case ConvertAVIF, ConvertWebP, ConvertSVG:
 			formats[format] = true
 		case ConvertImagesNone:
 			// "none" is exclusive: pairing it with a format contradicts itself
@@ -62,7 +63,7 @@ func ParseConvertFormats(value string) (ConvertFormats, error) {
 				return nil, fmt.Errorf("invalid --convert-images value %q, %q cannot be combined with other formats", value, ConvertImagesNone)
 			}
 		default:
-			return nil, fmt.Errorf("invalid --convert-images format %q, valid formats are %q, %q or %q", token, ConvertAVIF, ConvertWebP, ConvertImagesNone)
+			return nil, fmt.Errorf("invalid --convert-images format %q, valid formats are %q, %q, %q or %q", token, ConvertAVIF, ConvertWebP, ConvertSVG, ConvertImagesNone)
 		}
 	}
 

@@ -302,17 +302,19 @@ func TestPageFormats(t *testing.T) {
 		wantAlways  grabber.ConvertFormats
 		wantSmaller grabber.ConvertFormats
 	}{
-		{FormatEPUB, grabber.ConvertFormats{}, false, grabber.ConvertFormats{grabber.ConvertAVIF: true}, grabber.ConvertFormats{}},
-		{FormatEPUB, grabber.ConvertFormats{grabber.ConvertWebP: true}, false, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertWebP: true}, grabber.ConvertFormats{}},
+		{FormatEPUB, grabber.ConvertFormats{}, false, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertSVG: true}, grabber.ConvertFormats{}},
+		{FormatEPUB, grabber.ConvertFormats{grabber.ConvertWebP: true}, false, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertSVG: true, grabber.ConvertWebP: true}, grabber.ConvertFormats{}},
 		{FormatCBZ, grabber.ConvertFormats{}, false, grabber.ConvertFormats{}, grabber.ConvertFormats{}},
 		{FormatRaw, grabber.ConvertFormats{grabber.ConvertWebP: true}, false, grabber.ConvertFormats{grabber.ConvertWebP: true}, grabber.ConvertFormats{}},
-		{FormatPDF, grabber.ConvertFormats{}, false, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertWebP: true}, grabber.ConvertFormats{}},
-		{FormatPDF, grabber.ConvertFormats{}, true, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertWebP: true}, grabber.ConvertFormats{"jpg": true, "png": true}},
+		{FormatPDF, grabber.ConvertFormats{}, false, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertSVG: true, grabber.ConvertWebP: true}, grabber.ConvertFormats{}},
+		{FormatPDF, grabber.ConvertFormats{}, true, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertSVG: true, grabber.ConvertWebP: true}, grabber.ConvertFormats{"jpg": true, "png": true}},
 		// compress adds every format but gif to whenSmaller, whatever the format
 		{FormatCBZ, grabber.ConvertFormats{}, true, grabber.ConvertFormats{}, grabber.ConvertFormats{"jpg": true, "png": true, "webp": true, "avif": true}},
-		{FormatEPUB, grabber.ConvertFormats{}, true, grabber.ConvertFormats{grabber.ConvertAVIF: true}, grabber.ConvertFormats{"jpg": true, "png": true, "webp": true}},
+		{FormatEPUB, grabber.ConvertFormats{}, true, grabber.ConvertFormats{grabber.ConvertAVIF: true, grabber.ConvertSVG: true}, grabber.ConvertFormats{"jpg": true, "png": true, "webp": true}},
 		// a format --convert-images already converts stays always, not whenSmaller
 		{FormatCBZ, grabber.ConvertFormats{grabber.ConvertAVIF: true}, true, grabber.ConvertFormats{grabber.ConvertAVIF: true}, grabber.ConvertFormats{"jpg": true, "png": true, "webp": true}},
+		// svg is never compressed: it's always converted or kept as it is
+		{FormatCBZ, grabber.ConvertFormats{grabber.ConvertSVG: true}, true, grabber.ConvertFormats{grabber.ConvertSVG: true}, grabber.ConvertFormats{"jpg": true, "png": true, "webp": true, "avif": true}},
 	}
 	for _, tt := range tests {
 		always, whenSmaller := pageFormats(tt.format, tt.in, tt.compress)

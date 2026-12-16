@@ -479,8 +479,8 @@ function refusalOf(key: string, value: string): string | null {
     }
     case 'convert-images': {
       const tokens = value.split(',').map((token) => token.trim().toLowerCase());
-      const bad = tokens.find((token) => token !== '' && !['avif', 'webp', 'none'].includes(token));
-      return bad === undefined ? null : `"${bad}" isn't a convert-images value: avif, webp or none`;
+      const bad = tokens.find((token) => token !== '' && !['avif', 'webp', 'svg', 'none'].includes(token));
+      return bad === undefined ? null : `"${bad}" isn't a convert-images value: avif, webp, svg or none`;
     }
     case 'jpeg-quality':
       return jpegQualityOf(value) === null ? 'jpeg-quality must be a whole number from 1 to 100' : null;

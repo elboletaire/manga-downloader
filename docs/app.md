@@ -49,10 +49,12 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    format (CBZ, CBR, Folder, EPUB or PDF; EPUB and PDF add a *Reading
    direction*) and *Pack as*: *Chapters* (a file each), *Merged* (a chapter's
    parts in one file), *Volumes* (a file per volume) or *One file* (everything
-   together). Under *Pages*, *Convert to JPEG* ticks *AVIF* (on by default,
-   and always on for EPUB, since readers can't show it) and *WebP* (both *AVIF*
-   and *WebP* are always on for PDF), and
-   *Compress pages* saves a page as JPEG when that makes it smaller. *Skip
+   together). Under *Pages*, *Convert to JPEG* ticks *AVIF*, *WebP* and *SVG* (a
+   page served as an SVG of image tiles, flattened to one JPEG): *AVIF* and
+   *SVG* are on by default, and always on for EPUB, since readers can't show
+   them, and all three are always on for PDF. Untick *SVG* to keep such pages
+   as the site served them. *Compress pages* saves a page as JPEG when that
+   makes it smaller (SVG pages are left alone). *Skip
    pages* drops positions from every chapter (`2`, or `-1` for the last page).
    Under *Advanced* are the *Filename template*, the *JPEG quality* of every
    page saved as JPEG, *Chapters at once* (1 to 5, default 5), *Pages at once*

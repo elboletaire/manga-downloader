@@ -28,7 +28,7 @@ import (
 const pdfMaxPageDim = 14400.0
 
 // pdfSupportedExt are the image extensions ArchivePDF can embed directly.
-// AVIF and WebP are converted to JPEG beforehand via pageFormats.
+// AVIF, WebP and SVG are converted to JPEG beforehand via pageFormats.
 var pdfSupportedExt = map[string]bool{
 	"jpg":  true,
 	"jpeg": true,

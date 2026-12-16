@@ -2,16 +2,20 @@
 
 // verify-cbz checks that the given .cbz and .cbr files are real chapter
 // archives: they must exist, contain at least MinPages entries, and every
-// entry must be a non-empty image (JPG/PNG/GIF/WebP, checked by magic bytes)
-// whose extension matches its actual content. Both formats go through the
-// same checks; a .cbr is read with go-rar, anything else as a zip.
+// entry must be a non-empty image (JPG/PNG/GIF/WebP, SVG with -allow-svg,
+// checked by magic bytes) whose extension matches its actual content. Both
+// formats go through the same checks; a .cbr is read with go-rar, anything
+// else as a zip.
 //
 // AVIF entries are a failure by default: the downloader converts AVIF pages
 // to JPEG (--convert-images, on by default) precisely because no dedicated
 // e-reader can render them, so an AVIF entry means that conversion silently
 // didn't happen - the most likely cause being a build that lost its
 // "-tags nodynamic". Pass -allow-avif to check an archive downloaded with
-// --convert-images=none.
+// --convert-images=none. SVG entries are a failure the same way: the downloader
+// flattens SVG pages to JPEG by default, so one that is left means that
+// flattening failed. Pass -allow-svg to check an archive downloaded without svg
+// in --convert-images.
 //
 // A CDN's placeholder picture served for every page (a "404" image, say) is
 // valid on its own, so the pages of each chapter are compared by their bytes
@@ -23,7 +27,7 @@
 // The downloader exits 0 even when individual chapters or pages fail, so
 // smoke tests must inspect the produced archives to detect broken sites.
 //
-// Usage: go run ./tools/verify-cbz [-allow-avif] file1.cbz [file2.cbr ...]
+// Usage: go run ./tools/verify-cbz [-allow-avif] [-allow-svg] file1.cbz [file2.cbr ...]
 package main
 
 import (
@@ -48,16 +52,17 @@ import (
 // contain to be considered valid.
 const MinPages = 3
 
-// headSize is what imgfmt.Sniff reads: AVIF and WebP are told apart by bytes 4-11.
-const headSize = 12
+// headSize is what imgfmt.Sniff reads at most, enough for an SVG's prolog.
+const headSize = imgfmt.HeadSize
 
 var allowAvif = flag.Bool("allow-avif", false, "accept AVIF entries (for archives downloaded with --convert-images=none)")
+var allowSvg = flag.Bool("allow-svg", false, "accept SVG entries (for archives downloaded without svg in --convert-images)")
 
 func main() {
 	flag.Parse()
 
 	if flag.NArg() < 1 {
-		fmt.Fprintln(os.Stderr, "usage: verify-cbz [-allow-avif] file1.cbz [file2.cbr ...]")
+		fmt.Fprintln(os.Stderr, "usage: verify-cbz [-allow-avif] [-allow-svg] file1.cbz [file2.cbr ...]")
 		os.Exit(2)
 	}
 
@@ -112,6 +117,9 @@ func (c *checker) check(name string, head []byte, sum pagecheck.Digest) error {
 	}
 	if format == "avif" && !*allowAvif {
 		return fmt.Errorf("entry %q is AVIF; it should have been converted to JPEG (pass -allow-avif if it was downloaded with --convert-images=none)", name)
+	}
+	if format == "svg" && !*allowSvg {
+		return fmt.Errorf("entry %q is SVG; it should have been flattened to JPEG (pass -allow-svg if it was downloaded without svg in --convert-images)", name)
 	}
 	// a page whose name disagrees with its bytes breaks reader software in
 	// confusing ways, and is exactly what a half-done conversion produces
