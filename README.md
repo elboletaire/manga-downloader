@@ -736,7 +736,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [manhwaclub.net](https://manhwaclub.net) | multilingual | 2026-12-15 |
 | [manhwaddict.com](https://manhwaddict.com) | English, NSFW | 2026-12-07 |
 | [manhwaden.com](https://www.manhwaden.com) | English | 2026-12-15 |
-| [manhwadesu.wiki](https://manhwadesu.wiki) | Indonesian, mostly NSFW | ❌ failing since 2026-12-15 (checked 2026-12-15) |
+| [manhwadesu.email](https://manhwadesu.email) \* | Indonesian, mostly NSFW, former manhwadesu.wiki | 2026-12-15 |
 | [manhwagalaxy.com](https://manhwagalaxy.com) | English, NSFW | 2026-12-07 |
 | [manhwahub.to](https://manhwahub.to) | English, mostly NSFW | 2026-12-15 |
 | [manhwanex.com](https://manhwanex.com) | English | ❌ failing since 2026-11-29 (checked 2026-12-15) |

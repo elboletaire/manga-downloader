@@ -24,6 +24,8 @@ func init() {
 	browser.RequireVisible("vermanhwa.com")
 	browser.RequireVisible("gaiatoon.com")
 	browser.RequireVisible("arcurafansub.com")
+	browser.RequireVisible("manhwadesu.email")
+	browser.RequireVisible("manhwadesu.wiki")
 	browser.RequireVisible("paradise-bl.com")
 	browser.RequireVisible("linkmanga.com")
 	browser.RequireVisible("readcomicsonline.ru")
@@ -262,9 +264,9 @@ var browserSelectors = []BrowserSiteSelector{
 		ChaptersWait: "#chapterlist li[data-num]",
 		ImageWait:    "#readerarea img",
 	},
-	// gaiatoon.com and arcurafansub.com: the same Themesia theme behind a
-	// cloudflare challenge, with chapters one segment deep, so they find
-	// their series through .allc like ravenscans.
+	// gaiatoon.com, arcurafansub.com and manhwadesu: the same Themesia theme
+	// behind a cloudflare challenge, with chapters one segment deep, so they
+	// find their series through .allc like ravenscans.
 	{
 		SiteSelector: SiteSelector{
 			Title:        "h1.entry-title",
@@ -275,7 +277,7 @@ var browserSelectors = []BrowserSiteSelector{
 			Image:        "#readerarea img",
 			SeriesLink:   ".allc a",
 		},
-		Domains:      []string{"gaiatoon.com", "arcurafansub.com"},
+		Domains:      []string{"gaiatoon.com", "arcurafansub.com", "manhwadesu.email", "manhwadesu.wiki"},
 		ChaptersWait: "#chapterlist li",
 		ImageWait:    "#readerarea img",
 	},

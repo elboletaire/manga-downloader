@@ -1203,6 +1203,7 @@ grabber/browser: \
 	grabber/mangamoins \
 	grabber/manhuatop \
 	grabber/manhuaus \
+	grabber/manhwadesu \
 	grabber/manhwaread \
 	grabber/natomanga \
 	grabber/paradisebl \
@@ -1556,7 +1557,6 @@ grabber/html: \
 	grabber/manhwabreakup \
 	grabber/manhwabuddy \
 	grabber/manhwaddict \
-	grabber/manhwadesu \
 	grabber/manhwagalaxy \
 	grabber/manhwahub \
 	grabber/manhwalist \
@@ -2116,8 +2116,9 @@ grabber/manhuabug:
 	go run . https://www.manhuabug.com/manga/the-legend-god-of-war-in-the-city/ 117
 grabber/manhwabreakup:
 	go run . https://www.manhwabreakup.com/manga/you-flirted-with-me-now-you-want-to-run/ 1
+# uses a real (visible) browser: the Cloudflare check never passes headless
 grabber/manhwadesu:
-	go run . https://manhwadesu.wiki/komik/wireless-onahole/ 62
+	go run . --browser-visible https://manhwadesu.email/komik/wireless-onahole/ 62
 grabber/manhwahub:
 	go run . https://manhwahub.to/manhwa/someone-stop-her/ 110
 grabber/manhwalist:
