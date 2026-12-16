@@ -709,7 +709,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangatop.org](https://mangatop.org) | English | 2026-12-15 |
 | [mangatown.com](https://www.mangatown.com) |  | 2026-12-07 |
 | [mangatrend.org](https://mangatrend.org) | English | 2026-12-07 |
-| [mangavault.lat](https://mangavault.lat) | MangaVault | ❌ failing since 2026-11-30 (checked 2026-12-15) |
+| [mangavault.lat](https://mangavault.lat) | MangaVault | 2026-12-15 |
 | [mangaworld.me](https://www.mangaworld.me) | MangaWorld, Italian, former mangaworld.mx | 2026-12-15 |
 | [mangawow.org](https://mangawow.org) | MangaWOW, Turkish | 2026-12-07 |
 | [mangaxhentai.com](https://mangaxhentai.com) | Arabic, mostly NSFW | 2026-12-07 |
