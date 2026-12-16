@@ -5,13 +5,19 @@ import { LANGS, type LangPref } from './i18n';
 import { I18nProvider } from './i18n/react';
 import { KOFI_URL, LICENSE_URL } from './links';
 import { SettingsDialog, websiteURL } from './SettingsDialog';
-import type { State } from './types';
+import type { Platform, State } from './types';
 
 const persist = async () => undefined;
 
 type Overrides = Partial<{
   releaseURL: string;
-  prefs: { uiLanguage: LangPref; checkUpdates: boolean; simpleStart: boolean; startOnLibrary: boolean };
+  platform: Platform;
+  prefs: {
+    uiLanguage: LangPref;
+    checkUpdates: boolean;
+    simpleStart: boolean;
+    startOnLibrary: boolean;
+  };
 }>;
 
 function state(overrides: Overrides = {}) {
@@ -106,6 +112,12 @@ describe('SettingsDialog', () => {
     expect(input).not.toContain('checked=""');
   });
 
+  it('hides the update section on every phone, where the app never checks', () => {
+    expect(render('en', state({ platform: 'ios' }))).not.toContain('Check for new versions at startup');
+    expect(render('en', state({ platform: 'android' }))).not.toContain('Check for new versions at startup');
+    expect(render('en', state({ platform: 'desktop' }))).toContain('Check for new versions at startup');
+  });
+
   it('enables the update switch with its hint on a release build', () => {
     const html = render('en', state());
     const input = updateSwitch(html);
@@ -113,6 +125,10 @@ describe('SettingsDialog', () => {
     expect(html).not.toContain('Development builds');
     expect(input).not.toContain('disabled=""');
     expect(input).toContain('checked=""');
+  });
+
+  it('has no Books section on iOS: adding to Books is a row button, not a setting', () => {
+    expect(render('en', state({ platform: 'ios' }))).not.toContain('<h3>Books</h3>');
   });
 
   it('links the author alias and the license, untranslated, in each language', () => {

@@ -106,6 +106,17 @@ export interface JobDTO {
      * Volume is set on the row of a volume
      */
     "volume": boolean;
+
+    /**
+     * File is the row's file in the summary's Dir, saved or already there (phones only)
+     */
+    "file"?: string;
+
+    /**
+     * Books is set when File is an EPUB or PDF the row's button can offer to Books
+     * (iOS only)
+     */
+    "books"?: boolean;
 }
 
 /**
@@ -480,6 +491,11 @@ export interface State {
     "version": string;
 
     /**
+     * Platform is the platform the window runs on: "desktop", "android" or "ios"
+     */
+    "platform": string;
+
+    /**
      * ReleaseURL is the GitHub release of this build, "" for a dev build
      */
     "releaseURL": string;
@@ -517,6 +533,28 @@ export interface State {
      */
     "filenameTemplateDefault": string;
     "filenameTemplateWarning": string;
+
+    /**
+     * CanShare is set on a phone once the last run saved files, which ShareLast shares
+     */
+    "canShare": boolean;
+
+    /**
+     * CanOpenFiles is set on a phone once a run has finished, raw output included,
+     * as OpenInFiles opens the folder either way
+     */
+    "canOpenFiles": boolean;
+
+    /**
+     * SharedPending is set while a link a phone shared waits for the window (TakeSharedURL)
+     */
+    "sharedPending": boolean;
+
+    /**
+     * SharedSeq counts the links a phone has shared; the window takes one each time it moves,
+     * so a second share is seen even when the push that carries it still shows the first
+     */
+    "sharedSeq": number;
 }
 
 /**

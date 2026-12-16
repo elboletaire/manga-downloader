@@ -34,6 +34,11 @@
     "files": "Fitxers"
   },
   "where": "{{what}} a <dir>{{dir}}</dir>",
+  "place": {
+    "iphone": "Fitxers › Al meu iPhone › Manga Downloader",
+    "ipad": "Fitxers › Al meu iPad › Manga Downloader",
+    "android": "Download › Manga Downloader"
+  },
   "progress": {
     "label": "Progrés general",
     "chapters": "{{done}} de {{total}} capítols acabats",
@@ -43,5 +48,9 @@
     "cancelHint": "Els capítols que ja es descarreguen acabaran; no en començarà cap de nou."
   },
   "cancelling": "Cancel·lant…",
-  "failed": "No es pot descarregar: {{error}}"
+  "failed": "No es pot descarregar: {{error}}",
+  "keepAlive": {
+    "running": "Baixant",
+    "progress": "Baixant: {{done}} de {{total}} acabats"
+  }
 }

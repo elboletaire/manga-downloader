@@ -39,6 +39,15 @@ export function AddLoadedToLibrary(): $CancellablePromise<$models.LibraryDTO> {
 }
 
 /**
+ * AddToBooks opens the plain share sheet with one EPUB or PDF of the last run,
+ * saved or already in the folder; Books is one target of it, and the app never
+ * learns what was picked. It's refused off iOS and for any other file.
+ */
+export function AddToBooks(name: string): $CancellablePromise<void> {
+    return $Call.ByID(3662803761, name);
+}
+
+/**
  * Cancel stops the run from starting new chapters
  */
 export function Cancel(): $CancellablePromise<void> {
@@ -209,6 +218,15 @@ export function OpenFolder(): $CancellablePromise<void> {
 }
 
 /**
+ * OpenInFiles opens the Files app at the folder the downloads went to, or the
+ * output folder before a run. Only a phone has the app; the window gets the
+ * http-only OpenURL otherwise.
+ */
+export function OpenInFiles(): $CancellablePromise<void> {
+    return $Call.ByID(1743573669);
+}
+
+/**
  * OpenLibraryFile opens the series.yaml in the system's handler for it
  */
 export function OpenLibraryFile(): $CancellablePromise<void> {
@@ -231,6 +249,15 @@ export function OpenLibraryFolder(): $CancellablePromise<void> {
  */
 export function OpenLibrarySeriesFolder(id: number): $CancellablePromise<void> {
     return $Call.ByID(3545695465, id);
+}
+
+/**
+ * OpenURL opens an http or https link (a release or a log's link) in the
+ * system's browser. Other schemes are refused, so the window can't open a file
+ * or an app's own link.
+ */
+export function OpenURL(link: string): $CancellablePromise<void> {
+    return $Call.ByID(3584934946, link);
 }
 
 /**
@@ -286,6 +313,14 @@ export function SetAll(on: boolean): $CancellablePromise<void> {
  */
 export function SetCheckUpdates(on: boolean): $CancellablePromise<void> {
     return $Call.ByID(1349951933, on);
+}
+
+/**
+ * SetKeepAliveText sets the phone notification's text from the window's
+ * translation: running with no count, progress with {{done}} and {{total}}
+ */
+export function SetKeepAliveText(running: string, progress: string): $CancellablePromise<void> {
+    return $Call.ByID(1835334884, running, progress);
 }
 
 /**
@@ -389,6 +424,15 @@ export function SetVolumes(text: string): $CancellablePromise<void> {
 }
 
 /**
+ * ShareLast opens the share sheet with the files the last run saved, the phone's
+ * stand-in for OpenFolder. It's refused on desktop, and fails when no saved file
+ * is still on disk.
+ */
+export function ShareLast(): $CancellablePromise<void> {
+    return $Call.ByID(2732508496);
+}
+
+/**
  * ShowBrowser brings the browser window to the front again
  */
 export function ShowBrowser(): $CancellablePromise<void> {
@@ -408,6 +452,14 @@ export function Start(): $CancellablePromise<void> {
  */
 export function State(): $CancellablePromise<$models.State> {
     return $Call.ByID(1946832782);
+}
+
+/**
+ * TakeSharedURL returns the pending shared link and clears it, "" when there is
+ * none, so the window loads it once.
+ */
+export function TakeSharedURL(): $CancellablePromise<string> {
+    return $Call.ByID(2579024564);
 }
 
 /**

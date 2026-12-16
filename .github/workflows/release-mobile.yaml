@@ -1,0 +1,315 @@
+name: Release mobile
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'An existing tag to build, such as v28.0.1'
+        required: true
+
+permissions:
+  contents: read
+
+# The iOS and Android apps, released by their own workflow so a failure here never blocks
+# release-gui.yaml. GitHub releases are the only channel; only an X.Y.Z tag is released,
+# and any other tag is only built. REQUIRE_SIGNING covers Android only.
+env:
+  # secrets can't gate a whole job, so signing is mandatory only once the repository
+  # variable is set, after the secrets are in: a missing secret then fails the job.
+  # It covers Android only: the IPA is ad-hoc signed, and AltStore or SideStore re-sign it
+  REQUIRE_SIGNING: ${{ vars.REQUIRE_MOBILE_SIGNING || 'false' }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+    - name: Check the tag is a release version
+      id: version
+      env:
+        TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      run: |
+        set -euo pipefail
+        version="${TAG#v}"
+        # the same X.Y.Z the makefile's check/android takes
+        if [[ "$version" =~ ^[1-9][0-9]*\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::$TAG isn't a release version (X.Y.Z with X >= 1, Y and Z up to 99), so the mobile apps are built but not released"
+          echo "release=false" >> "$GITHUB_OUTPUT"
+          echo "version=" >> "$GITHUB_OUTPUT"
+        fi
+
+  android:
+    name: Android
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      RELEASE: ${{ needs.version.outputs.release }}
+      PRODUCT_VERSION: ${{ needs.version.outputs.version }}
+    outputs:
+      signed: ${{ steps.signing.outputs.signed }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.release.tag_name || inputs.tag }}
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+        # the Gradle wrapper and its build files, the Gradle cache's key
+        cache: gradle
+        cache-dependency-path: |
+          gui/build/android/**/*.gradle*
+          gui/build/android/gradle/wrapper/gradle-wrapper.properties
+    - uses: android-actions/setup-android@v4
+    - name: Install the SDK packages
+      run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+    - uses: actions/setup-go@v7
+      with:
+        go-version: "1.26"
+        check-latest: true
+        cache-dependency-path: |
+          go.sum
+          gui/go.sum
+    - uses: pnpm/action-setup@v6
+      with:
+        package_json_file: gui/frontend/package.json
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: pnpm
+        cache-dependency-path: gui/frontend/pnpm-lock.yaml
+    - name: Set up signing
+      env:
+        ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: scripts/android-sign.sh setup
+    # a release build needs a release version, so any other tag gets a debug build
+    # that only checks the apps compile; the ANDROID_* paths come from the runner
+    - name: Build the Android apps
+      env:
+        # read by build.gradle only once ANDROID_KEYSTORE_FILE (set by setup) is there
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: |
+        set -euo pipefail
+        if [ "$RELEASE" = true ]; then
+          make build/gui/android ANDROID_RELEASE=1 ANDROID_ARCHS="arm64 x86_64" PRODUCT_VERSION="$PRODUCT_VERSION" \
+            ANDROID_HOME="$ANDROID_HOME" ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865" JAVA_HOME="$JAVA_HOME"
+        else
+          make build/gui/android \
+            ANDROID_HOME="$ANDROID_HOME" ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865" JAVA_HOME="$JAVA_HOME"
+        fi
+    - name: Name the release files
+      if: env.RELEASE == 'true'
+      run: |
+        set -euo pipefail
+        out=gui/build/bin/android
+        mv "$out/manga-downloader-arm64-v8a.apk" "$out/manga-downloader-android-$TAG-arm64.apk"
+        mv "$out/manga-downloader-x86_64.apk" "$out/manga-downloader-android-$TAG-x86_64.apk"
+        mv "$out/manga-downloader-mapping.txt" "$out/manga-downloader-android-$TAG-mapping.txt"
+    # both APKs must carry one signer, the same key; its SHA-256 is the fingerprint users
+    # check. A debug-signed APK is never attached: each runner's debug key differs, so an
+    # installed copy couldn't be updated
+    - name: Check the APK signers
+      id: signing
+      if: env.RELEASE == 'true'
+      env:
+        ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+      run: |
+        set -euo pipefail
+        if [ "${ANDROID_SIGNED:-0}" != 1 ]; then
+          echo "::notice::the APKs are debug-signed, so they aren't attached"
+          echo "signed=0" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+        out=gui/build/bin/android
+        fingerprint=""
+        for apk in "$out/manga-downloader-android-$TAG-arm64.apk" "$out/manga-downloader-android-$TAG-x86_64.apk"; do
+          certs=$("$apksigner" verify --print-certs "$apk")
+          signers=$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' <<< "$certs" || true)
+          if [ "$signers" != 1 ]; then
+            echo "::error::$apk has $signers signers, want exactly one" >&2
+            exit 1
+          fi
+          digest=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ { print $NF }' <<< "$certs" \
+            | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+          if [ -n "$fingerprint" ] && [ "$digest" != "$fingerprint" ]; then
+            echo "::error::the APKs are signed with different keys" >&2
+            exit 1
+          fi
+          fingerprint=$digest
+        done
+        expected=$(printf '%s' "$ANDROID_CERT_SHA256" | tr -d ': \t\r\n' | tr 'A-F' 'a-f')
+        if [ -n "$expected" ]; then
+          actual=$(printf '%s' "$fingerprint" | tr -d ':' | tr 'A-F' 'a-f')
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::the APKs are signed with $fingerprint, not the ANDROID_CERT_SHA256 variable's key" >&2
+            exit 1
+          fi
+        fi
+        printf '%s\n' "$fingerprint" > "$out/manga-downloader-android-$TAG-certificate.txt"
+        printf "Android signing certificate SHA-256: \`%s\`\n" "$fingerprint" >> "$GITHUB_STEP_SUMMARY"
+        echo "signed=1" >> "$GITHUB_OUTPUT"
+    # the publish job attaches what this uploads
+    - uses: actions/upload-artifact@v7
+      if: env.RELEASE == 'true' && steps.signing.outputs.signed == '1'
+      with:
+        name: mobile-android-${{ env.TAG }}
+        path: |
+          gui/build/bin/android/manga-downloader-android-${{ env.TAG }}-arm64.apk
+          gui/build/bin/android/manga-downloader-android-${{ env.TAG }}-x86_64.apk
+          gui/build/bin/android/manga-downloader-android-${{ env.TAG }}-certificate.txt
+        retention-days: 30
+        if-no-files-found: error
+    # the R8 mapping is for crash reports, so it's kept as a run artifact, not attached
+    - uses: actions/upload-artifact@v7
+      if: env.RELEASE == 'true'
+      with:
+        name: android-mapping-${{ env.TAG }}
+        path: gui/build/bin/android/manga-downloader-android-${{ env.TAG }}-mapping.txt
+        retention-days: 30
+        if-no-files-found: error
+    - name: Remove the signing keystore
+      if: always()
+      run: scripts/android-sign.sh cleanup
+
+  ios:
+    name: iOS
+    needs: version
+    # the xcode-27 image: macos-26 only ships Xcode 26, and the simulator SDK comes from Xcode
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      RELEASE: ${{ needs.version.outputs.release }}
+      PRODUCT_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.release.tag_name || inputs.tag }}
+    - name: Select Xcode 27
+      run: |
+        xcode=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | sort -V | tail -1)
+        if [ -z "$xcode" ]; then
+          echo "::error::no Xcode 27 under /Applications on ${ImageOS} ${ImageVersion}" >&2
+          exit 1
+        fi
+        sudo xcode-select -s "$xcode"
+    - uses: actions/setup-go@v7
+      with:
+        go-version: "1.26"
+        check-latest: true
+        cache-dependency-path: |
+          go.sum
+          gui/go.sum
+    - uses: pnpm/action-setup@v6
+      with:
+        package_json_file: gui/frontend/package.json
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: pnpm
+        cache-dependency-path: gui/frontend/pnpm-lock.yaml
+    # package/gui/ios runs `wails3 ios xcode:gen`, so the CLI comes first
+    - name: Install the Wails CLI
+      run: make install/wails3
+    # ad-hoc signed (CODESIGN_IDENTITY=-), so AltStore and SideStore re-sign it on install
+    - name: Build the iOS app
+      run: make package/gui/ios CODESIGN_IDENTITY=- PRODUCT_VERSION="$PRODUCT_VERSION"
+    - name: Name the IPA
+      run: |
+        set -euo pipefail
+        mv gui/build/bin/ios/manga-downloader.ipa "gui/build/bin/ios/manga-downloader-ios-$TAG.ipa"
+    # the Share extension is what the app's Share action needs, so an IPA without it is wrong
+    - name: Check the IPA has the Share extension
+      run: |
+        set -euo pipefail
+        listing=$(unzip -Z1 "gui/build/bin/ios/manga-downloader-ios-$TAG.ipa")
+        grep -Fxq 'Payload/Manga Downloader.app/PlugIns/MangaDownloaderShare.appex/MangaDownloaderShare' <<< "$listing"
+    - uses: actions/upload-artifact@v7
+      if: env.RELEASE == 'true'
+      with:
+        name: mobile-ios-${{ env.TAG }}
+        path: gui/build/bin/ios/manga-downloader-ios-${{ env.TAG }}.ipa
+        retention-days: 30
+        if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: [version, android, ios]
+    # runs even when android failed, so the IPA is still published; the run ends red anyway
+    if: ${{ !cancelled() && needs.version.outputs.release == 'true' && needs.ios.result == 'success' }}
+    runs-on: ubuntu-latest
+    # the only job that writes to the release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # there's no checkout here, so gh needs the repository named
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+    - name: Check the GitHub release exists
+      id: release
+      run: |
+        set -euo pipefail
+        # a dispatch on a tag without a release has nowhere to attach to
+        if ! err=$(gh release view "$TAG" 2>&1 > /dev/null); then
+          # only a missing release is skipped: an auth or network error must fail the job
+          case "$err" in
+            *"release not found"*)
+              echo "::notice::there's no GitHub release for $TAG, so the mobile apps weren't attached"
+              echo "exists=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "$err" >&2; exit 1 ;;
+          esac
+        else
+          echo "exists=true" >> "$GITHUB_OUTPUT"
+        fi
+    - uses: actions/download-artifact@v8
+      if: steps.release.outputs.exists == 'true'
+      with:
+        pattern: mobile-*-${{ env.TAG }}
+        path: dist
+        merge-multiple: true
+    - name: Attest the APKs
+      if: steps.release.outputs.exists == 'true' && hashFiles('dist/*.apk') != ''
+      uses: actions/attest-build-provenance@v4
+      with:
+        subject-path: dist/*.apk
+    - name: Attest the IPA
+      if: steps.release.outputs.exists == 'true'
+      uses: actions/attest-build-provenance@v4
+      with:
+        subject-path: dist/*.ipa
+    - name: Checksum the mobile files
+      if: steps.release.outputs.exists == 'true'
+      run: |
+        set -euo pipefail
+        cd dist
+        sha256sum -- * > "manga-downloader-mobile-$TAG-SHA256SUMS.txt"
+        cat "manga-downloader-mobile-$TAG-SHA256SUMS.txt"
+    - name: Attach the files to the release
+      if: steps.release.outputs.exists == 'true'
+      run: gh release upload "$TAG" dist/* --clobber

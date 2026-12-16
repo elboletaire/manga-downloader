@@ -37,13 +37,22 @@ pnpm preview   # serve dist/
 - **Download button**: `src/release.ts` (pure, tested) detects the OS and
   matches it against the assets of the latest GitHub release. If the API fails
   or the release has no matching desktop app file, it links to the releases
-  page. Without a detectable OS it offers the desktop app downloads section.
+  page. Without a detectable OS it offers the desktop app downloads section, as
+  it does on Android while the release has no APK.
 - **Download stats**: fetched at build time from the GitHub releases API (all
-  releases, `.md5` checksums excluded) and Docker Hub by `build/stats.ts` (pure,
-  tested). The stats appear in the hero and on each platform card. A failed fetch
-  hides them instead of breaking the build. A daily schedule in
-  `.github/workflows/pages.yaml` refreshes them. Skip the fetch offline with
-  `STATS=off pnpm dev`.
+  releases, checksums and the Android certificate excluded) and Docker Hub by
+  `build/stats.ts` (pure, tested). The stats appear in the hero and on each
+  platform card. A failed fetch hides them instead of breaking the build. A
+  daily schedule in `.github/workflows/pages.yaml` refreshes them. Skip the
+  fetch offline with `STATS=off pnpm dev`.
+- **AltStore source**: `build/altstore.ts` (pure, tested) turns the published releases
+  that ship an IPA (`manga-downloader-ios-<tag>.ipa`) into `altstore.json`, served at
+  `/altstore.json` for AltStore and SideStore, with the app icon as `altstore-icon.png`.
+  It uses the releases the stats fetched; with no IPA yet the source lists no apps, so
+  the file still exists. Its privacy strings come from `gui/build/ios/Info.plist`, which
+  has to match the IPA, or AltStore refuses it. `REQUIRE_RELEASES=1` fails the build when
+  the releases can't be fetched; `pages.yaml` sets it, so the site never goes out without
+  its source.
 - **Latest release**: the build also embeds the latest GitHub release (skipping
   drafts and pre-releases) so the download button works even when the browser's
   API request hits the rate limit. The browser fetches it again to show a newer
@@ -59,6 +68,9 @@ pnpm preview   # serve dist/
   them point to the pages, other repo files to GitHub, and the screenshots and demo GIFs
   are copied to `docs/media/` from the checkout, so they match the release built. Their
   titles and descriptions live in `MANUALS`; they're not translated and not in `hreflang`.
+  The privacy policy is the exception: `docs/privacy.md` (English) and `docs/privacy.{es,ca,ja}.md`
+  render at `/privacy/`, `/es/privacy/`, `/ca/privacy/` and `/ja/privacy/`, each with its own `lang`
+  (the page's chrome stays English). The footer links to the page of its language (`footer.privacy`).
 - **Social cards**: each language's `og:image`, `twitter:image` and JSON-LD image
   point to its own card (`%OG_IMAGE%`, from `ogImage` in `LANG_INFO`). English is
   `public/opengraph.png`; es, ca and ja are `public/opengraph-<lang>.png`. All four are

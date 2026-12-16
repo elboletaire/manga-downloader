@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createT } from './i18n';
-import { AddFailure, AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, partsCount } from './ChapterPanel';
+import { AddFailure, AddToLibrary, ChapterBox, ChapterPanel, ChapterTitle, RangeForm, canApplyRange, focusesList, isJoinedTap, partsCount } from './ChapterPanel';
 import { createMockApi } from './mock';
 import type { Library, State } from './types';
 
@@ -253,5 +253,30 @@ describe('the add refusal line', () => {
     const html = renderToStaticMarkup(createElement(AddFailure, { text: 'library is busy' }));
     expect(html).toBe('<p class="error-text add-error" role="alert">library is busy</p>');
     expect(html).not.toContain("Can't download");
+  });
+});
+
+describe('isJoinedTap', () => {
+  it('ignores a click with detail 2 or more after a touch, so a joined tap never toggles the first row back', () => {
+    expect(isJoinedTap('touch', 2)).toBe(true);
+    expect(isJoinedTap('touch', 3)).toBe(true);
+  });
+
+  it('keeps a single tap, and a fast double click with a mouse or trackpad, toggling', () => {
+    expect(isJoinedTap('touch', 1)).toBe(false);
+    expect(isJoinedTap('mouse', 2)).toBe(false);
+    expect(isJoinedTap('', 2)).toBe(false);
+  });
+});
+
+describe('focusesList', () => {
+  it('leaves the list unfocused after a touch, so no focus ring shows', () => {
+    expect(focusesList('touch')).toBe(false);
+  });
+
+  it('focuses the list for anything else, a synthetic mousedown included', () => {
+    expect(focusesList('mouse')).toBe(true);
+    expect(focusesList('pen')).toBe(true);
+    expect(focusesList('')).toBe(true);
   });
 });

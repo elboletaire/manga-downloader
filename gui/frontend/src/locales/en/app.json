@@ -3,6 +3,7 @@
   "readFailed": "Couldn't read the window's state: {{error}}",
   "tabs": {
     "label": "Side panel",
+    "chapters": "Chapters",
     "options": "Options",
     "activity": "Activity"
   },

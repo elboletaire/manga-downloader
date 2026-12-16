@@ -5,6 +5,8 @@
 import type { ReactNode } from 'react';
 import { browserSwitchOf } from './browserVisible';
 import { isBusy } from './run';
+import { isMobile, packAsOf } from './platform';
+import { savePlace } from './savePlace';
 import { countWriteOf } from './libraryOptions';
 import { avifEpubHint, avifSwitchOf, convertFlagsOf, convertPdfHint, convertValueOf, webpSwitchOf } from './convertImages';
 import { Check, Segmented, Switch, TextField } from './fields';
@@ -91,12 +93,16 @@ export function CountField({ label, hint, value, min, max, disabled, locked, pla
 export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Props) {
   const { t } = useI18n();
   const o = state.options;
+  const folder = savePlace(state.platform, o.outputDir, o.outputDir, t) ?? o.outputDir;
   const locked = isBusy(state);
   const flags = convertFlagsOf(o.convertImages);
   const avif = avifSwitchOf(flags, o.format);
   const webp = webpSwitchOf(flags, o.format);
   const browser = browserSwitchOf(state, t);
   const hints = packHints(t);
+  // a phone has no folder picker, browser window or one-file pack (see platform.ts)
+  const mobile = isMobile(state);
+  const packAs = packAsOf(state);
   const set = (patch: Partial<Options>) => {
     onOptions(patch).catch(() => undefined);
   };
@@ -119,21 +125,23 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
             {t('options.save.folder')}
           </span>
           <div className="folder">
-            <span className="folder-path mono" title={o.outputDir} aria-labelledby="folder-label">
+            <span className="folder-path mono" title={mobile ? undefined : o.outputDir} aria-labelledby="folder-label">
               <FolderIcon size={14} />
               {/* bdi + rtl keeps the end of a long path, the part that tells folders apart */}
               <span className="folder-text">
-                <bdi>{o.outputDir || t('options.save.notSet')}</bdi>
+                <bdi>{folder || t('options.save.notSet')}</bdi>
               </span>
             </span>
-            <button
-              type="button"
-              className="btn small"
-              disabled={locked}
-              onClick={() => onChooseFolder().catch((e) => onError(errorMessage(e, t)))}
-            >
-              {t('options.save.browse')}
-            </button>
+            {!mobile && (
+              <button
+                type="button"
+                className="btn small"
+                disabled={locked}
+                onClick={() => onChooseFolder().catch((e) => onError(errorMessage(e, t)))}
+              >
+                {t('options.save.browse')}
+              </button>
+            )}
           </div>
         </div>
 
@@ -186,19 +194,24 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
         <div className="field-stack">
           <Segmented<PackAs>
             label={t('options.packAs.label')}
-            value={o.packAs}
+            value={packAs}
             disabled={locked}
             options={[
               { value: 'chapters', label: t('options.packAs.chapters') },
               { value: 'parts', label: t('options.packAs.parts') },
               { value: 'volumes', label: t('options.packAs.volumes') },
-              { value: 'bundle', label: t('options.packAs.bundle') },
+              ...(mobile ? [] : [{ value: 'bundle' as PackAs, label: t('options.packAs.bundle') }]),
             ]}
             onChange={(packAs) => set({ packAs })}
           />
           <p className="hint">
-            {o.packAs === 'volumes' && !state.loaded ? t('options.packHint.volumesNotLoaded') : hints[o.packAs]}
+            {packAs === 'volumes' && !state.loaded ? t('options.packHint.volumesNotLoaded') : hints[packAs]}
           </p>
+          {/* Books opens each file as a book, so a per-chapter pack fills the shelf.
+              The mobile app has no One file, so volumes is the way to fewer. */}
+          {state.platform === 'ios' && o.format === 'epub' && (packAs === 'chapters' || packAs === 'parts') && (
+            <p className="hint">{t('options.packHint.booksPerChapter')}</p>
+          )}
         </div>
       </section>
 
@@ -324,13 +337,15 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
             onCommit={(retry) => onOptions({ retry })}
             onError={onError}
           />
-          <Switch
-            label={t('options.browser.label')}
-            description={browser.hint}
-            checked={browser.checked}
-            disabled={browser.disabled}
-            onChange={(browserVisible) => set({ browserVisible })}
-          />
+          {!mobile && (
+            <Switch
+              label={t('options.browser.label')}
+              description={browser.hint}
+              checked={browser.checked}
+              disabled={browser.disabled}
+              onChange={(browserVisible) => set({ browserVisible })}
+            />
+          )}
         </div>
       </details>
     </div>

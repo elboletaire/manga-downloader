@@ -2,7 +2,7 @@
 // Wails 3 bindings and runtime; createMockApi (mock.ts) stands in for them in a
 // plain browser, so the UI can be worked on without the Go app.
 
-import { Browser, Clipboard, Events } from '@wailsio/runtime';
+import { Clipboard, Events } from '@wailsio/runtime';
 import * as app from '../bindings/github.com/elboletaire/manga-downloader/gui/app';
 import type { LangPref } from './i18n';
 import type { Chapter, Library, LibraryFiles, LibraryKey, LibraryRun, LogLine, Options, State } from './types';
@@ -36,6 +36,16 @@ export interface Api {
   /** Asks for the output folder with the picker titled title; "" when cancelled */
   chooseFolder(title: string): Promise<string>;
   openFolder(): Promise<void>;
+  /** Opens the share sheet with the last run's saved files; a phone only. Rejects when none is still on disk */
+  shareLast(): Promise<void>;
+  /** Opens the share sheet with one row's file (Job.file), for Books among the targets; iOS only */
+  addToBooks(name: string): Promise<void>;
+  /** Opens the Files app at the downloads folder (the series folder with Series folders on); a phone only */
+  openInFiles(): Promise<void>;
+  /** Takes the link a phone shared and clears it; "" when none waits, so the window loads it once */
+  takeSharedURL(): Promise<string>;
+  /** The phone's keep-alive notification text: running with no count, progress with {{done}} and {{total}} */
+  setKeepAliveText(running: string, progress: string): Promise<void>;
   /** Opens the URL in the system's browser, never in the window */
   openURL(url: string): void;
   /** The clipboard's text, for the Paste button; rejects when the runtime isn't there */
@@ -202,8 +212,15 @@ export function createWailsApi(): Api {
     setVolumes: (text) => call(app.SetVolumes(text)),
     chooseFolder: (title) => call(app.ChooseFolder(title)),
     openFolder: () => call(app.OpenFolder()),
+    shareLast: () => call(app.ShareLast()),
+    addToBooks: (name) => call(app.AddToBooks(name)),
+    openInFiles: () => call(app.OpenInFiles()),
+    takeSharedURL: () => call(app.TakeSharedURL()),
+    setKeepAliveText: (running, progress) => call(app.SetKeepAliveText(running, progress)),
+    // the backend opens it: the JS runtime's browser call can't reach a phone's opener
     openURL: (url) => {
-      Browser.OpenURL(url).catch((err: unknown) => console.error('could not open the URL:', err));
+      // every caller passes a fixed link, so a refusal here is a bug to log, not to show
+      call(app.OpenURL(url)).catch((err: unknown) => console.error('could not open the URL:', err));
     },
     // async, so a missing runtime rejects rather than throwing into the click
     readClipboard: async () => Clipboard.Text(),

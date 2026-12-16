@@ -3,6 +3,9 @@
   "emptyHint": "Pick chapters and press Download: each one shows up here as it's fetched and packed.",
   "lastDownload": "Last download",
   "openFolder": "Open folder",
+  "share": "Share",
+  "openInFiles": "Open in Files",
+  "openInFilesLast": "Open the downloads folder in Files",
   "existingNote_one": "{{count}} chapter was already in the folder, so it was left out.",
   "existingNote_other": "{{count}} chapters were already in the folder, so they were left out.",
   "skippedNote_one": "{{count}} chapter was skipped: the skip-pages option excluded every page.",
@@ -16,5 +19,6 @@
   "queued_one": "{{count}} more chapter waiting",
   "queued_other": "{{count}} more chapters waiting",
   "progressOf": "Progress of {{title}}{{tags}}",
-  "progressBundle": "Progress of the bundle"
+  "progressBundle": "Progress of the bundle",
+  "addRowToBooks": "Add {{name}} to Books"
 }

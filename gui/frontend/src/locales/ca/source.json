@@ -2,6 +2,7 @@
   "url": {
     "label": "URL de la sèrie",
     "placeholder": "Enganxa l'enllaç d'una sèrie o d'un dels seus capítols",
+    "placeholderShort": "Enllaç de la sèrie",
     "clear": "Esborra",
     "clearLabel": "Esborra l'URL",
     "paste": "Enganxa",

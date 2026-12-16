@@ -3,6 +3,7 @@
   "readFailed": "ウィンドウの状態を読み込めませんでした: {{error}}",
   "tabs": {
     "label": "サイドパネル",
+    "chapters": "話一覧",
     "options": "オプション",
     "activity": "アクティビティ"
   },
