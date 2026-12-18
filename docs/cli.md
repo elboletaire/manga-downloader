@@ -637,7 +637,7 @@ the check.
 | `--language`          | `-l`  | Only download the specified language                           | site default   |
 | `--scanlator`         | `-s`  | Only download the specified scanlation group (or `all`)        | `all`          |
 | `--convert-images`    |       | Formats to JPEG: `avif`, `webp`, `svg` or `none`               | `avif,svg`     |
-| `--compress`          |       | Re-encode JPEG, PNG, WebP or AVIF as JPEG when smaller          | off            |
+| `--compress`          |       | Re-encode pages to JPEG when that's smaller (not GIF or SVG)    | off            |
 | `--jpeg-quality`      |       | JPEG quality of re-encoded pages (1-100); lower shrinks JPEG pages more | `90`           |
 | `--skip-pages`        |       | Pages to exclude from every chapter (`-1` is the last)         | none           |
 | `--series-folder`     |       | Save each series in a folder named after it inside the output folder | off (on in `library`) |
