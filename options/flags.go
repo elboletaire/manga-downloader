@@ -22,7 +22,7 @@ func Flags(s *grabber.Settings) *pflag.FlagSet {
 	fs.StringVarP(&s.Format, "format", "f", packer.FormatCBZ, "output format: cbz, cbr, raw (a folder with the images), epub or pdf")
 	fs.StringVar(&s.ReadingDirection, "reading-direction", packer.ReadingDirectionRTL, `reading direction for epub (page turns) and pdf (two-page spreads): "rtl" for manga, "ltr" for western comics`)
 	fs.StringVar(&s.ConvertImages, "convert-images", grabber.ConvertImagesDefault, `comma-separated source image formats to convert to jpeg for e-reader compatibility: "avif", "webp", "svg" or "none"`)
-	fs.BoolVar(&s.Compress, "compress", false, "re-encode pages (all but gif) to jpeg when that's smaller, keeping the original otherwise; jpeg pages only shrink at a lower --jpeg-quality")
+	fs.BoolVar(&s.Compress, "compress", false, "re-encode JPEG, PNG, WebP and AVIF pages to JPEG when that's smaller, keeping the original otherwise; JPEG pages only shrink at a lower --jpeg-quality")
 	fs.IntVar(&s.JPEGQuality, "jpeg-quality", grabber.JPEGQualityDefault, "quality (1-100) of the jpeg pages made by --convert-images and --compress")
 	fs.StringVar(&s.Volumes, "volumes", "", `pack one file per volume: "auto" uses the site's volumes, "parts" packs the parts of a chapter into one file named after it, or give chapter ranges, one group per volume ("1-7/8-16"), "N:" giving a group's number ("16:112-114"); chapters outside every volume are packed on their own. "no" (also "none", "off", "false") packs one file per chapter, as leaving the flag out does`)
 	fs.BoolVar(&s.BrowserVisible, "browser-visible", false, "always show the browser window; rarely needed, as it opens on its own for sites that need it")
