@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-19",
-  "takenAt": "2026-12-19T17:53:57.561Z",
+  "takenAt": "2026-12-19T20:30:04.307Z",
   "repo": {
     "stars": 995,
     "forks": 92,
@@ -10,7 +10,7 @@
   },
   "docker": {
     "image": "elboletaire/manga-downloader",
-    "pulls": 63511
+    "pulls": 63518
   },
   "releases": [
     {
@@ -20,7 +20,7 @@
       "assets": [
         {
           "name": "manga-downloader-gui-v29.0.0-darwin-universal.dmg",
-          "downloads": 106
+          "downloads": 107
         },
         {
           "name": "manga-downloader-gui-v29.0.0-darwin-universal.zip",
@@ -28,7 +28,7 @@
         },
         {
           "name": "manga-downloader-gui-v29.0.0-linux-amd64.tar.gz",
-          "downloads": 84
+          "downloads": 85
         },
         {
           "name": "manga-downloader-gui-v29.0.0-linux-arm64.tar.gz",
@@ -40,11 +40,11 @@
         },
         {
           "name": "manga-downloader-gui-v29.0.0-windows-amd64-installer.exe",
-          "downloads": 340
+          "downloads": 350
         },
         {
           "name": "manga-downloader-gui-v29.0.0-windows-amd64.zip",
-          "downloads": 134
+          "downloads": 135
         },
         {
           "name": "manga-downloader-gui-v29.0.0-windows-arm64-installer.exe",
@@ -88,7 +88,7 @@
         },
         {
           "name": "manga-downloader-v29.0.0-linux-arm64.tar.gz",
-          "downloads": 10
+          "downloads": 11
         },
         {
           "name": "manga-downloader-v29.0.0-linux-arm64.tar.gz.md5",
@@ -108,7 +108,7 @@
         },
         {
           "name": "manga-downloader-v29.0.0-windows-amd64.zip",
-          "downloads": 107
+          "downloads": 108
         },
         {
           "name": "manga-downloader-v29.0.0-windows-amd64.zip.md5",
@@ -413,7 +413,7 @@
         },
         {
           "name": "manga-downloader-v28.0.0-linux-amd64.tar.gz",
-          "downloads": 135
+          "downloads": 137
         },
         {
           "name": "manga-downloader-v28.0.0-linux-amd64.tar.gz.md5",
