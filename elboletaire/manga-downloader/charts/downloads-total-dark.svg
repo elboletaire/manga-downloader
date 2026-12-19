@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300" role="img" aria-labelledby="title desc">
 <title id="title">Total downloads over time</title>
-<desc id="desc">Total downloads over time: Desktop app 11,488, CLI 16,970 on 2026-12-18.</desc>
+<desc id="desc">Total downloads over time: Desktop app 11,718, CLI 17,048 on 2026-12-19.</desc>
 <style>.gs-wipe{animation:gs-wipe 1.2s linear backwards}@keyframes gs-wipe{from{clip-path:inset(-9px 100% -9px 0)}to{clip-path:inset(-9px -9px -9px -9px)}}.gs-fade{animation:gs-fade .5s ease-out backwards}@keyframes gs-fade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion: reduce){.gs-wipe,.gs-fade{animation:none!important}}</style>
 <rect x="0.5" y="0.5" width="799" height="299" rx="12" fill="#1a1a19" stroke="#33343a"/>
 <g font-family='"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif' font-size="11" fill="#c3c2b7" style="font-variant-numeric:tabular-nums">
@@ -21,43 +21,43 @@
 <line x1="60.0" x2="776.0" y1="112.0" y2="112.0" stroke="#2a2b2e"/>
 <text x="50.0" y="116.0" fill="#a09f98" text-anchor="end">20K</text>
 <text x="60.0" y="272.0" fill="#a09f98">Dec 2022</text>
-<text x="241.0" y="272.0" fill="#a09f98" text-anchor="middle">2024</text>
-<text x="422.0" y="272.0" fill="#a09f98" text-anchor="middle">2025</text>
-<text x="602.4" y="272.0" fill="#a09f98" text-anchor="middle">2026</text>
+<text x="240.9" y="272.0" fill="#a09f98" text-anchor="middle">2024</text>
+<text x="421.7" y="272.0" fill="#a09f98" text-anchor="middle">2025</text>
+<text x="602.1" y="272.0" fill="#a09f98" text-anchor="middle">2026</text>
 <text x="776.0" y="272.0" fill="#a09f98" text-anchor="end">Dec 2026</text>
-<g class="gs-wipe"><path d="M60.0 252.0L741.4 252.0L741.9 252.0L742.4 251.6L743.9 250.9L744.8 250.3" fill="none" stroke="#4189ea" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/><path d="M744.8 250.3L745.3 249.9L745.8 249.2L746.3 249.0L748.3 247.5L749.8 245.4L750.8 244.4L751.3 244.1L751.8 242.6L752.3 242.1L754.2 240.3L757.2 238.1L758.2 236.9L759.2 236.3L760.2 235.2L763.1 232.6L765.6 230.1L766.1 224.7L766.6 217.8L767.1 213.7L767.6 210.4L768.1 207.4L768.6 205.2L769.6 197.7L770.6 193.3L771.1 192.2L772.5 185.8L773.0 184.3L774.0 180.9L774.5 178.8L775.0 175.8L776.0 171.6" fill="none" stroke="#4189ea" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M60.0 251.1L61.0 249.6L64.5 248.8L66.4 248.0L66.9 247.3L68.9 246.1L69.4 245.6L69.9 244.3L242.5 241.7L243.0 240.7L280.0 236.1L488.7 204.3L516.4 199.4L700.8 182.6L701.3 182.4L701.8 181.8L702.3 181.4L714.7 179.2L715.7 178.8L723.6 176.7L740.9 172.6L741.9 172.1L742.4 171.4L743.9 170.6L744.8 169.9" fill="none" stroke="#dd5f2f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/><path d="M744.8 169.9L745.8 169.2L748.3 168.4L749.8 167.4L751.3 167.0L751.8 164.4L757.2 163.2L757.7 162.2L760.7 161.5L761.2 160.6L762.2 159.8L763.1 159.6L764.1 158.4L765.1 158.1L765.6 157.2L766.1 154.6L766.6 152.7L767.1 152.0L767.6 149.7L768.1 148.0L769.1 146.7L770.1 145.1L770.6 144.0L771.1 143.7L771.5 142.7L772.0 141.9L772.5 140.4L773.5 139.3L774.0 138.4L774.5 138.0L775.0 136.0L775.5 134.9L776.0 133.2" fill="none" stroke="#dd5f2f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g>
-<g class="gs-fade" style="animation-delay:1600ms"><line x1="766.1" x2="766.1" y1="96.0" y2="252.0" stroke="#a09f98" stroke-width="1" stroke-dasharray="3 3"><title>2026-11-28: posted on r/mangapiracy</title></line><text x="760.1" y="100.0" fill="#c3c2b7" text-anchor="end">posted on r/mangapiracy</text><line x1="766.1" x2="766.1" y1="82.0" y2="252.0" stroke="#a09f98" stroke-width="1" stroke-dasharray="3 3"><title>2026-11-28: posted on r/coolgithubprojects</title></line><text x="760.1" y="86.0" fill="#c3c2b7" text-anchor="end">posted on r/coolgithubprojects</text><line x1="767.1" x2="767.1" y1="112.0" y2="252.0" stroke="#a09f98" stroke-width="1" stroke-dasharray="3 3"><title>2026-11-30: posted on r/BestGithubRepos</title></line></g>
-<g class="gs-fade" style="animation-delay:1600ms"><line x1="744.8" x2="744.8" y1="112.0" y2="252.0" stroke="#a09f98" stroke-width="1"><title>Measured from 2026-10-16</title></line><text x="738.8" y="246.0" fill="#a09f98" text-anchor="end" font-size="11" font-weight="400" stroke="#1a1a19" stroke-width="3" paint-order="stroke">Measured from Oct 16</text><circle cx="776.0" cy="171.6" r="4" fill="#4189ea" stroke="#1a1a19" stroke-width="2"><title>2026-12-18: Desktop app 11,488</title></circle><text x="768.0" y="161.6" fill="#f0efec" text-anchor="end" font-size="13" font-weight="600" stroke="#1a1a19" stroke-width="3" paint-order="stroke">11K</text><circle cx="776.0" cy="133.2" r="4" fill="#dd5f2f" stroke="#1a1a19" stroke-width="2"><title>2026-12-18: CLI 16,970</title></circle><text x="768.0" y="123.2" fill="#f0efec" text-anchor="end" font-size="13" font-weight="600" stroke="#1a1a19" stroke-width="3" paint-order="stroke">17K</text></g>
+<g class="gs-wipe"><path d="M60.0 252.0L740.9 252.0L741.4 252.0L741.9 251.6L743.4 250.9L744.4 250.3" fill="none" stroke="#4189ea" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/><path d="M744.4 250.3L744.9 249.9L745.4 249.2L745.9 249.0L747.8 247.5L749.3 245.4L750.3 244.4L750.8 244.1L751.3 242.6L751.8 242.1L753.8 240.3L756.7 238.1L757.7 236.9L758.7 236.3L759.7 235.2L762.7 232.6L765.1 230.1L765.6 224.7L766.1 217.8L766.6 213.7L767.1 210.4L767.6 207.4L768.1 205.2L769.1 197.7L770.1 193.3L770.6 192.2L772.0 185.8L772.5 184.3L773.5 180.9L774.0 178.8L774.5 175.8L775.5 171.6L776.0 170.0" fill="none" stroke="#4189ea" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M60.0 251.1L61.0 249.6L64.4 248.8L66.4 248.0L66.9 247.3L68.9 246.1L69.4 245.6L69.9 244.3L242.3 241.7L242.8 240.7L279.9 236.1L488.4 204.3L516.1 199.4L700.4 182.6L700.9 182.4L701.4 181.8L701.9 181.4L714.2 179.2L715.2 178.8L723.1 176.7L740.4 172.6L741.4 172.1L741.9 171.4L743.4 170.6L744.4 169.9" fill="none" stroke="#dd5f2f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/><path d="M744.4 169.9L745.4 169.2L747.8 168.4L749.3 167.4L750.8 167.0L751.3 164.4L756.7 163.2L757.2 162.2L760.2 161.5L760.7 160.6L761.7 159.8L762.7 159.6L763.6 158.4L764.6 158.1L765.1 157.2L765.6 154.6L766.1 152.7L766.6 152.0L767.1 149.7L767.6 148.0L768.6 146.7L769.6 145.1L770.1 144.0L770.6 143.7L771.1 142.7L771.6 141.9L772.0 140.4L773.0 139.3L773.5 138.4L774.0 138.0L774.5 136.0L775.0 134.9L775.5 133.2L776.0 132.7" fill="none" stroke="#dd5f2f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g class="gs-fade" style="animation-delay:1600ms"><line x1="765.6" x2="765.6" y1="96.0" y2="252.0" stroke="#a09f98" stroke-width="1" stroke-dasharray="3 3"><title>2026-11-28: posted on r/mangapiracy</title></line><text x="759.6" y="100.0" fill="#c3c2b7" text-anchor="end">posted on r/mangapiracy</text><line x1="765.6" x2="765.6" y1="82.0" y2="252.0" stroke="#a09f98" stroke-width="1" stroke-dasharray="3 3"><title>2026-11-28: posted on r/coolgithubprojects</title></line><text x="759.6" y="86.0" fill="#c3c2b7" text-anchor="end">posted on r/coolgithubprojects</text><line x1="766.6" x2="766.6" y1="112.0" y2="252.0" stroke="#a09f98" stroke-width="1" stroke-dasharray="3 3"><title>2026-11-30: posted on r/BestGithubRepos</title></line></g>
+<g class="gs-fade" style="animation-delay:1600ms"><line x1="744.4" x2="744.4" y1="112.0" y2="252.0" stroke="#a09f98" stroke-width="1"><title>Measured from 2026-10-16</title></line><text x="738.4" y="246.0" fill="#a09f98" text-anchor="end" font-size="11" font-weight="400" stroke="#1a1a19" stroke-width="3" paint-order="stroke">Measured from Oct 16</text><circle cx="776.0" cy="170.0" r="4" fill="#4189ea" stroke="#1a1a19" stroke-width="2"><title>2026-12-19: Desktop app 11,718</title></circle><text x="768.0" y="160.0" fill="#f0efec" text-anchor="end" font-size="13" font-weight="600" stroke="#1a1a19" stroke-width="3" paint-order="stroke">12K</text><circle cx="776.0" cy="132.7" r="4" fill="#dd5f2f" stroke="#1a1a19" stroke-width="2"><title>2026-12-19: CLI 17,048</title></circle><text x="768.0" y="122.7" fill="#f0efec" text-anchor="end" font-size="13" font-weight="600" stroke="#1a1a19" stroke-width="3" paint-order="stroke">17K</text></g>
 <rect x="60.0" y="112" width="12.4" height="140" fill-opacity="0"><title>2022-12-31: Desktop app 0, CLI 124 (estimated)</title></rect>
 <rect x="72.4" y="112" width="24.7" height="140" fill-opacity="0"><title>2023-02-19: Desktop app 0, CLI 1,134 (estimated)</title></rect>
 <rect x="97.1" y="112" width="24.7" height="140" fill-opacity="0"><title>2023-04-10: Desktop app 0, CLI 1,186 (estimated)</title></rect>
 <rect x="121.8" y="112" width="24.7" height="140" fill-opacity="0"><title>2023-05-30: Desktop app 0, CLI 1,239 (estimated)</title></rect>
 <rect x="146.5" y="112" width="24.7" height="140" fill-opacity="0"><title>2023-07-19: Desktop app 0, CLI 1,291 (estimated)</title></rect>
-<rect x="171.3" y="112" width="24.7" height="140" fill-opacity="0"><title>2023-09-07: Desktop app 0, CLI 1,343 (estimated)</title></rect>
-<rect x="196.0" y="112" width="24.7" height="140" fill-opacity="0"><title>2023-10-27: Desktop app 0, CLI 1,395 (estimated)</title></rect>
-<rect x="220.7" y="112" width="24.5" height="140" fill-opacity="0"><title>2023-12-16: Desktop app 0, CLI 1,448 (estimated)</title></rect>
-<rect x="245.2" y="112" width="24.5" height="140" fill-opacity="0"><title>2024-02-03: Desktop app 0, CLI 1,875 (estimated)</title></rect>
-<rect x="269.7" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-03-24: Desktop app 0, CLI 2,321 (estimated)</title></rect>
-<rect x="294.4" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-05-13: Desktop app 0, CLI 2,860 (estimated)</title></rect>
-<rect x="319.1" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-07-02: Desktop app 0, CLI 3,398 (estimated)</title></rect>
-<rect x="343.8" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-08-21: Desktop app 0, CLI 3,936 (estimated)</title></rect>
-<rect x="368.6" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-10-10: Desktop app 0, CLI 4,474 (estimated)</title></rect>
-<rect x="393.3" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-11-29: Desktop app 0, CLI 5,013 (estimated)</title></rect>
-<rect x="418.0" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-01-18: Desktop app 0, CLI 5,551 (estimated)</title></rect>
-<rect x="442.7" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-03-09: Desktop app 0, CLI 6,089 (estimated)</title></rect>
-<rect x="467.4" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-04-28: Desktop app 0, CLI 6,628 (estimated)</title></rect>
-<rect x="492.2" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-06-17: Desktop app 0, CLI 7,219 (estimated)</title></rect>
-<rect x="516.9" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-08-06: Desktop app 0, CLI 7,683 (estimated)</title></rect>
-<rect x="541.6" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-09-25: Desktop app 0, CLI 8,004 (estimated)</title></rect>
-<rect x="566.3" y="112" width="24.5" height="140" fill-opacity="0"><title>2025-11-14: Desktop app 0, CLI 8,324 (estimated)</title></rect>
-<rect x="590.8" y="112" width="24.5" height="140" fill-opacity="0"><title>2026-01-02: Desktop app 0, CLI 8,639 (estimated)</title></rect>
-<rect x="615.3" y="112" width="24.7" height="140" fill-opacity="0"><title>2026-02-21: Desktop app 0, CLI 8,960 (estimated)</title></rect>
-<rect x="640.0" y="112" width="24.7" height="140" fill-opacity="0"><title>2026-04-12: Desktop app 0, CLI 9,281 (estimated)</title></rect>
-<rect x="664.7" y="112" width="24.7" height="140" fill-opacity="0"><title>2026-06-01: Desktop app 0, CLI 9,602 (estimated)</title></rect>
-<rect x="689.5" y="112" width="24.7" height="140" fill-opacity="0"><title>2026-07-21: Desktop app 0, CLI 10,028 (estimated)</title></rect>
-<rect x="714.2" y="112" width="21.5" height="140" fill-opacity="0"><title>2026-09-09: Desktop app 0, CLI 10,858 (estimated)</title></rect>
-<rect x="735.7" y="112" width="12.4" height="140" fill-opacity="0"><title>2026-10-16: Desktop app 236, CLI 11,732</title></rect>
-<rect x="748.1" y="112" width="15.6" height="140" fill-opacity="0"><title>2026-10-29: Desktop app 1,123, CLI 12,137</title></rect>
-<rect x="763.6" y="112" width="12.4" height="140" fill-opacity="0"><title>2026-12-18: Desktop app 11,488, CLI 16,970</title></rect>
+<rect x="171.2" y="112" width="24.7" height="140" fill-opacity="0"><title>2023-09-07: Desktop app 0, CLI 1,343 (estimated)</title></rect>
+<rect x="195.9" y="112" width="24.7" height="140" fill-opacity="0"><title>2023-10-27: Desktop app 0, CLI 1,395 (estimated)</title></rect>
+<rect x="220.6" y="112" width="24.7" height="140" fill-opacity="0"><title>2023-12-16: Desktop app 0, CLI 1,448 (estimated)</title></rect>
+<rect x="245.3" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-02-04: Desktop app 0, CLI 1,884 (estimated)</title></rect>
+<rect x="270.0" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-03-25: Desktop app 0, CLI 2,332 (estimated)</title></rect>
+<rect x="294.7" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-05-14: Desktop app 0, CLI 2,870 (estimated)</title></rect>
+<rect x="319.4" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-07-03: Desktop app 0, CLI 3,409 (estimated)</title></rect>
+<rect x="344.1" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-08-22: Desktop app 0, CLI 3,947 (estimated)</title></rect>
+<rect x="368.8" y="112" width="24.7" height="140" fill-opacity="0"><title>2024-10-11: Desktop app 0, CLI 4,485 (estimated)</title></rect>
+<rect x="393.5" y="112" width="24.5" height="140" fill-opacity="0"><title>2024-11-30: Desktop app 0, CLI 5,023 (estimated)</title></rect>
+<rect x="418.0" y="112" width="24.5" height="140" fill-opacity="0"><title>2025-01-18: Desktop app 0, CLI 5,551 (estimated)</title></rect>
+<rect x="442.5" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-03-09: Desktop app 0, CLI 6,089 (estimated)</title></rect>
+<rect x="467.2" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-04-28: Desktop app 0, CLI 6,628 (estimated)</title></rect>
+<rect x="491.9" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-06-17: Desktop app 0, CLI 7,219 (estimated)</title></rect>
+<rect x="516.6" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-08-06: Desktop app 0, CLI 7,683 (estimated)</title></rect>
+<rect x="541.3" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-09-25: Desktop app 0, CLI 8,004 (estimated)</title></rect>
+<rect x="566.0" y="112" width="24.7" height="140" fill-opacity="0"><title>2025-11-14: Desktop app 0, CLI 8,324 (estimated)</title></rect>
+<rect x="590.7" y="112" width="24.7" height="140" fill-opacity="0"><title>2026-01-03: Desktop app 0, CLI 8,645 (estimated)</title></rect>
+<rect x="615.4" y="112" width="24.7" height="140" fill-opacity="0"><title>2026-02-22: Desktop app 0, CLI 8,966 (estimated)</title></rect>
+<rect x="640.1" y="112" width="24.7" height="140" fill-opacity="0"><title>2026-04-13: Desktop app 0, CLI 9,287 (estimated)</title></rect>
+<rect x="664.8" y="112" width="24.7" height="140" fill-opacity="0"><title>2026-06-02: Desktop app 0, CLI 9,608 (estimated)</title></rect>
+<rect x="689.5" y="112" width="24.7" height="140" fill-opacity="0"><title>2026-07-22: Desktop app 0, CLI 10,084 (estimated)</title></rect>
+<rect x="714.2" y="112" width="21.2" height="140" fill-opacity="0"><title>2026-09-10: Desktop app 0, CLI 10,875 (estimated)</title></rect>
+<rect x="735.5" y="112" width="12.4" height="140" fill-opacity="0"><title>2026-10-16: Desktop app 236, CLI 11,732</title></rect>
+<rect x="747.8" y="112" width="15.8" height="140" fill-opacity="0"><title>2026-10-30: Desktop app 1,338, CLI 12,511</title></rect>
+<rect x="763.6" y="112" width="12.4" height="140" fill-opacity="0"><title>2026-12-19: Desktop app 11,718, CLI 17,048</title></rect>
 </g>
 </svg>
