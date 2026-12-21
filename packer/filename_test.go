@@ -291,3 +291,18 @@ func TestSeriesDirnameCapHoldsAfterSuffix(t *testing.T) {
 		})
 	}
 }
+
+// A bundle is named after its series like a chapter or a volume is, so the
+// characters a filename can't hold are replaced in it too
+func TestBundleNameSanitizesTheSeries(t *testing.T) {
+	got, err := BundleName("Tokyo Ghoul:re", FilenameTemplateDefault, FormatCBZ, "1-9", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsAny(got, `:/\"?`) {
+		t.Errorf("bundle name %q holds a character a filename can't", got)
+	}
+	if !strings.HasPrefix(got, "Tokyo Ghoul;re") {
+		t.Errorf("bundle name %q should start with the sanitized series", got)
+	}
+}
