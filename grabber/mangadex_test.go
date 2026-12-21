@@ -447,7 +447,7 @@ func TestMangadexLinkRoundTrip(t *testing.T) {
 		manga   = api + "/manga/a1c7c817-4e59-43b7-9365-09675a149a6f"
 		chapter = "9f7df325-7d13-4dd3-be30-54ab79f79f84"
 		second  = "5baae7fe-aeca-467e-86ee-e86d80e1ae04"
-		feed    = manga + "/feed?includes%5B%5D=scanlation_group&limit=500&offset="
+		feed    = manga + "/feed?contentRating%5B%5D=safe&contentRating%5B%5D=suggestive&contentRating%5B%5D=erotica&contentRating%5B%5D=pornographic&includes%5B%5D=scanlation_group&limit=500&offset="
 	)
 	fixtures := map[string]string{
 		api + "/chapter/" + chapter: "mangadex/chapter.json",
@@ -463,4 +463,36 @@ func TestMangadexLinkRoundTrip(t *testing.T) {
 		{link: "https://mangadex.org/chapter/" + second, wantID: second},
 		{link: "https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f", wantID: ""},
 	})
+}
+
+// The feed leaves out pornographic (and, by default, other adult) chapters
+// unless every content rating is asked for, so a series rated pornographic
+// would list no chapters at all.
+func TestMangadexFeedAsksForEveryContentRating(t *testing.T) {
+	var ratings []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/feed") {
+			if r.URL.Query().Get("offset") == "0" {
+				ratings = r.URL.Query()["contentRating[]"]
+			}
+			_, _ = w.Write([]byte(`{"data":[]}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	old := mangadexAPI
+	mangadexAPI = srv.URL
+	defer func() { mangadexAPI = old }()
+
+	m := unlimited(NewMangadex(&Grabber{URL: "https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f", Settings: &Settings{Language: "en"}}))
+	if _, errs := m.FetchChapters(); len(errs) > 0 {
+		t.Fatalf("FetchChapters errs %v", errs)
+	}
+
+	for _, want := range []string{"safe", "suggestive", "erotica", "pornographic"} {
+		if !slices.Contains(ratings, want) {
+			t.Errorf("feed did not ask for contentRating %q, asked for %v", want, ratings)
+		}
+	}
 }
