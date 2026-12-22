@@ -9,7 +9,7 @@ secció.
 
 ## En resum
 
-- Les apps no tenen comptes, anuncis ni informes d'errors, i no registren què carregues o descarregues.
+- Les apps no tenen comptes, anuncis ni informes d'errors, i no comuniquen al projecte què carregues o descarregues.
 - Les apps demanen les pàgines directament als llocs que carregues. El projecte no s'interposa.
 - La teva configuració i les teves descàrregues es queden al teu dispositiu.
 - L'app d'escriptori i la CLI busquen versions noves, i aquestes comprovacions es compten per saber quanta gent fa servir cada versió. Pots desactivar la comprovació. Les apps mòbils no ho fan mai, així que no tenen cap analítica.
@@ -112,7 +112,7 @@ El web mangadownloader.cat és independent de les apps:
 - Quan es publiqui l'app d'iOS, AltStore i SideStore, si les fas servir per instal·lar-la, descarreguen de mangadownloader.cat el fitxer de font de l'app, `altstore.json`. GitHub Pages rep la teva adreça IP en aquesta petició, i aquestes apps tenen les seves pròpies polítiques de privacitat.
 - El seu codi demana a l'API de GitHub la darrera versió, així que GitHub rep també la teva adreça IP en aquesta petició. La resposta es guarda una estona a l'emmagatzematge de sessió del teu navegador.
 - Guarda el teu tema triat a l'emmagatzematge local del navegador, i l'idioma que tries a la capçalera en una cookie, `md_lang`, que dura un any. Només serveixen perquè el lloc els recordi. No fa servir cap altra cookie.
-- Fa servir PostHog per a analítiques sense cookies. PostHog tracta les dades per compte del projecte, com a encarregat del tractament. Registra les visualitzacions de pàgina i les sortides de pàgina, amb l'adreça de la pàgina, la pàgina des d'on arribes i les dades del navegador i del dispositiu. La captura automàtica, les gravacions de sessions i les enquestes estan desactivades, i no es creen perfils de persona. Els esdeveniments passen per `p.mangadownloader.cat`, el servidor intermediari gestionat de PostHog, que funciona sobre Cloudflare, fins a PostHog Cloud EU, allotjat a Frankfurt. PostHog veu la teva adreça IP i pot deduir-ne una ubicació aproximada. Conserva els esdeveniments durant el termini de retenció fixat al compte de PostHog del projecte. No hi ha cap avís de consentiment, perquè les analítiques no emmagatzemen res al teu dispositiu.
+- Fa servir PostHog per a analítiques sense cookies. PostHog tracta les dades per al projecte. Registra les visualitzacions de pàgina i les sortides de pàgina, amb l'adreça de la pàgina, la pàgina des d'on arribes i les dades del navegador i del dispositiu. La captura automàtica, les gravacions de sessions i les enquestes estan desactivades, i no es creen perfils de persona. Els esdeveniments passen per `p.mangadownloader.cat`, el servidor intermediari gestionat de PostHog, que funciona sobre Cloudflare, fins a PostHog Cloud EU, allotjat a Frankfurt. PostHog veu la teva adreça IP i pot deduir-ne una ubicació aproximada. Conserva els esdeveniments durant el termini de retenció fixat al compte de PostHog del projecte. No hi ha cap avís de consentiment, perquè les analítiques no emmagatzemen res al teu dispositiu.
 - Les pàgines del manual i de la política de privacitat no carreguen PostHog.
 
 ## Base jurídica i transferències

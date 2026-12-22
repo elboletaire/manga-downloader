@@ -9,7 +9,7 @@ own section.
 
 ## In short
 
-- The apps have no accounts, no ads and no crash reports, and they don't record what you load or download.
+- The apps have no accounts, no ads and no crash reports, and they don't tell the project what you load or download.
 - The apps request pages directly from the sites you load. The project doesn't sit in between.
 - Your settings and downloads stay on your device.
 - The desktop app and the CLI check for new releases, and those checks are counted to know how many people use each version. You can turn the check off. The mobile apps never check, so they have no analytics at all.
@@ -108,7 +108,7 @@ The website at mangadownloader.cat is separate from the apps:
 - Once the iOS app is released, AltStore and SideStore, if you use them to install it, fetch the app's source file, `altstore.json`, from mangadownloader.cat. GitHub Pages receives your IP address for that request, and those apps have their own privacy policies.
 - Its page code asks GitHub's API for the latest release, so GitHub receives your IP address for that request too. The answer is kept in your browser's session storage for a short time.
 - It keeps your chosen theme in your browser's local storage, and the language you pick in the header in a cookie, `md_lang`, which lasts a year. Both are there only so the site remembers them. It sets no other cookies.
-- It uses PostHog for cookieless analytics. PostHog processes the data on the project's behalf, as its processor. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. Events go through `p.mangadownloader.cat`, PostHog's managed proxy, which runs on Cloudflare, to PostHog Cloud EU, hosted in Frankfurt. PostHog sees your IP address and may derive an approximate location from it. It keeps the events for the retention period set in the project's PostHog account. There is no consent banner, because the analytics store nothing on your device.
+- It uses PostHog for cookieless analytics. PostHog processes the data for the project. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. Events go through `p.mangadownloader.cat`, PostHog's managed proxy, which runs on Cloudflare, to PostHog Cloud EU, hosted in Frankfurt. PostHog sees your IP address and may derive an approximate location from it. It keeps the events for the retention period set in the project's PostHog account. There is no consent banner, because the analytics store nothing on your device.
 - The manual and privacy pages don't load PostHog.
 
 ## Legal basis and transfers
