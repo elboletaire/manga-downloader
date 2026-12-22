@@ -18,10 +18,15 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    at the top and the chapter list below it. The arrow at the end of the box
    (or the down arrow key) lists the series you loaded before, with the date
    of each, newest first; typing filters the list by title or link, the arrow
-   keys and Enter or a click load one, and Esc closes it. The app keeps the
-   last 100 in `history.json`, next to `gui.json`. A chapter link and the
-   series link of the same series are listed separately. The list is the app's
-   alone: the command line has no history.
+   keys and Enter or a click load one. While the list is open, nothing typed
+   loads by itself: Esc closes it and puts the box back as it was, and leaving
+   it keeps a typed link but drops a filter word. A pasted link still loads.
+   The × of a row, or Shift+Del on the highlighted one (⇧⌦ on a Mac, fn+⇧+Delete
+   on a laptop), removes that series, and *Clear history*, pressed twice,
+   removes them all and deletes the file. The app keeps the last 100 in
+   `history.json`, next to `gui.json`. A chapter link and the series link of
+   the same series are listed separately. The list is the app's alone: the
+   command line has no history.
 
    A chapter link opens the list on that chapter, already selected (a volume
    link on mangafire.to, on that volume), on the sites that can tell which one
