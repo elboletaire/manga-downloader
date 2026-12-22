@@ -26,6 +26,8 @@ export interface Point {
   y: number;
   /** How far from it counts as moved on purpose, UNLOCK_PX when absent */
   reach?: number;
+  /** A finger's lock only: when it was last tapped, as it also wears off (QUIET_MS) */
+  since?: number;
 }
 
 /** How far from the removal's click the pointer counts as moved on purpose, beyond a shaky hand's reach */
@@ -33,6 +35,12 @@ export const UNLOCK_PX = 12;
 
 /** The same for a finger, which rarely lands twice on one spot: half a 44 px target and a little */
 export const TAP_PX = 24;
+
+/** How long the spot must go untapped for Clear history to take a finger on it */
+export const QUIET_MS = 1000;
+
+/** A × tapped this soon after a removal is a double tap, which must not take the next row too */
+export const DOUBLE_TAP_MS = 300;
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -127,9 +135,15 @@ export function firstClick({ detail }: { detail: number }): boolean {
   return detail <= 1;
 }
 
-/** A click of Clear history at point (a tap has no move before it), which does nothing while it's locked */
-export function clickedClear(model: ListModel, point: Point): { model: ListModel; cleared: boolean } {
-  return clearFree(model.lock, point) ? pressedClear({ ...model, lock: null }) : { model, cleared: false };
+/** A click of Clear history at point (a tap has no move before it), which does nothing while it's locked.
+ *  A tap on a finger's lock restarts its quiet period, whether or not it's a first one */
+export function clickedClear(model: ListModel, point: Point, now = 0, first = true): { model: ListModel; cleared: boolean } {
+  const { lock } = model;
+  if (lock !== null && !clearFree(lock, point)) {
+    if (lock.since === undefined) return { model, cleared: false };
+    if (now - lock.since < QUIET_MS) return { model: { ...model, lock: { ...lock, since: now } }, cleared: false };
+  }
+  return first ? pressedClear({ ...model, lock: null }) : { model, cleared: false };
 }
 
 /** What the box's state holds after a dismissal: Esc always restores, any other keeps a link */
@@ -181,8 +195,8 @@ export function historyStep(
   }
 }
 
-/** The least height of the phone's list, 2.5 rows: a shorter room scrolls the page to it instead */
-export const MIN_ROOM_PX = 144;
+/** The least height of the phone's rows, one: a landscape keyboard leaves no more */
+export const MIN_ROOM_PX = 56;
 
 /** How tall the phone's rows may be between the list's top and limit, leaving the foot and a gap under it */
 export function historyRoom(limit: number, top: number, foot: number): number {

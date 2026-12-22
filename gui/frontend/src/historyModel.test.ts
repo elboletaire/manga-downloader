@@ -18,6 +18,7 @@ import {
   withoutEntry,
   UNLOCK_PX,
   TAP_PX,
+  QUIET_MS,
   historyRoom,
   MIN_ROOM_PX,
   type ListModel,
@@ -321,5 +322,43 @@ describe('historyRoom', () => {
 
   it('never goes under two and a half rows', () => {
     expect(historyRoom(300, 200, 44)).toBe(MIN_ROOM_PX);
+  });
+});
+
+describe("a finger's run of × taps going on over Clear history", () => {
+  const items = [1, 2, 3, 4, 5].map((n) => ({ title: `${n}`, url: `https://example.com/${n}`, date: '' }));
+  const spot = { x: 300, y: 200 };
+
+  /** The bottom × tapped every 650 ms: it removes while a row is there, then lands on Clear */
+  const run = (taps: number) => {
+    let model = openList(items, null, '');
+    let now = 0;
+    for (let i = 0; i < taps; i++) {
+      now = i * 650;
+      if (i < 4) model = withoutEntry(model, '', model.items.at(-1)!.url, { ...spot, reach: TAP_PX, since: now });
+      else model = clickedClear(model, spot, now).model;
+      expect(model.armed).toBe(false);
+    }
+    return { model, now };
+  };
+
+  it('never arms it', () => {
+    expect(run(20).model.items).toHaveLength(1);
+  });
+
+  it('arms it with a tap after a pause, and clears with the next', () => {
+    const { model, now } = run(8);
+    expect(clickedClear(model, spot, now + QUIET_MS - 1).model.armed).toBe(false);
+    const armed = clickedClear(model, spot, now + QUIET_MS);
+    expect(armed.model.armed).toBe(true);
+    expect(clickedClear(armed.model, spot, now + QUIET_MS + 600).cleared).toBe(true);
+  });
+
+  it("restarts the quiet period with a run's later clicks, which press nothing", () => {
+    const { model, now } = run(5);
+    const later = clickedClear(model, spot, now + 200, false).model;
+    expect(later.lock?.since).toBe(now + 200);
+    expect(clickedClear(later, spot, now + QUIET_MS).model.armed).toBe(false);
+    expect(clickedClear(model, { x: 100, y: 200 }, now + 200, false).model.armed).toBe(false);
   });
 });

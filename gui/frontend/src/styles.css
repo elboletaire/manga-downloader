@@ -4196,6 +4196,10 @@ a.version:hover {
 /* a column now: the zero basis the full view's row needs would flatten the box */
 .app.mobile .source.simple .url-box {
   flex: none;
+  /* without it a long placeholder makes the box wider than a narrow form */
+  width: 100%;
+  /* where the history's scroll leaves it, under the status bar */
+  scroll-margin-top: calc(var(--safe-top) + 6px);
   height: 52px;
   padding: 0 6px 0 14px;
   border-radius: 14px;

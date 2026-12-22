@@ -18,6 +18,7 @@ import {
   typedInList,
   withoutEntry,
   isLinkText,
+  DOUBLE_TAP_MS,
   TAP_PX,
   type ListModel,
   type Point,
@@ -75,10 +76,11 @@ export interface UrlHistory {
   /** The field's keys; true when the list took the key */
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => boolean;
   pick: (item: HistoryItem) => void;
-  /** at is where the pointer clicked, absent for the keys */
-  remove: (item: HistoryItem, at?: Point) => void;
+  /** at is where the pointer clicked, absent for the keys; tapped is when the × was, absent for the keys */
+  remove: (item: HistoryItem, at?: Point, tapped?: number) => void;
   pressClear: () => void;
-  clickClear: (at: Point) => void;
+  /** first is false for a later click of a run (see firstClick) */
+  clickClear: (at: Point, now: number, first: boolean) => void;
   /** The pointer is over the row at index */
   hover: (index: number, at: Point) => void;
   overClear: (at: Point) => void;
@@ -103,6 +105,7 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
   const [model, setModel] = useState<ListModel | null>(null);
   const [said, setSaid] = useState('');
   const [reads] = useState(latestOnly);
+  const removedAt = useRef(-Infinity);
   // for the callbacks that outlive the render that made them
   const latest = useRef({ model, box });
   latest.current = { model, box };
@@ -186,16 +189,27 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     shut();
     box.onPick(item.url);
   };
-  const remove = (item: HistoryItem, at?: Point) => {
+  const remove = (item: HistoryItem, at?: Point, tapped?: number) => {
     if (model === null) return;
-    setModel(withoutEntry(model, box.text, item.url, at && box.mobile ? { ...at, reach: TAP_PX } : at));
+    const touched = box.mobile && tapped !== undefined;
+    if (touched) {
+      if (tapped - removedAt.current < DOUBLE_TAP_MS) return;
+      removedAt.current = tapped;
+    }
+    const next = withoutEntry(model, box.text, item.url, at && touched ? { ...at, reach: TAP_PX, since: tapped } : at);
+    // a finger leaves no row looking selected
+    setModel(touched ? { ...next, active: -1 } : next);
     setSaid(t('source.history.removed', { name: item.title || item.url }));
     store.remove(item.url).catch(reread);
   };
   const clear = (press: (from: ListModel) => ReturnType<typeof pressedClear>) => {
     if (model === null) return;
     const next = press({ ...model, active: view.clearAt, scroll: false });
-    if (next.model.armed === model.armed && !next.cleared) return;
+    if (next.model.armed === model.armed && !next.cleared) {
+      // a locked tap changes nothing but the lock
+      if (next.model.lock !== model.lock) setModel({ ...model, lock: next.model.lock });
+      return;
+    }
     setModel(next.model);
     setSaid(next.cleared ? t('source.history.cleared') : t('source.history.clearConfirm'));
     if (next.cleared) store.clear().catch(reread);
@@ -255,7 +269,7 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     pick,
     remove,
     pressClear,
-    clickClear: (at) => clear((from) => clickedClear(from, at)),
+    clickClear: (at, now, first) => clear((from) => clickedClear(from, at, now, first)),
     hover: (index, at) => {
       if (model === null) return;
       const next = pointerOnRow(model, box.text, index, at);
@@ -372,7 +386,9 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                     onClick={(e) => {
                       e.stopPropagation();
                       // a screen reader's click has no place (detail 0), so it locks nothing
-                      if (firstClick(e)) history.remove(item, e.detail === 0 ? undefined : { x: e.clientX, y: e.clientY });
+                      // a finger's run of taps counts each one (remove drops a double tap by time)
+                      if (!mobile && !firstClick(e)) return;
+                      history.remove(item, e.detail === 0 ? undefined : { x: e.clientX, y: e.clientY }, e.timeStamp);
                     }}
                   >
                     ×
@@ -400,9 +416,10 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                 }}
                 // a double-click must not be both presses; a screen reader's click has no place to lock out
                 onClick={(e) => {
-                  if (!firstClick(e)) return;
                   if (e.detail === 0) history.pressClear();
-                  else history.clickClear({ x: e.clientX, y: e.clientY });
+                  // a finger's later taps still hold the lock
+                  else if (mobile || firstClick(e))
+                    history.clickClear({ x: e.clientX, y: e.clientY }, e.timeStamp, firstClick(e));
                 }}
               >
                 {clear.armed ? t('source.history.clearConfirm') : t('source.history.clear')}
@@ -429,12 +446,20 @@ function useHistoryRoom(root: RefObject<HTMLDivElement | null>, on: boolean, row
     if (!on || list === null) return;
     const viewport = window.visualViewport;
     const bar = [...document.querySelectorAll<HTMLElement>('.statusbar')].find((el) => el.offsetHeight > 0);
+    // over a keyboard the start view brings the box to the top, so what's typed stays in view
+    const startBox = list.closest('.source.simple')?.querySelector('.url-box');
     const fit = () => {
+      const typing = document.documentElement.hasAttribute('data-keyboard') ? startBox : null;
+      if (typing) {
+        // at its full height there's the most to scroll by
+        list.style.removeProperty('--history-room');
+        typing.scrollIntoView({ block: 'start' });
+      }
       const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
       const limit = Math.min(bottom, bar ? bar.getBoundingClientRect().top : bottom);
       const foot = list.querySelector<HTMLElement>('.url-history-foot')?.offsetHeight ?? 0;
       list.style.setProperty('--history-room', `${historyRoom(limit, list.getBoundingClientRect().top, foot)}px`);
-      list.scrollIntoView({ block: 'nearest' });
+      if (!typing) list.scrollIntoView({ block: 'nearest' });
     };
     fit();
     // Android's keyboard only grows the bar's padding, which no viewport event tells
