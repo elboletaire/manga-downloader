@@ -23,7 +23,7 @@ import { askStart, pushedStart, refusedStart, sentStart, type UpdateStart } from
 import { YamlDrawer } from './YamlDrawer';
 import { createOptionsWriter } from './optionsWriter';
 import { OptionsPanel } from './OptionsPanel';
-import { isMobile } from './platform';
+import { isMobile, platformOf } from './platform';
 import {
   addToBooks,
   BOOKS_IDLE,
@@ -120,6 +120,23 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       () => undefined,
     );
   }, [sharedSeq, api]);
+  // iOS scrolls the document and slides the page under the status bar when the keyboard opens:
+  // the page is sized to the visible viewport instead, and the scroll is pinned at the top
+  const ios = state !== null && platformOf(state) === 'ios';
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!ios || !vv) return;
+    const fit = () => {
+      document.documentElement.style.height = `${vv.height}px`;
+      window.scrollTo(0, 0);
+    };
+    fit();
+    vv.addEventListener('resize', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      document.documentElement.style.height = '';
+    };
+  }, [ios]);
   // a push may show the run, which keeps the button locked on its own (see startLocked)
   useEffect(() => {
     if (state !== null) setUpdateStart((start) => pushedStart(start, state.library.running));

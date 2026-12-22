@@ -301,6 +301,7 @@ export function OptionsPanel({ state, onOptions, onChooseFolder, onError }: Prop
           )}
           <TextField
             label={t('options.pages.quality.label')}
+            inputMode="numeric"
             value={String(o.jpegQuality)}
             mono
             disabled={locked}

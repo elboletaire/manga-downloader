@@ -12,6 +12,7 @@
   "failed": {
     "title": "No se pudo cargar esta serie",
     "hint": "Comprueba que el enlace abre la serie en un navegador. Los sitios protegidos por una comprobación de Cloudflare pueden necesitar <em>Mostrar la ventana del navegador</em>, en Opciones › Avanzado.",
+    "hintMobile": "Comprueba que el enlace abre la serie en un navegador.",
     "retry": "Volver a intentarlo"
   },
   "reloading": "Recargando…",

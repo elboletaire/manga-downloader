@@ -22,6 +22,8 @@ interface TextFieldProps {
   action?: ReactNode;
   /** Can't be changed for now, but unlike disabled it keeps the focus (see lockedAttrs in library.ts) */
   locked?: boolean;
+  /** A number field: the phone's keyboard shows digits */
+  inputMode?: 'numeric';
   /** Shown on the label's line, as a count of series that set the option themselves */
   note?: ReactNode;
 }
@@ -79,7 +81,7 @@ export function textFieldKeyDown(
 
 /** A text option. Escape reverts to the committed value. */
 export function TextField(props: TextFieldProps) {
-  const { label, value, onCommit, onError, placeholder, hint, disabled, mono, flagged, className, action, locked, note } = props;
+  const { label, value, onCommit, onError, placeholder, hint, disabled, mono, flagged, className, action, locked, note, inputMode } = props;
   const { t } = useI18n();
   const [draft, setDraft] = useState(value);
   // the draft the last commit sent, until the backend pushes it back: Enter
@@ -120,6 +122,7 @@ export function TextField(props: TextFieldProps) {
       aria-disabled={locked || undefined}
       spellCheck={false}
       autoComplete="off"
+      inputMode={inputMode}
       aria-describedby={hint ? `${id}-hint` : undefined}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}

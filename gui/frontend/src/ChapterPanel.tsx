@@ -114,6 +114,8 @@ function LoadingState({ url }: { url: string }) {
 function FailedState({ state, onRetry }: { state: State; onRetry: () => void }) {
   const { t } = useI18n();
   const host = hostOf(state.url);
+  // a phone has no browser window to show
+  const mobile = isMobile(state);
   return (
     <section className="panel chapters empty-state failed" aria-label={t('chapters.section')}>
       <div className="empty-icon danger">
@@ -125,7 +127,7 @@ function FailedState({ state, onRetry }: { state: State; onRetry: () => void }) 
       </p>
       {host !== '' && <p className="muted mono small">{state.url}</p>}
       <p className="muted">
-        <T k="chapters.failed.hint" />
+        {mobile ? <T k="chapters.failed.hintMobile" /> : <T k="chapters.failed.hint" />}
       </p>
       <button type="button" className="btn" disabled={isBusy(state)} onClick={onRetry}>
         <RefreshIcon /> {t('chapters.failed.retry')}

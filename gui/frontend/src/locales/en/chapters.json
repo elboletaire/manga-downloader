@@ -12,6 +12,7 @@
   "failed": {
     "title": "Couldn't load this series",
     "hint": "Check that the link opens the series in a browser. Sites behind a Cloudflare check may need <em>Show the browser window</em>, under Options › Advanced.",
+    "hintMobile": "Check that the link opens the series in a browser.",
     "retry": "Try again"
   },
   "reloading": "Reloading…",

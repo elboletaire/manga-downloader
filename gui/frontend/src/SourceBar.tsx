@@ -247,6 +247,8 @@ export function SourceBar({
             auto.cancel();
             history.shut();
             onLoad(url);
+            // a phone's keyboard stays up on a focused field, hiding the list it just loaded
+            if (mobile) input.current?.blur();
           }}
         >
           <div className={`url-box${problem !== '' ? ' invalid' : ''}`}>

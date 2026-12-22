@@ -3715,6 +3715,22 @@ a.version:hover {
 
 .app.mobile .workspace.mobile .range-form .input {
   width: 100%;
+  padding-right: 50px;
+}
+
+/* a 44px target that fills the box's height instead of the 38px inset */
+.app.mobile .workspace.mobile .range-form .input-action {
+  top: 0;
+  right: 0;
+  height: 100%;
+  transform: none;
+}
+
+.app.mobile .workspace.mobile .range-form .input-action > .btn {
+  width: 44px;
+  height: 100%;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 22px;
 }
 
 .app.mobile .dock-buttons {
@@ -4186,6 +4202,14 @@ a.version:hover {
   }
 }
 
+/* a phone with the keyboard up is a short window: the dock and the log bar go, so the chapter rows show */
+@media (max-height: 500px) and (max-width: 599px) {
+  .app.mobile .workspace.mobile .dock,
+  .app.mobile .statusbar {
+    display: none;
+  }
+}
+
 /* a landscape phone: the list on the left, the tabs and the dock stacked on the right */
 @media (max-height: 500px) and (min-width: 600px) {
   /* clipped: a keyboard leaves a strip of this, and the dock must not climb over the tabs */
@@ -4297,10 +4321,6 @@ a.version:hover {
     grid-row: 2;
     border: 1px solid var(--border);
     border-radius: 0 0 var(--radius) var(--radius);
-  }
-
-  .app.mobile .workspace.mobile .list-toolbar {
-    flex-wrap: nowrap;
   }
 
   .app.mobile .workspace.mobile .range-form {
