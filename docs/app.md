@@ -17,15 +17,18 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    loads it at once. The window then turns into the full app, with the URL box
    at the top and the chapter list below it. The arrow at the end of the box
    (or the down arrow key) lists the series you loaded before, with the date
-   of each, newest first; typing filters the list, and picking one loads it.
-   The app keeps the last 100 in `history.json`, next to `gui.json`.
-   A chapter link opens the list on
-   that chapter, already selected (a volume link on mangafire.to, on that
-   volume), on the sites that can tell which one it names; only that release
-   is selected when several groups or languages released the chapter. The
-   link only selects: *Pack as* packs it as it would any selection. When the
-   linked chapter isn't in the list (another language or group, or locked),
-   the activity log says so and nothing is selected:
+   of each, newest first; typing filters the list by title or link, the arrow
+   keys and Enter or a click load one, and Esc closes it. The app keeps the
+   last 100 in `history.json`, next to `gui.json`. A chapter link and the
+   series link of the same series are listed separately. The list is the app's
+   alone: the command line has no history.
+
+   A chapter link opens the list on that chapter, already selected (a volume
+   link on mangafire.to, on that volume), on the sites that can tell which one
+   it names; only that release is selected when several groups or languages
+   released the chapter. The link only selects: *Pack as* packs it as it would
+   any selection. When the linked chapter isn't in the list (another language
+   or group, or locked), the activity log says so and nothing is selected:
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/02-loaded-dark.webp">
