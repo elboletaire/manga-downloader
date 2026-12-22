@@ -4,6 +4,7 @@ package core
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -173,6 +175,9 @@ type fakeSite struct {
 	served  map[float64]int
 	// order holds each FetchChapter call's chapter number, in call order
 	order []float64
+	// pageBytes is how many zero bytes follow each page's PNG, which decoders
+	// ignore, so a memory test can serve big pages
+	pageBytes atomic.Int64
 }
 
 func (f *fakeSite) Test() (bool, error)                           { return true, nil }
@@ -271,8 +276,13 @@ func newFakeSite(t *testing.T, chapters ...fakeChapter) *fakeSite {
 			http.Error(w, "gone", http.StatusInternalServerError)
 			return
 		}
+		var buf bytes.Buffer
+		_ = png.Encode(&buf, testImage(r.URL.Path))
 		w.Header().Set("Content-Type", "image/png")
-		_ = png.Encode(w, testImage(r.URL.Path))
+		_, _ = buf.WriteTo(w)
+		if n := site.pageBytes.Load(); n > 0 {
+			_, _ = w.Write(make([]byte, n))
+		}
 	}))
 	t.Cleanup(site.server.Close)
 	return site
