@@ -15,10 +15,10 @@ import {
   pointerOnClear,
   pointerOnRow,
   pressedClear,
+  tapRemoves,
   typedInList,
   withoutEntry,
   isLinkText,
-  DOUBLE_TAP_MS,
   TAP_PX,
   type ListModel,
   type Point,
@@ -193,12 +193,11 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     if (model === null) return;
     const touched = box.mobile && tapped !== undefined;
     if (touched) {
-      if (tapped - removedAt.current < DOUBLE_TAP_MS) return;
+      if (!tapRemoves(removedAt.current, tapped)) return;
       removedAt.current = tapped;
     }
-    const next = withoutEntry(model, box.text, item.url, at && touched ? { ...at, reach: TAP_PX, since: tapped } : at);
-    // a finger leaves no row looking selected
-    setModel(touched ? { ...next, active: -1 } : next);
+    const click = at && touched ? { ...at, reach: TAP_PX, since: tapped } : at;
+    setModel(withoutEntry(model, box.text, item.url, click, touched));
     setSaid(t('source.history.removed', { name: item.title || item.url }));
     store.remove(item.url).catch(reread);
   };
@@ -446,11 +445,19 @@ function useHistoryRoom(root: RefObject<HTMLDivElement | null>, on: boolean, row
     if (!on || list === null) return;
     const viewport = window.visualViewport;
     const bar = [...document.querySelectorAll<HTMLElement>('.statusbar')].find((el) => el.offsetHeight > 0);
-    // over a keyboard the start view brings the box to the top, so what's typed stays in view
+    // over a keyboard the start view brings the box to the top, so what's typed stays in view.
+    // iOS only, as App.tsx sets data-keyboard nowhere else
     const startBox = list.closest('.source.simple')?.querySelector('.url-box');
+    // fitted as the keyboard comes up or grows: App.tsx pins the window on every viewport scroll, and
+    // measuring the scrolled view again would shrink the rows
+    let fitted = Infinity;
     const fit = () => {
       const typing = document.documentElement.hasAttribute('data-keyboard') ? startBox : null;
-      if (typing) {
+      const height = viewport?.height ?? 0;
+      if (!typing) fitted = Infinity;
+      else if (height >= fitted) return;
+      else {
+        fitted = height;
         // at its full height there's the most to scroll by
         list.style.removeProperty('--history-room');
         typing.scrollIntoView({ block: 'start' });

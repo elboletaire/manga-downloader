@@ -42,6 +42,11 @@ export const QUIET_MS = 1000;
 /** A × tapped this soon after a removal is a double tap, which must not take the next row too */
 export const DOUBLE_TAP_MS = 300;
 
+/** Whether a × tapped at now removes, with the last removal at last */
+export function tapRemoves(last: number, now: number): boolean {
+  return now - last >= DOUBLE_TAP_MS;
+}
+
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Whether Clear history takes the pointer at point */
@@ -115,13 +120,13 @@ export function pointerOnRow(model: ListModel, text: string, index: number, poin
 }
 
 /** The list without url's entry; the highlight keeps its place, on the row that moved up.
- *  click is where the pointer removed it, absent for the keys */
-export function withoutEntry(model: ListModel, text: string, url: string, click?: Point): ListModel {
+ *  click is where the pointer removed it, absent for the keys; a finger leaves no row looking selected */
+export function withoutEntry(model: ListModel, text: string, url: string, click?: Point, finger = false): ListModel {
   const at = listView(model, text).shown.findIndex((i) => i.url === url);
   const lock = click ?? model.lock;
   const next = { ...model, items: model.items.filter((i) => i.url !== url), armed: false, lock, scroll: true };
   const left = listView(next, text).shown.length;
-  return { ...next, active: at < 0 ? -1 : Math.min(at, left - 1) };
+  return { ...next, active: finger || at < 0 ? -1 : Math.min(at, left - 1) };
 }
 
 /** A press of Clear history: the first arms it, the second empties the list */
@@ -136,7 +141,7 @@ export function firstClick({ detail }: { detail: number }): boolean {
 }
 
 /** A click of Clear history at point (a tap has no move before it), which does nothing while it's locked.
- *  A tap on a finger's lock restarts its quiet period, whether or not it's a first one */
+ *  A tap on a finger's lock restarts its quiet period while it lasts, whether or not it's a first one */
 export function clickedClear(model: ListModel, point: Point, now = 0, first = true): { model: ListModel; cleared: boolean } {
   const { lock } = model;
   if (lock !== null && !clearFree(lock, point)) {

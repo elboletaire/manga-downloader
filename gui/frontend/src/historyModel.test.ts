@@ -16,6 +16,8 @@ import {
   pressedClear,
   typedInList,
   withoutEntry,
+  tapRemoves,
+  DOUBLE_TAP_MS,
   UNLOCK_PX,
   TAP_PX,
   QUIET_MS,
@@ -195,6 +197,22 @@ describe('removing', () => {
   });
 });
 
+describe("a finger's ×", () => {
+  it('drops a tap too soon after a removal', () => {
+    expect(tapRemoves(-Infinity, 0)).toBe(true);
+    expect(tapRemoves(1000, 1000 + DOUBLE_TAP_MS - 1)).toBe(false);
+    expect(tapRemoves(1000, 1000 + DOUBLE_TAP_MS)).toBe(true);
+  });
+
+  it('leaves no row active, with or without a place', () => {
+    const filtered = typedInList(opened(), 'e');
+    expect(filtered.active).toBe(0);
+    for (const click of [{ x: 1, y: 1, since: 0 }, undefined]) {
+      expect(withoutEntry(filtered, 'e', items[0].url, click, true).active).toBe(-1);
+    }
+  });
+});
+
 describe('Clear history', () => {
   it('takes two presses', () => {
     const first = pressedClear({ ...opened(), active: 3 });
@@ -306,6 +324,11 @@ describe('Clear history under a finger', () => {
   it('ignores a tap on the spot of the removal, as far off as a finger lands', () => {
     expect(clickedClear(removed, { x: 300, y: 200 }).model).toBe(removed);
     expect(clickedClear(removed, { x: 300 - (TAP_PX - 1), y: 200 }).model).toBe(removed);
+  });
+
+  it('takes a tap TAP_PX away inside the quiet wait', () => {
+    const waiting = withoutEntry(list, '', 'https://example.com/b', { ...tap, since: 0 });
+    expect(clickedClear(waiting, { x: 300 - TAP_PX, y: 200 }, QUIET_MS - 1).model.armed).toBe(true);
   });
 
   it('takes a tap away from it, then the next one clears', () => {
