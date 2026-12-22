@@ -208,10 +208,9 @@ func renderName(template string, parts FilenameTemplateParts, attempt int) (stri
 	return NewFilenameFromTemplate(template, parts)
 }
 
-// outputName adds the extension of format to a filename: none for raw output,
-// which is a folder. The name is made valid on every target first: the
-// template's own text and a bundle's title go through SanitizeFilename too,
-// then portableName's rules apply, the length counting the extension.
+// outputName makes filename valid on every target and adds format's extension:
+// none for raw output, which is a folder. The whole name is sanitized, so the
+// template's own text is too.
 func outputName(format, filename string) string {
 	filename = SanitizeFilename(filename)
 	switch format {

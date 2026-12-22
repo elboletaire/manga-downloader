@@ -120,6 +120,12 @@ func TestPackPartsKeepsPartOrder(t *testing.T) {
 // the name helpers give what the Pack* functions write on an empty folder, for
 // every format, and a second pack of the same file gets the " v2" they leave out
 func TestNameHelpersMatchPack(t *testing.T) {
+	for _, title := range []string{"Test Series", ".a*b|c:", strings.Repeat("長い題名", 30)} {
+		testNameHelpersMatchPack(t, title)
+	}
+}
+
+func testNameHelpersMatchPack(t *testing.T, title string) {
 	// EPUB shows only real images, so the pages are a PNG
 	page := pngBytes(t, gradientImage(8, 12))
 	chapters := []*DownloadedChapter{
@@ -139,7 +145,7 @@ func TestNameHelpersMatchPack(t *testing.T) {
 	}{
 		{FormatCBZ, ".cbz"}, {FormatCBR, ".cbr"}, {FormatEPUB, ".epub"}, {FormatPDF, ".pdf"}, {FormatRaw, ""},
 	} {
-		site := &fakeSite{title: "Test Series", template: FilenameTemplateDefault, format: tt.format}
+		site := &fakeSite{title: title, template: FilenameTemplateDefault, format: tt.format}
 		cases := []struct {
 			name  string
 			first func() (string, error)
@@ -147,24 +153,24 @@ func TestNameHelpersMatchPack(t *testing.T) {
 		}{
 			{"chapter",
 				func() (string, error) {
-					return ChapterName("Test Series", FilenameTemplateDefault, tt.format, listed[0])
+					return ChapterName(title, FilenameTemplateDefault, tt.format, listed[0])
 				},
 				func(dir string) (string, error) { return PackSingle(dir, titleOf(site), site, chapters[0], noProgress) }},
 			{"volume",
 				func() (string, error) {
-					return VolumeName("Test Series", FilenameTemplateDefault, tt.format, 2, "", listed)
+					return VolumeName(title, FilenameTemplateDefault, tt.format, 2, "", listed)
 				},
 				func(dir string) (string, error) {
 					return PackVolume(dir, titleOf(site), site, 2, "", chapters, noProgress)
 				}},
 			{"parts",
 				func() (string, error) {
-					return PartsName("Test Series", FilenameTemplateDefault, tt.format, chaptersOf(parts))
+					return PartsName(title, FilenameTemplateDefault, tt.format, chaptersOf(parts))
 				},
 				func(dir string) (string, error) { return PackParts(dir, titleOf(site), site, parts, noProgress) }},
 			{"bundle",
 				func() (string, error) {
-					return BundleName("Test Series", FilenameTemplateDefault, tt.format, "1-2", listed)
+					return BundleName(title, FilenameTemplateDefault, tt.format, "1-2", listed)
 				},
 				func(dir string) (string, error) {
 					return PackBundle(dir, titleOf(site), site, chapters, "1-2", noProgress)
@@ -195,8 +201,9 @@ func TestNameHelpersMatchPack(t *testing.T) {
 				if err != nil {
 					t.Fatalf("second pack: %v", err)
 				}
-				if want := strings.TrimSuffix(first, tt.ext) + " v2" + tt.ext; again != want {
-					t.Errorf("second pack wrote %q, want %q", again, want)
+				// a cut name hashes the suffix too, so only its end is known
+				if again == first || !strings.HasSuffix(again, " v2"+tt.ext) || len(again) > MaxNameBytes {
+					t.Errorf("second pack wrote %q after %q", again, first)
 				}
 				if first2, _ := c.first(); first2 != first {
 					t.Errorf("helper changed to %q after a pack", first2)

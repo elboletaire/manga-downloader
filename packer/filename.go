@@ -219,10 +219,6 @@ func SanitizeFilename(filename string) string {
 	sanitized = strings.Replace(sanitized, ":", ";", -1)
 	sanitized = strings.Replace(sanitized, "?", "¿", -1)
 	sanitized = strings.Replace(sanitized, `"`, "'", -1)
-	sanitized = strings.Replace(sanitized, "<", "_", -1)
-	sanitized = strings.Replace(sanitized, ">", "_", -1)
-	sanitized = strings.Replace(sanitized, "|", "_", -1)
-	sanitized = strings.Replace(sanitized, "*", "_", -1)
 	sanitized = strings.Map(func(r rune) rune {
 		if strings.ContainsRune(`<>|*`, r) || unicode.IsControl(r) {
 			return '_'
@@ -303,20 +299,9 @@ const MaxNameBytes = 255
 // " v2" suffix and the end of the title survive
 const nameTail = 40
 
-// portableName makes name, already through SanitizeFilename, valid on Windows,
-// macOS, Linux and Android (whose shared storage follows FAT's rules):
-//
-//   - with trimEnd, trailing spaces and dots go, as Windows and FAT drop them
-//     (only a name without an extension ends there)
-//   - a leading dot becomes "_", as Linux, macOS and Android hide dot names
-//   - a reserved Windows device name (CON, NUL, COM1, …) gets "_" after its
-//     stem, through unreserved
-//   - an empty name becomes seriesDirnameUntitled
-//   - over maxBytes, the middle is cut and replaced by "…" and the first 8 hex
-//     digits of the name's SHA-1, keeping the start and the last nameTail bytes,
-//     on rune boundaries; the hash keeps names that differ only in the cut apart
-//
-// It's deterministic, so a rerun gives the same name and skip-existing finds it.
+// portableName makes a sanitized name valid on Windows, macOS, Linux and
+// Android, whose shared storage follows FAT's rules. A cut name carries a hash
+// of the whole one, so chapters stay apart and skip-existing finds them again.
 func portableName(name string, maxBytes int, trimEnd bool) string {
 	if trimEnd {
 		name = strings.TrimRight(name, " .")
