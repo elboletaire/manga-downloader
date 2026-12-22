@@ -460,7 +460,7 @@ var plainHTMLSelectors = []SiteSelector{
 		ChapterTitle: ".aqua-ch-item__name",
 		Image:        ".reading-content img",
 	},
-	// writerscans.com & mistscans.com (meowing.org platform): each chapter
+	// writerscans.com & mistscans.to (meowing.org platform): each chapter
 	// row is a plain <a> direct child of #chapters (the number in a child
 	// span, see FetchChapters/Chapter); reader page images are lazy-loaded
 	// (a placeholder `src` and a `uid` attribute), see the
