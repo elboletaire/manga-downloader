@@ -158,6 +158,10 @@ retries a failed page up to three times, the command line's defaults;
 *Chapters at once*, *Pages at once* and *Retries* under *Advanced* change them.
 Sites whose image servers limit the request rate get lower limits on their own.
 
+A big download needs memory while it runs, a bundle most of all. When it ends,
+whether it finished, failed or was cancelled, the app gives back the memory it
+no longer needs, so it doesn't stay large while the app sits open.
+
 Downloads go through the proxy in `HTTPS_PROXY` or `HTTP_PROXY` when the app is
 started with one set, as on the [command line](cli.md#environment-variables).
 
@@ -421,10 +425,3 @@ your system's language when the app follows it). If our server doesn't answer,
 the app asks GitHub directly. The server runs on Cloudflare, which sees your IP
 address like any web host; only a hash of it, salted with a key deleted monthly,
 is kept, to count monthly users.
-
-### Memory after a download
-
-After a download finishes, fails, or is cancelled, unused image-buffer memory
-is returned to the operating system before the app becomes idle. Large bundles
-can still require substantial memory while processing; this cleanup addresses
-memory retained after the run rather than its peak use.

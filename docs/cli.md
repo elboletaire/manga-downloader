@@ -676,9 +676,3 @@ as is), so a cached error isn't served again. An HTML page served instead of an
 image is retried too, except a bot-check page, which fails at once.
 
 [go template]: https://pkg.go.dev/text/template
-
-### Memory after a download
-
-The shared download flow collects unused image buffers and returns unused heap
-memory to the operating system after success, cancellation, or failure. This is
-also used by the desktop app, which can remain open after a large bundle.
