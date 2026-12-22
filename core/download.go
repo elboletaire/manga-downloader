@@ -32,8 +32,8 @@ const (
 // come from several goroutines at once (chapters download concurrently), so
 // implementations must be safe for concurrent use. A chapter is identified by
 // the *grabber.Chapter its fetch returned; a chapter whose fetch failed is
-// identified by its listing entry instead. Page events may arrive after
-// DownloadFailed for the same chapter, since pages still in flight finish.
+// identified by its listing entry instead. FetchChapter waits for the pages in
+// flight, so a chapter's page events all precede its DownloadFailed.
 type Events interface {
 	// BundleStart is called in bundle mode, before any chapter is downloaded,
 	// with the page total the bundle will go through; it's called again when

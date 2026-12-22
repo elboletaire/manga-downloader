@@ -37,8 +37,8 @@ type File struct {
 type ProgressCallback func(page, progress int, err error)
 
 // FetchChapter downloads all the pages of a chapter, stopping at the first page
-// that fails for good. Cancelling ctx cuts retry waits short; pages already
-// launched still finish.
+// that fails for good, and returns once every launched page has finished.
+// Cancelling ctx cuts retry waits short.
 func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapter, onprogress ProgressCallback) ([]*File, error) {
 	var pace func()
 	if p, ok := site.(grabber.PagePacer); ok {
@@ -123,6 +123,10 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 	}
 	close(guard)
 	if err != nil {
+		// Wait for the launched pages: they still write to res and call onprogress,
+		// which the caller must not see after it has the error.
+		cancelStop()
+		<-done
 		return nil, err
 	}
 
