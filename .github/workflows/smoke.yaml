@@ -24,6 +24,8 @@ concurrency:
 
 jobs:
   smoke:
+    # a fork with Actions on would run this for nothing
+    if: github.repository == 'elboletaire/manga-downloader'
     runs-on: ubuntu-latest
     # about 28 targets per shard at up to 5 minutes each; `all` runs far more
     timeout-minutes: ${{ inputs.all && 360 || 180 }}
@@ -70,6 +72,7 @@ jobs:
   # proxy (gluetun) and fails up front when that doesn't exit in Japan. If the
   # runner is offline the job sits queued (GitHub fails it after 24h).
   smoke-japan:
+    if: github.repository == 'elboletaire/manga-downloader'
     runs-on: [self-hosted, japan]
     # 29 targets at up to 5 minutes each
     timeout-minutes: 180
@@ -116,7 +119,7 @@ jobs:
   # default branch's runs do, so a manual run from a branch leaves it alone.
   status:
     needs: [smoke, smoke-japan]
-    if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
+    if: ${{ !cancelled() && github.repository == 'elboletaire/manga-downloader' && github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

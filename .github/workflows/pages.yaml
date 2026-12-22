@@ -25,7 +25,7 @@ concurrency:
 jobs:
   build:
     # only successful runs of release-triggered builds deploy
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release')
+    if: github.repository == 'elboletaire/manga-downloader' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release'))
     runs-on: ubuntu-latest
     steps:
       # scheduled and release runs build the latest release, not master; an empty
