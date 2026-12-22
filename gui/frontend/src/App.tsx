@@ -126,7 +126,16 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!ios || !vv) return;
+    const reset = () => {
+      document.documentElement.style.height = '';
+      document.documentElement.removeAttribute('data-keyboard');
+    };
     const fit = () => {
+      // a pinch-zoomed page has to stay pannable
+      if (Math.abs(vv.scale - 1) > 0.01) {
+        reset();
+        return;
+      }
       document.documentElement.style.height = `${vv.height}px`;
       document.documentElement.toggleAttribute('data-keyboard', window.innerHeight - vv.height > 150);
       window.scrollTo(0, 0);
@@ -138,8 +147,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     return () => {
       vv.removeEventListener('resize', fit);
       vv.removeEventListener('scroll', fit);
-      document.documentElement.style.height = '';
-      document.documentElement.removeAttribute('data-keyboard');
+      reset();
     };
   }, [ios]);
   // a push may show the run, which keeps the button locked on its own (see startLocked)

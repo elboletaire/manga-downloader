@@ -273,6 +273,8 @@ export function SourceBar({
               }}
               onKeyDown={(e) => {
                 if (loadHistory && history.onKeyDown(e)) e.preventDefault();
+                // Load is disabled during a load, so Return submits nothing there
+                if (mobile && busy && e.key === 'Enter') e.currentTarget.blur();
               }}
               onBlur={history.leave}
               {...(loadHistory

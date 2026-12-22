@@ -126,9 +126,12 @@ function FailedState({ state, onRetry }: { state: State; onRetry: () => void }) 
         {say(t, state.loadErrorMsg, state.loadError)}
       </p>
       {host !== '' && <p className="muted mono small">{state.url}</p>}
-      <p className="muted">
-        {mobile ? <T k="chapters.failed.hintMobile" /> : <T k="chapters.failed.hint" />}
-      </p>
+      {/* the link isn't the problem when the site needs a browser a phone doesn't have */}
+      {state.loadErrorMsg?.key !== 'errors.mobileBrowser' && (
+        <p className="muted">
+          {mobile ? <T k="chapters.failed.hintMobile" /> : <T k="chapters.failed.hint" />}
+        </p>
+      )}
       <button type="button" className="btn" disabled={isBusy(state)} onClick={onRetry}>
         <RefreshIcon /> {t('chapters.failed.retry')}
       </button>

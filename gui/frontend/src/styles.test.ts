@@ -18,8 +18,7 @@ const SCOPE = ':where(:root:not([data-shot]))';
 /** Focus selectors that don't start with the shot-mode scope (the shot rule itself is exempt) */
 function unscopedFocus(text: string): string[] {
   return selectors(text).filter(
-    // :has(:focus) lays out around a focused field rather than styling it
-    (sel) => sel.replace(/:has\([^)]*\)/g, '').includes(':focus') && !sel.startsWith(SCOPE) && !sel.startsWith(':root[data-shot]'),
+    (sel) => sel.includes(':focus') && !sel.startsWith(SCOPE) && !sel.startsWith(':root[data-shot]'),
   );
 }
 
@@ -56,7 +55,10 @@ describe('the phone layout', () => {
   });
 
   it('scopes every phone rule to .app.mobile, so no width or height alone reaches it', () => {
-    const rules = selectors(phone).filter((sel) => !sel.startsWith('@'));
+    // the root in front of a rule (shot mode's scope, the keyboard's attribute) doesn't widen it
+    const rules = selectors(phone)
+      .filter((sel) => !sel.startsWith('@'))
+      .map((sel) => sel.replace(`${SCOPE}[data-keyboard] `, ''));
     expect(rules.length).toBeGreaterThan(20);
     expect(rules.filter((sel) => !sel.startsWith('.app.mobile'))).toEqual([]);
   });

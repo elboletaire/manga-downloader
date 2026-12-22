@@ -4206,13 +4206,13 @@ a.version:hover {
    No web view shrinks its media queries for the keyboard, so data-keyboard
    comes from MainActivity and, on iOS, App.tsx */
 @media (max-width: 599px) {
-  .app.mobile:where(:root[data-keyboard] *):has(.range-form input:focus) {
+  :where(:root:not([data-shot]))[data-keyboard] .app.mobile:has(.range-form input:focus) {
     /* the hidden log bar was what padded the keyboard */
     padding-bottom: var(--keyboard, 0px);
   }
 
-  .app.mobile:where(:root[data-keyboard] *):has(.range-form input:focus) .workspace.mobile .dock,
-  .app.mobile:where(:root[data-keyboard] *):has(.range-form input:focus) .statusbar {
+  :where(:root:not([data-shot]))[data-keyboard] .app.mobile:has(.range-form input:focus) .workspace.mobile .dock,
+  :where(:root:not([data-shot]))[data-keyboard] .app.mobile:has(.range-form input:focus) .statusbar {
     display: none;
   }
 }
