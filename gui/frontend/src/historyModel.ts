@@ -24,16 +24,21 @@ export function filterHistory(items: HistoryItem[], query: string): HistoryItem[
 export interface Point {
   x: number;
   y: number;
+  /** How far from it counts as moved on purpose, UNLOCK_PX when absent */
+  reach?: number;
 }
 
 /** How far from the removal's click the pointer counts as moved on purpose, beyond a shaky hand's reach */
 export const UNLOCK_PX = 12;
 
+/** The same for a finger, which rarely lands twice on one spot: half a 44 px target and a little */
+export const TAP_PX = 24;
+
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Whether Clear history takes the pointer at point */
 export function clearFree(lock: Point | null, point: Point): boolean {
-  return lock === null || distance(lock, point) >= UNLOCK_PX;
+  return lock === null || distance(lock, point) >= (lock.reach ?? UNLOCK_PX);
 }
 
 /** The open list; a closed one is null */
@@ -174,6 +179,14 @@ export function historyStep(
     default:
       return { do: 'none' };
   }
+}
+
+/** The least height of the phone's list, 2.5 rows: a shorter room scrolls the page to it instead */
+export const MIN_ROOM_PX = 144;
+
+/** How tall the phone's rows may be between the list's top and limit, leaving the foot and a gap under it */
+export function historyRoom(limit: number, top: number, foot: number): number {
+  return Math.max(MIN_ROOM_PX, Math.floor(limit - top - foot - 12));
 }
 
 /** A read of the history that a close, or a newer read, leaves stale: start() tells whether it still counts */

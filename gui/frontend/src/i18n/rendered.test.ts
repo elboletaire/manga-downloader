@@ -508,6 +508,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
 /** The URL box's drop-down, open on two past series */
 const openHistory: UrlHistory = {
   open: true,
+  mobile: false,
   empty: false,
   broken: false,
   shown: [

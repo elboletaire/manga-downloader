@@ -17,6 +17,9 @@ import {
   typedInList,
   withoutEntry,
   UNLOCK_PX,
+  TAP_PX,
+  historyRoom,
+  MIN_ROOM_PX,
   type ListModel,
 } from './historyModel';
 import type { HistoryItem } from './types';
@@ -284,5 +287,39 @@ describe('latestOnly', () => {
     expect([first(), second()]).toEqual([false, true]);
     reads.cancel();
     expect(second()).toBe(false);
+  });
+});
+
+describe('Clear history under a finger', () => {
+  const list = openList(
+    [
+      { title: 'A', url: 'https://example.com/a', date: '' },
+      { title: 'B', url: 'https://example.com/b', date: '' },
+    ],
+    null,
+    '',
+  );
+  const tap = { x: 300, y: 200, reach: TAP_PX };
+  const removed = withoutEntry(list, '', 'https://example.com/b', tap);
+
+  it('ignores a tap on the spot of the removal, as far off as a finger lands', () => {
+    expect(clickedClear(removed, { x: 300, y: 200 }).model).toBe(removed);
+    expect(clickedClear(removed, { x: 300 - (TAP_PX - 1), y: 200 }).model).toBe(removed);
+  });
+
+  it('takes a tap away from it, then the next one clears', () => {
+    const armed = clickedClear(removed, { x: 180, y: 200 });
+    expect(armed.model.armed).toBe(true);
+    expect(clickedClear(armed.model, { x: 180, y: 200 }).cleared).toBe(true);
+  });
+});
+
+describe('historyRoom', () => {
+  it('leaves out the foot and a gap under it', () => {
+    expect(historyRoom(800, 200, 44)).toBe(544);
+  });
+
+  it('never goes under two and a half rows', () => {
+    expect(historyRoom(300, 200, 44)).toBe(MIN_ROOM_PX);
   });
 });

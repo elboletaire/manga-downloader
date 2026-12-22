@@ -31,6 +31,7 @@ describe('UrlHistoryList', () => {
   const render = (patch: Partial<UrlHistory>) => {
     const history: UrlHistory = {
       open: true,
+      mobile: false,
       empty: false,
       broken: false,
       shown: items,
@@ -111,5 +112,37 @@ describe("the mock's history", () => {
     await api.clearHistory();
     expect(await api.history()).toEqual([]);
     expect(await createMockApi().history()).toHaveLength(10);
+  });
+});
+
+describe('UrlHistoryList on a phone', () => {
+  const render = (patch: Partial<UrlHistory>) =>
+    renderToStaticMarkup(
+      createElement(UrlHistoryList, {
+        history: {
+          open: true,
+          mobile: true,
+          shown: items,
+          active: -1,
+          clear: { shown: true, active: false, armed: false },
+          ...patch,
+        } as UrlHistory,
+      }),
+    );
+
+  it('names a × on every row for a screen reader, beside the option', () => {
+    const markup = render({});
+    expect(markup).toContain('aria-label="Remove One Piece"');
+    expect(markup).not.toContain('aria-hidden="true" class="url-history-remove"');
+    expect(markup).toContain(`id="${URL_HISTORY_ID}-0" role="option" aria-selected="false" class="url-history-text"`);
+  });
+
+  it('takes the taps outside on a backdrop', () => {
+    expect(render({})).toContain('class="url-history-backdrop"');
+  });
+
+  it('has no key hint, and no foot with nothing to clear', () => {
+    expect(render({})).not.toContain(HINT_ID);
+    expect(render({ clear: { shown: false, active: false, armed: false } })).not.toContain('url-history-foot');
   });
 });

@@ -3689,6 +3689,19 @@ a.version:hover {
     padding: 0;
   }
 
+  /* the box alone is too narrow for the history, so the list spans the whole row */
+  .app.mobile .source:not(.simple) .source-row {
+    position: relative;
+  }
+
+  .app.mobile .source:not(.simple) .url-box {
+    position: static;
+  }
+
+  .app.mobile .source:not(.simple) .url-icon {
+    display: none;
+  }
+
   .app.mobile .workspace.mobile #panel-chapters > .panel {
     border: 0;
     border-radius: 0;
@@ -3935,6 +3948,109 @@ a.version:hover {
 .app.mobile .url-clear {
   width: 36px;
   height: 100%;
+}
+
+/* the history drop-down under a finger: the × on every row, 44px targets, no key hint.
+   --history-room is what's left over the keyboard (UrlHistory.tsx) */
+.app.mobile .url-history-btn {
+  width: 36px;
+  height: 100%;
+  border-radius: 8px;
+}
+
+.app.mobile .url-history-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.app.mobile .url-clear + .url-history-btn {
+  margin-left: -8px;
+}
+
+/* over the backdrop, so the box and Load still take their taps. The start view's Load is under the list */
+.app.mobile .url-input,
+.app.mobile .url-clear,
+.app.mobile .url-paste,
+.app.mobile .url-history-btn,
+.app.mobile .source:not(.simple) .load-btn {
+  position: relative;
+  z-index: 31;
+}
+
+.app.mobile .url-history-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+}
+
+.app.mobile .url-history {
+  border-radius: 12px;
+}
+
+.app.mobile .url-history ul {
+  max-height: min(428px, var(--history-room, 60vh));
+  overscroll-behavior: contain;
+}
+
+.app.mobile .url-history-item {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-height: 56px;
+  /* 44 for the × */
+  padding: 8px 44px 8px 12px;
+  border-radius: 8px;
+}
+
+.app.mobile .url-history-item:active {
+  background: var(--hover);
+}
+
+.app.mobile .url-history-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.app.mobile .url-history-title {
+  font-size: 15px;
+}
+
+.app.mobile .url-history-url {
+  font-size: 13px;
+}
+
+.app.mobile .url-history-remove {
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 100%;
+  transform: none;
+  font-size: 22px;
+  visibility: visible;
+}
+
+.app.mobile .url-history-foot {
+  min-height: 44px;
+  padding: 0;
+}
+
+.app.mobile .url-history-clear {
+  flex: 1;
+  height: 44px;
+  border-radius: 0;
+  font-size: 14px;
+  line-height: 44px;
+  text-align: center;
+}
+
+.app.mobile .url-history-empty {
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .app.mobile .segmented label {

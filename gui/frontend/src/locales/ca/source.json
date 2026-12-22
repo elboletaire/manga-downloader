@@ -31,6 +31,7 @@
     "unreadable": "No es pot llegir l'historial.",
     "empty": "Encara no hi ha sèries anteriors. Les que carreguis apareixeran aquí.",
     "removeTitle": "Treu de l'historial",
+    "removeLabel": "Treu {{name}}",
     "removeHint": "<kbd>Majús</kbd>+<kbd>Supr</kbd> treu la sèrie ressaltada",
     "removeHintMac": "<kbd>fn</kbd>+<kbd>Majús</kbd>+<kbd>Esborrar</kbd> la treu",
     "clear": "Esborra l'historial",

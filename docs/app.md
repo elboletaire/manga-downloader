@@ -430,6 +430,12 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
 - **Load and pick chapters** as on desktop: paste a series' link, then select
   chapters by range or by tapping. The language and scanlation group selectors
   appear when the site offers them.
+- **Series loaded before.** The arrow in the URL box lists them without bringing up the
+  keyboard; tap the box to type and filter, and tap a series to load it. Every row has
+  its ×, and *Clear history*, tapped twice, removes them all. Right after a ×, a tap on
+  that same spot doesn't count for *Clear history*: tap it elsewhere. Tap outside the
+  list, the arrow again or Android's Back to close it. The history stays in the app's
+  private storage.
 - **Pack as** offers *Chapters*, *Merged* and *Volumes*. There's no *One file*.
   The format list is the same as on desktop: CBZ, CBR, image folders, EPUB and PDF.
   A new install on iPhone or iPad starts with EPUB; Android starts with CBZ, as the

@@ -31,6 +31,7 @@
     "unreadable": "履歴を読み込めません。",
     "empty": "過去の作品はまだありません。読み込んだ作品がここに表示されます。",
     "removeTitle": "履歴から削除",
+    "removeLabel": "{{name}}を削除",
     "removeHint": "<kbd>Shift</kbd>+<kbd>Del</kbd> で選択中の作品を履歴から削除",
     "removeHintMac": "<kbd>fn</kbd>+<kbd>Shift</kbd>+<kbd>Delete</kbd>で削除",
     "clear": "履歴をクリア",

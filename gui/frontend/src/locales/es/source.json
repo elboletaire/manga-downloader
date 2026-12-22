@@ -31,6 +31,7 @@
     "unreadable": "No se puede leer el historial.",
     "empty": "Aún no hay series anteriores. Las que cargues aparecerán aquí.",
     "removeTitle": "Quitar del historial",
+    "removeLabel": "Quitar {{name}}",
     "removeHint": "<kbd>Mayús</kbd>+<kbd>Supr</kbd> quita la serie resaltada",
     "removeHintMac": "<kbd>fn</kbd>+<kbd>Mayús</kbd>+<kbd>Suprimir</kbd> la quita",
     "clear": "Borrar el historial",

@@ -166,6 +166,7 @@ export function SourceBar({
       set: setTyped,
       input,
       busy,
+      mobile: isMobile(state),
       // nothing typed in the open list loads by itself
       onOpen: auto.hold,
       onDismiss: auto.resume,
@@ -173,6 +174,8 @@ export function SourceBar({
         auto.cancel();
         setTyped(picked);
         onLoad(picked);
+        // the keyboard goes, so the chapters show
+        if (isMobile(state)) input.current?.blur();
       },
     },
   );
@@ -276,14 +279,15 @@ export function SourceBar({
                 // Load is disabled during a load, so Return submits nothing there
                 if (mobile && busy && e.key === 'Enter') e.currentTarget.blur();
               }}
-              onBlur={history.leave}
+              // on a phone, dismissing the keyboard must not close the list
+              onBlur={mobile ? undefined : history.leave}
               {...(loadHistory
                 ? {
                     role: 'combobox',
                     'aria-autocomplete': 'list' as const,
                     'aria-expanded': history.open,
                     'aria-controls': history.open ? URL_HISTORY_ID : undefined,
-                    'aria-describedby': history.open && history.shown.length > 0 ? HINT_ID : undefined,
+                    'aria-describedby': history.open && !mobile && history.shown.length > 0 ? HINT_ID : undefined,
                     'aria-activedescendant': history.activeId,
                   }
                 : {})}
