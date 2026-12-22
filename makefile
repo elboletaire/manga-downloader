@@ -664,8 +664,8 @@ grabber/mgeko:
 	go run . https://www.mgeko.cc/manga/solo-leveling-mg1/ 198
 grabber/mangaball:
 	go run . https://mangaball.net/title-detail/baki-gaiden-shin-chiharu-6a5ffe5d90273b5b995225d2/ 1
-# uses a real (visible) browser: Cloudflare's check never passes headless; the API and
-# images reuse the clearance over plain HTTP
+# uses a real (visible) browser: Cloudflare's check never passes headless; the images
+# need the clearance a render harvests (the API only needs a Referer)
 grabber/mangadot:
 	go run . https://mangadot.net/manga/229 112
 # the site's JSON API; a mid-series chapter of a finished series

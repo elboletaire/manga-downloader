@@ -49,7 +49,7 @@ var domainMatchedGrabbers = map[string]string{
 	"Mangaball":         "markup hidden (Turnstile; API)",
 	"Mangadenizi":       "single-service API (its own site API)",
 	"Mangadex":          "single-service API (its own site API)",
-	"Mangadot":          "browser-gated (Chrome harvests its session for the API)",
+	"Mangadot":          "browser-gated (the images need Chrome's session; the API needs only a Referer)",
 	"Mangafire":         "browser-gated (Chrome harvests its API keys)",
 	"Mangago":           "no-fetch fast path next to its markup tester",
 	"Mangahere":         "markup shared with fanfox (can't tell apart); mobile hosts rewritten",

@@ -3,12 +3,17 @@
 package grabber
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/browser"
+	mhttp "github.com/elboletaire/manga-downloader/http"
 )
 
 // mangadotListing is the chapter list of series 229: a scraper row, a group
@@ -35,6 +40,9 @@ func mangadotServer(t *testing.T) *http.ServeMux {
 	respond(mux, "/api/chapters/39688/images", `{"chapter":{"id":39688,"manga_id":229,"chapter_number":"1.0"},"images":[`+
 		`{"url":"/chapters/manga_229/chapter_1/001.webp","w":0,"h":0}]}`)
 	respond(mux, "/api/uploads/1807006/images", `{"chapter":{"id":1807006,"manga_id":229},"images":[]}`)
+	respond(mux, "/chapters/manga_229/user_1604_ch112_en/001.webp", "page")
+	respond(mux, "/chapters/manga_229/user_1604_ch112_en/002.jpg", "page")
+	respond(mux, "/chapters/manga_229/chapter_1/001.webp", "page")
 
 	return mux
 }
@@ -260,9 +268,58 @@ func noMangadotRender(t *testing.T) {
 	t.Cleanup(func() { mangadotRender = old })
 }
 
+// countMangadotRenders stubs the render to count the renders and to clear
+// cleared, as a render that passes the Cloudflare check does
+func countMangadotRenders(t *testing.T, cleared *atomic.Bool) *atomic.Int32 {
+	t.Helper()
+	var renders atomic.Int32
+	old := mangadotRender
+	mangadotRender = func(string) error {
+		renders.Add(1)
+		cleared.Store(true)
+		return nil
+	}
+	t.Cleanup(func() { mangadotRender = old })
+
+	return &renders
+}
+
+// mangadotGated serves the fixtures, answering 403 to the paths under a gated
+// prefix while cleared is false: an expired clearance
+func mangadotGated(t *testing.T, cleared *atomic.Bool, gated ...string) *httptest.Server {
+	t.Helper()
+	mux := mangadotServer(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !cleared.Load() {
+			for _, prefix := range gated {
+				if strings.HasPrefix(r.URL.Path, prefix) {
+					w.WriteHeader(http.StatusForbidden)
+					return
+				}
+			}
+		}
+		mux.ServeHTTP(w, r)
+	}))
+	t.Cleanup(srv.Close)
+
+	return srv
+}
+
+// chapterWithID returns the listed chapter with the given ID
+func chapterWithID(t *testing.T, chapters Filterables, id string) Filterable {
+	t.Helper()
+	for _, f := range chapters {
+		if ChapterOf(f).ID == id {
+			return f
+		}
+	}
+	t.Fatalf("no listed chapter %s", id)
+	return nil
+}
+
 func TestMangadotNeedsVisible(t *testing.T) {
 	if !browser.NeedsVisible("https://mangadot.net/manga/229") {
-		t.Error("mangadot.net should start a visible browser: its Cloudflare check never passes headless")
+		t.Error("mangadot.net should start a visible browser: its images need the Cloudflare clearance")
 	}
 }
 
@@ -285,69 +342,141 @@ func TestMangadotSendsReferer(t *testing.T) {
 	}
 }
 
-// TestMangadotPrimesTheSession renders the series page for a series link and
-// the home page for a chapter link, once per grabber
-func TestMangadotPrimesTheSession(t *testing.T) {
-	srv := serve(t, mangadotServer(t))
+// TestMangadotListingOpensNoBrowser lists a series and a chapter link with the
+// clearance missing: the API needs only the Referer, so nothing renders
+func TestMangadotListingOpensNoBrowser(t *testing.T) {
+	var cleared atomic.Bool
+	srv := mangadotGated(t, &cleared, "/chapters/")
 	overrideBase(t, &mangadotBase, srv.URL)
-	var rendered []string
-	old := mangadotRender
-	mangadotRender = func(pageURL string) error {
-		rendered = append(rendered, pageURL)
-		return nil
-	}
-	t.Cleanup(func() { mangadotRender = old })
+	renders := countMangadotRenders(t, &cleared)
 
 	series := NewMangadot(&Grabber{URL: srv.URL + "/manga/229", Settings: &Settings{Language: FilterAll}})
-	if _, errs := series.FetchChapters(); len(errs) > 0 {
-		t.Fatalf("FetchChapters() errors = %v", errs)
-	}
 	if _, err := series.FetchTitle(); err != nil {
 		t.Fatalf("FetchTitle() error = %v", err)
 	}
-	if want := []string{srv.URL + "/manga/229"}; !reflect.DeepEqual(rendered, want) {
-		t.Errorf("series rendered %v, want %v", rendered, want)
-	}
-
-	rendered = nil
-	chapter := NewMangadot(&Grabber{URL: srv.URL + "/chapter/39688", Settings: &Settings{Language: FilterAll}})
-	if _, errs := chapter.FetchChapters(); len(errs) > 0 {
+	if _, errs := series.FetchChapters(); len(errs) > 0 {
 		t.Fatalf("FetchChapters() errors = %v", errs)
 	}
-	if want := []string{srv.URL + "/"}; !reflect.DeepEqual(rendered, want) {
-		t.Errorf("chapter rendered %v, want %v", rendered, want)
+	chapter := NewMangadot(&Grabber{URL: srv.URL + "/chapter/39688", Settings: &Settings{Language: FilterAll}})
+	if _, errs := chapter.FetchChapters(); len(errs) > 0 {
+		t.Fatalf("FetchChapters(chapter link) errors = %v", errs)
+	}
+
+	if n := renders.Load(); n != 0 {
+		t.Errorf("listing rendered the site %d times, want none", n)
 	}
 }
 
-// TestMangadotRefreshesAnExpiredSession renders again when a 403 says the
-// clearance expired, and the retry reads the new one
-func TestMangadotRefreshesAnExpiredSession(t *testing.T) {
-	mux := mangadotServer(t)
-	cleared := true
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !cleared {
-			w.WriteHeader(http.StatusForbidden)
-			return
-		}
-		mux.ServeHTTP(w, r)
-	}))
-	t.Cleanup(srv.Close)
+// TestMangadotSharesOneRender renders the site once for the first chapter, and
+// chapters that find the clearance expired together share one more render
+func TestMangadotSharesOneRender(t *testing.T) {
+	var cleared atomic.Bool
+	srv := mangadotGated(t, &cleared, "/chapters/")
 	overrideBase(t, &mangadotBase, srv.URL)
+	renders := countMangadotRenders(t, &cleared)
 
-	renders := 0
+	m := NewMangadot(&Grabber{URL: srv.URL + "/manga/229", Settings: &Settings{Language: FilterAll}})
+	chapters, errs := m.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatalf("FetchChapters() errors = %v", errs)
+	}
+	scraper := chapterWithID(t, chapters, "scraper:39688")
+	upload := chapterWithID(t, chapters, "user:1807106")
+
+	if _, err := m.FetchChapter(scraper); err != nil {
+		t.Fatalf("FetchChapter(scraper) error = %v", err)
+	}
+	if n := renders.Load(); n != 1 {
+		t.Fatalf("first chapter rendered the site %d times, want 1", n)
+	}
+
+	cleared.Store(false)
+	var wg sync.WaitGroup
+	failed := make(chan error, 8)
+	for i := range 8 {
+		f := scraper
+		if i%2 == 1 {
+			f = upload
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := m.FetchChapter(f)
+			failed <- err
+		}()
+	}
+	wg.Wait()
+	close(failed)
+	for err := range failed {
+		if err != nil {
+			t.Errorf("concurrent FetchChapter() error = %v", err)
+		}
+	}
+	if n := renders.Load(); n != 2 {
+		t.Errorf("concurrent chapters rendered the site %d times in all, want 2 (the first chapter and one shared refresh)", n)
+	}
+}
+
+// TestMangadotRefreshesAnExpiredImageClearance renders again once the first
+// image is refused, and the chapter's downloads then pass
+func TestMangadotRefreshesAnExpiredImageClearance(t *testing.T) {
+	var cleared atomic.Bool
+	srv := mangadotGated(t, &cleared, "/chapters/")
+	overrideBase(t, &mangadotBase, srv.URL)
+	renders := countMangadotRenders(t, &cleared)
+
+	m := NewMangadot(&Grabber{URL: srv.URL + "/manga/229", Settings: &Settings{Language: FilterAll}})
+	chapters, _ := m.FetchChapters()
+	if _, err := m.FetchChapter(chapterWithID(t, chapters, "scraper:39688")); err != nil {
+		t.Fatalf("FetchChapter(scraper) error = %v", err)
+	}
+
+	cleared.Store(false)
+	if _, err := m.FetchChapter(chapterWithID(t, chapters, "user:1807106")); err != nil {
+		t.Fatalf("FetchChapter(upload) after expiry error = %v", err)
+	}
+	if n := renders.Load(); n != 2 {
+		t.Errorf("site rendered %d times, want 2 (the first chapter and the expiry)", n)
+	}
+}
+
+// TestMangadotDoesNotRepeatAUselessRender: a render that doesn't clear the
+// refusal is kept, so later chapters fail without rendering the site again
+func TestMangadotDoesNotRepeatAUselessRender(t *testing.T) {
+	var cleared atomic.Bool
+	srv := mangadotGated(t, &cleared, "/chapters/")
+	overrideBase(t, &mangadotBase, srv.URL)
+	var renders atomic.Int32
 	old := mangadotRender
 	mangadotRender = func(string) error {
-		renders++
-		cleared = true
+		renders.Add(1)
 		return nil
 	}
 	t.Cleanup(func() { mangadotRender = old })
 
 	m := NewMangadot(&Grabber{URL: srv.URL + "/manga/229", Settings: &Settings{Language: FilterAll}})
-	if _, err := m.FetchTitle(); err != nil {
-		t.Fatalf("FetchTitle() error = %v", err)
+	chapters, _ := m.FetchChapters()
+	for _, id := range []string{"scraper:39688", "user:1807106", "scraper:39688"} {
+		if _, err := m.FetchChapter(chapterWithID(t, chapters, id)); err == nil {
+			t.Errorf("FetchChapter(%s) error = nil, want the refusal", id)
+		}
 	}
-	cleared = false
+	if n := renders.Load(); n != 2 {
+		t.Errorf("site rendered %d times, want 2 (the first chapter's render and its one refresh)", n)
+	}
+}
+
+// TestMangadotRefreshesAnExpiredAPIClearance renders again when the API refuses
+// a call, then retries it once
+func TestMangadotRefreshesAnExpiredAPIClearance(t *testing.T) {
+	var cleared atomic.Bool
+	cleared.Store(true)
+	srv := mangadotGated(t, &cleared, "/api/")
+	overrideBase(t, &mangadotBase, srv.URL)
+	renders := countMangadotRenders(t, &cleared)
+
+	cleared.Store(false)
+	m := NewMangadot(&Grabber{URL: srv.URL + "/manga/229", Settings: &Settings{Language: FilterAll}})
 	chapters, errs := m.FetchChapters()
 	if len(errs) > 0 {
 		t.Fatalf("FetchChapters() after expiry errors = %v", errs)
@@ -355,7 +484,57 @@ func TestMangadotRefreshesAnExpiredSession(t *testing.T) {
 	if len(chapters) != 5 {
 		t.Errorf("FetchChapters() after expiry returned %d chapters, want 5", len(chapters))
 	}
-	if renders != 2 {
-		t.Errorf("session rendered %d times, want 2 (the first call and the expiry)", renders)
+	if n := renders.Load(); n != 1 {
+		t.Errorf("site rendered %d times, want 1", n)
+	}
+}
+
+// TestMangadotResolveKeepsTheAPIError: a failed read is not reported as a
+// missing series, only a release without one is
+func TestMangadotResolveKeepsTheAPIError(t *testing.T) {
+	mux := mangadotServer(t)
+	respond(mux, "/api/chapters/777/images", `{"chapter":{"id":777,"manga_id":0},"images":[]}`)
+	srv := serve(t, mux)
+	mangadotLocal(t, srv.URL)
+
+	m := NewMangadot(&Grabber{URL: "https://mangadot.net/chapter/999999", Settings: &Settings{}})
+	var status *mhttp.StatusError
+	if err := m.resolveSeriesURL(); !errors.As(err, &status) || status.Code != 404 {
+		t.Errorf("resolveSeriesURL(999999) error = %v, want the API's 404", err)
+	}
+
+	m = NewMangadot(&Grabber{URL: "https://mangadot.net/chapter/777", Settings: &Settings{}})
+	if err := m.resolveSeriesURL(); err == nil || !strings.Contains(err.Error(), "couldn't find the series") {
+		t.Errorf("resolveSeriesURL(777) error = %v, want the missing-series error", err)
+	}
+}
+
+// TestMangadotRetriesAClosedBrowser: a render cut short by the browser closing
+// is not kept, so the next chapter renders again
+func TestMangadotRetriesAClosedBrowser(t *testing.T) {
+	var cleared atomic.Bool
+	srv := mangadotGated(t, &cleared, "/chapters/")
+	overrideBase(t, &mangadotBase, srv.URL)
+	var renders atomic.Int32
+	old := mangadotRender
+	mangadotRender = func(string) error {
+		if renders.Add(1) == 1 {
+			return browser.ErrClosed
+		}
+		cleared.Store(true)
+		return nil
+	}
+	t.Cleanup(func() { mangadotRender = old })
+
+	m := NewMangadot(&Grabber{URL: srv.URL + "/manga/229", Settings: &Settings{Language: FilterAll}})
+	chapters, _ := m.FetchChapters()
+	if _, err := m.FetchChapter(chapterWithID(t, chapters, "scraper:39688")); err == nil {
+		t.Fatal("FetchChapter() after a closed browser error = nil, want the error")
+	}
+	if _, err := m.FetchChapter(chapterWithID(t, chapters, "scraper:39688")); err != nil {
+		t.Errorf("FetchChapter() on the next call error = %v, want a fresh render to pass", err)
+	}
+	if n := renders.Load(); n != 2 {
+		t.Errorf("site rendered %d times, want 2", n)
 	}
 }

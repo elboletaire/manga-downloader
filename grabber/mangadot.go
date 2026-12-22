@@ -22,7 +22,8 @@ import (
 var mangadotBase = "https://mangadot.net"
 
 // mangadotRender renders a page in the browser, which harvests the Cloudflare
-// clearance into the http session; a var so tests don't start a browser
+// clearance into the http session; a var so tests don't start a browser. The
+// wait selector only matches the real site, not its challenge page.
 var mangadotRender = func(pageURL string) error {
 	_, err := browser.GetHTML(pageURL, `a[href*="/manga/"]`, 0)
 	return err
@@ -42,8 +43,8 @@ var mangadotChapterRe = regexp.MustCompile(`(?i)^https?://[^/]+/(chapter|volume)
 
 // Mangadot reads mangadot.net's JSON API: one call lists every release of a
 // series (all languages and groups), and the reader's pages come from the same
-// API. The API sits behind Cloudflare, so a browser renders the site first and
-// the calls reuse its clearance over plain HTTP.
+// API. The API only needs a Referer, but the images need the browser's
+// clearance, so a chapter renders the site first (see FetchChapter).
 type Mangadot struct {
 	*Grabber
 	title string
@@ -51,11 +52,12 @@ type Mangadot struct {
 	// the --language filter
 	languages []string
 
-	// sessionMu guards the session fields below; generation counts the renders
+	// sessionMu guards the session fields below; generation counts the renders,
+	// so calls that saw an older one share the newer render
 	sessionMu  sync.Mutex
-	primed     bool
 	generation int
-	// err is the first render's error, returned to every later call
+	// err is kept once a render fails or a render doesn't clear a 403, and
+	// returned to every later call instead of rendering again
 	err error
 }
 
@@ -129,7 +131,7 @@ func (m *Mangadot) LinkedID() string {
 }
 
 // Test returns true if the URL is a mangadot.net series, chapter or volume URL.
-// It matches by domain: the site is browser-gated, so no page is fetched to identify it.
+// It matches by domain: the images need a browser session, so no page is fetched to identify it.
 func (m *Mangadot) Test() (bool, error) {
 	if !hostMatchesDomain(m.URL, "mangadot.net") {
 		return false, nil
@@ -154,7 +156,10 @@ func (m *Mangadot) resolveSeriesURL() error {
 		return errSeriesNotFound(m.URL)
 	}
 	pages, err := m.pages(mangadotSource(u, match[1]), match[2])
-	if err != nil || pages.Chapter.MangaID == 0 {
+	if err != nil {
+		return err
+	}
+	if pages.Chapter.MangaID == 0 {
 		return errSeriesNotFound(m.URL)
 	}
 
@@ -258,10 +263,15 @@ func (m *Mangadot) FetchChapters() (chapters Filterables, errs []error) {
 	return
 }
 
-// FetchChapter fetches a release and its pages
+// FetchChapter fetches a release and its pages. The site is rendered before the
+// first chapter's pages are read, and the first image is probed afterwards, so
+// a clearance that expired in a long run is renewed before the downloads.
 func (m *Mangadot) FetchChapter(f Filterable) (*Chapter, error) {
 	listed := f.(*MangadotChapter)
 
+	if err := m.render(0); err != nil {
+		return nil, err
+	}
 	pages, err := m.pages(listed.Source, listed.UploadID)
 	if err != nil {
 		return nil, err
@@ -289,6 +299,11 @@ func (m *Mangadot) FetchChapter(f Filterable) (*Chapter, error) {
 			Number: int64(i + 1),
 			URL:    imgURL,
 		})
+	}
+
+	first := chapter.Pages[0].URL
+	if err := m.retry(func() error { return mangadotProbe(first) }); err != nil {
+		return nil, err
 	}
 
 	return chapter, nil
@@ -330,64 +345,75 @@ func mangadotGroups(row mangadotListedChapter) []string {
 	return nil
 }
 
-// get decodes the API's JSON at uri into v over plain HTTP. The session is
-// rendered before the first call, and again when a 403 says the clearance
-// expired in a long run, so the retry reads the new cookies.
+// get decodes the API's JSON at uri into v over plain HTTP
 func (m *Mangadot) get(uri string, v any) error {
-	seen, err := m.prime()
-	if err != nil {
-		return err
-	}
-
-	err = mangadotDecode(uri, v)
-	var status *http.StatusError
-	if !errors.As(err, &status) || status.Code != 403 {
-		return err
-	}
-	if err := m.refresh(seen); err != nil {
-		return err
-	}
-
-	return mangadotDecode(uri, v)
+	return m.retry(func() error { return mangadotDecode(uri, v) })
 }
 
-// prime renders the session on the first call and returns the generation the
-// call belongs to
-func (m *Mangadot) prime() (int, error) {
+// retry runs call, and when a 403 says the clearance expired, renders the
+// session again and runs call once more
+func (m *Mangadot) retry(call func() error) error {
+	seen := m.current()
+	err := call()
+	if !mangadotForbidden(err) {
+		return err
+	}
+	if err := m.render(seen); err != nil {
+		return err
+	}
+
+	err = call()
+	if mangadotForbidden(err) {
+		return m.refuse(err)
+	}
+	return err
+}
+
+// current returns the generation a call starts from
+func (m *Mangadot) current() int {
 	m.sessionMu.Lock()
 	defer m.sessionMu.Unlock()
 
-	if !m.primed {
-		m.primed = true
-		m.err = mangadotRender(m.primeURL())
-		m.generation++
-	}
-
-	return m.generation, m.err
+	return m.generation
 }
 
-// refresh renders the session again unless a call already did since seen, so
-// calls that expire together render once
-func (m *Mangadot) refresh(seen int) error {
+// render renders the site unless a render since seen already did, so calls
+// that expire together render once. The first call (seen 0) renders the site.
+func (m *Mangadot) render(seen int) error {
 	m.sessionMu.Lock()
 	defer m.sessionMu.Unlock()
 
 	if m.err != nil || m.generation != seen {
 		return m.err
 	}
-	m.err = mangadotRender(m.primeURL())
+	err := mangadotRender(m.URL)
+	if errors.Is(err, browser.ErrClosed) {
+		// the browser was closed under this load (the app quitting or a new run), not a failed check
+		return err
+	}
 	m.generation++
+	m.err = err
 
 	return m.err
 }
 
-// primeURL is the page the session is rendered from: the series page of a
-// series link, else the home page, which is lighter than a chapter's
-func (m *Mangadot) primeURL() string {
-	if mangadotSeriesRe.MatchString(m.URL) {
-		return m.URL
+// refuse keeps a 403 that a render didn't clear, so the chapters after it fail
+// at once instead of rendering the site again for each
+func (m *Mangadot) refuse(err error) error {
+	m.sessionMu.Lock()
+	defer m.sessionMu.Unlock()
+
+	if m.err == nil {
+		m.err = fmt.Errorf("mangadot.net still refuses plain HTTP after a browser render: %w", err)
 	}
-	return mangadotBase + "/"
+
+	return m.err
+}
+
+// mangadotForbidden reports whether err is the 403 an expired clearance answers
+func mangadotForbidden(err error) bool {
+	var status *http.StatusError
+	return errors.As(err, &status) && status.Code == 403
 }
 
 // mangadotDecode GETs uri over plain HTTP and decodes its JSON into v. The API
@@ -400,6 +426,17 @@ func mangadotDecode(uri string, v any) error {
 	defer rbody.Close()
 
 	return json.NewDecoder(rbody).Decode(v)
+}
+
+// mangadotProbe GETs an image over plain HTTP, to tell whether the clearance
+// still holds
+func mangadotProbe(uri string) error {
+	body, err := http.Get(http.RequestParams{URL: uri, Referer: mangadotBase + "/", Accept: http.ImageAccept})
+	if err != nil {
+		return err
+	}
+
+	return body.Close()
 }
 
 // derefString returns the string a pointer holds, "" for nil
