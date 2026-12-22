@@ -1599,3 +1599,40 @@ func TestBundleTotalsStopAfterChecksGaveUp(t *testing.T) {
 		t.Errorf("FetchChapter called %d times, want 3: the totals pass and the download both stop", site.fetches)
 	}
 }
+
+// countResets stubs resetChecks with a counter for the test's duration
+func countResets(t *testing.T) *int {
+	t.Helper()
+	var n int
+	prev := resetChecks
+	resetChecks = func() { n++ }
+	t.Cleanup(func() { resetChecks = prev })
+	return &n
+}
+
+// the checks start over with each fetch of a listing and each download, and
+// after a chapter that loads, so plain HTTP fetches in between break the run
+func TestChecksResetOnFetchDownloadAndSuccess(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		fakeChapter{number: 2, pages: 1},
+	)
+	resets := countResets(t)
+
+	if _, err := Fetch(site); err != nil {
+		t.Fatal(err)
+	}
+	if *resets != 1 {
+		t.Fatalf("Fetch reset the checks %d times, want 1", *resets)
+	}
+
+	series, _ := newSeries(t, site, false)
+	*resets = 0
+	if _, err := series.Download(context.Background(), listed(site), nil, "", NoEvents{}); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+	// once at the start, then once per chapter that loaded
+	if *resets != 3 {
+		t.Errorf("Download reset the checks %d times, want 3 (the start and two chapters)", *resets)
+	}
+}

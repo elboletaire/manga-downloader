@@ -206,7 +206,7 @@ run, so a check passed for one series serves the others of the same site.
 
 When a check goes unsolved three times in a row (its window timed out or was
 closed), it isn't opened again for that series: the chapters left fail with "not
-fetched: the browser check wasn't solved several times in a row", without being
+fetched: the browser check went unsolved three times in a row", without being
 fetched. The count starts over with each series. A plain download does the same
 for its chapters left, and running it again tries the check again.
 

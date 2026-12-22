@@ -800,3 +800,20 @@ func TestResetChecksClearsTheCount(t *testing.T) {
 		t.Fatal("ResetChecks left the count")
 	}
 }
+
+// a headless try that escalates to a window counts once per call, not once
+// per attempt
+func TestEscalatedCheckCountsOnce(t *testing.T) {
+	withFake(t)
+	SetVisible(false)
+
+	run(challenge)
+	run(challenge)
+	if GaveUp() {
+		t.Fatal("gave up after two escalated checks")
+	}
+	run(challenge)
+	if !GaveUp() {
+		t.Fatal("did not give up after three escalated checks")
+	}
+}

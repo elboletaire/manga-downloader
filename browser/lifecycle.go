@@ -90,8 +90,8 @@ func (e *goneError) Error() string {
 
 // unsolvedLimit is how many headed checks in a row may go unsolved (the window
 // timed out or was closed) before the rest of the run stops opening windows
-// for them. A var so the tests can shrink it.
-var unsolvedLimit = 3
+// for them
+const unsolvedLimit = 3
 
 // unsolved counts the headed checks that went unsolved since the last success
 // or ResetChecks

@@ -98,7 +98,8 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
 
    When the check goes unsolved three times in a row (the window timed out or
    was closed), it isn't opened again for that download: the chapters left fail
-   with "Not fetched: the browser check wasn't solved", without being fetched.
+   with "not fetched: the browser check went unsolved three times in a row", without
+   being fetched.
    Downloading again, or reloading the series, tries the check again.
 
 5. **Press Download.** The *Activity* tab shows each chapter as it's fetched and

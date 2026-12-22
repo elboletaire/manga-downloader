@@ -144,7 +144,7 @@ var ErrLocked = errors.New("locked chapter")
 // ErrChecksUnsolved is the FetchFailed error of a chapter left in a run after
 // the browser check went unsolved several times in a row: it's reported
 // without fetching it, so no further window is opened
-var ErrChecksUnsolved = errors.New("not fetched: the browser check wasn't solved several times in a row")
+var ErrChecksUnsolved = errors.New("skipped: the browser check went unsolved three times in a row")
 
 // checksGaveUp and resetChecks are browser.GaveUp and browser.ResetChecks; vars
 // so the tests can stub them
@@ -445,6 +445,9 @@ func (s *Series) download(ctx context.Context, chapters grabber.Filterables, ski
 				continue
 			}
 			chapter, err := s.Site.FetchChapter(chap)
+			if err == nil {
+				resetChecks()
+			}
 			if err == nil && chapter != nil {
 				chapter.SkipPages(skip)
 				counted[chap] = int64(len(chapter.Pages))
@@ -503,6 +506,9 @@ loop:
 		default:
 			ev.Fetching(chap)
 			chapter, err = s.Site.FetchChapter(chap)
+			if err == nil {
+				resetChecks()
+			}
 		}
 
 		go func(chap grabber.Filterable, chapter *grabber.Chapter, err error) {
