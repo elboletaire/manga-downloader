@@ -4,8 +4,11 @@ package grabber
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
+
+	"github.com/elboletaire/manga-downloader/browser"
 )
 
 // mangadotListing is the chapter list of series 229: a scraper row, a group
@@ -59,7 +62,7 @@ func TestMangadotTest(t *testing.T) {
 
 func TestMangadotResolveSeriesURL(t *testing.T) {
 	srv := serve(t, mangadotServer(t))
-	overrideBase(t, &mangadotBase, srv.URL)
+	mangadotLocal(t, srv.URL)
 
 	cases := []struct {
 		url  string
@@ -86,7 +89,7 @@ func TestMangadotResolveSeriesURL(t *testing.T) {
 
 func TestMangadotFetchTitle(t *testing.T) {
 	srv := serve(t, mangadotServer(t))
-	overrideBase(t, &mangadotBase, srv.URL)
+	mangadotLocal(t, srv.URL)
 
 	m := NewMangadot(&Grabber{URL: "https://mangadot.net/manga/229", Settings: &Settings{}})
 	title, err := m.FetchTitle()
@@ -100,7 +103,7 @@ func TestMangadotFetchTitle(t *testing.T) {
 
 func TestMangadotFetchChapters(t *testing.T) {
 	srv := serve(t, mangadotServer(t))
-	overrideBase(t, &mangadotBase, srv.URL)
+	mangadotLocal(t, srv.URL)
 
 	type want struct {
 		ids    []string
@@ -152,7 +155,7 @@ func TestMangadotFetchChaptersWithoutEnglish(t *testing.T) {
 		`{"id":1,"chapter_number":1,"language":"pl","source":"user","groups":[]},`+
 		`{"id":2,"chapter_number":2,"language":"pl","source":"user","groups":[]}]`)
 	srv := serve(t, mux)
-	overrideBase(t, &mangadotBase, srv.URL)
+	mangadotLocal(t, srv.URL)
 
 	m := NewMangadot(&Grabber{URL: "https://mangadot.net/manga/229", Settings: &Settings{}})
 	chapters, errs := m.FetchChapters()
@@ -169,7 +172,7 @@ func TestMangadotScanlatorFromScanlatorName(t *testing.T) {
 	respond(mux, "/api/manga/229/chapters/list", `[`+
 		`{"id":7,"chapter_number":3,"language":"en","source":"user","scanlator_name":"Official?","groups":[]}]`)
 	srv := serve(t, mux)
-	overrideBase(t, &mangadotBase, srv.URL)
+	mangadotLocal(t, srv.URL)
 
 	m := NewMangadot(&Grabber{URL: "https://mangadot.net/manga/229", Settings: &Settings{Language: "en"}})
 	chapters, _ := m.FetchChapters()
@@ -180,7 +183,7 @@ func TestMangadotScanlatorFromScanlatorName(t *testing.T) {
 
 func TestMangadotFetchChapter(t *testing.T) {
 	srv := serve(t, mangadotServer(t))
-	overrideBase(t, &mangadotBase, srv.URL)
+	mangadotLocal(t, srv.URL)
 
 	m := NewMangadot(&Grabber{URL: "https://mangadot.net/manga/229", Settings: &Settings{Language: FilterAll}})
 	chapters, _ := m.FetchChapters()
@@ -225,6 +228,7 @@ func TestMangadotFetchChapter(t *testing.T) {
 // the table comes from ?source=user, so a scraper and an upload never share an
 // id. The release's pages name the series, which the listing then reads.
 func TestMangadotLinkRoundTrip(t *testing.T) {
+	noMangadotRender(t)
 	const base = "https://mangadot.net"
 	fixtures := map[string]string{
 		base + "/api/manga/229":               "mangadot/manga.json",
@@ -239,4 +243,119 @@ func TestMangadotLinkRoundTrip(t *testing.T) {
 		{link: base + "/chapter/1807106?source=user&x=1#p", wantID: "user:1807106"},
 		{link: base + "/manga/229", wantID: ""},
 	})
+}
+
+// mangadotLocal points the grabber at srv, with the browser render stubbed
+func mangadotLocal(t *testing.T, srv string) {
+	t.Helper()
+	overrideBase(t, &mangadotBase, srv)
+	noMangadotRender(t)
+}
+
+// noMangadotRender stubs the browser render, so no test starts a browser
+func noMangadotRender(t *testing.T) {
+	t.Helper()
+	old := mangadotRender
+	mangadotRender = func(string) error { return nil }
+	t.Cleanup(func() { mangadotRender = old })
+}
+
+func TestMangadotNeedsVisible(t *testing.T) {
+	if !browser.NeedsVisible("https://mangadot.net/manga/229") {
+		t.Error("mangadot.net should start a visible browser: its Cloudflare check never passes headless")
+	}
+}
+
+// TestMangadotSendsReferer answers 403 without the API's Referer
+func TestMangadotSendsReferer(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/manga/229", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Referer") != "http://"+r.Host+"/" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte(`{"manga":{"title":"Grand Blue Dreaming"}}`))
+	})
+	srv := serve(t, mux)
+	mangadotLocal(t, srv.URL)
+
+	m := NewMangadot(&Grabber{URL: "https://mangadot.net/manga/229", Settings: &Settings{}})
+	if _, err := m.FetchTitle(); err != nil {
+		t.Fatalf("FetchTitle() error = %v", err)
+	}
+}
+
+// TestMangadotPrimesTheSession renders the series page for a series link and
+// the home page for a chapter link, once per grabber
+func TestMangadotPrimesTheSession(t *testing.T) {
+	srv := serve(t, mangadotServer(t))
+	overrideBase(t, &mangadotBase, srv.URL)
+	var rendered []string
+	old := mangadotRender
+	mangadotRender = func(pageURL string) error {
+		rendered = append(rendered, pageURL)
+		return nil
+	}
+	t.Cleanup(func() { mangadotRender = old })
+
+	series := NewMangadot(&Grabber{URL: srv.URL + "/manga/229", Settings: &Settings{Language: FilterAll}})
+	if _, errs := series.FetchChapters(); len(errs) > 0 {
+		t.Fatalf("FetchChapters() errors = %v", errs)
+	}
+	if _, err := series.FetchTitle(); err != nil {
+		t.Fatalf("FetchTitle() error = %v", err)
+	}
+	if want := []string{srv.URL + "/manga/229"}; !reflect.DeepEqual(rendered, want) {
+		t.Errorf("series rendered %v, want %v", rendered, want)
+	}
+
+	rendered = nil
+	chapter := NewMangadot(&Grabber{URL: srv.URL + "/chapter/39688", Settings: &Settings{Language: FilterAll}})
+	if _, errs := chapter.FetchChapters(); len(errs) > 0 {
+		t.Fatalf("FetchChapters() errors = %v", errs)
+	}
+	if want := []string{srv.URL + "/"}; !reflect.DeepEqual(rendered, want) {
+		t.Errorf("chapter rendered %v, want %v", rendered, want)
+	}
+}
+
+// TestMangadotRefreshesAnExpiredSession renders again when a 403 says the
+// clearance expired, and the retry reads the new one
+func TestMangadotRefreshesAnExpiredSession(t *testing.T) {
+	mux := mangadotServer(t)
+	cleared := true
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !cleared {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	overrideBase(t, &mangadotBase, srv.URL)
+
+	renders := 0
+	old := mangadotRender
+	mangadotRender = func(string) error {
+		renders++
+		cleared = true
+		return nil
+	}
+	t.Cleanup(func() { mangadotRender = old })
+
+	m := NewMangadot(&Grabber{URL: srv.URL + "/manga/229", Settings: &Settings{Language: FilterAll}})
+	if _, err := m.FetchTitle(); err != nil {
+		t.Fatalf("FetchTitle() error = %v", err)
+	}
+	cleared = false
+	chapters, errs := m.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatalf("FetchChapters() after expiry errors = %v", errs)
+	}
+	if len(chapters) != 5 {
+		t.Errorf("FetchChapters() after expiry returned %d chapters, want 5", len(chapters))
+	}
+	if renders != 2 {
+		t.Errorf("session rendered %d times, want 2 (the first call and the expiry)", renders)
+	}
 }

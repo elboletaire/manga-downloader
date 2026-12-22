@@ -11,13 +11,27 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/http"
 )
 
 // mangadotBase is the site's base URL, for its API and its images (a var so
 // tests can point it at a local server)
 var mangadotBase = "https://mangadot.net"
+
+// mangadotRender renders a page in the browser, which harvests the Cloudflare
+// clearance into the http session; a var so tests don't start a browser
+var mangadotRender = func(pageURL string) error {
+	_, err := browser.GetHTML(pageURL, `a[href*="/manga/"]`, 0)
+	return err
+}
+
+// Cloudflare's check never passes headless
+func init() {
+	browser.RequireVisible("mangadot.net")
+}
 
 // mangadotSeriesRe matches series URLs like https://mangadot.net/manga/229
 var mangadotSeriesRe = regexp.MustCompile(`(?i)^https?://[^/]+/manga/(\d+)`)
@@ -26,15 +40,23 @@ var mangadotSeriesRe = regexp.MustCompile(`(?i)^https?://[^/]+/manga/(\d+)`)
 // https://mangadot.net/chapter/39688?source=user or /volume/1807006
 var mangadotChapterRe = regexp.MustCompile(`(?i)^https?://[^/]+/(chapter|volume)/(\d+)`)
 
-// Mangadot reads mangadot.net's JSON API: one unauthenticated call lists every
-// release of a series (all languages and groups), and the reader's pages come
-// from the same API, so no browser is needed
+// Mangadot reads mangadot.net's JSON API: one call lists every release of a
+// series (all languages and groups), and the reader's pages come from the same
+// API. The API sits behind Cloudflare, so a browser renders the site first and
+// the calls reuse its clearance over plain HTTP.
 type Mangadot struct {
 	*Grabber
 	title string
 	// languages are the languages of every release the series lists, before
 	// the --language filter
 	languages []string
+
+	// sessionMu guards the session fields below; generation counts the renders
+	sessionMu  sync.Mutex
+	primed     bool
+	generation int
+	// err is the first render's error, returned to every later call
+	err error
 }
 
 // MangadotChapter is a release of a chapter. The site keeps two tables with
@@ -106,7 +128,8 @@ func (m *Mangadot) LinkedID() string {
 	return mangadotSource(m.pastedURL(), match[1]) + ":" + match[2]
 }
 
-// Test returns true if the URL is a mangadot.net series, chapter or volume URL
+// Test returns true if the URL is a mangadot.net series, chapter or volume URL.
+// It matches by domain: the site is browser-gated, so no page is fetched to identify it.
 func (m *Mangadot) Test() (bool, error) {
 	if !hostMatchesDomain(m.URL, "mangadot.net") {
 		return false, nil
@@ -168,7 +191,7 @@ func (m *Mangadot) FetchTitle() (string, error) {
 			Title string `json:"title"`
 		} `json:"manga"`
 	}{}
-	if err := mangadotGet(mangadotBase+"/api/manga/"+id, &res); err != nil {
+	if err := m.get(mangadotBase+"/api/manga/"+id, &res); err != nil {
 		return "", err
 	}
 	if res.Manga.Title == "" {
@@ -193,7 +216,7 @@ func (m *Mangadot) FetchChapters() (chapters Filterables, errs []error) {
 	}
 
 	var rows []mangadotListedChapter
-	if err := mangadotGet(mangadotBase+"/api/manga/"+id+"/chapters/list", &rows); err != nil {
+	if err := m.get(mangadotBase+"/api/manga/"+id+"/chapters/list", &rows); err != nil {
 		errs = append(errs, err)
 		return
 	}
@@ -280,7 +303,7 @@ func (m *Mangadot) pages(source, id string) (*mangadotPages, error) {
 	}
 
 	pages := &mangadotPages{}
-	if err := mangadotGet(mangadotBase+"/api/"+endpoint+"/"+id+"/images", pages); err != nil {
+	if err := m.get(mangadotBase+"/api/"+endpoint+"/"+id+"/images", pages); err != nil {
 		return nil, err
 	}
 
@@ -307,9 +330,70 @@ func mangadotGroups(row mangadotListedChapter) []string {
 	return nil
 }
 
-// mangadotGet decodes the JSON at the URI into v
-func mangadotGet(uri string, v any) error {
-	rbody, err := http.Get(http.RequestParams{URL: uri})
+// get decodes the API's JSON at uri into v over plain HTTP. The session is
+// rendered before the first call, and again when a 403 says the clearance
+// expired in a long run, so the retry reads the new cookies.
+func (m *Mangadot) get(uri string, v any) error {
+	seen, err := m.prime()
+	if err != nil {
+		return err
+	}
+
+	err = mangadotDecode(uri, v)
+	var status *http.StatusError
+	if !errors.As(err, &status) || status.Code != 403 {
+		return err
+	}
+	if err := m.refresh(seen); err != nil {
+		return err
+	}
+
+	return mangadotDecode(uri, v)
+}
+
+// prime renders the session on the first call and returns the generation the
+// call belongs to
+func (m *Mangadot) prime() (int, error) {
+	m.sessionMu.Lock()
+	defer m.sessionMu.Unlock()
+
+	if !m.primed {
+		m.primed = true
+		m.err = mangadotRender(m.primeURL())
+		m.generation++
+	}
+
+	return m.generation, m.err
+}
+
+// refresh renders the session again unless a call already did since seen, so
+// calls that expire together render once
+func (m *Mangadot) refresh(seen int) error {
+	m.sessionMu.Lock()
+	defer m.sessionMu.Unlock()
+
+	if m.err != nil || m.generation != seen {
+		return m.err
+	}
+	m.err = mangadotRender(m.primeURL())
+	m.generation++
+
+	return m.err
+}
+
+// primeURL is the page the session is rendered from: the series page of a
+// series link, else the home page, which is lighter than a chapter's
+func (m *Mangadot) primeURL() string {
+	if mangadotSeriesRe.MatchString(m.URL) {
+		return m.URL
+	}
+	return mangadotBase + "/"
+}
+
+// mangadotDecode GETs uri over plain HTTP and decodes its JSON into v. The API
+// refuses a Referer without the trailing slash.
+func mangadotDecode(uri string, v any) error {
+	rbody, err := http.Get(http.RequestParams{URL: uri, Referer: mangadotBase + "/"})
 	if err != nil {
 		return err
 	}

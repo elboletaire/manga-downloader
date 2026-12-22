@@ -658,7 +658,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangadex.org](https://mangadex.org) | MangaDex | 2026-12-15 |
 | [mangadistrict.com](https://mangadistrict.com) | English, mostly NSFW | 2026-12-15 |
 | [mangadna.com](https://mangadna.com) | English, NSFW | 2026-12-15 |
-| [mangadot.net](https://mangadot.net) | MangaDot, multilingual | 2026-12-15 |
+| [mangadot.net](https://mangadot.net) \* | MangaDot, multilingual | 2026-12-22 |
 | [mangaeclipse.com](https://mangaeclipse.com) | Manga Eclipse | 2026-12-15 |
 | [mangafire.to](https://mangafire.to) \* |  | 2026-12-02 |
 | [mangaforfree.com](https://mangaforfree.com) | English | 2026-12-15 |
