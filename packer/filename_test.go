@@ -450,3 +450,31 @@ func TestSeriesDirnameIsStable(t *testing.T) {
 		}
 	}
 }
+
+func TestOutputNameCutKeepsChaptersApart(t *testing.T) {
+	// the two chapters differ only where the cut falls, so the hash tells them apart
+	series := strings.Repeat("a", 210)
+	const group = " [Some Very Long Scanlation Group Name Team]"
+	first := outputName(FormatCBZ, series+" 1 - Chapter 1"+group)
+	second := outputName(FormatCBZ, series+" 1 - Chapter 2"+group)
+	if first == second {
+		t.Fatalf("chapters 1 and 2 both named %q", first)
+	}
+	for _, name := range []string{first, second} {
+		if len(name) > MaxNameBytes || !utf8.ValidString(name) {
+			t.Errorf("%q: %d bytes, valid %v", name, len(name), utf8.ValidString(name))
+		}
+	}
+	if again := outputName(FormatCBZ, series+" 1 - Chapter 1"+group); again != first {
+		t.Errorf("not deterministic: %q then %q", first, again)
+	}
+}
+
+func TestOutputNameUntitled(t *testing.T) {
+	if got := outputName(FormatCBZ, ""); got != "Untitled.cbz" {
+		t.Errorf("outputName of an empty name = %q, want Untitled.cbz", got)
+	}
+	if got := outputName(FormatRaw, " . "); got != seriesDirnameUntitled {
+		t.Errorf("raw outputName of blank dots = %q, want %q", got, seriesDirnameUntitled)
+	}
+}

@@ -4,6 +4,8 @@ package packer
 
 import (
 	"bytes"
+	"crypto/sha1"
+	"encoding/hex"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -210,7 +212,7 @@ func paddedChapterNumber(number float64) string {
 
 // SanitizeFilename sanitizes a filename: it replaces the characters Windows
 // refuses in a name (and the path separators) with ones it accepts, and the
-// control characters (0x00-0x1F, 0x7F) with "_"
+// control characters with "_"
 func SanitizeFilename(filename string) string {
 	sanitized := strings.Replace(filename, "/", "_", -1)
 	sanitized = strings.Replace(sanitized, "\\", "_", -1)
@@ -222,7 +224,7 @@ func SanitizeFilename(filename string) string {
 	sanitized = strings.Replace(sanitized, "|", "_", -1)
 	sanitized = strings.Replace(sanitized, "*", "_", -1)
 	sanitized = strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f {
+		if strings.ContainsRune(`<>|*`, r) || unicode.IsControl(r) {
 			return '_'
 		}
 		return r
@@ -255,13 +257,7 @@ var windowsReserved = map[string]bool{
 // valid on Windows, macOS, Linux and Android and at most seriesDirnameMax
 // bytes, with no separator, leading dot or trailing dot or space.
 func SeriesDirname(title string) string {
-	name := strings.Map(func(r rune) rune {
-		if strings.ContainsRune(`<>|*`, r) || unicode.IsControl(r) {
-			return '_'
-		}
-		return r
-	}, SanitizeFilename(title))
-
+	name := SanitizeFilename(title)
 	name = strings.TrimRight(name, " .")
 	if strings.HasPrefix(name, ".") {
 		name = "_" + name[1:]
@@ -310,12 +306,15 @@ const nameTail = 40
 // portableName makes name, already through SanitizeFilename, valid on Windows,
 // macOS, Linux and Android (whose shared storage follows FAT's rules):
 //
-//   - a leading dot becomes "_", as Linux, macOS and Android hide dot names
 //   - with trimEnd, trailing spaces and dots go, as Windows and FAT drop them
 //     (only a name without an extension ends there)
-//   - a reserved Windows device name (CON, NUL, COM1, …) gets "_" after its stem
-//   - over maxBytes, the middle is cut and marked "…", keeping the start and
-//     the last nameTail bytes, on rune boundaries
+//   - a leading dot becomes "_", as Linux, macOS and Android hide dot names
+//   - a reserved Windows device name (CON, NUL, COM1, …) gets "_" after its
+//     stem, through unreserved
+//   - an empty name becomes seriesDirnameUntitled
+//   - over maxBytes, the middle is cut and replaced by "…" and the first 8 hex
+//     digits of the name's SHA-1, keeping the start and the last nameTail bytes,
+//     on rune boundaries; the hash keeps names that differ only in the cut apart
 //
 // It's deterministic, so a rerun gives the same name and skip-existing finds it.
 func portableName(name string, maxBytes int, trimEnd bool) string {
@@ -325,16 +324,12 @@ func portableName(name string, maxBytes int, trimEnd bool) string {
 	if strings.HasPrefix(name, ".") {
 		name = "_" + name[1:]
 	}
-	stem := name
-	if i := strings.IndexByte(stem, '.'); i >= 0 {
-		stem = stem[:i]
-	}
-	if windowsReserved[strings.ToUpper(strings.TrimRight(stem, " "))] {
-		// after the stem, as Windows reads "CON.x_" as CON too
-		name = stem + "_" + name[len(stem):]
+	if name = unreserved(name); name == "" {
+		return seriesDirnameUntitled
 	}
 	if len(name) > maxBytes {
-		const mark = "…"
+		sum := sha1.Sum([]byte(name))
+		mark := "…" + hex.EncodeToString(sum[:])[:8]
 		tail := name[len(name)-nameTail:]
 		for !utf8.ValidString(tail) {
 			tail = tail[1:]
