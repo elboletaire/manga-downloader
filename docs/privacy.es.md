@@ -33,8 +33,7 @@ conexiones con su fabricante. No se envía nada al proyecto. Las apps móviles n
 estos sitios.
 
 En el caso de MANGA Plus, la primera vez que hace falta, la app registra un dispositivo en la
-API de MANGA Plus. El identificador del dispositivo es un valor aleatorio, un MD5 de 8 bytes
-aleatorios generado en tu dispositivo, que no está ligado a su hardware. MANGA Plus devuelve
+API de MANGA Plus. El identificador del dispositivo es un valor aleatorio generado en tu dispositivo, que no está ligado a su hardware. MANGA Plus devuelve
 un secreto para ese dispositivo, que la app guarda en la carpeta de configuración de tu usuario, donde las
 siguientes ejecuciones lo reutilizan.
 
@@ -70,9 +69,7 @@ guarda la dirección IP. El hash se calcula con una clave aleatoria que se susti
 de cada mes (UTC) y se borra entonces, así que los hashes de meses distintos no pueden
 relacionarse. Cuando desaparece la clave de un mes, sus hashes no pueden vincularse a una
 persona ni a un dispositivo, así que no hay nada que encontrar, borrar ni entregar. Con una salvedad:
-la base de datos que guarda la clave conserva copias de seguridad de un momento concreto
-durante unos 30 días, así que el titular de la cuenta del proyecto podría restaurar una clave
-borrada en ese plazo. Analytics Engine conserva los puntos de datos durante tres meses, y
+las copias de seguridad de la clave duran unos 30 días más. Analytics Engine conserva los puntos de datos durante tres meses, y
 después Cloudflare los borra.
 
 Una vez al día, una tarea del repositorio del proyecto lee esos puntos de datos y publica
@@ -108,11 +105,11 @@ Obtainium), o actualizarás la app de iOS con AltStore o SideStore.
 
 La web mangadownloader.cat es independiente de las apps:
 
-- Está alojada en GitHub Pages y se sirve a través de Cloudflare. Ambos reciben tu dirección IP y los datos de la petición como cualquier servidor web, según la política de privacidad de Cloudflare y la de GitHub. Un Worker de Cloudflare redirige la dirección raíz del sitio a la página en tu idioma. Para eso solo lee la cookie `md_lang` y la cabecera `Accept-Language` de tu navegador, y no guarda nada.
+- Está alojada en GitHub Pages y se sirve a través de Cloudflare. Ambos reciben tu dirección IP y los datos de la petición como cualquier servidor web, según la política de privacidad de Cloudflare y la de GitHub.
 - Cuando se publique la app de iOS, AltStore y SideStore, si los usas para instalarla, descargan de mangadownloader.cat el archivo de fuente de la app, `altstore.json`. GitHub Pages recibe tu dirección IP en esa petición, y esas apps tienen sus propias políticas de privacidad.
 - Su código pide a la API de GitHub la última versión, así que GitHub recibe también tu dirección IP en esa petición. La respuesta se guarda un rato en el almacenamiento de sesión de tu navegador.
 - Guarda tu tema elegido en el almacenamiento local de tu navegador, y el idioma que eliges en la cabecera en una cookie, `md_lang`, que dura un año. Solo sirven para que el sitio los recuerde. No usa ninguna otra cookie.
-- Usa PostHog para analíticas sin cookies. PostHog trata los datos para el proyecto. Registra las vistas de página y las salidas de página, con la dirección de la página, la página desde la que llegas y los datos del navegador y del dispositivo. La captura automática, las grabaciones de sesiones y las encuestas están desactivadas, y no se crean perfiles de persona. Los eventos pasan por `p.mangadownloader.cat`, el proxy gestionado de PostHog, que funciona sobre Cloudflare, hasta PostHog Cloud EU, alojado en Fráncfort. PostHog ve tu dirección IP y puede deducir de ella una ubicación aproximada. Conserva los eventos durante el plazo de retención fijado en la cuenta de PostHog del proyecto. No hay banner de consentimiento, porque las analíticas no guardan nada en tu dispositivo.
+- Usa PostHog para analíticas sin cookies. PostHog trata los datos para el proyecto. Registra las vistas de página y las salidas de página, con la dirección de la página, la página desde la que llegas y los datos del navegador y del dispositivo. La captura automática, las grabaciones de sesiones y las encuestas están desactivadas, y no se crean perfiles de persona. Los eventos se guardan en la UE. PostHog ve tu dirección IP y puede deducir de ella una ubicación aproximada. Conserva los eventos durante el plazo de retención fijado en la cuenta de PostHog del proyecto. No hay banner de consentimiento, porque las analíticas no guardan nada en tu dispositivo.
 - Las páginas del manual y de la política de privacidad no cargan PostHog.
 
 ## Base jurídica y transferencias
@@ -141,8 +138,7 @@ Las apps no recogen datos de nadie a sabiendas, incluidos los menores. No piden 
 
 ## Contacto
 
-Para preguntas privadas, escribe a [hello@mangadownloader.cat](mailto:hello@mangadownloader.cat). El correo enviado a esa
-dirección lo encamina Cloudflare (Email Routing) hasta el buzón del mantenedor. Para problemas y preguntas públicas,
+Para preguntas privadas, escribe a [hello@mangadownloader.cat](mailto:hello@mangadownloader.cat). Para problemas y preguntas públicas,
 abre una incidencia en [GitHub](https://github.com/elboletaire/manga-downloader/issues).
 
 ## Cambios
