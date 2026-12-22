@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -154,6 +155,28 @@ const (
 
 // transport is shared by every request, so connections are pooled across them
 var transport = newTransport()
+
+// http1Transport serves the hosts in http1Hosts, which cut HTTP/2 downloads short
+var (
+	http1Transport = newHTTP1Transport()
+	http1Hosts     sync.Map
+)
+
+// UseHTTP1 sends the host's next requests over HTTP/1.1, until the program ends
+func UseHTTP1(rawURL string) {
+	if u, err := url.Parse(rawURL); err == nil {
+		http1Hosts.Store(u.Host, true)
+	}
+}
+
+func newHTTP1Transport() *http.Transport {
+	t := newTransport()
+	t.ForceAttemptHTTP2 = false
+	t.HTTP2 = nil
+	t.Protocols = new(http.Protocols)
+	t.Protocols.SetHTTP1(true)
+	return t
+}
 
 // newTransport returns the transport requests go through, with the timeouts
 // above. ForceAttemptHTTP2 keeps HTTP/2, which a custom dialer would disable.
@@ -322,10 +345,6 @@ func collectCookies(resp *http.Response, host string) {
 // server-requested delay (Retry-After). The request is built fresh on every
 // call so the body reader is never exhausted across retries.
 func doRequest(t string, params Params) (body io.ReadCloser, header http.Header, finalURL string, retryAfter time.Duration, retryable bool, err error) {
-	tr := roundTripper
-	if tr == nil {
-		tr = transport
-	}
 	rp, _ := params.(RequestParams)
 
 	var reqBody io.Reader
@@ -339,6 +358,13 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 	if err != nil {
 		// malformed URL: never going to succeed
 		return nil, nil, "", 0, false, err
+	}
+	tr := roundTripper
+	if tr == nil {
+		tr = transport
+		if _, ok := http1Hosts.Load(req.URL.Host); ok {
+			tr = http1Transport
+		}
 	}
 	req.Header.Set("User-Agent", sessionUserAgent(UserAgent))
 	if cookies := sessionCookies(req.URL.Hostname()); cookies != "" {

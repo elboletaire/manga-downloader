@@ -333,7 +333,6 @@ grabber: \
 	grabber/hanamiheaven \
 	grabber/hanayume \
 	grabber/hanmokkuscan \
-	grabber/harmonyscan \
 	grabber/hayacomic \
 	grabber/heavenlydelusion \
 	grabber/heavenmanga \
@@ -820,8 +819,6 @@ grabber/apollcomics:
 	go run . https://apollcomics.es/manga/las-manos-sanadoras-del-doctor/ 40-41
 grabber/fbsquadx:
 	go run . https://squadxfbs.com/manga/minmotion-syndrome/ 60-61
-grabber/kombatch:
-	go run . https://kombatch.cc/manga/secret-class/ 318-319
 grabber/mundomanhwa:
 	go run . https://mundomanhwa.com/manga/primavera-para-blossom/ 28-29
 
@@ -994,7 +991,7 @@ grabber/submanhwa:
 	go run . https://submanhwa.com/serie/el-mesias-y-sus-seguidoras-sin-censura 1
 
 grabber/lelscans:
-	go run . https://lelscan.net/lecture-en-ligne-one-piece 1100
+	go run . https://lelscan.net/one-piece/ 1100
 
 grabber/guya:
 	go run . https://guya.moe/read/manga/Kaguya-Wants-To-Be-Confessed-To/ 281
@@ -1329,7 +1326,7 @@ grabber/zenko:
 grabber/zinmanga:
 	go run . https://www.zinmanga.net/manga/academy-idolmaster-gold-rush 12
 
-# adonisfansub, nyraxmanga and rackusreads run the themesia theme. nyraxmanga
+# nyraxmanga and rackusreads run the themesia theme. nyraxmanga
 # marks paid chapters with a PLUS badge: chapters 116-122 of this series are
 # (the CLI leaves them out), so 110 is a free one
 grabber/adonisfansub:
@@ -1348,12 +1345,9 @@ grabber/ruyamanga2:
 	go run . https://www.ruyamanga2.com/manga/felaket-buyucusu/ 70
 grabber/natsuone:
 	go run . https://natsu.one/manga/ao-ashi/ 400
-# FoOlSlide readers. Lilyreader restarts the chapter numbers in every volume
-# of the long series, so this smaller one has unique numbers
+# FoOlSlide reader: this series has unique chapter numbers
 grabber/noranofansub:
 	go run . https://www.noranofansub.com/lector/series/your-royal-highness-is-happy/ 38
-grabber/smuglo:
-	go run . https://manga.smuglo.li/series/aikatsu-secret-story/ 4
 
 # Madara sites matched by the generic Tcb grabber (same ajax/chapters endpoint)
 grabber/lovesjane:
@@ -1417,7 +1411,7 @@ grabber/komikdewasamom:
 grabber/komiktap:
 	go run . https://komiktap.info/manga/inaka-no-inshuu-tanemomi-sama/ 4
 grabber/lianscans:
-	go run . https://www.lianscans.com/manga/tada-de-wa-dakaremasen/ 61
+	go run . https://www.lianscans.com/manga/ami-chan-no-nikki/ 4
 grabber/doujin69:
 	go run . https://doujin69.com/doujin/secret-class/ 319
 grabber/doujinmoon:
@@ -1451,6 +1445,7 @@ grabber/html: \
 	grabber/arenascan \
 	grabber/artlapsa \
 	grabber/asialotuss \
+	grabber/asmori \
 	grabber/asterscans \
 	grabber/asura \
 	grabber/athreascans \
@@ -1500,14 +1495,12 @@ grabber/html: \
 	grabber/hirayareads \
 	grabber/hotcabaretscan \
 	grabber/inumanga \
-	grabber/izanamiscans \
 	grabber/kanzenin \
 	grabber/kensscan \
 	grabber/kewnscans \
 	grabber/kingofshojo \
 	grabber/kiryuu \
 	grabber/kitsunedawn \
-	grabber/kombatch \
 	grabber/komikdewasa \
 	grabber/komikdewasamom \
 	grabber/komikindo \
@@ -1637,7 +1630,6 @@ grabber/html: \
 	grabber/silentquill \
 	grabber/singmanga \
 	grabber/slowmanga \
-	grabber/smuglo \
 	grabber/speedmanga \
 	grabber/springtoons \
 	grabber/sxfmanga \
@@ -1842,7 +1834,7 @@ grabber/thunderscans:
 grabber/webtoons:
 	go run . 'https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95' 2
 grabber/webtoonoku:
-	go run . https://webtoonoku.org/manhwa/martial-peak/ 1
+	go run . https://webtoonoku.org/manhwa/dusman-ulkenin-prensi/ 37
 # former diamondfansub.com (which redirects here): Madara under /seri/, matched by
 # the generic Tcb grabber
 grabber/webtoonia:
@@ -1857,7 +1849,7 @@ grabber/writerscans:
 # note: chapters get locked behind a coin/early-access paywall right after
 # release; pick a chapter a few behind the latest one to keep it free
 grabber/mistscans:
-	go run . https://mistscans.com/series/i-was-thrown-into-an-unfamiliar-manga/ 33
+	go run . https://mistscans.to/series/i-was-thrown-into-an-unfamiliar-manga/ 33
 
 # PlainHTML selector entries, no code: Madara, manhwaonline, Turkish and themesia markup
 grabber/afroditscans:
@@ -1918,8 +1910,6 @@ grabber/hanamiheaven:
 	go run . https://hanamiheaven.org/manga/210/ 52
 grabber/hanayume:
 	go run . https://hanayume.com/series/18c2f6615601e 1
-grabber/harmonyscan:
-	go run . https://harmony-scan.fr/manga/shijou-saikyou-no-mahou-kenshi-f-rank-boukensha-ni-tensei-suru/ 31
 grabber/hayacomic:
 	go run . https://hayacomic.jp/series/5f62ae8f75f3b 0
 grabber/hentaiscantrad:
@@ -2097,8 +2087,8 @@ grabber/hotcabaretscan:
 	go run . https://hotcabaretscan.com/manga/wild-lilies-and-violets/ 16
 grabber/inumanga:
 	go run . https://www.inu-manga.net/manga/in-this-life-i-will-be-the-lord/ 107
-grabber/izanamiscans:
-	go run . https://izanamiscans.my.id/manga/it-all-starts-with-trillions-of-nether-currency/ 138
+grabber/asmori:
+	go run . https://asmori.my.id/komik/it-all-starts-with-trillions-of-nether-currency/ 138
 grabber/kanzenin:
 	go run . https://kanzenin.info/manga/dakaretagari-no-tsuma-onna-tachi/ 12
 grabber/kewnscans:
@@ -2172,7 +2162,7 @@ grabber/shijiescans:
 grabber/singmanga:
 	go run . https://www.sing-manga.com/manga/your-throne/ 129
 grabber/slowmanga:
-	go run . https://www.slowmanga.net/manga/eternally-regressing-knight/ 108
+	go run . https://www.slowmanga.net/manga/death-speed/ 20
 grabber/speedmanga:
 	go run . https://speed-manga.com/manga/the-eternal-supreme/ 257
 grabber/tanukimanga:
@@ -2230,7 +2220,7 @@ grabber/galaxscanlator:
 	go run . https://galaxscanlator.blogspot.com/2024/01/savage-hero.html 30
 
 grabber/ichithewitch:
-	go run . https://ichi-the-witch.com/ 33
+	go run . https://ww2.readichithewitch.com/manga/ichi-the-witch/ 33
 
 grabber/kaijunochapter:
 	go run . https://kaijunochapter.com/ 61
