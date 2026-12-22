@@ -15,7 +15,7 @@ const root = process.env.REPO ?? path.resolve(here, '../../..')
 // the system bars the app pads for (--inset-*, what native code sets on a real phone).
 const PHONES = [
   { id: 'ios', query: 'platform=ios&scenario=loaded', width: 393, height: 852, top: 54, bottom: 30 },
-  { id: 'android', query: 'platform=android&scenario=done', width: 412, height: 915, top: 40, bottom: 22 },
+  { id: 'android', query: 'platform=android&scenario=done&chapters=12', width: 412, height: 915, top: 40, bottom: 22 },
 ]
 const CANVAS = { width: 1000, height: 1040 } // frame.html's page
 const README = { name: '21-mobile', width: 1600, quality: 90 }

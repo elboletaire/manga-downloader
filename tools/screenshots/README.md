@@ -120,7 +120,7 @@ select that `shot-select.sh` clicks is positioned the same way, so check its
 `21-mobile` in the README and `docs/app.md`, and `mobile` on the website, is one
 picture of two phones: an iPhone-like one with the chapter list
 (`platform=ios&scenario=loaded`) and an Android-like one with a finished run
-(`platform=android&scenario=done`). `mobile/capture.mjs` takes it with headless
+(`platform=android&scenario=done&chapters=12`). `mobile/capture.mjs` takes it with headless
 Chrome, from the frontend's mock in a browser: no window, no ImageMagick and no
 npm dependency, so the screen can be locked.
 
