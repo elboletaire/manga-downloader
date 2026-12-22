@@ -12,6 +12,7 @@ import (
 	"sync"
 	"unicode"
 
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/downloader"
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/packer"
@@ -139,6 +140,18 @@ var ErrEmptyVolume = errors.New("none of its chapters could be downloaded")
 // ErrLocked is the FetchFailed error of a chapter the listing marks as locked.
 // It's reported without fetching the chapter, as a reader of it gets no pages
 var ErrLocked = errors.New("locked chapter")
+
+// ErrChecksUnsolved is the FetchFailed error of a chapter left in a run after
+// the browser check went unsolved several times in a row: it's reported
+// without fetching it, so no further window is opened
+var ErrChecksUnsolved = errors.New("not fetched: the browser check wasn't solved several times in a row")
+
+// checksGaveUp and resetChecks are browser.GaveUp and browser.ResetChecks; vars
+// so the tests can stub them
+var (
+	checksGaveUp = browser.GaveUp
+	resetChecks  = browser.ResetChecks
+)
 
 // ErrSkippedVolume is the VolumePacked error of a volume whose chapters were
 // all skipped by --skip-pages: there's nothing to pack, and nothing failed
@@ -315,6 +328,9 @@ func (s *Series) download(ctx context.Context, chapters grabber.Filterables, ski
 	if ev == nil {
 		ev = NoEvents{}
 	}
+	// the unsolved browser checks count per series, so a library run's next
+	// series tries again
+	resetChecks()
 	// settings are read once, here, rather than from the goroutines below
 	bundle := s.settings.Bundle
 	outDir := s.Dir()
@@ -422,6 +438,9 @@ func (s *Series) download(ctx context.Context, chapters grabber.Filterables, ski
 			if err := ctx.Err(); err != nil {
 				return "", err
 			}
+			if checksGaveUp() {
+				break
+			}
 			if grabber.LockedOf(chap) {
 				continue
 			}
@@ -477,7 +496,11 @@ loop:
 		// download concurrently
 		var chapter *grabber.Chapter
 		var err error
-		if !grabber.LockedOf(chap) {
+		switch {
+		case grabber.LockedOf(chap):
+		case checksGaveUp():
+			err = ErrChecksUnsolved
+		default:
 			ev.Fetching(chap)
 			chapter, err = s.Site.FetchChapter(chap)
 		}

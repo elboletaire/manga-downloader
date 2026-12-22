@@ -194,6 +194,7 @@ type Listing struct {
 // Fetch fetches the title and the chapter list of an identified site: the part
 // of Open that needs the site. Its errors are Open's.
 func Fetch(site grabber.Site) (*Listing, error) {
+	resetChecks()
 	title, err := site.FetchTitle()
 	if err != nil {
 		return nil, &TitleError{Err: err}

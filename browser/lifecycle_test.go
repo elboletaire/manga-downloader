@@ -101,8 +101,10 @@ func withFake(t *testing.T) (*fakeBrowser, func() []string) {
 		hostsMu.Unlock()
 	}
 	resetHosts()
+	ResetChecks()
 	t.Cleanup(func() {
 		Close()
+		ResetChecks()
 		launch = prev
 		notice.SetHandler(nil)
 		SetAttentionHandler(nil)
@@ -715,4 +717,86 @@ func TestNeedsPersonMessageReadsInOneLine(t *testing.T) {
 		t.Fatalf("got %q, want a one-line error", err)
 	}
 	t.Log(err)
+}
+
+func TestThreeUnsolvedHeadedChecksGiveUp(t *testing.T) {
+	_, notices := withFake(t)
+	SetVisible(true)
+
+	for i := range 2 {
+		if err := run(challenge); err == nil {
+			t.Fatalf("check %d: got no error", i+1)
+		}
+		if GaveUp() {
+			t.Fatalf("gave up after %d unsolved checks, want 3", i+1)
+		}
+	}
+	if err := run(challenge); err == nil {
+		t.Fatal("check 3: got no error")
+	}
+	if !GaveUp() {
+		t.Fatal("did not give up after 3 unsolved checks")
+	}
+	if !hasNotice(notices(), "wasn't solved 3 times in a row") {
+		t.Errorf("no notice that the checks gave up: %q", notices())
+	}
+}
+
+func TestSolvedCheckResetsUnsolvedCount(t *testing.T) {
+	withFake(t)
+	SetVisible(true)
+
+	run(challenge)
+	run(challenge)
+	if err := run(ok); err != nil {
+		t.Fatal(err)
+	}
+	run(challenge)
+	run(challenge)
+	if GaveUp() {
+		t.Fatal("gave up, though a solved check reset the count")
+	}
+}
+
+func TestHeadlessChecksDontCountUnsolved(t *testing.T) {
+	withFake(t)
+	SetVisible(false)
+	SetNoWindow(true)
+	defer SetNoWindow(false)
+
+	for range 3 {
+		run(challenge)
+	}
+	if GaveUp() {
+		t.Fatal("a check without a window counted as unsolved")
+	}
+}
+
+func TestClosedWindowCountsAsUnsolved(t *testing.T) {
+	f, _ := withFake(t)
+	SetVisible(true)
+
+	for range 3 {
+		run(func(ctx context.Context, _ hooks) error {
+			f.cancels[len(f.cancels)-1]()
+			<-ctx.Done()
+			return &challengeError{url: "https://www.example.com/series/1", selector: "#list"}
+		})
+	}
+	if !GaveUp() {
+		t.Fatal("three closed windows did not count as unsolved")
+	}
+}
+
+func TestResetChecksClearsTheCount(t *testing.T) {
+	withFake(t)
+	SetVisible(true)
+
+	for range 3 {
+		run(challenge)
+	}
+	ResetChecks()
+	if GaveUp() {
+		t.Fatal("ResetChecks left the count")
+	}
 }
