@@ -42,9 +42,8 @@ var mangadotSeriesRe = regexp.MustCompile(`(?i)^https?://[^/]+/manga/(\d+)`)
 var mangadotChapterRe = regexp.MustCompile(`(?i)^https?://[^/]+/(chapter|volume)/(\d+)`)
 
 // Mangadot reads mangadot.net's JSON API: one call lists every release of a
-// series (all languages and groups), and the reader's pages come from the same
-// API. The API only needs a Referer, but the images need the browser's
-// clearance, so a chapter renders the site first (see FetchChapter).
+// series, and another its pages. The API only needs a Referer, but the images
+// need the browser's clearance (see FetchChapter).
 type Mangadot struct {
 	*Grabber
 	title string
@@ -301,6 +300,8 @@ func (m *Mangadot) FetchChapter(f Filterable) (*Chapter, error) {
 		})
 	}
 
+	// The downloader fetches this image again: the probe is what notices that a
+	// long run's clearance expired.
 	first := chapter.Pages[0].URL
 	if err := m.retry(func() error { return mangadotProbe(first) }); err != nil {
 		return nil, err
