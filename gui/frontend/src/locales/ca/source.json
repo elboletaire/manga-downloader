@@ -26,6 +26,7 @@
   "history": {
     "dropdown": "Sèries anteriors",
     "title": "Sèries anteriors",
-    "noMatch": "Cap sèrie anterior no coincideix."
+    "noMatch": "Cap sèrie anterior no coincideix.",
+    "empty": "Encara no hi ha sèries anteriors. Les que carreguis apareixeran aquí."
   }
 }

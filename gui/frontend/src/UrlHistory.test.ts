@@ -1,5 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { filterHistory, historyDate, historyStep } from './UrlHistory';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { createMockApi } from './mock';
+import {
+  URL_HISTORY_ID,
+  UrlHistoryList,
+  filterHistory,
+  historyDate,
+  historyStep,
+  inUrlBox,
+  latestOnly,
+  type UrlHistory,
+} from './UrlHistory';
 import type { HistoryItem } from './types';
 
 const items: HistoryItem[] = [
@@ -43,5 +55,70 @@ describe('historyDate', () => {
     expect(historyDate('2026-11-29T12:00:00Z', 'en')).toBe('Nov 29, 2026');
     expect(historyDate('2026-11-29T12:00:00Z', 'ja')).toBe('2026/11/29');
     expect(historyDate('not a date', 'en')).toBe('');
+  });
+});
+
+describe('latestOnly', () => {
+  it('drops a read that a close or a newer read overtook', () => {
+    const reads = latestOnly();
+    const first = reads.start();
+    expect(first()).toBe(true);
+    const second = reads.start();
+    expect([first(), second()]).toEqual([false, true]);
+    reads.cancel();
+    expect(second()).toBe(false);
+  });
+});
+
+describe('inUrlBox', () => {
+  it('tells a press in the URL box from one outside it', () => {
+    const closest = vi.fn((selector: string) => (selector === '.url-box' ? {} : null));
+    expect(inUrlBox({ closest } as unknown as EventTarget)).toBe(true);
+    expect(inUrlBox({ closest: () => null } as unknown as EventTarget)).toBe(false);
+    expect(inUrlBox(null)).toBe(false);
+  });
+});
+
+describe('UrlHistoryList', () => {
+  const render = (patch: Partial<UrlHistory>) => {
+    const history: UrlHistory = {
+      open: true,
+      empty: false,
+      shown: items,
+      active: -1,
+      toggle: () => {},
+      close: () => {},
+      typed: () => {},
+      onKeyDown: () => false,
+      pick: () => {},
+      ...patch,
+    };
+    return renderToStaticMarkup(createElement(UrlHistoryList, { history }));
+  };
+
+  it('keeps the id the field points at, with entries or without', () => {
+    for (const patch of [{}, { shown: [] }]) {
+      expect(render(patch)).toContain(`id="${URL_HISTORY_ID}"`);
+    }
+  });
+
+  it('tells an empty history from a filter that matches nothing', () => {
+    expect(render({ shown: [], empty: true })).toContain('No past series yet.');
+    expect(render({ shown: [] })).toContain('No past series match.');
+  });
+
+  it('shows the URL of an untitled entry once', () => {
+    const url = 'https://example.com/manga/untitled';
+    const html = render({ shown: [{ title: '', url, date: '2026-11-29T18:00:00Z' }] });
+    expect(html.split(url)).toHaveLength(2);
+  });
+});
+
+describe("the mock's history", () => {
+  it('has enough entries to scroll, one untitled, and none with &nohistory', async () => {
+    const all = await createMockApi().history();
+    expect(all.length).toBeGreaterThanOrEqual(8);
+    expect(all.filter((i) => i.title === '')).toHaveLength(1);
+    expect(await createMockApi({ noHistory: true }).history()).toEqual([]);
   });
 });

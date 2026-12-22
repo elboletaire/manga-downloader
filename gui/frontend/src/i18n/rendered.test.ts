@@ -454,6 +454,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
         createElement(UrlHistoryButton, { history: openHistory }),
         createElement(UrlHistoryList, { history: openHistory }),
         createElement(UrlHistoryList, { history: { ...openHistory, shown: [] } }),
+        createElement(UrlHistoryList, { history: { ...openHistory, shown: [], empty: true } }),
       ),
     },
   ];
@@ -487,6 +488,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
 /** The URL box's drop-down, open on two past series */
 const openHistory: UrlHistory = {
   open: true,
+  empty: false,
   shown: [
     { title: 'One Piece', url: 'https://example.com/op', date: '2026-11-29T18:00:00Z' },
     { title: 'Vinland Saga', url: 'https://example.com/vs', date: '2026-11-27T09:30:00Z' },

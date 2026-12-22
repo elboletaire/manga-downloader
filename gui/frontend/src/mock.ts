@@ -27,6 +27,7 @@
 // fetching), &epub starts the output as EPUB, &prompt
 // (with update) makes the update one-click and opens its prompt on load, &shot
 // uses production release versions and a macOS output path (for screenshots),
+// &nohistory empties the URL box's history, which otherwise lists ten past series,
 // &nosimple turns the simpleStart pref off (an empty window opens on the full view),
 // &startlibrary turns the startOnLibrary pref on (a fresh launch opens on the Library),
 // and VITE_MOCK=1 at build time includes the mock in production builds (e.g.
@@ -67,6 +68,7 @@ import type { Api, Unsubscribe } from './api';
 import { createT, LANGS, resolveLanguage, type Lang, type LangPref, type Vars } from './i18n';
 import type {
   Chapter,
+  HistoryItem,
   FilterChoice,
   Job,
   Library,
@@ -191,6 +193,8 @@ export interface MockSetup {
   locked: boolean;
   /** Use production release versions and a macOS output path (for screenshots) */
   shot: boolean;
+  /** The URL box's history is empty */
+  noHistory: boolean;
   /** Chapter rows start fetching their page list before they download */
   fetching: boolean;
   /** Start with EPUB as the output format */
@@ -264,6 +268,27 @@ const chaptersText = (n: number) => (n === 1 ? '1 chapter' : `${n} chapters`);
 
 const MOCK_ALERT = msgOf('browser.alertNamed', { browser: 'Brave', host: 'check.example.com' });
 
+// fixed, so screenshots don't change from day to day; one long title, one entry without
+const MOCK_HISTORY: HistoryItem[] = [
+  ['One Piece', 'one-piece'],
+  ['Vinland Saga', 'vinland-saga'],
+  [
+    'That Time I Got Reincarnated as a Slime: The Ways of the Monster Nation, Official Side Story Collection',
+    'slime-side-stories',
+  ],
+  ['', 'untitled-series-4821'],
+  ['Frieren: Beyond Journey’s End', 'frieren'],
+  ['Chainsaw Man', 'chainsaw-man'],
+  ['Spy × Family', 'spy-family'],
+  ['Dandadan', 'dandadan'],
+  ['Blue Period', 'blue-period'],
+  ['Witch Hat Atelier', 'witch-hat-atelier'],
+].map(([title, slug], i) => ({
+  title,
+  url: `https://example.com/manga/${slug}`,
+  date: new Date(Date.UTC(2026, 10, 29 - i * 2, 18)).toISOString(),
+}));
+
 const REPO = 'https://github.com/elboletaire/manga-downloader';
 const RELEASE_VERSION_DEV = 'v1.12.0';
 const RELEASE_VERSION_SHOT = 'v27.0.0';
@@ -311,6 +336,7 @@ export function mockSetupFrom(search: string): MockSetup {
     exists: params.has('exists'),
     locked: params.has('locked'),
     shot: params.has('shot'),
+    noHistory: params.has('nohistory'),
     fetching: params.has('fetching'),
     epub: params.has('epub'),
     prompt: params.has('prompt'),
@@ -486,6 +512,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     exists,
     locked,
     shot,
+    noHistory,
     fetching,
     epub,
     prompt,
@@ -505,6 +532,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     exists: false,
     locked: false,
     shot: false,
+    noHistory: false,
     fetching: false,
     epub: false,
     prompt: false,
@@ -1616,12 +1644,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     async chooseLibraryFolder() {
       return changeLibrary((library) => setDefaultOf(library, 'output-dir', '/Users/reader/Comics', LIBRARY_BASELINE));
     },
-    // a fixed history, so screenshots don't change from day to day
     async history() {
-      return [
-        { title: 'One Piece', url: 'https://example.com/manga/one-piece', date: '2026-11-29T18:00:00Z' },
-        { title: 'Vinland Saga', url: 'https://example.com/manga/vinland-saga', date: '2026-11-27T09:30:00Z' },
-      ];
+      return noHistory ? [] : structuredClone(MOCK_HISTORY);
     },
     async cancel() {
       if (!running || cancelling) {

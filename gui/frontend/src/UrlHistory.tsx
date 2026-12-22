@@ -1,10 +1,10 @@
 // The history drop-down of the URL box: the series loaded before
 // (history.json, newest first) under the field, each with its title, URL and
 // date. The arrow button or ↓ in the field opens it; once open, typing filters
-// it by title or URL, ↑/↓ move, Enter picks and Esc closes. Picking fills the
-// field and loads the series, as a paste does.
+// it by title or URL, ↑/↓ move, Enter picks, and Esc or a press outside closes.
+// Picking fills the field and loads the series, as a paste does.
 
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useI18n } from './i18n/react';
 import { ChevronIcon } from './icons';
 import type { HistoryItem } from './types';
@@ -38,8 +38,29 @@ export function historyStep(key: string, open: boolean, active: number, count: n
   return { do: 'none' };
 }
 
+/** A read of the history that a close, or a newer read, leaves stale: start() tells whether it still counts */
+export function latestOnly() {
+  let last = 0;
+  return {
+    start: () => {
+      const mine = ++last;
+      return () => mine === last;
+    },
+    cancel: () => {
+      last++;
+    },
+  };
+}
+
+/** Whether a press landed in the URL box, which holds the field, its buttons and the list */
+export function inUrlBox(target: EventTarget | null): boolean {
+  return (target as Partial<Element> | null)?.closest?.('.url-box') != null;
+}
+
 export interface UrlHistory {
   open: boolean;
+  /** No series was ever loaded, as opposed to none matching what was typed */
+  empty: boolean;
   /** The entries shown: the history filtered by what was typed since it opened */
   shown: HistoryItem[];
   /** The highlighted entry of shown, -1 for none */
@@ -53,16 +74,27 @@ export interface UrlHistory {
   pick: (item: HistoryItem) => void;
 }
 
-export function useUrlHistory(load: () => Promise<HistoryItem[]>, onPick: (url: string) => void): UrlHistory {
+export function useUrlHistory(
+  load: () => Promise<HistoryItem[]>,
+  onPick: (url: string) => void,
+  { input, busy }: { input: RefObject<HTMLInputElement | null>; busy: boolean },
+): UrlHistory {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
+  const [reads] = useState(latestOnly);
   const shown = filterHistory(items, query);
 
   const show = () => {
+    // selected, so the first key replaces the URL and filters; the arrow button
+    // gets the field the focus, for the keys to work
+    input.current?.focus();
+    input.current?.select();
+    const current = reads.start();
     load()
       .then((list) => {
+        if (!current()) return;
         setItems(list);
         setQuery('');
         setActive(-1);
@@ -71,9 +103,22 @@ export function useUrlHistory(load: () => Promise<HistoryItem[]>, onPick: (url: 
       .catch(() => undefined);
   };
   const close = () => {
+    reads.cancel();
     setOpen(false);
     setActive(-1);
   };
+  // a load started another way (a paste, Enter, a filter) leaves no list behind
+  useEffect(() => {
+    if (busy) close();
+  }, [busy]);
+  useEffect(() => {
+    if (!open) return;
+    const press = (e: PointerEvent) => {
+      if (!inUrlBox(e.target)) close();
+    };
+    document.addEventListener('pointerdown', press, true);
+    return () => document.removeEventListener('pointerdown', press, true);
+  }, [open]);
   const pick = (item: HistoryItem) => {
     close();
     onPick(item.url);
@@ -81,6 +126,7 @@ export function useUrlHistory(load: () => Promise<HistoryItem[]>, onPick: (url: 
 
   return {
     open,
+    empty: items.length === 0,
     shown,
     active,
     toggle: () => (open ? close() : show()),
@@ -144,14 +190,21 @@ export function historyDate(date: string, lang: string): string {
 /** The list under the URL box, while it's open */
 export function UrlHistoryList({ history }: { history: UrlHistory }) {
   const { t, lang } = useI18n();
+  useEffect(() => {
+    if (history.open && history.active >= 0) {
+      document.getElementById(`${URL_HISTORY_ID}-${history.active}`)?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [history.open, history.active]);
   if (!history.open) return null;
   return (
     // a press in the list keeps the focus in the field
-    <div className="url-history" onMouseDown={(e) => e.preventDefault()}>
+    <div id={URL_HISTORY_ID} className="url-history" onMouseDown={(e) => e.preventDefault()}>
       {history.shown.length === 0 ? (
-        <p className="url-history-empty muted small">{t('source.history.noMatch')}</p>
+        <p className="url-history-empty muted small" role="status">
+          {history.empty ? t('source.history.empty') : t('source.history.noMatch')}
+        </p>
       ) : (
-        <ul id={URL_HISTORY_ID} role="listbox" aria-label={t('source.history.title')}>
+        <ul role="listbox" aria-label={t('source.history.title')}>
           {history.shown.map((item, i) => (
             <li
               key={item.url}
@@ -163,7 +216,7 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
             >
               <span className="url-history-title">{item.title || item.url}</span>
               <span className="url-history-date muted small">{historyDate(item.date, lang)}</span>
-              <span className="url-history-url muted small">{item.url}</span>
+              {item.title !== '' && <span className="url-history-url muted small">{item.url}</span>}
             </li>
           ))}
         </ul>

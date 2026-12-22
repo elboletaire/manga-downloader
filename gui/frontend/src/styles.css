@@ -416,6 +416,11 @@ code,
   list-style: none;
 }
 
+/* the simple view's box sits mid window, so only the room under it is left */
+.source.simple .url-history ul {
+  max-height: min(360px, calc(50vh - 70px));
+}
+
 .url-history-item {
   display: grid;
   gap: 1px;
@@ -438,6 +443,12 @@ code,
 
 .url-history-title {
   font-weight: 600;
+}
+
+/* --text-3 on the highlight is just under AA */
+.url-history-item:hover .muted,
+.url-history-item.active .muted {
+  color: var(--text-2);
 }
 
 .url-history-empty {

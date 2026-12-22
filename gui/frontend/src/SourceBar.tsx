@@ -138,11 +138,15 @@ export function SourceBar({
   };
   const input = useRef<HTMLInputElement>(null);
   // a past series picked from the drop-down loads at once, as a paste does
-  const history = useUrlHistory(loadHistory ?? (async () => []), (picked) => {
-    clearTimeout(timer.current);
-    setTyped(picked);
-    onLoad(picked);
-  });
+  const history = useUrlHistory(
+    loadHistory ?? (async () => []),
+    (picked) => {
+      clearTimeout(timer.current);
+      setTyped(picked);
+      onLoad(picked);
+    },
+    { input, busy },
+  );
   // the pasted text goes through changeUrl like typed text, marked as pasted; the
   // field keeps the focus whether or not there was anything to paste
   const paste = () => {
@@ -189,6 +193,7 @@ export function SourceBar({
             e.preventDefault();
             // Enter loads now, so the pending automatic load must not fire too
             clearTimeout(timer.current);
+            history.close();
             onLoad(url);
           }}
         >
@@ -245,6 +250,7 @@ export function SourceBar({
                 onClick={() => {
                   // the pending automatic load must not fire on the emptied field
                   clearTimeout(timer.current);
+                  history.close();
                   setTyped('');
                   onClear();
                 }}
@@ -264,7 +270,7 @@ export function SourceBar({
               </button>
             )}
             {loadHistory && !busy && <UrlHistoryButton history={history} />}
-            {loadHistory && <UrlHistoryList history={history} />}
+            {loadHistory && !busy && <UrlHistoryList history={history} />}
           </div>
           <button
             type="submit"

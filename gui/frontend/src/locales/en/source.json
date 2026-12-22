@@ -26,6 +26,7 @@
   "history": {
     "dropdown": "Past series",
     "title": "Past series",
-    "noMatch": "No past series match."
+    "noMatch": "No past series match.",
+    "empty": "No past series yet. The ones you load are listed here."
   }
 }
