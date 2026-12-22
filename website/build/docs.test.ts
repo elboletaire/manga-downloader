@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildManual, MANUALS, REPO, renderMarkdown, rewriteLinks, rewriteTarget, slugify } from './docs'
+import { buildManual, manualAlternates, MANUALS, REPO, renderMarkdown, rewriteLinks, rewriteTarget, slugify } from './docs'
 
 const options = {
   base: '/',
@@ -87,6 +87,45 @@ describe('rewriteTarget with a media resolver', () => {
   })
 })
 
+describe('the privacy policy pages', () => {
+  it('has one page per language at the home pages\' paths', () => {
+    const paths = MANUALS.filter((m) => m.source.startsWith('docs/privacy')).map((m) => [m.path, m.lang ?? 'en'])
+    expect(paths).toEqual([
+      ['en/privacy/', 'en'],
+      ['es/privacy/', 'es'],
+      ['ca/privacy/', 'ca'],
+      ['ja/privacy/', 'ja'],
+    ])
+  })
+
+  it('links the translations to each other, with x-default at English', () => {
+    const es = MANUALS.find((m) => m.path === 'es/privacy/')!
+    expect(manualAlternates(es, 'https://mangadownloader.cat/')).toEqual([
+      ['en', 'https://mangadownloader.cat/en/privacy/'],
+      ['es', 'https://mangadownloader.cat/es/privacy/'],
+      ['ca', 'https://mangadownloader.cat/ca/privacy/'],
+      ['ja', 'https://mangadownloader.cat/ja/privacy/'],
+      ['x-default', 'https://mangadownloader.cat/en/privacy/'],
+    ])
+    expect(manualAlternates(MANUALS.find((m) => m.source === 'docs/cli.md')!, 'https://mangadownloader.cat/')).toEqual([])
+  })
+
+  it('sends the header and footer Home links to the language\'s home page', () => {
+    const es = MANUALS.find((m) => m.path === 'es/privacy/')!
+    const { html } = buildManual(es, '# Política\n', options)
+    expect(html).toContain('<a class="brand" href="/es/"')
+    expect(html).toContain('<a href="/es/">Home</a>')
+  })
+
+  it('renders in its own language, with the matching locale', () => {
+    const es = MANUALS.find((m) => m.path === 'es/privacy/')!
+    const { html } = buildManual(es, '# Política de privacidad\n', options)
+    expect(html).toContain('<html lang="es">')
+    expect(html).toContain('<meta http-equiv="content-language" content="es" />')
+    expect(html).toContain('<meta property="og:locale" content="es_ES" />')
+  })
+})
+
 describe('buildManual', () => {
   it('applies the stored theme to the light/dark sources at the end of the body', () => {
     const cli = MANUALS.find((m) => m.source === 'docs/cli.md')!
@@ -103,6 +142,6 @@ describe('buildManual', () => {
     expect(html).toContain(`<link rel="canonical" href="https://mangadownloader.cat/docs/cli/" />`)
     expect(html).toContain(`<meta property="og:title" content="${cli.title}" />`)
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
-    expect(html).toContain('href="/"')
+    expect(html).toContain('href="/en/"')
   })
 })
