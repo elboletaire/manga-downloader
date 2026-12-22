@@ -40,14 +40,10 @@
 // from OP_TITLES; every fifth chapter also appears once in another language. A list in ja
 // (multi's ja, or the window's on a site without languages) is titled from OP_TITLES_JA where it has one.
 //
-// ?platform=android|ios reports that phone platform (State.platform: the touch layout, without
-// the Library, the folder picker or the browser window); any other value, or none, is the
-// desktop. With done, a phone shows Open in Files and Share where the desktop has Open folder (scenario=done&platform=android).
-// An iPhone starts on EPUB unless &format or &epub says otherwise. On an iOS done run whose files are EPUB or PDF, each
-// saved row and each &exists row carries its file and a book button; addToBooks only logs, as the share sheet's
-// pick is never known.
-// ?shared=<url> starts with a link a phone shared (State.sharedPending) until takeSharedURL takes it, as the
-// share extension hands it over; the window loads it once.
+// ?platform=android|ios is a phone (the touch layout, no Library or folder picker); other values are the
+// desktop. An iPhone starts on EPUB unless &format or &epub says otherwise; addToBooks only logs, as the
+// iOS share sheet's pick is never known.
+// ?shared=<url> starts with a link a phone shared (State.sharedPending), handed over once, as the share extension does.
 //
 // &site= picks what the series lists for the two filters: multi (the default:
 // languages ca, en, es with All, the window's language shown by default, no groups), plus

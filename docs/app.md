@@ -472,8 +472,8 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   shows the chapter list. A link that arrives while a series loads or a download
   runs waits in the URL box, and a link already loaded isn't loaded again.
 - **Sites that need a browser** aren't available: the app says so when you load one.
-- **Convert to JPEG** starts with *AVIF* off in the mobile app, since its AVIF
-  decoder is too slow there. EPUB and PDF always convert AVIF pages, and PDF
+- **Convert to JPEG** starts with *AVIF* and *SVG* both off in the mobile app,
+  since its AVIF decoder is too slow there. EPUB and PDF always convert AVIF pages, and PDF
   converts WebP too, whatever the switch says. If an AVIF chapter shows blank
   pages on your e-reader, tick *AVIF* under *Convert to JPEG*.
 - **Chapters at once** starts at 2 and **Pages at once** at 4 in the mobile app,
