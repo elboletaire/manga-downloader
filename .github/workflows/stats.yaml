@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   snapshot:
+    # a fork with Actions on would run this for nothing
+    if: github.repository == 'elboletaire/manga-downloader'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
