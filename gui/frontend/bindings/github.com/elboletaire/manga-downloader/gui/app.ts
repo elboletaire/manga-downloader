@@ -145,8 +145,8 @@ export function DismissLibraryNotice(): $CancellablePromise<void> {
 }
 
 /**
- * History is the URL box's history, newest first; empty when there's none or
- * it can't be read
+ * History is the URL box's history, newest first. One that can't be read is an
+ * error, so the list can offer to clear it
  */
 export function History(): $CancellablePromise<$models.HistoryEntry[] | null> {
     return $Call.ByID(2171091415);

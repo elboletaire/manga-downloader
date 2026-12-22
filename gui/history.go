@@ -84,21 +84,24 @@ func writeHistory(path string, list []HistoryEntry) error {
 	return writeFileAtomic(path, data)
 }
 
-// History is the URL box's history, newest first; empty when there's none or
-// it can't be read
-func (a *App) History() []HistoryEntry {
+// History is the URL box's history, newest first. One that can't be read is an
+// error, so the list can offer to clear it
+func (a *App) History() ([]HistoryEntry, error) {
 	a.historyMu.Lock()
 	defer a.historyMu.Unlock()
 	path := historyPath(a.prefsPath)
 	if path == "" {
-		return []HistoryEntry{}
+		return []HistoryEntry{}, nil
 	}
 	list, err := readHistory(path)
-	if err != nil || list == nil {
-		return []HistoryEntry{}
+	if err != nil {
+		return nil, err
+	}
+	if list == nil {
+		return []HistoryEntry{}, nil
 	}
 
-	return list
+	return list, nil
 }
 
 // remember adds the series loaded from url to the history. A history that

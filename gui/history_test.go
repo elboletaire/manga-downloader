@@ -13,6 +13,17 @@ import (
 	"time"
 )
 
+// listed is the history of one that can be read
+func listed(t *testing.T, a *App) []HistoryEntry {
+	t.Helper()
+	list, err := a.History()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return list
+}
+
 // a series loaded again moves to the top, and only the last historyMax stay
 func TestAddHistory(t *testing.T) {
 	day := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
@@ -45,7 +56,7 @@ func TestLoadRemembersTheSeries(t *testing.T) {
 	a, _, prefs := newTestApp(t, 2)
 	when := time.Date(2026, 11, 29, 21, 0, 0, 0, time.UTC)
 	a.now = func() time.Time { return when }
-	if got := a.History(); len(got) != 0 {
+	if got := listed(t, a); len(got) != 0 {
 		t.Fatalf("history before any load = %+v, want empty", got)
 	}
 
@@ -53,9 +64,9 @@ func TestLoadRemembersTheSeries(t *testing.T) {
 		t.Fatal(err)
 	}
 	// written after the load ends, so wait for the entry itself
-	waitUntil(t, "the history", func() bool { return len(a.History()) > 0 })
+	waitUntil(t, "the history", func() bool { return len(listed(t, a)) > 0 })
 
-	got := a.History()
+	got := listed(t, a)
 	if len(got) != 1 || got[0].URL != "https://example.com/manga/test" || got[0].Title != a.State().Title || !got[0].Date.Equal(when) {
 		t.Fatalf("history = %+v, want the loaded series", got)
 	}
@@ -72,14 +83,18 @@ func TestBrokenHistoryStartsAgain(t *testing.T) {
 	if err := os.WriteFile(path, []byte("{not json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := a.History(); len(got) != 0 {
-		t.Fatalf("broken history = %+v, want empty", got)
+	if got, err := a.History(); err == nil {
+		t.Fatalf("broken history = %+v, want an error", got)
 	}
 
 	if err := a.Load("https://example.com/manga/test"); err != nil {
 		t.Fatal(err)
 	}
-	waitUntil(t, "the history", func() bool { return len(a.History()) == 1 })
+	// an error until the load has written over the broken file
+	waitUntil(t, "the history", func() bool {
+		got, err := a.History()
+		return err == nil && len(got) == 1
+	})
 }
 
 // a title read after the load could be the next series'
@@ -156,7 +171,7 @@ func TestCorruptHistoryStartsAgain(t *testing.T) {
 			t.Fatal(err)
 		}
 		a.remember("https://example.com/manga/test", "Test")
-		if got := a.History(); len(got) != 1 {
+		if got := listed(t, a); len(got) != 1 {
 			t.Errorf("history over %q = %+v, want one entry", content, got)
 		}
 	}
@@ -171,7 +186,7 @@ func TestRemoveAndClearHistory(t *testing.T) {
 	if err := a.RemoveHistory("https://example.com/b"); err != nil {
 		t.Fatal(err)
 	}
-	if got := a.History(); len(got) != 1 || got[0].Title != "A" {
+	if got := listed(t, a); len(got) != 1 || got[0].Title != "A" {
 		t.Fatalf("history = %+v, want A alone", got)
 	}
 	if err := a.RemoveHistory("https://example.com/a"); err != nil {
@@ -189,6 +204,30 @@ func TestRemoveAndClearHistory(t *testing.T) {
 	}
 	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("history.json after clearing: %v, want no file", err)
+	}
+}
+
+// a history that can't be read is only deleted when asked to be cleared
+func TestBrokenHistoryCanBeCleared(t *testing.T) {
+	a, _, prefs := newTestApp(t, 1)
+	path := filepath.Join(filepath.Dir(prefs), "history.json")
+	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.History(); err == nil {
+		t.Fatal("a corrupt history reads without an error")
+	}
+	if err := a.RemoveHistory("https://example.com/a"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("history.json went without being cleared: %v", err)
+	}
+	if err := a.ClearHistory(); err != nil {
+		t.Fatal(err)
+	}
+	if got := listed(t, a); len(got) != 0 {
+		t.Errorf("history after clearing = %+v, want empty", got)
 	}
 }
 
@@ -218,7 +257,7 @@ func TestNoHistoryWithoutAConfigDir(t *testing.T) {
 	a, _, _ := newTestApp(t, 1)
 	a.prefsPath = ""
 	a.remember("https://example.com/manga/test", "Test")
-	if got := a.History(); len(got) != 0 {
+	if got := listed(t, a); len(got) != 0 {
 		t.Errorf("history = %+v, want empty", got)
 	}
 }
