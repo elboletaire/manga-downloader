@@ -1839,11 +1839,17 @@ code {
 .doc .doc-langs ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
-  margin: 0 0 20px;
+  gap: 0 20px;
+  margin: -10px 0 10px;
   padding: 0;
   list-style: none;
   font-size: 0.9rem;
+}
+
+/* The padding makes the links tall enough to tap; the list's margins take it back. */
+.doc .doc-langs a {
+  display: inline-block;
+  padding-block: 10px;
 }
 
 .doc .doc-langs li + li {
