@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 )
@@ -1283,5 +1284,17 @@ func TestOutputDirFailureEndsRunBeforeFetching(t *testing.T) {
 	log := c.Log()
 	if len(log) == 0 || !strings.Contains(log[len(log)-1].Text, "couldn't create the output folder") {
 		t.Errorf("log %v, want the output folder failure last", log)
+	}
+}
+
+// a browser-only site on a phone is reported as such, not as an unknown site
+func TestListingForMobileBrowserSiteIsErrMobileNoBrowser(t *testing.T) {
+	c := NewController(&grabber.Settings{}, nil)
+	c.identify = func(string, *grabber.Settings) (grabber.Site, []error) {
+		return nil, []error{fmt.Errorf("site check: %w", browser.ErrMobileNoBrowser)}
+	}
+	_, _, err := c.listingFor("https://example.com/manga/x", &grabber.Settings{}, nil, false)
+	if !errors.Is(err, browser.ErrMobileNoBrowser) {
+		t.Errorf("listingFor error = %v, want ErrMobileNoBrowser", err)
 	}
 }

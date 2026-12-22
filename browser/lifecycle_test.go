@@ -5,6 +5,7 @@ package browser
 import (
 	"context"
 	"errors"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -815,5 +816,22 @@ func TestEscalatedCheckCountsOnce(t *testing.T) {
 	run(challenge)
 	if !GaveUp() {
 		t.Fatal("did not give up after three escalated checks")
+	}
+}
+
+// a phone refuses the browser before the notice says it's starting
+func TestMobileStartRefusesBeforeTheNotice(t *testing.T) {
+	f, notices := withFake(t)
+	hostOS = "ios"
+	t.Cleanup(func() { hostOS = runtime.GOOS })
+
+	if err := run(ok); !errors.Is(err, ErrMobileNoBrowser) {
+		t.Fatalf("got %v, want ErrMobileNoBrowser", err)
+	}
+	if launched, _ := f.counts(); launched != 0 {
+		t.Errorf("launched %d browsers on a phone", launched)
+	}
+	if hasNotice(notices(), "needs a real browser") {
+		t.Errorf("a phone announced a browser start: %q", notices())
 	}
 }

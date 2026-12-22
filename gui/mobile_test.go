@@ -260,6 +260,14 @@ func TestMobileBrowserErrorIsTranslated(t *testing.T) {
 	}
 }
 
+// a chapter that needs the browser is a row's reason and a failure's, translated like the listing's
+func TestMobileBrowserChapterErrorIsTranslated(t *testing.T) {
+	err := fmt.Errorf("fetching pages: %w", browser.ErrMobileNoBrowser)
+	if m := messageOf(err); m == nil || m.Key != "errors.mobileBrowser" {
+		t.Errorf("messageOf(%v) = %+v, want errors.mobileBrowser", err, m)
+	}
+}
+
 func TestDesktopOptionsStillUseTheCLIDefaults(t *testing.T) {
 	forceHost(t, "linux")
 	s := defaultSettings()

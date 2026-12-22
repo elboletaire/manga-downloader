@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/grabber"
 )
@@ -214,6 +215,7 @@ func TestLoadMessage(t *testing.T) {
 		{&core.TitleError{Err: errors.New("boom")}, "Couldn't fetch the series title: boom", "errors.loadTitle"},
 		{&core.ChaptersError{Errs: []error{errors.New("boom")}}, "", "errors.loadChapters"},
 		{uiErr("errors.siteUnknown", nil, nil), "", "errors.siteUnknown"},
+		{browser.ErrMobileNoBrowser, "", "errors.mobileBrowser"},
 		{&core.NoChaptersError{}, (&core.NoChaptersError{}).Error(), ""},
 		{errors.New("plain"), "plain", ""},
 	}

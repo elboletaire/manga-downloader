@@ -785,6 +785,10 @@ func (c *Controller) listingFor(url string, s *grabber.Settings, reuse grabber.S
 			c.addLog(LogWarn, "site check: "+err.Error())
 		}
 		if site == nil {
+			// a browser-only site on a phone: "not recognised" would blame the URL
+			if err := errors.Join(siteErrs...); errors.Is(err, browser.ErrMobileNoBrowser) {
+				return nil, nil, browser.ErrMobileNoBrowser
+			}
 			return nil, nil, uiErr("errors.siteUnknown", nil, nil)
 		}
 	}
