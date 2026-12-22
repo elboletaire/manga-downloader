@@ -970,6 +970,17 @@ code {
   margin-top: 28px;
 }
 
+.showcase-tag {
+  margin-bottom: 12px;
+}
+
+/* The two phones are nearly square: capped, so a tablet-width column doesn't make them huge. */
+.shot-phones {
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
 /* A showcase whose screenshots aren't taken yet (the build drops a missing figure): the copy
    of its items shares a row instead of each leaving an empty column. */
 .showcase:not(:has(.shot)) {

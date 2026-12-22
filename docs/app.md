@@ -421,6 +421,15 @@ below. For installing it see the [README](../README.md#installing-the-mobile-app
 and [Installing and verifying the mobile app](#installing-and-verifying-the-mobile-app)
 below.
 
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/21-mobile-dark.webp">
+  <img alt="The phone app on an iPhone and an Android phone: a series' chapter list with 24 chapters selected, and a finished run with its Open in Files and Share buttons" src="../assets/screenshots/21-mobile-light.webp" width="600">
+</picture>
+
+</div>
+
 On a phone the window shows one panel at a time: the chapter list, the *Activity*
 tab, and *Options* in a sheet from the header. The chapter list fills the screen
 edge to edge, and a phone stays in portrait. On a tablet, wider than 700 px, the
@@ -513,7 +522,8 @@ Each release has a tag such as `v28.0.1`, and the file names below carry it as
 `manga-downloader-android-<tag>-arm64.apk` for most phones, and
 `manga-downloader-android-<tag>-x86_64.apk` for Chromebooks and emulators. Open
 the APK from your browser or file manager to install it; Android asks once for
-permission to install from that app.
+permission to install from that app (*Install unknown apps*), and may warn that
+the app comes from an unknown source.
 
 To update, install the newer APK over the old one. Every APK is signed with the
 same key, so the app keeps its files and settings. [Obtainium](https://github.com/ImranR98/Obtainium)

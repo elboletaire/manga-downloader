@@ -13,7 +13,7 @@
       "downloads": "Descarrega capítols de manga de MangaDex i de molts altres llocs compatibles",
       "packs": "Empaqueta els capítols en fitxers CBZ, CBR, EPUB o PDF per a lectors electrònics i aplicacions de còmics",
       "library": "Manté al dia una biblioteca de sèries i només en descarrega els capítols nous",
-      "apps": "Una aplicació d'escriptori i una eina de línia d'ordres"
+      "apps": "Una aplicació d'escriptori, una aplicació per al mòbil i la tauleta i una eina de línia d'ordres"
     }
   },
   "common": {
@@ -46,7 +46,7 @@
       "formats": "CBZ, CBR, EPUB, PDF o imatges",
       "ereader": "Per a lectors electrònics",
       "library": "Biblioteca sempre al dia",
-      "apps": "Escriptori + CLI",
+      "apps": "Escriptori, mòbil + CLI",
       "free": "Lliure i gratuït"
     }
   },
@@ -77,6 +77,14 @@
     "skipExistingTitle": "Només el que falta",
     "skipExistingText": "Un capítol, volum o paquet que ja és a la carpeta s'omet abans de descarregar res, així que tornar a executar una descàrrega només porta els capítols nous. A la línia d'ordres és <code>--skip-existing</code>.",
     "skipExistingAlt": "El tauler Activity durant una descàrrega en què els dos primers capítols ja eren a la carpeta i surten com a omesos, mentre es descarreguen els altres."
+  },
+  "mobile": {
+    "newTag": "Novetat de la v30",
+    "title": "També al mòbil i a la tauleta",
+    "text": "El mateix flux a Android, iPhone i iPad: enganxa un enllaç o comparteix-lo des del navegador, tria els capítols i, quan acabin, envia els fitxers a la teva app de lectura. La biblioteca i els llocs que necessiten un navegador es queden a l'escriptori.",
+    "getTitle": "Fora de les botigues d'apps",
+    "getText": "No és a l'App Store ni a Google Play. A Android s'instal·la des d'un APK, i a l'iPhone i l'iPad amb AltStore Classic o SideStore: mira <a href=\"#downloads\">Totes les descàrregues</a> i <a href=\"#faq-ios\">com instal·lar-la a l'iPhone i l'iPad</a>.",
+    "alt": "L'aplicació per al mòbil en un iPhone i un telèfon Android: la llista de capítols d'una sèrie amb 24 capítols seleccionats, i una descàrrega acabada amb els botons Obre a Fitxers i Comparteix."
   },
   "sonor": {
     "alt": "També t'agrada la música? Sonor: la teva música, a tot arreu. I més coses per descobrir. sonor.fi"

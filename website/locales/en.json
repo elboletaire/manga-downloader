@@ -13,7 +13,7 @@
       "downloads": "Downloads manga chapters from MangaDex and many other supported sites",
       "packs": "Packs chapters into CBZ, CBR, EPUB or PDF files for e-readers and comic apps",
       "library": "Keeps a library of series up to date, downloading only the new chapters",
-      "apps": "A desktop app and a command line tool"
+      "apps": "A desktop app, a phone and tablet app and a command line tool"
     }
   },
   "common": {
@@ -46,7 +46,7 @@
       "formats": "CBZ, CBR, EPUB, PDF or raw images",
       "ereader": "E-reader ready",
       "library": "Library that stays up to date",
-      "apps": "Desktop app + CLI",
+      "apps": "Desktop, phone + CLI",
       "free": "Free and open source"
     }
   },
@@ -77,6 +77,14 @@
     "skipExistingTitle": "Only what's missing",
     "skipExistingText": "A chapter, volume or bundle already in the folder is skipped before anything is fetched, so running a download again only picks up the new chapters. On the command line it's <code>--skip-existing</code>.",
     "skipExistingAlt": "The Activity panel during a download where the first two chapters were already in the folder, listed as skipped, while the others download."
+  },
+  "mobile": {
+    "newTag": "New in v30",
+    "title": "On your phone and tablet too",
+    "text": "The same flow on Android, iPhone and iPad: paste a link or share one from your browser, pick chapters, and send the files to your reader app when they're done. The Library and the sites that need a browser stay on the desktop.",
+    "getTitle": "Outside the app stores",
+    "getText": "It isn't on the App Store or Google Play. Android installs from an APK, and iPhone and iPad through AltStore Classic or SideStore: see <a href=\"#downloads\">All downloads</a> and <a href=\"#faq-ios\">how to install it on iPhone and iPad</a>.",
+    "alt": "The phone app on an iPhone and an Android phone: a series' chapter list with 24 chapters selected, and a finished run with its Open in Files and Share buttons."
   },
   "sonor": {
     "alt": "Into music too? Sonor: your music, everywhere. And more to discover. sonor.fi"

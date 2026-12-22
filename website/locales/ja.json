@@ -13,7 +13,7 @@
       "downloads": "MangaDexや他の多くの対応サイトから漫画の話をダウンロード",
       "packs": "電子書籍リーダーや漫画アプリ向けに、話をCBZ、CBR、EPUB、PDFファイルにまとめる",
       "library": "作品をライブラリに登録し、新しい話だけをダウンロードして最新に保つ",
-      "apps": "デスクトップアプリとコマンドラインツール"
+      "apps": "デスクトップアプリ、スマホ・タブレットアプリ、コマンドラインツール"
     }
   },
   "common": {
@@ -46,7 +46,7 @@
       "formats": "CBZ・CBR・EPUB・PDF・画像",
       "ereader": "電子書籍リーダー対応",
       "library": "ライブラリで新しい話を取得",
-      "apps": "アプリ+CLI",
+      "apps": "デスクトップ・スマホ+CLI",
       "free": "無料・オープンソース"
     }
   },
@@ -77,6 +77,14 @@
     "skipExistingTitle": "足りない分だけ",
     "skipExistingText": "フォルダーにすでにある話、巻、まとめファイルは、何も取得する前にスキップされます。そのため、もう一度実行すれば新しい話だけがダウンロードされます。コマンドラインでは <code>--skip-existing</code> です。",
     "skipExistingAlt": "ダウンロード中のActivityパネル：最初の2話はすでにフォルダーにあったためスキップと表示され、残りの話はダウンロード中。"
+  },
+  "mobile": {
+    "newTag": "v30の新機能",
+    "title": "スマホやタブレットでも",
+    "text": "Android、iPhone、iPadでも流れは同じです。リンクを貼り付けるか、ブラウザーから共有して話を選び、終わったらファイルをリーダーアプリに送れます。ライブラリと、ブラウザーが必要なサイトはデスクトップ版だけです。",
+    "getTitle": "アプリストアの外で配布",
+    "getText": "App StoreにもGoogle Playにもありません。AndroidではAPKから、iPhoneとiPadではAltStore ClassicかSideStoreでインストールします。<a href=\"#downloads\">すべてのダウンロード</a>と<a href=\"#faq-ios\">iPhone・iPad版のインストール方法</a>をご覧ください。",
+    "alt": "iPhoneとAndroidスマホで表示したアプリ。24話を選択した作品の話リストと、「ファイルで開く」と「共有」のボタンがある完了画面。"
   },
   "sonor": {
     "alt": "音楽も好きですか？Sonor：あなたの音楽を、どこでも。そして新しい発見も。sonor.fi"

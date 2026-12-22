@@ -21,8 +21,8 @@
 Manga Downloader downloads manga chapters from MangaDex and more than 500 other sites and
 packs them into CBZ, CBR, EPUB or PDF files, ready to read on your e-reader or in
 your favorite comic app. It comes as a **desktop app** for Windows, macOS and
-Linux, as a **phone and tablet app** for Android and iOS, and as a **command
-line tool** for scripts, servers and Docker.
+Linux, as a **[phone and tablet app](#installing-the-mobile-app)** for Android
+and iOS, and as a **command line tool** for scripts, servers and Docker.
 
 <div align="center">
 
@@ -147,58 +147,45 @@ the check sends.
 
 ### Installing the mobile app
 
-The mobile apps come only from the [releases page][releases] and the
-[website][website]. They aren't on the App Store or Google Play, so any listing
-there isn't ours.
+<div align="center">
 
-**Android** (11 or newer) comes as an APK. Download the one for your device:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/21-mobile-dark.webp">
+  <img alt="The phone app on an iPhone and an Android phone: a series' chapter list with 24 chapters selected, and a finished run with its Open in Files and Share buttons" src="assets/screenshots/21-mobile-light.webp" width="600">
+</picture>
 
-- **`manga-downloader-android-<tag>-arm64.apk`** for nearly every phone and
-  tablet.
-- **`manga-downloader-android-<tag>-x86_64.apk`** for Chromebooks and emulators.
+</div>
 
-Not sure which one? Pick `arm64`. Open the APK and allow installs from that app
-when Android asks (*Install unknown apps*). Android may warn that the app comes
-from an unknown source. To get updates with Obtainium, add
-`https://github.com/elboletaire/manga-downloader` and filter the APKs with
-`arm64`.
+The app's series flow on Android, iPhone and iPad: paste a link or share one
+from your browser, pick chapters, download. It has no Library, and the sites
+that need a browser don't load in it; the
+[app guide](docs/app.md#mobile-app-ios-and-android) lists every difference. It
+isn't on the App Store or Google Play: get it from the [website][website] or the
+[releases page][releases], and any listing in a store isn't ours.
 
-The releases are signed with the key whose SHA-256 fingerprint is
-`5B:5D:68:DE:BA:DC:A6:75:23:0C:10:5A:25:E4:DD:CC:BF:0C:4F:B4:8C:D7:80:F0:B0:86:46:30:FA:A0:FA:43`. To check an APK, compare the digest that
-`apksigner verify --print-certs <apk>` prints (or the one the AppVerifier app
-shows) with that fingerprint, ignoring colons and case. Each release also ships
-`manga-downloader-android-<tag>-certificate.txt`, but trust the fingerprint in
-this README.
+- **Android** (11 or newer): install `manga-downloader-android-<tag>-arm64.apk`
+  (`-x86_64.apk` is for Chromebooks and emulators) and allow installs from that
+  app when Android asks. To get updates with
+  [Obtainium](https://github.com/ImranR98/Obtainium), add
+  `https://github.com/elboletaire/manga-downloader` and filter the APKs with
+  `arm64`.
+- **iPhone and iPad** (iOS 16 or newer): add
+  `https://mangadownloader.cat/altstore.json` as a source in AltStore Classic or
+  SideStore and install the app from it. Both need a computer the first time.
+  With a free Apple ID they sign the app for 7 days, so let them refresh it or it
+  stops opening. AltStore PAL can't install it for now. If they ask about the
+  app's extensions, keep them: they put the app in the Share sheet.
 
-**iOS** comes as `manga-downloader-ios-<tag>.ipa`, ad-hoc signed for AltStore
-Classic or SideStore to re-sign on your device. Add
-`https://mangadownloader.cat/altstore.json` as a source in AltStore Classic or
-SideStore and install the app from there, or open the IPA from the releases page
-with either app. AltStore PAL installs only apps Apple has notarized, which this
-one isn't, so use AltStore Classic. With a free Apple ID, AltStore Classic or
-SideStore re-signs the app every 7 days; keep it refreshing or the app stops
-opening. If they ask whether to install the app's extensions, keep them: that's
-what puts the app in the Share sheet.
+<details>
+<summary>Checking a download</summary>
 
-To verify a download, check it against
-`manga-downloader-mobile-<tag>-SHA256SUMS.txt` from the same release:
+The APKs are signed with the key whose SHA-256 fingerprint is
+`5B:5D:68:DE:BA:DC:A6:75:23:0C:10:5A:25:E4:DD:CC:BF:0C:4F:B4:8C:D7:80:F0:B0:86:46:30:FA:A0:FA:43`.
+Trust this fingerprint, not the certificate file a release ships. How to compare
+it, the checksums of every file and the build attestations are in
+[installing and verifying the mobile app](docs/app.md#installing-and-verifying-the-mobile-app).
 
-~~~bash
-sha256sum -c --ignore-missing manga-downloader-mobile-<tag>-SHA256SUMS.txt
-# on macOS
-shasum -a 256 -c --ignore-missing manga-downloader-mobile-<tag>-SHA256SUMS.txt
-~~~
-
-Each APK and the IPA also has a build attestation:
-
-~~~bash
-gh attestation verify <file> -R elboletaire/manga-downloader
-~~~
-
-For what the mobile app does differently from the desktop app, see the
-[app guide](docs/app.md#mobile-app-ios-and-android). The
-[installation details](docs/app.md#installing-and-verifying-the-mobile-app) are
-there too.
+</details>
 
 ### Installing the command line tool
 

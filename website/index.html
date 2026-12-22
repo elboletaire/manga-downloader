@@ -56,7 +56,7 @@
         ],
         %SOFTWARE_VERSION%
         "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "Windows, macOS, Linux",
+        "operatingSystem": "Windows, macOS, Linux, Android, iOS",
         "downloadUrl": "https://github.com/elboletaire/manga-downloader/releases/latest",
         "softwareHelp": "https://github.com/elboletaire/manga-downloader#readme",
         "license": "https://www.gnu.org/licenses/agpl-3.0.html",
@@ -329,6 +329,26 @@
                           sizes="(min-width: 821px) 45vw, 92vw" />
                   <img src="/src/assets/screenshots/skip-existing-light-1000.webp" srcset="/src/assets/screenshots/skip-existing-light-600.webp 600w, /src/assets/screenshots/skip-existing-light-1000.webp 1000w"
                        sizes="(min-width: 821px) 45vw, 92vw" width="1000" height="1126" alt="{{a:desktop.skipExistingAlt}}" loading="lazy" />
+                </picture>
+              </figure>
+            </article>
+
+            <article class="showcase-item" id="mobile">
+              <div class="showcase-copy">
+                <div class="showcase-tag"><span class="tag">{{t:mobile.newTag}}</span></div>
+                <h3>{{t:mobile.title}}</h3>
+                <p>{{t:mobile.text}}</p>
+                <h3>{{t:mobile.getTitle}}</h3>
+                <p>{{t:mobile.getText}}</p>
+              </div>
+              <figure class="shot shot-phones">
+                <picture>
+                  <source type="image/webp" media="(prefers-color-scheme: dark)" srcset="/src/assets/screenshots/mobile-dark-600.webp 600w, /src/assets/screenshots/mobile-dark-1000.webp 1000w"
+                          sizes="(min-width: 821px) 45vw, 92vw" />
+                  <source type="image/webp" srcset="/src/assets/screenshots/mobile-light-600.webp 600w, /src/assets/screenshots/mobile-light-1000.webp 1000w"
+                          sizes="(min-width: 821px) 45vw, 92vw" />
+                  <img src="/src/assets/screenshots/mobile-light-1000.webp" srcset="/src/assets/screenshots/mobile-light-600.webp 600w, /src/assets/screenshots/mobile-light-1000.webp 1000w"
+                       sizes="(min-width: 821px) 45vw, 92vw" width="1000" height="1040" alt="{{a:mobile.alt}}" loading="lazy" />
                 </picture>
               </figure>
             </article>

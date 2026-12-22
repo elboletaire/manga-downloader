@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- The two phones of the README and website picture: capture.mjs opens this with
+     ?theme=light|dark&ios=<png>&android=<png> and captures the 1000x1040 canvas.
+     The frames are drawn here, plain shapes of our own: no vendor artwork. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    /* the body of both phones: the brand's ink, a step lighter on dark pages so it shows */
+    --body: #1e1a33;
+    --rim: #3a3359;
+    --key: #2a2545;
+    --status: #1e1a33;
+    --bar: rgb(30 26 51 / 55%);
+    --shadow: 0 2px 4px rgb(30 26 51 / 10%), 0 28px 44px -18px rgb(91 63 196 / 38%);
+  }
+  :root[data-theme='dark'] {
+    --body: #2b2648;
+    --rim: #57508a;
+    --key: #3a345e;
+    --status: #f4f1ff;
+    --bar: rgb(244 241 255 / 60%);
+    --shadow: 0 2px 4px rgb(0 0 0 / 30%), 0 28px 44px -18px rgb(0 0 0 / 75%);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1000px; height: 1040px; background: transparent; overflow: hidden; }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 55px;
+    padding-bottom: 28px; /* room for the shadow */
+    font: 600 15px/1 system-ui, sans-serif;
+  }
+  .phone {
+    position: relative;
+    padding: var(--bezel);
+    border-radius: calc(var(--corner) + var(--bezel));
+    background: var(--body);
+    box-shadow: inset 0 0 0 1.5px var(--rim), var(--shadow);
+  }
+  /* side keys: one on the left of the first phone, two on the right of both */
+  .phone::before, .phone::after {
+    content: '';
+    position: absolute;
+    width: 3px;
+    background: var(--key);
+  }
+  .phone::after { right: -3px; top: 210px; height: 92px; border-radius: 0 2px 2px 0; }
+  .ios::before { left: -3px; top: 170px; height: 56px; border-radius: 2px 0 0 2px; box-shadow: 0 72px 0 var(--key); }
+  .android::before { right: -3px; left: auto; top: 130px; height: 52px; border-radius: 0 2px 2px 0; }
+  .screen {
+    position: relative;
+    display: block;
+    width: var(--w);
+    height: var(--h);
+    border-radius: var(--corner);
+    overflow: hidden;
+  }
+  .screen img { display: block; width: 100%; height: 100%; }
+  .ios { --w: 393px; --h: 852px; --bezel: 12px; --corner: 50px; }
+  .android { --w: 412px; --h: 915px; --bezel: 9px; --corner: 34px; }
+
+  /* the status bar the system draws over the app: a clock, a signal and a battery */
+  .statusbar {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--status);
+  }
+  .ios .statusbar { height: 54px; padding: 4px 34px 0 40px; font-size: 16px; }
+  .android .statusbar { height: 40px; padding: 0 22px 0 24px; font-size: 14px; font-weight: 500; }
+  .statusbar svg { display: block; height: 13px; width: auto; fill: currentColor; }
+  .camera { position: absolute; left: 50%; background: #0b0916; transform: translateX(-50%); }
+  .ios .camera { top: 12px; width: 108px; height: 31px; border-radius: 16px; }
+  .android .camera { top: 12px; width: 16px; height: 16px; border-radius: 50%; }
+  .gesture { position: absolute; left: 50%; border-radius: 3px; background: var(--bar); transform: translateX(-50%); }
+  .ios .gesture { bottom: 8px; width: 136px; height: 5px; }
+  .android .gesture { bottom: 9px; width: 104px; height: 4px; }
+</style>
+</head>
+<body>
+  <div class="phone ios">
+    <div class="screen">
+      <img id="ios" alt="">
+      <div class="statusbar"><span>12:30</span><svg viewBox="0 0 46 13"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><rect x="24" y="1" width="19" height="11" rx="3.5"/><rect x="44" y="4.5" width="2" height="4" rx="1"/></svg></div>
+      <span class="camera"></span>
+      <span class="gesture"></span>
+    </div>
+  </div>
+  <div class="phone android">
+    <div class="screen">
+      <img id="android" alt="">
+      <div class="statusbar"><span>12:30</span><svg viewBox="0 0 36 13"><path d="M0 13 13 0v13z"/><rect x="24" y="0" width="9" height="13" rx="2.5"/><rect x="26.5" y="-1.5" width="4" height="3" rx="1"/></svg></div>
+      <span class="camera"></span>
+      <span class="gesture"></span>
+    </div>
+  </div>
+<script>
+  const params = new URLSearchParams(location.search)
+  document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light'
+  for (const id of ['ios', 'android']) document.getElementById(id).src = params.get(id)
+  window.ready = Promise.all([...document.images].map((img) => img.decode()))
+</script>
+</body>
+</html>

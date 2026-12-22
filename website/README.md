@@ -108,7 +108,7 @@ extra requests, no visible flash measured).
 
 ## Screenshots
 
-The desktop app section shows six captures from `src/assets/screenshots/`,
+The desktop app section shows its captures from `src/assets/screenshots/`,
 each in a light and a dark version. A `<picture>` swaps the dark ones in with
 `prefers-color-scheme` (or the theme switch), and Vite fingerprints them into `dist`. WebP only, which
 every browser the site cares about reads, so there are no PNG fallbacks.
@@ -124,6 +124,10 @@ every browser the site cares about reads, so there are no PNG fallbacks.
   corners; the others are cut to the panel's own 1 px border box and radius
   (24 px on the original), so no window background shows around them. Each
   gets a soft shadow on a transparent margin of 56 px.
+- `mobile` is the two phones of the showcase's last item, at 600 and 1000 px wide.
+  It isn't a crop: `tools/screenshots/mobile/capture.mjs --install` writes it,
+  each language's included (see "Phone picture" in
+  [`tools/screenshots/README.md`](../tools/screenshots/README.md)).
 
 The files are converted offline and committed, so the build needs no image tools.
 The crop script is [`build/crop-screenshots.sh`](build/crop-screenshots.sh). The

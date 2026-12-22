@@ -13,7 +13,7 @@
       "downloads": "Descarga capítulos de manga de MangaDex y de muchos otros sitios compatibles",
       "packs": "Empaqueta los capítulos en archivos CBZ, CBR, EPUB o PDF para e-readers y apps de cómics",
       "library": "Mantiene al día una biblioteca de series y descarga solo los capítulos nuevos",
-      "apps": "Una app de escritorio y una herramienta de línea de comandos"
+      "apps": "Una app de escritorio, una app para móvil y tableta y una herramienta de línea de comandos"
     }
   },
   "common": {
@@ -46,7 +46,7 @@
       "formats": "CBZ, CBR, EPUB, PDF o imágenes",
       "ereader": "Para tu e-reader",
       "library": "Biblioteca siempre al día",
-      "apps": "Escritorio + CLI",
+      "apps": "Escritorio, móvil + CLI",
       "free": "Libre y gratuito"
     }
   },
@@ -77,6 +77,14 @@
     "skipExistingTitle": "Solo lo que falta",
     "skipExistingText": "Un capítulo, volumen o paquete que ya esté en la carpeta se omite antes de descargar nada, así que volver a lanzar una descarga solo trae los capítulos nuevos. En la línea de comandos es <code>--skip-existing</code>.",
     "skipExistingAlt": "El panel Activity durante una descarga en la que los dos primeros capítulos ya estaban en la carpeta y aparecen como omitidos, mientras se descargan los demás."
+  },
+  "mobile": {
+    "newTag": "Novedad de la v30",
+    "title": "También en tu móvil y tu tableta",
+    "text": "El mismo flujo en Android, iPhone y iPad: pega un enlace o compártelo desde el navegador, elige los capítulos y, cuando acaben, envía los archivos a tu app de lectura. La biblioteca y los sitios que necesitan un navegador se quedan en el escritorio.",
+    "getTitle": "Fuera de las tiendas de apps",
+    "getText": "No está en la App Store ni en Google Play. En Android se instala desde un APK, y en iPhone y iPad con AltStore Classic o SideStore: mira <a href=\"#downloads\">Todas las descargas</a> y <a href=\"#faq-ios\">cómo instalarla en iPhone y iPad</a>.",
+    "alt": "La app para móvil en un iPhone y un teléfono Android: la lista de capítulos de una serie con 24 capítulos seleccionados, y una descarga terminada con sus botones Abrir en Archivos y Compartir."
   },
   "sonor": {
     "alt": "¿También te va la música? Sonor: tu música, en todas partes. Y más cosas por descubrir. sonor.fi"
