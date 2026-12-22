@@ -363,25 +363,9 @@ func (g Grabber) GetPreferredScanlator() string {
 	return g.Settings.Scanlator
 }
 
-// hostMaxConcurrency caps the sites whose servers drop connections when too
-// many pages come at once. Keyed by host without "www.", so other sites keep
-// the user's setting.
-var hostMaxConcurrency = map[string]MaxConcurrency{
-	"shinobiscans.com":       {Chapters: 1, Pages: 3},
-	"leitor.kamisama.com.br": {Chapters: 1, Pages: 3},
-}
-
-// GetMaxConcurrency returns the max concurrency for the site, capped for the
-// hosts in hostMaxConcurrency
+// GetMaxConcurrency returns the max concurrency for the site
 func (g Grabber) GetMaxConcurrency() MaxConcurrency {
-	mc := g.Settings.MaxConcurrency
-	if u, err := url.Parse(g.URL); err == nil {
-		if limit, ok := hostMaxConcurrency[strings.TrimPrefix(u.Hostname(), "www.")]; ok {
-			mc.Chapters = min(mc.Chapters, limit.Chapters)
-			mc.Pages = min(mc.Pages, limit.Pages)
-		}
-	}
-	return mc
+	return g.Settings.MaxConcurrency
 }
 
 // SetMaxConcurrency sets the max concurrency for the site

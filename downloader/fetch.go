@@ -231,6 +231,10 @@ func fetchFileOnce(params http.RequestParams) (data []byte, err error) {
 	defer body.Close()
 
 	data, err = io.ReadAll(body)
+	if err != nil {
+		// some servers cut Go's HTTP/2 downloads short, but not HTTP/1.1 ones
+		http.UseHTTP1(params.URL)
+	}
 	return
 }
 

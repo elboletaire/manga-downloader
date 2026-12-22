@@ -125,27 +125,3 @@ func TestHostMatchesDomain(t *testing.T) {
 		})
 	}
 }
-
-func TestGetMaxConcurrencyHostCap(t *testing.T) {
-	user := MaxConcurrency{Chapters: 5, Pages: 10}
-	for _, c := range []struct {
-		url  string
-		want MaxConcurrency
-	}{
-		{"https://shinobiscans.com/manga/x/", MaxConcurrency{Chapters: 1, Pages: 3}},
-		{"https://www.shinobiscans.com/manga/x/", MaxConcurrency{Chapters: 1, Pages: 3}},
-		{"https://leitor.kamisama.com.br/manga/toccio-the-angel/", MaxConcurrency{Chapters: 1, Pages: 3}},
-		{"https://example.com/manga/x/", user},
-	} {
-		g := Grabber{URL: c.url, Settings: &Settings{MaxConcurrency: user}}
-		if got := g.GetMaxConcurrency(); got != c.want {
-			t.Errorf("GetMaxConcurrency() for %s = %+v, want %+v", c.url, got, c.want)
-		}
-	}
-
-	low := MaxConcurrency{Chapters: 1, Pages: 2}
-	g := Grabber{URL: "https://shinobiscans.com/manga/x/", Settings: &Settings{MaxConcurrency: low}}
-	if got := g.GetMaxConcurrency(); got != low {
-		t.Errorf("GetMaxConcurrency() raised a lower setting to %+v", got)
-	}
-}
