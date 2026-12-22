@@ -11,12 +11,11 @@ import {
   latestOnly,
   listView,
   openList,
-  pointerLeftClear,
   pointerOnClear,
+  pointerOnRow,
   pressedClear,
   typedInList,
   withoutEntry,
-  JITTER_PX,
   UNLOCK_PX,
   type ListModel,
 } from './historyModel';
@@ -225,10 +224,10 @@ describe('Clear history after a removal with the pointer', () => {
 
   it('stays locked through a jitter over several clicks', () => {
     let model = removed;
-    for (const [dx, dy] of [[1, 0], [0, -1], [3, 0], [-2, 2], [1, 1]]) {
+    for (const [dx, dy] of [[1, 0], [0, -1], [3, 3], [-3, -3], [1, 1]]) {
       model = pointerOnClear(model, LOADED, near(dx, dy));
-      // across the button's edge and back
-      model = pointerLeftClear(model, near(dx, dy));
+      // across the button's edge, onto the row above, and back
+      model = pointerOnRow(model, LOADED, removed.active, near(dx, dy));
       const clicked = clickedClear(model, near(dx, dy));
       expect([clicked.cleared, clicked.model.armed, clicked.model.active]).toEqual([false, false, removed.active]);
       model = clicked.model;
@@ -243,8 +242,9 @@ describe('Clear history after a removal with the pointer', () => {
     expect(clickedClear(freed, at).model.armed).toBe(true);
   });
 
-  it('unlocks once the pointer left the button and came back', () => {
-    const left = pointerLeftClear(removed, near(0, -JITTER_PX - 1));
+  it('unlocks once the pointer went away over the rows and came back', () => {
+    expect(pointerOnRow(removed, LOADED, removed.active, near(0, 1 - UNLOCK_PX)).lock).toEqual(at);
+    const left = pointerOnRow(removed, LOADED, removed.active, near(0, -UNLOCK_PX));
     expect(clickedClear(left, near(0, 2)).model.armed).toBe(true);
     expect(pointerOnClear(left, LOADED, near(0, 2)).active).toBe(2);
   });

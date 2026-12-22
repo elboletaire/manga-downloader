@@ -51,7 +51,6 @@ describe('UrlHistoryList', () => {
       clickClear: () => {},
       hover: () => {},
       overClear: () => {},
-      leftClear: () => {},
       ...patch,
     };
     return renderToStaticMarkup(createElement(UrlHistoryList, { history }));

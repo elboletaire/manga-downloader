@@ -26,20 +26,14 @@ export interface Point {
   y: number;
 }
 
-export interface Lock extends Point {
-  /** The pointer left the Clear button since */
-  left: boolean;
-}
-
-/** How far from the removal's click the pointer counts as moved on purpose, and how far a shaky hand goes */
+/** How far from the removal's click the pointer counts as moved on purpose, beyond a shaky hand's reach */
 export const UNLOCK_PX = 12;
-export const JITTER_PX = 4;
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Whether Clear history takes the pointer at point */
-export function clearFree(lock: Lock | null, point: Point): boolean {
-  return lock === null || lock.left || distance(lock, point) >= UNLOCK_PX;
+export function clearFree(lock: Point | null, point: Point): boolean {
+  return lock === null || distance(lock, point) >= UNLOCK_PX;
 }
 
 /** The open list; a closed one is null */
@@ -56,7 +50,7 @@ export interface ListModel {
   /** Clear history was pressed once */
   armed: boolean;
   /** Set by a removal with the pointer, as Clear history may slide under it: its clicks wait for real travel */
-  lock: Lock | null;
+  lock: Point | null;
   /** The history can't be read: there is nothing to list, only to clear */
   broken: boolean;
   /** The highlight moved by other than the pointer, so it scrolls into view */
@@ -100,17 +94,18 @@ export function pointerOnClear(model: ListModel, text: string, point: Point): Li
   return { ...highlight(model, text, clearAt, false), lock: null };
 }
 
-/** The pointer left the Clear button; a jitter across its edge doesn't count */
-export function pointerLeftClear(model: ListModel, point: Point): ListModel {
-  if (model.lock === null || distance(model.lock, point) <= JITTER_PX) return model;
-  return { ...model, lock: { ...model.lock, left: true } };
+/** The pointer moved over a row, which highlights it and frees Clear history once it's far enough */
+export function pointerOnRow(model: ListModel, text: string, index: number, point: Point): ListModel {
+  const lock = clearFree(model.lock, point) ? null : model.lock;
+  if (index === model.active && lock === model.lock) return model;
+  return { ...highlight(model, text, index, false), lock };
 }
 
 /** The list without url's entry; the highlight keeps its place, on the row that moved up.
  *  click is where the pointer removed it, absent for the keys */
 export function withoutEntry(model: ListModel, text: string, url: string, click?: Point): ListModel {
   const at = listView(model, text).shown.findIndex((i) => i.url === url);
-  const lock = click ? { ...click, left: false } : model.lock;
+  const lock = click ?? model.lock;
   const next = { ...model, items: model.items.filter((i) => i.url !== url), armed: false, lock, scroll: true };
   const left = listView(next, text).shown.length;
   return { ...next, active: at < 0 ? -1 : Math.min(at, left - 1) };

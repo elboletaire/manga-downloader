@@ -11,8 +11,8 @@ import {
   latestOnly,
   listView,
   openList,
-  pointerLeftClear,
   pointerOnClear,
+  pointerOnRow,
   pressedClear,
   typedInList,
   withoutEntry,
@@ -75,9 +75,8 @@ export interface UrlHistory {
   pressClear: () => void;
   clickClear: (at: Point) => void;
   /** The pointer is over the row at index */
-  hover: (index: number) => void;
+  hover: (index: number, at: Point) => void;
   overClear: (at: Point) => void;
-  leftClear: (at: Point) => void;
 }
 
 interface Box {
@@ -245,16 +244,15 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     remove,
     pressClear,
     clickClear: (at) => clear((from) => clickedClear(from, at)),
-    hover: (index) => {
-      if (model !== null && index !== model.active) move(highlight(model, box.text, index, false));
+    hover: (index, at) => {
+      if (model === null) return;
+      const next = pointerOnRow(model, box.text, index, at);
+      if (next !== model) move(next);
     },
     overClear: (at) => {
       if (model === null) return;
       const next = pointerOnClear(model, box.text, at);
       if (next !== model) move(next);
-    },
-    leftClear: (at) => {
-      if (model !== null) setModel(pointerLeftClear(model, at));
     },
   };
 }
@@ -319,7 +317,7 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                 aria-selected={i === history.active}
                 className={`url-history-item${i === history.active ? ' active' : ''}`}
                 // not mouseenter: a list scrolling under a still pointer changes nothing
-                onPointerMove={() => history.hover(i)}
+                onPointerMove={(e) => history.hover(i, { x: e.clientX, y: e.clientY })}
                 // a double-click on the row above's × can land here once it moved up
                 onClick={(e) => {
                   if (firstClick(e)) history.pick(item);
@@ -360,7 +358,6 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                 aria-selected={clear.active}
                 className={`url-history-clear${clear.active ? ' active' : ''}${clear.armed ? ' armed' : ''}`}
                 onPointerMove={(e) => history.overClear({ x: e.clientX, y: e.clientY })}
-                onPointerLeave={(e) => history.leftClear({ x: e.clientX, y: e.clientY })}
                 // a double-click must not be both presses
                 onClick={(e) => {
                   if (firstClick(e)) history.clickClear({ x: e.clientX, y: e.clientY });

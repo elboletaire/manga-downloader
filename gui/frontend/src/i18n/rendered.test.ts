@@ -513,7 +513,6 @@ const openHistory: UrlHistory = {
   clickClear: noop,
   hover: noop,
   overClear: noop,
-  leftClear: noop,
 };
 
 function render(element: ReactElement): string {
