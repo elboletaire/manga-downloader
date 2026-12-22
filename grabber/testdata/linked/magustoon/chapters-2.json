@@ -1,0 +1,23 @@
+{
+ "data": [
+  {
+   "id": 44076,
+   "slug": "chapter-108",
+   "number": 108,
+   "title": null,
+   "isFree": true,
+   "requiresPurchase": false
+  },
+  {
+   "id": 43775,
+   "slug": "chapter-107",
+   "number": 107,
+   "title": null,
+   "isFree": true,
+   "requiresPurchase": false
+  }
+ ],
+ "totalItems": 128,
+ "nextCursor": "eyJuIjo4OSwicyI6ImRlc2MifQ",
+ "hasMore": true
+}

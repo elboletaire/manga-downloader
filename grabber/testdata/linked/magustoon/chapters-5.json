@@ -1,0 +1,23 @@
+{
+ "data": [
+  {
+   "id": 10561,
+   "slug": "chapter-48",
+   "number": 48,
+   "title": "Chapter 48",
+   "isFree": true,
+   "requiresPurchase": false
+  },
+  {
+   "id": 10560,
+   "slug": "chapter-47",
+   "number": 47,
+   "title": "Chapter 47",
+   "isFree": true,
+   "requiresPurchase": false
+  }
+ ],
+ "totalItems": 128,
+ "nextCursor": "eyJuIjoyOSwicyI6ImRlc2MifQ",
+ "hasMore": true
+}

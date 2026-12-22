@@ -1,0 +1,23 @@
+{
+ "data": [
+  {
+   "id": 49875,
+   "slug": "chapter-128",
+   "number": 128,
+   "title": null,
+   "isFree": false,
+   "requiresPurchase": true
+  },
+  {
+   "id": 49537,
+   "slug": "chapter-127",
+   "number": 127,
+   "title": null,
+   "isFree": false,
+   "requiresPurchase": true
+  }
+ ],
+ "totalItems": 128,
+ "nextCursor": "eyJuIjoxMDksInMiOiJkZXNjIn0",
+ "hasMore": true
+}

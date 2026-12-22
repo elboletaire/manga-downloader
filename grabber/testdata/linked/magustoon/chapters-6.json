@@ -1,0 +1,23 @@
+{
+ "data": [
+  {
+   "id": 10541,
+   "slug": "chapter-28",
+   "number": 28,
+   "title": "Chapter 28",
+   "isFree": true,
+   "requiresPurchase": false
+  },
+  {
+   "id": 10540,
+   "slug": "chapter-27",
+   "number": 27,
+   "title": "Chapter 27",
+   "isFree": true,
+   "requiresPurchase": false
+  }
+ ],
+ "totalItems": 128,
+ "nextCursor": "eyJuIjo5LCJzIjoiZGVzYyJ9",
+ "hasMore": true
+}

@@ -1,0 +1,23 @@
+{
+ "data": [
+  {
+   "id": 10521,
+   "slug": "chapter-8",
+   "number": 8,
+   "title": "Chapter 08",
+   "isFree": true,
+   "requiresPurchase": false
+  },
+  {
+   "id": 10520,
+   "slug": "chapter-7",
+   "number": 7,
+   "title": "Chapter 07",
+   "isFree": true,
+   "requiresPurchase": false
+  }
+ ],
+ "totalItems": 128,
+ "nextCursor": null,
+ "hasMore": false
+}

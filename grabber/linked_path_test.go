@@ -105,10 +105,10 @@ func TestPathLinkIDs(t *testing.T) {
 			"https://mangak.io/nano-machine":             {"", ""},
 		}},
 		{"lelscans", func(g *Grabber) Linker { return NewLelScans(g) }, map[string][2]string{
-			"https://lelscan.net/scan-one-piece/1200": {"https://lelscan.net/lecture-en-ligne-one-piece", "/scan-one-piece/1200"},
+			"https://lelscan.net/one-piece/chapitre-1200/": {"https://lelscan.net/one-piece/", "/one-piece/chapitre-1200/"},
 			// each page has its own URL, the one a reader copies
-			"https://lelscan.net/scan-one-piece/1200/3":      {"https://lelscan.net/lecture-en-ligne-one-piece", "/scan-one-piece/1200"},
-			"https://lelscan.net/lecture-en-ligne-one-piece": {"", ""},
+			"https://lelscan.net/one-piece/chapitre-1200/3": {"https://lelscan.net/one-piece/", "/one-piece/chapitre-1200/"},
+			"https://lelscan.net/one-piece/":                {"", ""},
 		}},
 		{"pornhwareader", func(g *Grabber) Linker { return NewPornhwareader(g) }, map[string][2]string{
 			"https://pornhwareader.com/series/345/perfect-half/chapter-217": {"https://pornhwareader.com/series/345/perfect-half", "/series/345/perfect-half/chapter-217"},

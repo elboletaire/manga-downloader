@@ -610,7 +610,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [leitor.borutoexplorer.com.br](https://leitor.borutoexplorer.com.br) | Portuguese | 2026-12-21 |
 | [leitor.kamisama.com.br](https://leitor.kamisama.com.br) | Portuguese | ❌ failing since 2026-11-16 (checked 2026-12-15) |
 | [lelmanga.com](https://www.lelmanga.com) | French | ❌ failing since 2026-12-21 (checked 2026-12-21) |
-| [lelscan.net](https://lelscan.net) | French | ❌ failing since 2026-12-21 (checked 2026-12-21) |
+| [lelscan.net](https://lelscan.net) | French | 2026-12-22 |
 | [lelscanfr.com](https://www.lelscanfr.com) | French | ❌ failing since 2026-12-21 (checked 2026-12-21) |
 | [lepoytl.my.id](https://www.lepoytl.my.id) | Indonesian | ❌ failing since 2026-12-21 (checked 2026-12-21) |
 | [ler999.blogspot.com](https://ler999.blogspot.com) | Portuguese | 2026-12-15 |
@@ -630,7 +630,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [madaradex.org](https://madaradex.org) | some NSFW | ❌ failing since 2026-11-30 (checked 2026-12-21) |
 | [madarascans.net](https://madarascans.net) | former madarascans.org/.com | 2026-12-21 |
 | [magcomi.com](https://magcomi.com) | Japanese, Mag Garden (GigaViewer) | 2026-12-07 |
-| [magustoon.org](https://magustoon.org) | English, locked chapters skipped | ❌ failing since 2026-12-21 (checked 2026-12-21) |
+| [magustoon.org](https://magustoon.org) | English, locked chapters skipped | 2026-12-22 |
 | [mahoushoujobu.com](https://mahoushoujobu.com) | English | 2026-12-21 |
 | [maid.my.id](https://www.maid.my.id) |  | 2026-12-15 |
 | [manga-ai-land.blogspot.com](https://manga-ai-land.blogspot.com) | Arabic | 2026-12-15 |
