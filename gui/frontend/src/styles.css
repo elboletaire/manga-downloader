@@ -3771,6 +3771,11 @@ a.version:hover {
   white-space: normal;
   padding: 4px 8px;
   line-height: 1.25;
+  text-wrap: balance;
+}
+
+.app.mobile .dock-buttons .btn.primary svg {
+  flex: none;
 }
 
 .app.mobile .dock-buttons .dock-options {
