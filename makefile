@@ -664,6 +664,8 @@ grabber/mgeko:
 	go run . https://www.mgeko.cc/manga/solo-leveling-mg1/ 198
 grabber/mangaball:
 	go run . https://mangaball.net/title-detail/baki-gaiden-shin-chiharu-6a5ffe5d90273b5b995225d2/ 1
+# uses a real (visible) browser: Cloudflare's check never passes headless; the images
+# need the clearance a render harvests (the API only needs a Referer)
 grabber/mangadot:
 	go run . https://mangadot.net/manga/229 112
 # the site's JSON API; a mid-series chapter of a finished series
@@ -2591,7 +2593,7 @@ SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legio
 # Blogger answers GitHub's runners with 429s
 SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga shadowceviri yokaiteam
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
-SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics
+SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics mangadot
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)
