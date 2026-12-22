@@ -4,6 +4,8 @@ package packer
 
 import (
 	"bytes"
+	"crypto/sha1"
+	"encoding/hex"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -208,13 +210,21 @@ func paddedChapterNumber(number float64) string {
 	return fmt.Sprintf("%04d%s", intVal, fracPart)
 }
 
-// SanitizeFilename sanitizes a filename
+// SanitizeFilename sanitizes a filename: it replaces the characters Windows
+// refuses in a name (and the path separators) with ones it accepts, and the
+// control characters with "_"
 func SanitizeFilename(filename string) string {
 	sanitized := strings.Replace(filename, "/", "_", -1)
 	sanitized = strings.Replace(sanitized, "\\", "_", -1)
 	sanitized = strings.Replace(sanitized, ":", ";", -1)
 	sanitized = strings.Replace(sanitized, "?", "¿", -1)
 	sanitized = strings.Replace(sanitized, `"`, "'", -1)
+	sanitized = strings.Map(func(r rune) rune {
+		if strings.ContainsRune(`<>|*`, r) || unicode.IsControl(r) {
+			return '_'
+		}
+		return r
+	}, sanitized)
 
 	return sanitized
 }
@@ -243,13 +253,7 @@ var windowsReserved = map[string]bool{
 // valid on Windows, macOS, Linux and Android and at most seriesDirnameMax
 // bytes, with no separator, leading dot or trailing dot or space.
 func SeriesDirname(title string) string {
-	name := strings.Map(func(r rune) rune {
-		if strings.ContainsRune(`<>|*`, r) || unicode.IsControl(r) {
-			return '_'
-		}
-		return r
-	}, SanitizeFilename(title))
-
+	name := SanitizeFilename(title)
 	name = strings.TrimRight(name, " .")
 	if strings.HasPrefix(name, ".") {
 		name = "_" + name[1:]
@@ -284,4 +288,43 @@ func cutDirname(name string) string {
 		name = name[:len(name)-size]
 	}
 	return strings.TrimRight(name, " .")
+}
+
+// MaxNameBytes is the longest file or folder name, in UTF-8 bytes, that every
+// target takes: ext4 and f2fs (Linux, Android) cap a name at 255 bytes, and
+// NTFS, APFS and exFAT at 255 UTF-16 units, which 255 bytes never exceed
+const MaxNameBytes = 255
+
+// nameTail is how many bytes of a name's end a shortened name keeps, so the
+// " v2" suffix and the end of the title survive
+const nameTail = 40
+
+// portableName makes a sanitized name valid on Windows, macOS, Linux and
+// Android, whose shared storage follows FAT's rules. A cut name carries a hash
+// of the whole one, so chapters stay apart and skip-existing finds them again.
+func portableName(name string, maxBytes int, trimEnd bool) string {
+	if trimEnd {
+		name = strings.TrimRight(name, " .")
+	}
+	if strings.HasPrefix(name, ".") {
+		name = "_" + name[1:]
+	}
+	if name = unreserved(name); name == "" {
+		return seriesDirnameUntitled
+	}
+	if len(name) > maxBytes {
+		sum := sha1.Sum([]byte(name))
+		mark := "…" + hex.EncodeToString(sum[:])[:8]
+		tail := name[len(name)-nameTail:]
+		for !utf8.ValidString(tail) {
+			tail = tail[1:]
+		}
+		head := name[:maxBytes-len(mark)-len(tail)]
+		for !utf8.ValidString(head) {
+			head = head[:len(head)-1]
+		}
+		name = head + mark + tail
+	}
+
+	return name
 }

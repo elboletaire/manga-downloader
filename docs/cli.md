@@ -536,6 +536,20 @@ downloads (with `Capítulo` in place of `Chapter` for InManga):
 {{.Series}} {{.Number}} - Chapter {{pad .Number 4}}{{if .SiteTitle}} {{.SiteTitle}}{{end}}{{if .Group}} [{{.Group}}]{{end}}{{if gt .Version 1}} v{{.Version}}{{end}}
 ~~~
 
+Whatever the template and the site's titles hold, a name is made valid on
+Windows, macOS, Linux and Android:
+
+- `/`, `\`, `<`, `>`, `|`, `*` and control characters become `_`, `:` becomes
+  `;`, `?` becomes `¿` and `"` becomes `'`. A `/` typed in the template is
+  replaced too, so a template can't make subfolders (use `--series-folder`).
+- A leading dot becomes `_`, so the file isn't hidden.
+- A name Windows reserves (`CON`, `NUL`, `COM1`, …) gets a `_`: `CON_.cbz`.
+- A name over 255 bytes, extension included, loses its middle to `…` and eight
+  characters that tell it apart from another name cut the same way. Its start
+  and its end (40 bytes, so a ` v2` too) are kept.
+- A `--format raw` folder loses its trailing dots and spaces.
+- A name left empty is `Untitled`.
+
 ## Series folders
 
 `--series-folder` saves each series in a folder named after its title, inside
@@ -562,8 +576,10 @@ in the output folder, before its pages are fetched. It looks for the file's
 plain name (without a ` v2` suffix), usually without a request to the site, and
 never deletes or overwrites anything: to download a broken or partial file
 again, delete it first. It assumes the template tells chapters apart: one that
-names only the series would skip every chapter after the first. To keep a
-folder up to date, run it from cron:
+names only the series would skip every chapter after the first. A file saved
+by an earlier version under a name the [rules above](#file-names) change (one
+with `*`, `|`, `<` or `>`, say) isn't found, so that chapter is downloaded once
+more under its new name. To keep a folder up to date, run it from cron:
 
 ~~~bash
 0 6 * * * manga-downloader --skip-existing -o ~/Manga/Series "<series url>" all

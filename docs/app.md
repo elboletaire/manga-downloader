@@ -135,6 +135,13 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    or filename template. Titles that differ only in characters a file name can't
    hold, or only in letter case on Windows and macOS, share a folder too.
 
+   File names are made valid on Windows, macOS, Linux and Android: characters
+   and names those systems refuse are replaced (a `/` in the *Filename
+   template* too, so it can't make subfolders) and a name over 255 bytes is
+   shortened, as [File names](cli.md#file-names) lists. A file saved by an
+   earlier version under a name this changes isn't found by *Skip existing
+   files*, so that chapter is downloaded once more.
+
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/14-skip-existing-dark.webp">
      <img alt="A download in progress where the first two chapters were already in the folder, listed as skipped, while the others download" src="../assets/screenshots/14-skip-existing-light.webp">

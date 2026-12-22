@@ -208,20 +208,22 @@ func renderName(template string, parts FilenameTemplateParts, attempt int) (stri
 	return NewFilenameFromTemplate(template, parts)
 }
 
-// outputName adds the extension of format to a filename: none for raw output,
-// which is a folder
+// outputName makes filename valid on every target and adds format's extension:
+// none for raw output, which is a folder. The whole name is sanitized, so the
+// template's own text is too.
 func outputName(format, filename string) string {
+	filename = SanitizeFilename(filename)
 	switch format {
 	case FormatRaw:
-		return filename
+		return portableName(filename, MaxNameBytes, true)
 	case FormatEPUB:
-		return filename + ".epub"
+		return portableName(filename, MaxNameBytes-len(".epub"), false) + ".epub"
 	case FormatPDF:
-		return filename + ".pdf"
+		return portableName(filename, MaxNameBytes-len(".pdf"), false) + ".pdf"
 	case FormatCBR:
-		return filename + ".cbr"
+		return portableName(filename, MaxNameBytes-len(".cbr"), false) + ".cbr"
 	default:
-		return filename + ".cbz"
+		return portableName(filename, MaxNameBytes-len(".cbz"), false) + ".cbz"
 	}
 }
 
