@@ -81,9 +81,9 @@
   "mobile": {
     "newTag": "v30の新機能",
     "title": "スマホやタブレットでも",
-    "text": "Android、iPhone、iPadでも流れは同じです。リンクを貼り付けるかブラウザーから共有し、話を選んで、終わったらファイルをリーダーアプリに送れます。ライブラリと、ブラウザーが必要なサイトはデスクトップ版だけです。",
+    "text": "Android、iPhone、iPadでも流れは同じです。リンクを貼り付けるかブラウザーから共有し、話を選んでダウンロードしたら、ファイルをリーダーアプリに送れます。ライブラリと、ブラウザーが必要なサイトはデスクトップ版だけです。",
     "getTitle": "アプリストアの外で配布",
-    "getText": "App StoreにもGoogle Playにもありません。AndroidではAPKから、iPhoneとiPadではAltStore ClassicかSideStoreでインストールします。<a href=\"#downloads\">すべてのダウンロード</a>と<a href=\"#faq-ios\">iPhone・iPad版のインストール方法</a>をご覧ください。",
+    "getText": "App StoreにもGoogle Playにもありません。AndroidではAPKから、iPhoneとiPadではAltStore ClassicかSideStoreでインストールします。<a href=\"#downloads\">すべてのダウンロード</a>と<a href=\"#faq-ios\">iPhone・iPadでの入れ方</a>をご覧ください。",
     "alt": "iPhoneとAndroidスマホで表示したアプリ。24話を選択した作品の話リストと、「ファイルで開く」と「共有」のボタンがある完了画面。"
   },
   "sonor": {

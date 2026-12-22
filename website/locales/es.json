@@ -81,7 +81,7 @@
   "mobile": {
     "newTag": "Novedad de la v30",
     "title": "También en tu móvil y tu tableta",
-    "text": "El mismo flujo en Android, iPhone y iPad: pega un enlace o compártelo desde el navegador, elige los capítulos y, cuando acaben, envía los archivos a tu app de lectura. La biblioteca y los sitios que necesitan un navegador se quedan en el escritorio.",
+    "text": "El mismo flujo en Android, iPhone y iPad: pega un enlace o compártelo desde el navegador, elige los capítulos, descárgalos y envía los archivos a tu app de lectura. La biblioteca y los sitios que necesitan un navegador se quedan en el escritorio.",
     "getTitle": "Fuera de las tiendas de apps",
     "getText": "No está en la App Store ni en Google Play. En Android se instala desde un APK, y en iPhone y iPad con AltStore Classic o SideStore: mira <a href=\"#downloads\">Todas las descargas</a> y <a href=\"#faq-ios\">cómo instalarla en iPhone y iPad</a>.",
     "alt": "La app para móvil en un iPhone y un teléfono Android: la lista de capítulos de una serie con 24 capítulos seleccionados, y una descarga terminada con sus botones Abrir en Archivos y Compartir."

@@ -1141,7 +1141,8 @@ code {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .downloads-grid > .platform {
+  /* as specific as the last row's nth-child rule, which would keep its span */
+  .downloads-grid > .platform:nth-child(n) {
     grid-column: auto;
   }
 }

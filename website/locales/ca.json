@@ -81,7 +81,7 @@
   "mobile": {
     "newTag": "Novetat de la v30",
     "title": "També al mòbil i a la tauleta",
-    "text": "El mateix flux a Android, iPhone i iPad: enganxa un enllaç o comparteix-lo des del navegador, tria els capítols i, quan acabin, envia els fitxers a la teva app de lectura. La biblioteca i els llocs que necessiten un navegador es queden a l'escriptori.",
+    "text": "El mateix flux a Android, iPhone i iPad: enganxa un enllaç o comparteix-lo des del navegador, tria els capítols, descarrega'ls i envia els fitxers a la teva app de lectura. La biblioteca i els llocs que necessiten un navegador es queden a l'escriptori.",
     "getTitle": "Fora de les botigues d'apps",
     "getText": "No és a l'App Store ni a Google Play. A Android s'instal·la des d'un APK, i a l'iPhone i l'iPad amb AltStore Classic o SideStore: mira <a href=\"#downloads\">Totes les descàrregues</a> i <a href=\"#faq-ios\">com instal·lar-la a l'iPhone i l'iPad</a>.",
     "alt": "L'aplicació per al mòbil en un iPhone i un telèfon Android: la llista de capítols d'una sèrie amb 24 capítols seleccionats, i una descàrrega acabada amb els botons Obre a Fitxers i Comparteix."

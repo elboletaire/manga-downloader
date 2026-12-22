@@ -81,7 +81,7 @@
   "mobile": {
     "newTag": "New in v30",
     "title": "On your phone and tablet too",
-    "text": "The same flow on Android, iPhone and iPad: paste a link or share one from your browser, pick chapters, and send the files to your reader app when they're done. The Library and the sites that need a browser stay on the desktop.",
+    "text": "The same flow on Android, iPhone and iPad: paste a link or share one from your browser, pick chapters and download them, then send the files to your reader app. The Library and the sites that need a browser stay on the desktop.",
     "getTitle": "Outside the app stores",
     "getText": "It isn't on the App Store or Google Play. Android installs from an APK, and iPhone and iPad through AltStore Classic or SideStore: see <a href=\"#downloads\">All downloads</a> and <a href=\"#faq-ios\">how to install it on iPhone and iPad</a>.",
     "alt": "The phone app on an iPhone and an Android phone: a series' chapter list with 24 chapters selected, and a finished run with its Open in Files and Share buttons."
