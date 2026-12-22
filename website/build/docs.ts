@@ -41,7 +41,7 @@ export const MANUALS: Manual[] = [
     path: 'en/privacy/',
     alternates: true,
     title: 'manga downloader privacy policy',
-    description: 'What the manga downloader apps send, store and never do: no accounts, ads or analytics, and how to turn off the update check.',
+    description: 'What the manga downloader apps send and store: no accounts or ads, an update check you can turn off, and what the website records.',
   },
   {
     source: 'docs/privacy.es.md',
@@ -49,7 +49,7 @@ export const MANUALS: Manual[] = [
     lang: 'es',
     alternates: true,
     title: 'Política de privacidad de manga downloader',
-    description: 'Qué envían y guardan las apps de manga downloader, qué no hacen y cómo desactivar la comprobación de actualizaciones.',
+    description: 'Qué envían y guardan las apps de manga downloader: sin cuentas ni anuncios, una comprobación de versiones que puedes desactivar y qué registra la web.',
   },
   {
     source: 'docs/privacy.ca.md',
@@ -57,7 +57,7 @@ export const MANUALS: Manual[] = [
     lang: 'ca',
     alternates: true,
     title: 'Política de privacitat de manga downloader',
-    description: "Què envien i desen les apps de manga downloader, què no fan i com desactivar la comprovació d'actualitzacions.",
+    description: "Què envien i desen les apps de manga downloader: sense comptes ni anuncis, una comprovació d'actualitzacions que pots desactivar i què registra el web.",
   },
   {
     source: 'docs/privacy.ja.md',
@@ -65,7 +65,7 @@ export const MANUALS: Manual[] = [
     lang: 'ja',
     alternates: true,
     title: 'manga downloaderのプライバシーポリシー',
-    description: 'manga downloaderのアプリが送るもの、保存するもの、しないこと。アップデート確認をオフにする方法。',
+    description: 'manga downloaderのアプリが送るものと保存するもの。アカウントや広告はなく、アップデート確認はオフにできます。ウェブサイトが記録する内容も説明します。',
   },
 ]
 
@@ -201,6 +201,14 @@ export function buildManual(manual: Manual, markdown: string, options: PageOptio
   const url = siteURL + manual.path
   const image = siteURL + 'opengraph.png'
   const alternates = manualAlternates(manual, siteURL).map(([l, href]) => `<link rel="alternate" hreflang="${l}" href="${href}" />`).join('\n    ')
+  // An English page links to the root, which the language Worker redirects, so a manual never forces /en/.
+  const home = base + (manual.lang ? LANG_INFO[manual.lang].path : '')
+  // The header and footer are English on every page, so a translated page marks them.
+  const chrome = lang === 'en' ? '' : ' lang="en"'
+  const translations = MANUALS.filter((m) => m.alternates && m !== manual)
+    .map((m) => { const l = m.lang ?? 'en'; return `<li><a href="${base}${m.path}" hreflang="${l}" lang="${l}">${LANG_INFO[l].name}</a></li>` })
+    .join('')
+  const langNav = manual.alternates ? `<nav class="doc-langs" aria-label="Languages" lang="en"><ul>${translations}</ul></nav>\n        ` : ''
   const html = `<!doctype html>
 <html lang="${lang}">
   <head>
@@ -234,11 +242,11 @@ export function buildManual(manual: Manual, markdown: string, options: PageOptio
     <meta name="twitter:image" content="${image}" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main"${chrome}>Skip to content</a>
 
-    <header class="site-header">
+    <header class="site-header"${chrome}>
       <div class="container header-inner">
-        <a class="brand" href="${base}${LANG_INFO[lang].path}" aria-label="manga downloader home">
+        <a class="brand" href="${home}" aria-label="manga downloader home">
           ${brandPicture(brand.light, brand.dark, 199, 32, '', false)}
         </a>
         <nav class="site-nav doc-nav" aria-label="Manuals">
@@ -252,11 +260,11 @@ export function buildManual(manual: Manual, markdown: string, options: PageOptio
 
     <main id="main" class="container">
       <article class="doc">
-        ${body}
+        ${langNav}${body}
       </article>
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer"${chrome}>
       <div class="container footer-inner">
         <div class="footer-brand">
           ${brandPicture(brand.light, brand.dark, 174, 28, 'manga downloader', true)}
@@ -265,10 +273,11 @@ export function buildManual(manual: Manual, markdown: string, options: PageOptio
         </div>
         <nav class="footer-nav" aria-label="Project">
           <ul>
-            <li><a href="${base}${LANG_INFO[lang].path}">Home</a></li>
+            <li><a href="${home}">Home</a></li>
             <li><a href="${REPO}">GitHub</a></li>
             <li><a href="${REPO}/releases">Releases</a></li>
             <li><a href="${REPO}/issues">Report an issue</a></li>
+            <li><a href="${base}${LANG_INFO[lang].path}privacy/">Privacy policy</a></li>
           </ul>
         </nav>
       </div>

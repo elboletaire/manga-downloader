@@ -117,6 +117,29 @@ describe('the privacy policy pages', () => {
     expect(html).toContain('<a href="/es/">Home</a>')
   })
 
+  it('links to the other three languages above the text', () => {
+    const ca = MANUALS.find((m) => m.path === 'ca/privacy/')!
+    const { html } = buildManual(ca, '# Política de privacitat\n', options)
+    const nav = html.slice(html.indexOf('<nav class="doc-langs"'), html.indexOf('<h1'))
+    expect(nav).toContain('<a href="/en/privacy/" hreflang="en" lang="en">English</a>')
+    expect(nav).toContain('<a href="/es/privacy/" hreflang="es" lang="es">Español</a>')
+    expect(nav).toContain('<a href="/ja/privacy/" hreflang="ja" lang="ja">日本語</a>')
+    expect(nav).not.toContain('/ca/privacy/')
+  })
+
+  it('marks the English header and footer of a translated page', () => {
+    const ja = MANUALS.find((m) => m.path === 'ja/privacy/')!
+    expect(buildManual(ja, '# プライバシーポリシー\n', options).html).toContain('<header class="site-header" lang="en">')
+    expect(buildManual(ja, '# プライバシーポリシー\n', options).html).toContain('<footer class="site-footer" lang="en">')
+    const en = MANUALS.find((m) => m.path === 'en/privacy/')!
+    expect(buildManual(en, '# Privacy policy\n', options).html).toContain('<header class="site-header">')
+  })
+
+  it('links the footer to the policy in the page\'s language', () => {
+    const es = MANUALS.find((m) => m.path === 'es/privacy/')!
+    expect(buildManual(es, '# Política\n', options).html).toContain('<a href="/es/privacy/">Privacy policy</a>')
+  })
+
   it('renders in its own language, with the matching locale', () => {
     const es = MANUALS.find((m) => m.path === 'es/privacy/')!
     const { html } = buildManual(es, '# Política de privacidad\n', options)
@@ -142,6 +165,9 @@ describe('buildManual', () => {
     expect(html).toContain(`<link rel="canonical" href="https://mangadownloader.cat/docs/cli/" />`)
     expect(html).toContain(`<meta property="og:title" content="${cli.title}" />`)
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1)
-    expect(html).toContain('href="/en/"')
+    expect(html).toContain('href="/"')
+    expect(html).not.toContain('href="/en/"')
+    expect(html).toContain('<a href="/en/privacy/">Privacy policy</a>')
+    expect(html).not.toContain('doc-langs')
   })
 })

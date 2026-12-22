@@ -9,10 +9,10 @@ own section.
 
 ## In short
 
-- The apps have no accounts, no ads, no analytics, no tracking and no crash reports.
+- The apps have no accounts, no ads and no crash reports, and they don't record what you load or download.
 - The apps request pages directly from the sites you load. The project doesn't sit in between.
 - Your settings and downloads stay on your device.
-- The desktop app and the CLI check for new releases, and you can turn that off. The mobile apps never check.
+- The desktop app and the CLI check for new releases, and those checks are counted to know how many people use each version. You can turn the check off. The mobile apps never check, so they have no analytics at all.
 - The website uses cookieless analytics. Its section says what it records.
 
 ## Who is responsible
@@ -72,6 +72,13 @@ point-in-time backups for about 30 days, so the project's account owner could re
 key deleted in that time. Analytics Engine keeps data points for three months, after which
 Cloudflare deletes them.
 
+Once a day, a job in the project's repository reads those data points and publishes totals
+on the public [`stats-data` branch](https://github.com/elboletaire/manga-downloader/tree/stats-data). For each day
+they give the number of checks and of distinct hashes, in total and per client, version,
+operating system, CPU architecture, app language and system locale. A total can be as small
+as one check. The published totals hold no hashes and no IP addresses, and they are kept
+indefinitely.
+
 The server's code writes no request logs, and Workers logging is turned off. Cloudflare,
 which hosts the server, handles the request as any web host does, under
 [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
@@ -79,7 +86,7 @@ which hosts the server, handles the request as any web host does, under
 If the update server doesn't answer, the check asks GitHub's API directly instead. GitHub
 then sees your IP address, under [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 
-The full details of the server are in its [README](../worker/README.md).
+The full details of the server are in its [README](https://github.com/elboletaire/manga-downloader/blob/master/worker/README.md).
 
 To turn the check off:
 
@@ -97,16 +104,29 @@ SideStore.
 
 The website at mangadownloader.cat is separate from the apps:
 
-- It's hosted on GitHub Pages and served through Cloudflare. Both receive your IP address and request details as any web host does, under Cloudflare's privacy policy and GitHub's privacy statement.
+- It's hosted on GitHub Pages and served through Cloudflare. Both receive your IP address and request details as any web host does, under Cloudflare's privacy policy and GitHub's privacy statement. A Cloudflare Worker sends the site's root address to the page in your language. For that it reads only the `md_lang` cookie and your browser's `Accept-Language` header, and it stores nothing.
 - Once the iOS app is released, AltStore and SideStore, if you use them to install it, fetch the app's source file, `altstore.json`, from mangadownloader.cat. GitHub Pages receives your IP address for that request, and those apps have their own privacy policies.
 - Its page code asks GitHub's API for the latest release, so GitHub receives your IP address for that request too. The answer is kept in your browser's session storage for a short time.
 - It keeps your chosen theme in your browser's local storage, and the language you pick in the header in a cookie, `md_lang`, which lasts a year. Both are there only so the site remembers them. It sets no other cookies.
-- It uses PostHog for cookieless analytics. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. Events go through `p.mangadownloader.cat` to PostHog's EU region, which sees your IP address and may derive an approximate location from it. There is no consent banner, because the analytics store nothing on your device.
+- It uses PostHog for cookieless analytics. PostHog processes the data on the project's behalf, as its processor. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. Events go through `p.mangadownloader.cat`, PostHog's managed proxy, which runs on Cloudflare, to PostHog Cloud EU, hosted in Frankfurt. PostHog sees your IP address and may derive an approximate location from it. It keeps the events for the retention period set in the project's PostHog account. There is no consent banner, because the analytics store nothing on your device.
 - The manual and privacy pages don't load PostHog.
+
+## Legal basis and transfers
+
+The update check's counts and the website's analytics rest on the project's legitimate
+interest in knowing how many people use each version and how the site is used
+(Article 6(1)(f) of the GDPR).
+
+Cloudflare and GitHub can process the data described here in the United States and in
+other countries. Both are certified under the EU-U.S. Data Privacy Framework and also rely
+on standard contractual clauses, as their policies explain. PostHog stores the website's
+analytics in the EU.
 
 ## Your rights
 
-You can ask for access to the data held about you, and for its deletion. You can also
+You can ask for access to the data held about you, and for its correction, deletion or
+restriction. You can object to the update check's counts and to the website's analytics;
+turning the update check off also stops its counts. You can also
 complain to a data protection supervisory authority in your country. Because the update
 server keeps only the salted hashes described above, there is usually nothing identifiable
 to find. Send requests to the contact below.
@@ -118,7 +138,8 @@ personal details.
 
 ## Contact
 
-For private questions, write to [hello@mangadownloader.cat](mailto:hello@mangadownloader.cat). For problems and public questions,
+For private questions, write to [hello@mangadownloader.cat](mailto:hello@mangadownloader.cat). Mail to that address
+is routed by Cloudflare's Email Routing to the maintainer's mailbox. For problems and public questions,
 open an issue on [GitHub](https://github.com/elboletaire/manga-downloader/issues).
 
 ## Changes

@@ -9,10 +9,10 @@ sección.
 
 ## En resumen
 
-- Las apps no tienen cuentas, anuncios, analíticas, seguimiento ni informes de errores.
+- Las apps no tienen cuentas, anuncios ni informes de errores, y no registran lo que cargas o descargas.
 - Las apps piden las páginas directamente a los sitios que cargas. El proyecto no se interpone.
 - Tus ajustes y tus descargas se quedan en tu dispositivo.
-- La app de escritorio y la CLI buscan nuevas versiones, y puedes desactivarlo. Las apps móviles nunca lo hacen.
+- La app de escritorio y la CLI buscan nuevas versiones, y esas comprobaciones se cuentan para saber cuánta gente usa cada versión. Puedes desactivar la comprobación. Las apps móviles nunca lo hacen, así que no tienen ninguna analítica.
 - La web usa analíticas sin cookies. Su sección dice qué registra.
 
 ## Responsable
@@ -35,7 +35,7 @@ estos sitios.
 En el caso de MANGA Plus, la primera vez que hace falta, la app registra un dispositivo en la
 API de MANGA Plus. El identificador del dispositivo es un valor aleatorio, un MD5 de 8 bytes
 aleatorios generado en tu dispositivo, que no está ligado a su hardware. MANGA Plus devuelve
-un secreto para él, que la app guarda en la carpeta de configuración de tu usuario, donde las
+un secreto para ese dispositivo, que la app guarda en la carpeta de configuración de tu usuario, donde las
 siguientes ejecuciones lo reutilizan.
 
 ## Ajustes y descargas
@@ -51,7 +51,7 @@ siguientes ejecuciones lo reutilizan.
 
 La app de escritorio comprueba si hay una versión nueva al arrancar, y de nuevo cuando vuelves
 a activar la comprobación. La CLI solo lo hace cuando ejecutas `version` o `--version`. Las
-versiones de desarrollo nunca comprueban.
+versiones de desarrollo nunca lo hacen.
 
 La comprobación envía una petición al servidor de actualizaciones, `releases.mangadownloader.cat`,
 que funciona sobre Cloudflare. Contiene:
@@ -68,11 +68,18 @@ Cloudflare. Contiene los campos anteriores, la fecha (UTC) y un hash de tu direc
 guarda la dirección IP. El hash se calcula con una clave aleatoria que se sustituye al inicio
 de cada mes (UTC) y se borra entonces, así que los hashes de meses distintos no pueden
 relacionarse. Cuando desaparece la clave de un mes, sus hashes no pueden vincularse a una
-persona ni a un dispositivo, así que no hay nada que encontrar, borrar ni entregar. Un límite:
+persona ni a un dispositivo, así que no hay nada que encontrar, borrar ni entregar. Con una salvedad:
 la base de datos que guarda la clave conserva copias de seguridad de un momento concreto
 durante unos 30 días, así que el titular de la cuenta del proyecto podría restaurar una clave
 borrada en ese plazo. Analytics Engine conserva los puntos de datos durante tres meses, y
 después Cloudflare los borra.
+
+Una vez al día, una tarea del repositorio del proyecto lee esos puntos de datos y publica
+totales en la rama pública [`stats-data`](https://github.com/elboletaire/manga-downloader/tree/stats-data). Para cada
+día dan el número de comprobaciones y de hashes distintos, en total y por cliente, versión,
+sistema operativo, arquitectura del procesador, idioma de la app y configuración regional del
+sistema. Un total puede ser de una sola comprobación. Los totales publicados no contienen
+hashes ni direcciones IP, y se conservan indefinidamente.
 
 El código del servidor no escribe registros de peticiones, y los registros de Workers están
 desactivados. Cloudflare, que aloja el servidor, gestiona la petición como cualquier servidor
@@ -82,7 +89,7 @@ Si el servidor de actualizaciones no responde, la comprobación pregunta directa
 GitHub. GitHub entonces ve tu dirección IP, según la
 [política de privacidad de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
 
-Los detalles completos del servidor están en su [README](../worker/README.md).
+Los detalles completos del servidor están en su [README](https://github.com/elboletaire/manga-downloader/blob/master/worker/README.md).
 
 Para desactivar la comprobación:
 
@@ -90,7 +97,7 @@ Para desactivar la comprobación:
 - **CLI:** define la variable de entorno `MANGA_DOWNLOADER_NO_UPDATE_CHECK=1`.
 
 Cuando decides instalar una actualización desde la app de escritorio, se descarga desde GitHub el
-paquete de la versión y su archivo de sumas de comprobación. Nada se descarga sin esa decisión.
+paquete de la versión y su archivo de sumas de comprobación. No se descarga nada sin esa decisión.
 
 Las apps móviles no comprueban actualizaciones ni envían peticiones al servidor de actualizaciones.
 Cuando se publiquen, instalarás un APK más nuevo desde la página de versiones (o dejarás que lo haga
@@ -100,16 +107,29 @@ Obtainium), o actualizarás la app de iOS con AltStore o SideStore.
 
 La web mangadownloader.cat es independiente de las apps:
 
-- Está alojada en GitHub Pages y se sirve a través de Cloudflare. Ambos reciben tu dirección IP y los datos de la petición como cualquier servidor web, según la política de privacidad de Cloudflare y la de GitHub.
+- Está alojada en GitHub Pages y se sirve a través de Cloudflare. Ambos reciben tu dirección IP y los datos de la petición como cualquier servidor web, según la política de privacidad de Cloudflare y la de GitHub. Un Worker de Cloudflare redirige la dirección raíz del sitio a la página en tu idioma. Para eso solo lee la cookie `md_lang` y la cabecera `Accept-Language` de tu navegador, y no guarda nada.
 - Cuando se publique la app de iOS, AltStore y SideStore, si los usas para instalarla, descargan de mangadownloader.cat el archivo de fuente de la app, `altstore.json`. GitHub Pages recibe tu dirección IP en esa petición, y esas apps tienen sus propias políticas de privacidad.
 - Su código pide a la API de GitHub la última versión, así que GitHub recibe también tu dirección IP en esa petición. La respuesta se guarda un rato en el almacenamiento de sesión de tu navegador.
-- Guarda tu tema elegido en el almacenamiento local de tu navegador, y el idioma que eliges en la cabecera en una cookie, `md_lang`, que dura un año. Ambos están solo para que el sitio los recuerde. No usa ninguna otra cookie.
-- Usa PostHog para analíticas sin cookies. Registra las vistas de página y las salidas de página, con la dirección de la página, el referente y los datos del navegador y del dispositivo. La captura automática, las grabaciones de sesiones y las encuestas están desactivadas, y no se crean perfiles de persona. Los eventos pasan por `p.mangadownloader.cat` hasta la región de PostHog en la UE, que ve tu dirección IP y puede deducir de ella una ubicación aproximada. No hay banner de consentimiento, porque las analíticas no guardan nada en tu dispositivo.
+- Guarda tu tema elegido en el almacenamiento local de tu navegador, y el idioma que eliges en la cabecera en una cookie, `md_lang`, que dura un año. Solo sirven para que el sitio los recuerde. No usa ninguna otra cookie.
+- Usa PostHog para analíticas sin cookies. PostHog trata los datos por cuenta del proyecto, como encargado del tratamiento. Registra las vistas de página y las salidas de página, con la dirección de la página, la página desde la que llegas y los datos del navegador y del dispositivo. La captura automática, las grabaciones de sesiones y las encuestas están desactivadas, y no se crean perfiles de persona. Los eventos pasan por `p.mangadownloader.cat`, el proxy gestionado de PostHog, que funciona sobre Cloudflare, hasta PostHog Cloud EU, alojado en Fráncfort. PostHog ve tu dirección IP y puede deducir de ella una ubicación aproximada. Conserva los eventos durante el plazo de retención fijado en la cuenta de PostHog del proyecto. No hay banner de consentimiento, porque las analíticas no guardan nada en tu dispositivo.
 - Las páginas del manual y de la política de privacidad no cargan PostHog.
+
+## Base jurídica y transferencias
+
+Los recuentos de la comprobación de actualizaciones y las analíticas de la web se basan en el
+interés legítimo del proyecto en saber cuánta gente usa cada versión y cómo se usa la web
+(artículo 6.1.f del RGPD).
+
+Cloudflare y GitHub pueden tratar los datos descritos aquí en Estados Unidos y en otros
+países. Ambos están certificados en el Marco de Privacidad de Datos UE-EE. UU. y recurren
+además a cláusulas contractuales tipo, como explican sus políticas. PostHog guarda las
+analíticas de la web en la UE.
 
 ## Tus derechos
 
-Puedes pedir acceso a los datos que se guardan sobre ti y su borrado. También puedes presentar
+Puedes pedir acceso a los datos que se guardan sobre ti, y su rectificación, supresión o
+limitación. Puedes oponerte a los recuentos de la comprobación de actualizaciones y a las
+analíticas de la web; desactivar la comprobación también detiene sus recuentos. También puedes presentar
 una reclamación ante la autoridad de control de protección de datos de tu país. Como el servidor
 de actualizaciones solo guarda los hashes con sal descritos arriba, normalmente no hay nada
 identificable que encontrar. Envía las solicitudes al contacto de abajo.
@@ -120,7 +140,8 @@ Las apps no recogen datos de nadie a sabiendas, incluidos los menores. No piden 
 
 ## Contacto
 
-Para preguntas privadas, escribe a [hello@mangadownloader.cat](mailto:hello@mangadownloader.cat). Para problemas y preguntas públicas,
+Para preguntas privadas, escribe a [hello@mangadownloader.cat](mailto:hello@mangadownloader.cat). El correo enviado a esa
+dirección lo encamina Cloudflare (Email Routing) hasta el buzón del mantenedor. Para problemas y preguntas públicas,
 abre una incidencia en [GitHub](https://github.com/elboletaire/manga-downloader/issues).
 
 ## Cambios

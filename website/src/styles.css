@@ -1835,6 +1835,21 @@ code {
   padding-block: clamp(32px, 6vw, 64px);
 }
 
+/* a translated page's links to its other languages */
+.doc .doc-langs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.doc .doc-langs li + li {
+  margin-top: 0;
+}
+
 .doc h1 {
   font-family: var(--font-display);
   font-size: clamp(2rem, 5vw, 2.8rem);
