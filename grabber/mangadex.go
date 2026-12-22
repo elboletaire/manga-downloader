@@ -20,6 +20,10 @@ import (
 // server)
 var mangadexAPI = "https://api.mangadex.org"
 
+// mangadexContentRatings are all the ratings the API knows; the feed endpoint
+// only returns safe, suggestive and erotica chapters unless asked for more
+var mangadexContentRatings = []string{"safe", "suggestive", "erotica", "pornographic"}
+
 // mangadexUserAgent is what MangaDex asks API clients to send. A browser UA
 // gets redirected to a proof-of-work challenge page instead of JSON.
 const mangadexUserAgent = "manga-downloader (+https://github.com/elboletaire/manga-downloader)"
@@ -320,6 +324,11 @@ func (m *Mangadex) FetchChapters() (chapters Filterables, errs []error) {
 		params.Add("offset", fmt.Sprint(offset))
 		// the groups come with the chapters, as relationships
 		params.Add("includes[]", "scanlation_group")
+		// without this the API leaves out chapters of erotica and
+		// pornographic series, so the feed of such a series comes back empty
+		for _, rating := range mangadexContentRatings {
+			params.Add("contentRating[]", rating)
+		}
 		if lang := m.Settings.Language; lang != "" && lang != FilterAll {
 			params.Add("translatedLanguage[]", lang)
 		}
