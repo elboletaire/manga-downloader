@@ -40,6 +40,7 @@ user config folder, where later runs reuse it.
 ## Settings and downloads
 
 - The desktop app saves its options and preferences in a `gui.json` file in your user config folder.
+- From version 30, the desktop app also keeps the last 100 series you loaded (title, link and date) in `history.json`, next to `gui.json`, for the URL box's list. You can remove one, or all with *Clear history*, in that list.
 - The library files, `series.yaml` and `series.cache.json`, are used by the CLI's library mode and by the desktop app's Library tab. By default `series.yaml` is in your user config folder, and `series.cache.json` sits next to it.
 - The CLI saves no other settings.
 - Downloads go to the output folder you choose. By default that's your Downloads folder in the desktop app, and the folder you run it from in the CLI. On iPhone and iPad it's the app's Documents folder, shown in the Files app. On Android it's the `Download/Manga Downloader` folder on shared storage, shown in the file manager.

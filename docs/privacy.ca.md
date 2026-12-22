@@ -41,6 +41,7 @@ següents el reutilitzen.
 ## Configuració i descàrregues
 
 - L'app d'escriptori desa les seves opcions i preferències en un fitxer `gui.json` a la carpeta de configuració del teu usuari.
+- Des de la versió 30, l'app d'escriptori també desa les últimes 100 sèries que has carregat (títol, enllaç i data) a `history.json`, al costat de `gui.json`, per a la llista de la caixa de l'enllaç. En aquesta llista en pots treure una, o totes amb *Esborra l'historial*.
 - Els fitxers de biblioteca, `series.yaml` i `series.cache.json`, els fan servir el mode de biblioteca de la CLI i la pestanya Biblioteca de l'app d'escriptori. Per defecte, `series.yaml` és a la carpeta de configuració del teu usuari, i `series.cache.json` és al costat.
 - La CLI no desa cap altra configuració.
 - Les descàrregues van a la carpeta de sortida que triis. Per defecte, a l'app d'escriptori és la teva carpeta de Descàrregues i a la CLI, la carpeta des d'on l'executes. A l'iPhone i a l'iPad, la carpeta Documents de l'app, visible a l'app Fitxers. A Android, la carpeta `Download/Manga Downloader` de l'emmagatzematge compartit, visible al gestor de fitxers.

@@ -41,6 +41,7 @@ siguientes ejecuciones lo reutilizan.
 ## Ajustes y descargas
 
 - La app de escritorio guarda sus opciones y preferencias en un archivo `gui.json` en la carpeta de configuración de tu usuario.
+- Desde la versión 30, la app de escritorio también guarda las últimas 100 series que has cargado (título, enlace y fecha) en `history.json`, junto a `gui.json`, para la lista de la caja del enlace. En esa lista puedes quitar una, o todas con *Borrar el historial*.
 - Los archivos de biblioteca, `series.yaml` y `series.cache.json`, los usan el modo de biblioteca de la CLI y la pestaña Biblioteca de la app de escritorio. Por defecto, `series.yaml` está en la carpeta de configuración de tu usuario, y `series.cache.json` junto a él.
 - La CLI no guarda otros ajustes.
 - Las descargas van a la carpeta de salida que elijas. Por defecto, en la app de escritorio es tu carpeta de Descargas y en la CLI, la carpeta desde la que la ejecutas. En iPhone y iPad, la carpeta Documents de la app, visible en la app Archivos. En Android, la carpeta `Download/Manga Downloader` del almacenamiento compartido, visible en el gestor de archivos.
