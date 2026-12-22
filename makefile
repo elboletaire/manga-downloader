@@ -818,8 +818,6 @@ grabber/apollcomics:
 	go run . https://apollcomics.es/manga/las-manos-sanadoras-del-doctor/ 40-41
 grabber/fbsquadx:
 	go run . https://squadxfbs.com/manga/minmotion-syndrome/ 60-61
-grabber/kombatch:
-	go run . https://kombatch.cc/manga/secret-class/ 318-319
 grabber/mundomanhwa:
 	go run . https://mundomanhwa.com/manga/primavera-para-blossom/ 28-29
 
@@ -1449,6 +1447,7 @@ grabber/html: \
 	grabber/arenascan \
 	grabber/artlapsa \
 	grabber/asialotuss \
+	grabber/asmori \
 	grabber/asterscans \
 	grabber/asura \
 	grabber/athreascans \
@@ -1498,14 +1497,12 @@ grabber/html: \
 	grabber/hirayareads \
 	grabber/hotcabaretscan \
 	grabber/inumanga \
-	grabber/izanamiscans \
 	grabber/kanzenin \
 	grabber/kensscan \
 	grabber/kewnscans \
 	grabber/kingofshojo \
 	grabber/kiryuu \
 	grabber/kitsunedawn \
-	grabber/kombatch \
 	grabber/komikdewasa \
 	grabber/komikdewasamom \
 	grabber/komikindo \
@@ -2095,8 +2092,8 @@ grabber/hotcabaretscan:
 	go run . https://hotcabaretscan.com/manga/wild-lilies-and-violets/ 16
 grabber/inumanga:
 	go run . https://www.inu-manga.net/manga/in-this-life-i-will-be-the-lord/ 107
-grabber/izanamiscans:
-	go run . https://izanamiscans.my.id/manga/it-all-starts-with-trillions-of-nether-currency/ 138
+grabber/asmori:
+	go run . https://asmori.my.id/komik/it-all-starts-with-trillions-of-nether-currency/ 138
 grabber/kanzenin:
 	go run . https://kanzenin.info/manga/dakaretagari-no-tsuma-onna-tachi/ 12
 grabber/kewnscans:
@@ -2170,7 +2167,7 @@ grabber/shijiescans:
 grabber/singmanga:
 	go run . https://www.sing-manga.com/manga/your-throne/ 129
 grabber/slowmanga:
-	go run . https://www.slowmanga.net/manga/eternally-regressing-knight/ 108
+	go run . https://www.slowmanga.net/manga/death-speed/ 20
 grabber/speedmanga:
 	go run . https://speed-manga.com/manga/the-eternal-supreme/ 257
 grabber/tanukimanga:

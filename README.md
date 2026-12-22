@@ -40,7 +40,7 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[606 supported sites](#supported-sites)**, from big aggregators to small
+- **[605 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -367,7 +367,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 606 supported sites</b></summary>
+<summary><b>Show all 605 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -407,6 +407,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [artlapsa.com](https://artlapsa.com) | English, locked chapters skipped | 2026-12-15 |
 | [asacomi.jp](https://asacomi.jp) | Japanese (Comici), locked chapters skipped | 2026-12-21 |
 | [asialotuss.com](https://asialotuss.com) | Spanish | 2026-12-15 |
+| [asmori.my.id](https://asmori.my.id) | Indonesian | 2026-12-22 |
 | [asmotoon.com](https://asmotoon.com) \* | Asmodeus Scans | 2026-12-15 |
 | [asterscans.com](https://asterscans.com) | English | 2026-12-21 |
 | [asurascans.com](https://asurascans.com) | Asura Scans, former asuratoon.com | 2026-12-21 |
@@ -557,7 +558,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [inmanga.com](https://inmanga.com) |  | 2026-12-21 |
 | [inu-manga.net](https://www.inu-manga.net) | Thai | 2026-12-21 |
 | [inventariooculto.com](https://inventariooculto.com) | Spanish | 2026-12-21 |
-| [izanamiscans.my.id](https://izanamiscans.my.id) | Indonesian | ❌ failing since 2026-12-21 (checked 2026-12-21) |
 | [japscan.foo](https://www.japscan.foo) \* | French; solve a puzzle in the browser window about every second chapter | 2026-11-28 |
 | [jellycomics.online](https://jellycomics.online) | Vietnamese, mostly NSFW, use a series URL | 2026-12-21 |
 | [jestful.net](https://jestful.net) |  | 2026-12-21 |
@@ -582,7 +582,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [klikmanga.org](https://klikmanga.org) | Indonesian | ❌ failing since 2026-12-21 (checked 2026-12-21) |
 | [kmansin09.top](https://kmansin09.top) | Japanese, raw | 2026-12-07 |
 | [kokomangas.com](https://kokomangas.com) | English | 2026-12-21 |
-| [kombatch.cc](https://kombatch.cc) | Indonesian | ❌ failing since 2026-12-21 (checked 2026-12-21) |
 | [komikdewasa.art](https://komikdewasa.art) | Indonesian, mostly NSFW | 2026-12-21 |
 | [komikdewasa.mom](https://komikdewasa.mom) | Indonesian, mostly NSFW | 2026-12-21 |
 | [komikindo.ch](https://komikindo.ch) |  | 2026-12-21 |
@@ -640,7 +639,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [manga-neko.com](https://manga-neko.com) | Thai, some NSFW | 2026-12-07 |
 | [manga-oni.com](https://manga-oni.com) | Spanish | 2026-12-21 |
 | [manga-zegra.com](https://manga-zegra.com) | Japanese (Comici) | 2026-12-21 |
-| [manga.adonisfansub.com](https://manga.adonisfansub.com) | Adonis Fansub, Turkish | ❌ failing since 2026-11-29 (checked 2026-12-15) |
+| [manga.adonisfansub.com](https://manga.adonisfansub.com) | Adonis Fansub, Turkish | 2026-12-22 |
 | [manga.fansubs.cat](https://manga.fansubs.cat) | Catalan | 2026-12-15 |
 | [manga.smuglo.li](https://manga.smuglo.li) | Lilyreader, yuri | ❌ failing since 2026-11-16 (checked 2026-12-15) |
 | [manga18.me](https://manga18.me) | English, NSFW | 2026-12-07 |
@@ -756,7 +755,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mistscans.com](https://mistscans.com) |  | ❌ failing since 2026-11-29 (checked 2026-12-15) |
 | [mkissa.to](https://mkissa.to) \* |  | 2026-12-15 |
 | [monopolymanhua.com](https://monopolymanhua.com) | Spanish | 2026-12-15 |
-| [montetaiscanlator.xyz](https://montetaiscanlator.xyz) | Portuguese | ❌ failing since 2026-12-21 (checked 2026-12-21) |
+| [montetaiscanlator.xyz](https://montetaiscanlator.xyz) | Portuguese | 2026-12-22 |
 | [mrtenzus.com](https://mrtenzus.com) | Portuguese | ❌ failing since 2026-11-23 (checked 2026-12-15) |
 | [mundomanhwa.com](https://mundomanhwa.com) | Spanish | 2026-12-15 |
 | [myreadingcomic.com](https://myreadingcomic.com) | English, mostly NSFW | 2026-12-21 |
@@ -842,7 +841,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [samurai.j5z.xyz](https://samurai.j5z.xyz) | Spanish | ❌ failing since 2026-12-07 (checked 2026-12-21) |
 | [sanascans.com](https://sanascans.com) | Sana Scans | 2026-12-21 |
 | [sasangeyou.net](https://sasangeyou.net) | Indonesian | 2026-12-15 |
-| [scan-inmortal.com](https://scan-inmortal.com) | Spanish | ❌ failing since 2026-12-21 (checked 2026-12-21) |
+| [scan-inmortal.com](https://scan-inmortal.com) | Spanish | 2026-12-22 |
 | [scan-vf.net](https://www.scan-vf.net) | ScanVF | 2026-12-15 |
 | [scanpinkrosa.blogspot.com](https://scanpinkrosa.blogspot.com) | Portuguese | 2026-11-30 |
 | [scythescans.com](https://scythescans.com) | English | 2026-12-15 |
@@ -860,7 +859,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [siikomik.com](https://siikomik.com) | Indonesian | 2026-12-15 |
 | [silentquill.net](https://silentquill.net) | Armageddon Scanlation | 2026-12-15 |
 | [sing-manga.com](https://www.sing-manga.com) | Thai | 2026-12-15 |
-| [slowmanga.net](https://www.slowmanga.net) | Thai | ❌ failing since 2026-12-21 (checked 2026-12-21) |
+| [slowmanga.net](https://www.slowmanga.net) | Thai | 2026-12-22 |
 | [snscoeurturkey.blogspot.com](https://snscoeurturkey.blogspot.com) | Turkish, mostly NSFW | 2026-11-30 |
 | [solooscan.blogspot.com](https://solooscan.blogspot.com) | Portuguese | 2026-12-07 |
 | [spanish.seraphic-deviltry.com](https://spanish.seraphic-deviltry.com) | Spanish, NSFW | 2026-12-15 |

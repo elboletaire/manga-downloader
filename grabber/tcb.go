@@ -367,6 +367,10 @@ func (t Tcb) FetchChapters() (chapters Filterables, errs []error) {
 		if strings.Contains(t.URL, "://webtoonia.fun/") {
 			title, locked = strings.CutSuffix(title, tcbLockedSuffix)
 		}
+		// scan-inmortal.com marks its paid rows premium-block (free ones carry free-chap)
+		if strings.Contains(t.URL, "://scan-inmortal.com/") && s.HasClass("premium-block") {
+			locked = true
+		}
 		href := tcbUndoubledHref(link.AttrOr("href", ""), t.series)
 		num := tcbChapterNumber(title, href)
 		title, group := t.splitTitleGroup(title)

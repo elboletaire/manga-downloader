@@ -28,6 +28,35 @@ import (
 // This list is used by both Test() (to identify sites on series pages) and
 // resolveSeriesURL() (to test chapter URLs and find working series pages).
 var plainHTMLSelectors = []SiteSelector{
+	// montetaiscanlator.xyz (Portuguese): chapter rows are mtv-chapter links, and
+	// the list runs over two pages (mt_chapter_page).
+	{
+		Title:      "h1#mtv-work-title",
+		Rows:       "a.mtv-chapter[href]",
+		Chapter:    ".mtv-chapter-title",
+		Image:      ".mtv-reader-pages img",
+		SeriesLink: "a.mtv-reader-work",
+		Paginated:  true,
+		PageParam:  "mt_chapter_page",
+	},
+	// manga.adonisfansub.com (Turkish): am-chapter-row links, with the number in
+	// .am-chapter-row__num. The Turnstile gate is only on the login forms.
+	{
+		Title:      "h1.am-series__title",
+		Rows:       "li.am-chapter-row a.am-chapter-row__link",
+		Chapter:    ".am-chapter-row__num",
+		Image:      ".am-pages img",
+		SeriesLink: "a.am-reader-bar__back",
+	},
+	// asmori.my.id (Indonesian, formerly izanamiscans.my.id): the old /manga/{slug}/
+	// is now /komik/{slug}/, and the reader's pages are lazy data-reader-src images.
+	{
+		Title:      "h1.series-detail-title",
+		Rows:       "a.series-chapter-row[href]",
+		Chapter:    ".series-chapter-name strong",
+		Image:      "img[data-reader-src]",
+		SeriesLink: "a.reader-return-series",
+	},
 	// jjmhw.cc (Chinese, dm5 template): the series page lists every chapter
 	// in #detail-list-select and the reader's pages sit in .comiclist.
 	{
@@ -874,6 +903,12 @@ func (m *PlainHTML) Test() (bool, error) {
 		if err != nil {
 			return false, err
 		}
+	}
+
+	// the series page shows only its newest rows and a toggle that loads the
+	// rest over ajax, which tcb reads in full, so a loose entry here would stop at six
+	if m.doc.Find("button.scanim-series-chapter-toggle").Length() > 0 {
+		return false, nil
 	}
 
 	// Order matters: some selectors share markup, and shadowing is intentional.
@@ -2116,7 +2151,7 @@ func (m PlainHTML) chapterFromImages(f Filterable, pimages []string) *Chapter {
 
 // lazyImageAttrs are the attributes lazy-load scripts keep an <img>'s real
 // URL in, tried in this order when its src is a placeholder.
-var lazyImageAttrs = []string{"data-src", "data-lazy-src", "data-lzl-src", "data-original"}
+var lazyImageAttrs = []string{"data-reader-src", "data-src", "data-lazy-src", "data-lzl-src", "data-original"}
 
 // isLazyPlaceholder reports whether src stands in for a lazy-loaded page
 // rather than being one: a data: URI, an .svg or a placeholder or blank GIF.
