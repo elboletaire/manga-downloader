@@ -1325,7 +1325,7 @@ grabber/zenko:
 grabber/zinmanga:
 	go run . https://www.zinmanga.net/manga/academy-idolmaster-gold-rush 12
 
-# adonisfansub, nyraxmanga and rackusreads run the themesia theme. nyraxmanga
+# nyraxmanga and rackusreads run the themesia theme. nyraxmanga
 # marks paid chapters with a PLUS badge: chapters 116-122 of this series are
 # (the CLI leaves them out), so 110 is a free one
 grabber/adonisfansub:

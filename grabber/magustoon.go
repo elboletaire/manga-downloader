@@ -135,7 +135,7 @@ func (m *Magustoon) FetchTitle() (string, error) {
 }
 
 // FetchChapters walks the chapter list's cursor pages until the API says it has no
-// more. A cursor it already sent ends the walk, so a server that repeats one can't loop.
+// more. A repeated or empty cursor is an error, as the rest of the list would be missing.
 func (m *Magustoon) FetchChapters() (chapters Filterables, errs []error) {
 	if err := m.resolveSeriesURL(); err != nil {
 		return nil, []error{err}
@@ -144,7 +144,10 @@ func (m *Magustoon) FetchChapters() (chapters Filterables, errs []error) {
 	m.listed = map[string]bool{}
 	walked := map[string]bool{}
 	cursor := ""
-	for !walked[cursor] {
+	for {
+		if walked[cursor] {
+			return nil, []error{fmt.Errorf("the chapter list is incomplete: the API repeated the cursor %q", cursor)}
+		}
 		walked[cursor] = true
 
 		route := "/api/v2/series/" + url.PathEscape(m.slug) + "/chapters"
@@ -171,12 +174,10 @@ func (m *Magustoon) FetchChapters() (chapters Filterables, errs []error) {
 		}
 
 		if !page.HasMore {
-			break
+			return chapters, nil
 		}
 		cursor = page.NextCursor
 	}
-
-	return chapters, nil
 }
 
 // FetchChapter fetches the chapter's images from the API, in their order

@@ -60,19 +60,20 @@ func TestMagustoonTest(t *testing.T) {
 	}
 }
 
-func TestMagustoonFetchChaptersStopsOnRepeatedCursor(t *testing.T) {
-	// the API answers the same cursor forever: the walk must end after the second request
-	srv := magustoonTestServer(t, map[string]string{
-		"/api/v2/series/x/chapters":           `{"data":[{"slug":"chapter-2","number":2}],"nextCursor":"c1","hasMore":true}`,
-		"/api/v2/series/x/chapters?cursor=c1": `{"data":[{"slug":"chapter-1","number":1}],"nextCursor":"c1","hasMore":true}`,
-	})
-
-	chapters, errs := NewMagustoon(&Grabber{URL: srv.URL + "/series/x"}).FetchChapters()
-	if len(errs) > 0 {
-		t.Fatalf("FetchChapters() errors = %v", errs)
-	}
-	if len(chapters) != 2 {
-		t.Fatalf("FetchChapters() = %d chapters, want the two pages it read", len(chapters))
+func TestMagustoonFetchChaptersRefusesARepeatedCursor(t *testing.T) {
+	const first = "/api/v2/series/x/chapters"
+	for name, pages := range map[string]map[string]string{
+		"repeated": {
+			first:                `{"data":[{"slug":"chapter-2","number":2}],"nextCursor":"c1","hasMore":true}`,
+			first + "?cursor=c1": `{"data":[{"slug":"chapter-1","number":1}],"nextCursor":"c1","hasMore":true}`,
+		},
+		"missing": {first: `{"data":[{"slug":"chapter-2","number":2}],"nextCursor":null,"hasMore":true}`},
+	} {
+		srv := magustoonTestServer(t, pages)
+		chapters, errs := NewMagustoon(&Grabber{URL: srv.URL + "/series/x"}).FetchChapters()
+		if len(errs) == 0 || len(chapters) != 0 {
+			t.Errorf("%s cursor: %d chapters, errors %v, want only an error", name, len(chapters), errs)
+		}
 	}
 }
 

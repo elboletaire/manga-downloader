@@ -348,8 +348,7 @@ var plainHTMLSelectors = []SiteSelector{
 	// itemprop because some of these (violetscans) also render decorative
 	// <h1> stat labels (Type/Status/Views).
 	{
-		// kombatch.cc prints the title in a span instead of an h1
-		Title:        `h1[itemprop="name"], span.entry-title`,
+		Title:        `h1[itemprop="name"]`,
 		Rows:         "#chapterlist li:has(.chapternum):has(a[href])",
 		Chapter:      ".chapternum",
 		ChapterTitle: ".chapternum",
