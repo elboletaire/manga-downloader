@@ -1509,3 +1509,130 @@ func TestDownloadFetchingInListingOrder(t *testing.T) {
 		t.Errorf("FetchChapter order %v, want %v", site.order, wantOrder)
 	}
 }
+
+// fetchErrs records the FetchFailed errors by chapter number, on top of the
+// recorder's events
+type fetchErrs struct {
+	*recorder
+	mu   sync.Mutex
+	errs map[float64]error
+}
+
+func (e *fetchErrs) FetchFailed(l grabber.Filterable, err error) {
+	e.mu.Lock()
+	e.errs[l.GetNumber()] = err
+	e.mu.Unlock()
+	e.recorder.FetchFailed(l, err)
+}
+
+// stubChecks makes the browser look gave up once site has fetched n chapters
+func stubChecks(t *testing.T, site *fakeSite, n int) {
+	t.Helper()
+	prev := checksGaveUp
+	checksGaveUp = func() bool {
+		site.mu.Lock()
+		defer site.mu.Unlock()
+		return site.fetches >= n
+	}
+	t.Cleanup(func() { checksGaveUp = prev })
+}
+
+// six chapters that all fail to fetch, the browser check giving up after three
+// fetches: the rest are reported unfetched, without a fetch of their own
+func unsolvedSite(t *testing.T) *fakeSite {
+	t.Helper()
+	var chapters []fakeChapter
+	for n := 1; n <= 6; n++ {
+		chapters = append(chapters, fakeChapter{number: float64(n), pages: 1, failFetch: map[int]bool{1: true}})
+	}
+	site := newFakeSite(t, chapters...)
+	stubChecks(t, site, 3)
+	return site
+}
+
+func TestDownloadStopsFetchingAfterChecksGaveUp(t *testing.T) {
+	site := unsolvedSite(t)
+	series, _ := newSeries(t, site, false)
+	ev := &fetchErrs{recorder: &recorder{withFetch: true}, errs: map[float64]error{}}
+
+	if _, err := series.Download(context.Background(), listed(site), nil, "", ev); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+
+	if site.fetches != 3 {
+		t.Errorf("FetchChapter called %d times, want 3", site.fetches)
+	}
+	for n := 4.0; n <= 6; n++ {
+		if !errors.Is(ev.errs[n], ErrChecksUnsolved) {
+			t.Errorf("chapter %g failed with %v, want ErrChecksUnsolved", n, ev.errs[n])
+		}
+		if got := ev.count(fmt.Sprintf("fetching %g", n)); got != 0 {
+			t.Errorf("chapter %g was fetched after the checks gave up: %q", n, ev.events)
+		}
+	}
+}
+
+func TestDownloadVolumeStopsAfterChecksGaveUp(t *testing.T) {
+	site := unsolvedSite(t)
+	series, _ := newSeries(t, site, false)
+	site.Settings.Volumes = "1-6"
+	ev := &fetchErrs{recorder: &recorder{}, errs: map[float64]error{}}
+
+	if _, err := series.Download(context.Background(), listed(site), nil, "", ev); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+
+	if got := ev.count("volume-failed 1 " + ErrEmptyVolume.Error()); got != 1 {
+		t.Errorf("want the volume failed as empty: %q", ev.events)
+	}
+}
+
+func TestBundleTotalsStopAfterChecksGaveUp(t *testing.T) {
+	site := unsolvedSite(t)
+	series, _ := newSeries(t, site, true)
+	ev := &fetchErrs{recorder: &recorder{}, errs: map[float64]error{}}
+
+	// no chapter is fetched, so the bundle has nothing to pack and fails
+	series.Download(context.Background(), listed(site), nil, "", ev)
+
+	if site.fetches != 3 {
+		t.Errorf("FetchChapter called %d times, want 3: the totals pass and the download both stop", site.fetches)
+	}
+}
+
+// countResets stubs resetChecks with a counter for the test's duration
+func countResets(t *testing.T) *int {
+	t.Helper()
+	var n int
+	prev := resetChecks
+	resetChecks = func() { n++ }
+	t.Cleanup(func() { resetChecks = prev })
+	return &n
+}
+
+// the checks start over with each fetch of a listing and each download, and
+// after a chapter that loads, so plain HTTP fetches in between break the run
+func TestChecksResetOnFetchDownloadAndSuccess(t *testing.T) {
+	site := newFakeSite(t,
+		fakeChapter{number: 1, pages: 1},
+		fakeChapter{number: 2, pages: 1},
+	)
+	resets := countResets(t)
+
+	if _, err := Fetch(site); err != nil {
+		t.Fatal(err)
+	}
+	if *resets != 1 {
+		t.Fatalf("Fetch reset the checks %d times, want 1", *resets)
+	}
+
+	series, _ := newSeries(t, site, false)
+	*resets = 0
+	if _, err := series.Download(context.Background(), listed(site), nil, "", NoEvents{}); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+	// once at the start, then once per chapter that loaded
+	if *resets != 3 {
+		t.Errorf("Download reset the checks %d times, want 3 (the start and two chapters)", *resets)
+	}
+}

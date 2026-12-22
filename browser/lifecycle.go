@@ -88,6 +88,26 @@ func (e *goneError) Error() string {
 	return fmt.Sprintf("the browser closed before %s finished loading (was its window closed?)", hostOf(e.url))
 }
 
+// unsolvedLimit is how many headed checks in a row may go unsolved (the window
+// timed out or was closed) before the rest of the run stops opening windows
+// for them
+const unsolvedLimit = 3
+
+// unsolved counts the headed checks that went unsolved since the last success
+// or ResetChecks
+var unsolved atomic.Int32
+
+// ResetChecks forgets the unsolved checks, so the next run tries them again
+func ResetChecks() {
+	unsolved.Store(0)
+}
+
+// GaveUp reports whether unsolvedLimit headed checks in a row went unsolved, so
+// a page that needs a window is left out rather than opened again
+func GaveUp() bool {
+	return unsolved.Load() >= int32(unsolvedLimit)
+}
+
 // SetVisible toggles headed mode for the next browser started. A browser that
 // is already running keeps its mode until it is closed.
 func SetVisible(v bool) {
@@ -296,6 +316,12 @@ func runPage(abort context.Context, pageURL string, timeout time.Duration, escal
 			notice.Info("Closing the browser after the failure, so the next try starts a fresh one.")
 		}
 		headed := inst != nil && inst.headed
+		var gone *goneError
+		if headed && !noWindow.Load() && (errors.As(err, &ce) || errors.As(err, &gone)) {
+			if unsolved.Add(1) == int32(unsolvedLimit) {
+				notice.Warn("The browser check wasn't solved %d times in a row: it won't be opened again for the chapters left.", unsolvedLimit)
+			}
+		}
 		teardown()
 
 		if errors.As(err, &ce) {
@@ -309,6 +335,7 @@ func runPage(abort context.Context, pageURL string, timeout time.Duration, escal
 		}
 		return err
 	}
+	unsolved.Store(0)
 	return nil
 }
 

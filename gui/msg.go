@@ -136,6 +136,7 @@ var sharedMessages = []struct {
 	{core.ErrSkippedVolume, "job.reason.skipped"},
 	{core.ErrExists, "job.reason.exists"},
 	{core.ErrNoPages, "job.reason.noPages"},
+	{core.ErrChecksUnsolved, "job.reason.checksUnsolved"},
 }
 
 // messageOf is the message of err when the window translates it, nil otherwise

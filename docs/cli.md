@@ -204,6 +204,12 @@ A library never waits for you. A chapter that fails that way counts as failed
 in the summary, which reads `N failed`. The browser stays open for the whole
 run, so a check passed for one series serves the others of the same site.
 
+When a check goes unsolved three times in a row (its window timed out or was
+closed), it isn't opened again for that series: the chapters left fail with
+"skipped: the browser check went unsolved three times in a row", without being
+fetched. The count starts over with each series. A plain download does the same
+for its chapters left, and running it again tries the check again.
+
 The run prints each series as it goes, then a summary with one line per
 series, in the file's order:
 
