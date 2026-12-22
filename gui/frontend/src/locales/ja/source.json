@@ -27,6 +27,13 @@
     "dropdown": "過去の作品",
     "title": "過去の作品",
     "noMatch": "一致する過去の作品はありません。",
-    "empty": "過去の作品はまだありません。読み込んだ作品がここに表示されます。"
+    "empty": "過去の作品はまだありません。読み込んだ作品がここに表示されます。",
+    "removeTitle": "履歴から削除",
+    "removeHint": "<kbd>Shift</kbd>+<kbd>Del</kbd> で選択中の作品を履歴から削除",
+    "removeHintMac": "<kbd>⇧</kbd><kbd>⌦</kbd> で選択中の作品を履歴から削除",
+    "clear": "履歴をクリア",
+    "clearConfirm": "もう一度押すとすべて消去します",
+    "removed": "{{name}}を履歴から削除しました",
+    "cleared": "履歴をクリアしました"
   }
 }

@@ -541,6 +541,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     uiLanguage: 'en' as LangPref,
     ...(typeof setup === 'string' ? { scenario: setup } : setup),
   };
+  let past = noHistory ? [] : [...MOCK_HISTORY];
   // the window's language: the one a multi site shows and lists in
   const uiLang = resolveLanguage(uiLanguage, typeof navigator === 'undefined' ? [] : navigator.languages);
   const offers = offersFor(site, uiLang);
@@ -1645,7 +1646,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return changeLibrary((library) => setDefaultOf(library, 'output-dir', '/Users/reader/Comics', LIBRARY_BASELINE));
     },
     async history() {
-      return noHistory ? [] : structuredClone(MOCK_HISTORY);
+      return structuredClone(past);
+    },
+    async removeHistory(url) {
+      past = past.filter((i) => i.url !== url);
+    },
+    async clearHistory() {
+      past = [];
     },
     async cancel() {
       if (!running || cancelling) {

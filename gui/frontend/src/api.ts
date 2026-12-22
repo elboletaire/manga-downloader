@@ -57,6 +57,9 @@ export interface Api {
   setSimpleStart(on: boolean): Promise<void>;
   /** The series loaded before, newest first (history.json), for the URL box's drop-down */
   history(): Promise<HistoryItem[]>;
+  removeHistory(url: string): Promise<void>;
+  /** Deletes history.json */
+  clearHistory(): Promise<void>;
   /** Saves whether a fresh launch opens on the Library; on, it turns the simple view off */
   setStartOnLibrary(on: boolean): Promise<void>;
 
@@ -216,6 +219,8 @@ export function createWailsApi(): Api {
     dismissBrowserAlert: () => call(app.DismissBrowserAlert()),
     setUILanguage: (pref) => call(app.SetUILanguage(pref)),
     history: () => call(app.History() as unknown as Promise<HistoryItem[]>),
+    removeHistory: (url) => call(app.RemoveHistory(url)),
+    clearHistory: () => call(app.ClearHistory()),
     setSystemLocale: (locale) => call(app.SetSystemLocale(locale)),
     setCheckUpdates: (on) => call(app.SetCheckUpdates(on)),
     setSimpleStart: (on) => call(app.SetSimpleStart(on)),

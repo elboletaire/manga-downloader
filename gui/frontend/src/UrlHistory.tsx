@@ -1,162 +1,231 @@
-// The history drop-down of the URL box: the series loaded before
-// (history.json, newest first) under the field, each with its title, URL and
-// date. The arrow button or ↓ in the field opens it; once open, typing filters
-// it by title or URL, ↑/↓ move, Enter picks, and Esc or a press outside closes.
-// Picking fills the field and loads the series, as a paste does.
+// The history drop-down of the URL box (history.json, newest first). Its keys
+// and states are historyModel.ts's; this holds them and draws the list.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
-import { useI18n } from './i18n/react';
+import {
+  closedText,
+  highlight,
+  historyStep,
+  latestOnly,
+  listView,
+  openList,
+  pressedClear,
+  typedInList,
+  withoutEntry,
+  isLinkText,
+  type ListModel,
+} from './historyModel';
+import { T, useI18n } from './i18n/react';
 import { ChevronIcon } from './icons';
+import { isMac } from './settingsShortcut';
 import type { HistoryItem } from './types';
 
 export const URL_HISTORY_ID = 'url-history';
-
-/** The entries whose title or URL holds query, ignoring case; all of them for "" */
-export function filterHistory(items: HistoryItem[], query: string): HistoryItem[] {
-  const q = query.trim().toLowerCase();
-  if (q === '') return items;
-  return items.filter((i) => i.title.toLowerCase().includes(q) || i.url.toLowerCase().includes(q));
-}
-
-/** What a key in the field does to the list: open it, move the highlight, close it, pick the highlighted entry, or nothing (the field keeps the key) */
-export type HistoryStep =
-  | { do: 'open' }
-  | { do: 'move'; active: number }
-  | { do: 'close' }
-  | { do: 'pick'; index: number }
-  | { do: 'none' };
-
-/** The step for key, with the list open or not, active highlighted among count entries */
-export function historyStep(key: string, open: boolean, active: number, count: number): HistoryStep {
-  if (key === 'ArrowDown') {
-    return open ? { do: 'move', active: Math.min(active + 1, count - 1) } : { do: 'open' };
-  }
-  if (!open) return { do: 'none' };
-  if (key === 'ArrowUp') return { do: 'move', active: Math.max(active - 1, 0) };
-  if (key === 'Escape') return { do: 'close' };
-  if (key === 'Enter' && active >= 0 && active < count) return { do: 'pick', index: active };
-  return { do: 'none' };
-}
-
-/** A read of the history that a close, or a newer read, leaves stale: start() tells whether it still counts */
-export function latestOnly() {
-  let last = 0;
-  return {
-    start: () => {
-      const mine = ++last;
-      return () => mine === last;
-    },
-    cancel: () => {
-      last++;
-    },
-  };
-}
+export const CLEAR_ID = `${URL_HISTORY_ID}-clear`;
+export const HINT_ID = `${URL_HISTORY_ID}-hint`;
 
 /** Whether a press landed in the URL box, which holds the field, its buttons and the list */
 export function inUrlBox(target: EventTarget | null): boolean {
   return (target as Partial<Element> | null)?.closest?.('.url-box') != null;
 }
 
+/** The backend's side of the history */
+export interface HistoryStore {
+  load: () => Promise<HistoryItem[]>;
+  remove: (url: string) => Promise<void>;
+  clear: () => Promise<void>;
+}
+
 export interface UrlHistory {
   open: boolean;
-  /** No series was ever loaded, as opposed to none matching what was typed */
+  /** No series is left, as opposed to none matching what was typed */
   empty: boolean;
-  /** The entries shown: the history filtered by what was typed since it opened */
   shown: HistoryItem[];
-  /** The highlighted entry of shown, -1 for none */
+  /** The highlighted row, -1 for none */
   active: number;
+  /** Whether Clear history shows, is highlighted, and was pressed once */
+  clear: { shown: boolean; active: boolean; armed: boolean };
+  /** What a screen reader is told after a removal or a clearing */
+  said: string;
+  /** The text Load and Reload answer for: a filter word leaves them as they were */
+  answer: string;
+  /** The highlighted option's id, for the field */
+  activeId: string | undefined;
+  scroll: boolean;
   toggle: () => void;
-  close: () => void;
-  /** The field's text changed: an open list filters by it */
+  /** Closes on leaving the box: a filter word goes, a link stays */
+  leave: () => void;
+  /** Closes without touching the box, for a load that takes its text */
+  shut: () => void;
+  /** The field's text changed while open */
   typed: (value: string) => void;
   /** The field's keys; true when the list took the key */
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => boolean;
   pick: (item: HistoryItem) => void;
+  remove: (item: HistoryItem) => void;
+  pressClear: () => void;
+  /** The pointer is over the option at index */
+  hover: (index: number) => void;
 }
 
-export function useUrlHistory(
-  load: () => Promise<HistoryItem[]>,
-  onPick: (url: string) => void,
-  { input, busy }: { input: RefObject<HTMLInputElement | null>; busy: boolean },
-): UrlHistory {
-  const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<HistoryItem[]>([]);
-  const [query, setQuery] = useState('');
-  const [active, setActive] = useState(-1);
+interface Box {
+  /** What the box's state holds, null while it shows the backend's URL */
+  held: string | null;
+  text: string;
+  set: (value: string | null) => void;
+  input: RefObject<HTMLInputElement | null>;
+  busy: boolean;
+  onOpen: () => void;
+  onPick: (url: string) => void;
+}
+
+export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
+  const { t } = useI18n();
+  const [model, setModel] = useState<ListModel | null>(null);
+  const [said, setSaid] = useState('');
   const [reads] = useState(latestOnly);
-  const shown = filterHistory(items, query);
+  // for the callbacks that outlive the render that made them
+  const latest = useRef({ model, box });
+  latest.current = { model, box };
+  const view = model === null ? { shown: [], clearAt: -1 } : listView(model, box.text);
 
   const show = () => {
-    // selected, so the first key replaces the URL and filters; the arrow button
-    // gets the field the focus, for the keys to work
-    input.current?.focus();
-    input.current?.select();
+    const field = box.input.current;
+    if (box.busy || field === null) return;
+    box.onOpen();
+    const word = box.text.trim() !== '' && !isLinkText(box.text);
+    // the arrow button gets the field the focus, for the keys to work; a link is
+    // selected so typing replaces it, a word keeps the caret after it
+    field.focus();
+    if (word) {
+      const value = field.value;
+      field.value = '';
+      field.value = value;
+    } else {
+      field.select();
+    }
     const current = reads.start();
-    load()
-      .then((list) => {
-        if (!current()) return;
-        setItems(list);
-        setQuery('');
-        setActive(-1);
-        setOpen(true);
+    store
+      .load()
+      .then((items) => {
+        const now = latest.current.box;
+        if (!current() || now.busy) return;
+        now.onOpen();
+        setSaid('');
+        setModel(openList(items, now.held, now.text));
       })
       .catch(() => undefined);
   };
-  const close = () => {
+  const shut = () => {
     reads.cancel();
-    setOpen(false);
-    setActive(-1);
+    // at once, so a second dismissal before the render can't put the box back
+    latest.current = { ...latest.current, model: null };
+    setModel(null);
   };
-  // a load started another way (a paste, Enter, a filter) leaves no list behind
+  const dismiss = (by: 'escape' | 'leave') => {
+    const { model: open, box: now } = latest.current;
+    if (open !== null) now.set(closedText(open, now.text, by));
+    shut();
+  };
+  const leave = () => dismiss('leave');
+  // a load started another way (a paste, a filter, the library) leaves no list behind
   useEffect(() => {
-    if (busy) close();
-  }, [busy]);
+    if (box.busy) leave();
+  }, [box.busy]);
+  const open = model !== null;
   useEffect(() => {
     if (!open) return;
     const press = (e: PointerEvent) => {
-      if (!inUrlBox(e.target)) close();
+      if (!inUrlBox(e.target)) leave();
     };
     document.addEventListener('pointerdown', press, true);
     return () => document.removeEventListener('pointerdown', press, true);
   }, [open]);
-  const pick = (item: HistoryItem) => {
-    close();
-    onPick(item.url);
+
+  // a disarmed Clear history forgets what it said, so arming again is read again
+  const move = (next: ListModel) => {
+    if (model?.armed && !next.armed) setSaid('');
+    setModel(next);
   };
+
+  // the backend keeps what it couldn't delete, so read it back
+  const reread = () => {
+    store
+      .load()
+      .then((items) => setModel((m) => (m === null ? null : { ...m, items, active: -1, armed: false })))
+      .catch(() => undefined);
+  };
+  const pick = (item: HistoryItem) => {
+    shut();
+    box.onPick(item.url);
+  };
+  const remove = (item: HistoryItem) => {
+    if (model === null) return;
+    setModel(withoutEntry(model, box.text, item.url));
+    setSaid(t('source.history.removed', { name: item.title || item.url }));
+    store.remove(item.url).catch(reread);
+  };
+  const pressClear = () => {
+    if (model === null) return;
+    const next = pressedClear({ ...model, active: view.clearAt, scroll: false });
+    setModel(next.model);
+    setSaid(next.cleared ? t('source.history.cleared') : t('source.history.clearConfirm'));
+    if (next.cleared) store.clear().catch(reread);
+  };
+
+  const active = model?.active ?? -1;
+  const onClear = view.clearAt >= 0 && active === view.clearAt;
 
   return {
     open,
-    empty: items.length === 0,
-    shown,
+    empty: model !== null && model.items.length === 0,
+    shown: view.shown,
     active,
-    toggle: () => (open ? close() : show()),
-    close,
+    clear: { shown: view.clearAt >= 0, active: onClear, armed: model?.armed ?? false },
+    said,
+    answer: model !== null && !isLinkText(box.text) ? model.before : box.text,
+    activeId: onClear ? CLEAR_ID : active >= 0 && active < view.shown.length ? `${URL_HISTORY_ID}-${active}` : undefined,
+    scroll: model?.scroll ?? false,
+    toggle: () => (model === null ? show() : leave()),
+    leave,
+    shut,
     typed: (value) => {
-      if (open) {
-        setQuery(value);
-        setActive(-1);
-      }
+      if (model !== null) move(typedInList(model, value));
     },
     onKeyDown: (e) => {
-      const step = historyStep(e.key, open, active, shown.length);
+      const composing = e.nativeEvent.isComposing || e.keyCode === 229;
+      const step = historyStep(model, box.text, { key: e.key, shiftKey: e.shiftKey, composing }, box.busy);
       switch (step.do) {
         case 'open':
           show();
           return true;
         case 'move':
-          setActive(step.active);
+          if (model !== null) move(highlight(model, box.text, step.active, true));
           return true;
-        case 'close':
-          close();
+        case 'restore':
+          dismiss('escape');
           return true;
         case 'pick':
-          pick(shown[step.index]);
+          pick(view.shown[step.index]);
+          return true;
+        case 'remove':
+          remove(view.shown[step.index]);
+          return true;
+        case 'clear':
+          pressClear();
+          return true;
+        case 'swallow':
           return true;
         case 'none':
           return false;
       }
     },
     pick,
+    remove,
+    pressClear,
+    hover: (index) => {
+      if (model !== null && index !== model.active) move(highlight(model, box.text, index, false));
+    },
   };
 }
 
@@ -191,35 +260,80 @@ export function historyDate(date: string, lang: string): string {
 export function UrlHistoryList({ history }: { history: UrlHistory }) {
   const { t, lang } = useI18n();
   useEffect(() => {
-    if (history.open && history.active >= 0) {
+    if (history.open && history.scroll && history.active >= 0) {
       document.getElementById(`${URL_HISTORY_ID}-${history.active}`)?.scrollIntoView({ block: 'nearest' });
     }
-  }, [history.open, history.active]);
+  }, [history.open, history.scroll, history.active, history.shown.length]);
   if (!history.open) return null;
+  const { clear } = history;
   return (
     // a press in the list keeps the focus in the field
-    <div id={URL_HISTORY_ID} className="url-history" onMouseDown={(e) => e.preventDefault()}>
+    <div
+      id={URL_HISTORY_ID}
+      className="url-history"
+      role="listbox"
+      aria-label={t('source.history.title')}
+      onMouseDown={(e) => e.preventDefault()}
+    >
       {history.shown.length === 0 ? (
         <p className="url-history-empty muted small" role="status">
           {history.empty ? t('source.history.empty') : t('source.history.noMatch')}
         </p>
       ) : (
-        <ul role="listbox" aria-label={t('source.history.title')}>
-          {history.shown.map((item, i) => (
-            <li
-              key={item.url}
-              id={`${URL_HISTORY_ID}-${i}`}
-              role="option"
-              aria-selected={i === history.active}
-              className={`url-history-item${i === history.active ? ' active' : ''}`}
-              onClick={() => history.pick(item)}
-            >
-              <span className="url-history-title">{item.title || item.url}</span>
-              <span className="url-history-date muted small">{historyDate(item.date, lang)}</span>
-              {item.title !== '' && <span className="url-history-url muted small">{item.url}</span>}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul role="presentation">
+            {history.shown.map((item, i) => (
+              <li
+                key={item.url}
+                id={`${URL_HISTORY_ID}-${i}`}
+                role="option"
+                aria-selected={i === history.active}
+                className={`url-history-item${i === history.active ? ' active' : ''}`}
+                // not mouseenter: a list scrolling under a still pointer changes nothing
+                onPointerMove={() => history.hover(i)}
+                onClick={() => history.pick(item)}
+              >
+                <span className="url-history-title">{item.title || item.url}</span>
+                <span className="url-history-date muted small">{historyDate(item.date, lang)}</span>
+                {item.title !== '' && <span className="url-history-url muted small">{item.url}</span>}
+                {/* hidden from readers, which get Shift+Del: an option's buttons aren't exposed */}
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="url-history-remove"
+                  title={t('source.history.removeTitle')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    history.remove(item);
+                  }}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className={`url-history-foot${clear.armed ? ' armed' : ''}`} role="presentation">
+            <span id={HINT_ID} className="url-history-hint">
+              {isMac() ? <T k="source.history.removeHintMac" /> : <T k="source.history.removeHint" />}
+            </span>
+            {clear.shown && (
+              <div
+                id={CLEAR_ID}
+                role="option"
+                aria-selected={clear.active}
+                className={`url-history-clear${clear.active ? ' active' : ''}${clear.armed ? ' armed' : ''}`}
+                onPointerMove={() => history.hover(history.shown.length)}
+                // a double-click must not be both presses
+                onClick={(e) => {
+                  if (e.detail <= 1) history.pressClear();
+                }}
+              >
+                {clear.armed ? t('source.history.clearConfirm') : t('source.history.clear')}
+              </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

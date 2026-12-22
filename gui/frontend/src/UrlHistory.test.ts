@@ -2,16 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { createMockApi } from './mock';
-import {
-  URL_HISTORY_ID,
-  UrlHistoryList,
-  filterHistory,
-  historyDate,
-  historyStep,
-  inUrlBox,
-  latestOnly,
-  type UrlHistory,
-} from './UrlHistory';
+import { CLEAR_ID, HINT_ID, URL_HISTORY_ID, UrlHistoryList, historyDate, inUrlBox, type UrlHistory } from './UrlHistory';
 import type { HistoryItem } from './types';
 
 const items: HistoryItem[] = [
@@ -19,54 +10,11 @@ const items: HistoryItem[] = [
   { title: 'Vinland Saga', url: 'https://other.org/vinland', date: '2026-11-28T09:30:00Z' },
 ];
 
-describe('filterHistory', () => {
-  it('matches the title or the URL, ignoring case, and keeps everything for nothing typed', () => {
-    expect(filterHistory(items, '')).toEqual(items);
-    expect(filterHistory(items, 'vinLAND').map((i) => i.title)).toEqual(['Vinland Saga']);
-    expect(filterHistory(items, 'example.com').map((i) => i.title)).toEqual(['One Piece']);
-    expect(filterHistory(items, 'zzz')).toEqual([]);
-  });
-});
-
-describe('historyStep', () => {
-  it('opens on ↓ and leaves every other key to the field while closed', () => {
-    expect(historyStep('ArrowDown', false, -1, 0)).toEqual({ do: 'open' });
-    for (const key of ['ArrowUp', 'Enter', 'Escape', 'a']) {
-      expect(historyStep(key, false, -1, 2)).toEqual({ do: 'none' });
-    }
-  });
-
-  it('moves the highlight within the list, picks it on Enter and closes on Esc', () => {
-    expect(historyStep('ArrowDown', true, -1, 2)).toEqual({ do: 'move', active: 0 });
-    expect(historyStep('ArrowDown', true, 1, 2)).toEqual({ do: 'move', active: 1 });
-    expect(historyStep('ArrowUp', true, 1, 2)).toEqual({ do: 'move', active: 0 });
-    expect(historyStep('ArrowUp', true, 0, 2)).toEqual({ do: 'move', active: 0 });
-    expect(historyStep('Enter', true, 1, 2)).toEqual({ do: 'pick', index: 1 });
-    expect(historyStep('Escape', true, 1, 2)).toEqual({ do: 'close' });
-  });
-
-  it('lets Enter load the typed link when nothing is highlighted', () => {
-    expect(historyStep('Enter', true, -1, 2)).toEqual({ do: 'none' });
-  });
-});
-
 describe('historyDate', () => {
   it("writes the date in the window's language, and nothing for a date that doesn't parse", () => {
     expect(historyDate('2026-11-29T12:00:00Z', 'en')).toBe('Nov 29, 2026');
     expect(historyDate('2026-11-29T12:00:00Z', 'ja')).toBe('2026/11/29');
     expect(historyDate('not a date', 'en')).toBe('');
-  });
-});
-
-describe('latestOnly', () => {
-  it('drops a read that a close or a newer read overtook', () => {
-    const reads = latestOnly();
-    const first = reads.start();
-    expect(first()).toBe(true);
-    const second = reads.start();
-    expect([first(), second()]).toEqual([false, true]);
-    reads.cancel();
-    expect(second()).toBe(false);
   });
 });
 
@@ -86,11 +34,20 @@ describe('UrlHistoryList', () => {
       empty: false,
       shown: items,
       active: -1,
+      clear: { shown: true, active: false, armed: false },
+      said: '',
+      answer: '',
+      activeId: undefined,
+      scroll: false,
       toggle: () => {},
-      close: () => {},
+      leave: () => {},
+      shut: () => {},
       typed: () => {},
       onKeyDown: () => false,
       pick: () => {},
+      remove: () => {},
+      pressClear: () => {},
+      hover: () => {},
       ...patch,
     };
     return renderToStaticMarkup(createElement(UrlHistoryList, { history }));
@@ -107,6 +64,19 @@ describe('UrlHistoryList', () => {
     expect(render({ shown: [] })).toContain('No past series match.');
   });
 
+  it('is one listbox, with Clear history as its last option', () => {
+    const html = render({ clear: { shown: true, active: true, armed: false } });
+    expect(html.match(/role="listbox"/g)).toHaveLength(1);
+    expect(html).toContain(`id="${CLEAR_ID}" role="option" aria-selected="true"`);
+    expect(html).toContain(`id="${HINT_ID}"`);
+    expect(render({ clear: { shown: true, active: true, armed: true } })).toContain('Press again to clear everything');
+    expect(render({ clear: { shown: false, active: false, armed: false } })).not.toContain(CLEAR_ID);
+  });
+
+  it('has no foot without rows', () => {
+    expect(render({ shown: [] })).not.toContain('url-history-foot');
+  });
+
   it('shows the URL of an untitled entry once', () => {
     const url = 'https://example.com/manga/untitled';
     const html = render({ shown: [{ title: '', url, date: '2026-11-29T18:00:00Z' }] });
@@ -120,5 +90,17 @@ describe("the mock's history", () => {
     expect(all.length).toBeGreaterThanOrEqual(8);
     expect(all.filter((i) => i.title === '')).toHaveLength(1);
     expect(await createMockApi({ noHistory: true }).history()).toEqual([]);
+  });
+});
+
+describe("the mock's history", () => {
+  it('forgets one entry, then all of them, without touching the next mock', async () => {
+    const api = createMockApi();
+    const [first] = await api.history();
+    await api.removeHistory(first.url);
+    expect((await api.history()).map((i) => i.url)).not.toContain(first.url);
+    await api.clearHistory();
+    expect(await api.history()).toEqual([]);
+    expect(await createMockApi().history()).toHaveLength(10);
   });
 });

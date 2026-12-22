@@ -409,29 +409,131 @@ code,
 }
 
 .url-history ul {
-  max-height: min(360px, 60vh);
+  max-height: min(316px, 60vh);
   margin: 0;
   padding: 4px;
   overflow-y: auto;
   list-style: none;
 }
 
-/* the simple view's box sits mid window, so only the room under it is left */
+/* the simple view's box sits mid window, so only the room under it and the foot is left */
 .source.simple .url-history ul {
-  max-height: min(360px, calc(50vh - 70px));
+  max-height: min(316px, calc(50vh - 104px));
 }
 
 .url-history-item {
+  position: relative;
   display: grid;
-  gap: 1px;
-  padding: 6px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 12px;
+  align-items: baseline;
+  /* 36 = 4 + the 24px remove button + 8 */
+  padding: 6px 36px 6px 8px;
   border-radius: 6px;
   cursor: pointer;
 }
 
-.url-history-item:hover,
+.url-history-date {
+  grid-column: 2;
+  grid-row: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.url-history-url {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+/* one highlight, moved by pointer and keys alike, so no :hover */
 .url-history-item.active {
   background: var(--hover);
+}
+
+/* --text-3 on the highlight is just under AA */
+.url-history-item.active .muted {
+  color: var(--text-2);
+}
+
+.url-history-remove {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  visibility: hidden;
+}
+
+.url-history-item.active .url-history-remove {
+  visibility: visible;
+}
+
+.url-history-remove:hover {
+  background: var(--border-strong);
+  color: var(--text);
+}
+
+.url-history-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 33px;
+  padding: 4px 4px 4px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+.url-history-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.url-history-hint kbd {
+  margin: 0 1px;
+}
+
+.url-history-foot.armed .url-history-hint {
+  visibility: hidden;
+}
+
+.url-history-clear {
+  flex: none;
+  height: 24px;
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.url-history-clear.active {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.url-history-clear.armed {
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
 }
 
 .url-history-title,
@@ -443,12 +545,6 @@ code,
 
 .url-history-title {
   font-weight: 600;
-}
-
-/* --text-3 on the highlight is just under AA */
-.url-history-item:hover .muted,
-.url-history-item.active .muted {
-  color: var(--text-2);
 }
 
 .url-history-empty {

@@ -27,6 +27,13 @@
     "dropdown": "Past series",
     "title": "Past series",
     "noMatch": "No past series match.",
-    "empty": "No past series yet. The ones you load are listed here."
+    "empty": "No past series yet. The ones you load are listed here.",
+    "removeTitle": "Remove from the history",
+    "removeHint": "<kbd>Shift</kbd>+<kbd>Del</kbd> removes the highlighted series",
+    "removeHintMac": "<kbd>⇧</kbd><kbd>⌦</kbd> removes the highlighted series",
+    "clear": "Clear history",
+    "clearConfirm": "Press again to clear everything",
+    "removed": "{{name}} removed from the history",
+    "cleared": "History cleared"
   }
 }

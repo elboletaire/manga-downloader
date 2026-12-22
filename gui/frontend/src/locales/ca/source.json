@@ -27,6 +27,13 @@
     "dropdown": "Sèries anteriors",
     "title": "Sèries anteriors",
     "noMatch": "Cap sèrie anterior no coincideix.",
-    "empty": "Encara no hi ha sèries anteriors. Les que carreguis apareixeran aquí."
+    "empty": "Encara no hi ha sèries anteriors. Les que carreguis apareixeran aquí.",
+    "removeTitle": "Treu de l'historial",
+    "removeHint": "<kbd>Majús</kbd>+<kbd>Supr</kbd> treu la sèrie ressaltada",
+    "removeHintMac": "<kbd>⇧</kbd><kbd>⌦</kbd> treu la sèrie ressaltada",
+    "clear": "Esborra l'historial",
+    "clearConfirm": "Prem un altre cop per esborrar-ho tot",
+    "removed": "S'ha tret {{name}} de l'historial",
+    "cleared": "S'ha esborrat l'historial"
   }
 }

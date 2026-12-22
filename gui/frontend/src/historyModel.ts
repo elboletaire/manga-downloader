@@ -1,0 +1,140 @@
+// The URL box's history list as pure steps, so its keys and states are tested
+// without a DOM. While it's open the box is a search box: only a link is a link.
+
+import { isSeriesUrl } from './autoLoad';
+import type { HistoryItem } from './types';
+
+/** Whether the box's text is a link being typed; anything else is a word that filters */
+export function isLinkText(text: string): boolean {
+  return /^https?:/i.test(text.trim());
+}
+
+/** Whether a paste into the open list is a link to load rather than a filter */
+export function isPastedLink(text: string): boolean {
+  return isSeriesUrl(text.trim(), { pasted: true });
+}
+
+/** The entries whose title or URL holds query, ignoring case; all of them for "" */
+export function filterHistory(items: HistoryItem[], query: string): HistoryItem[] {
+  const q = query.trim().toLowerCase();
+  if (q === '') return items;
+  return items.filter((i) => i.title.toLowerCase().includes(q) || i.url.toLowerCase().includes(q));
+}
+
+/** The open list; a closed one is null */
+export interface ListModel {
+  items: HistoryItem[];
+  /** What the box's state held at opening (null: the backend's URL), to put back */
+  held: string | null;
+  /** The text the box showed at opening */
+  before: string;
+  /** Whether the box's text filters the list */
+  filtering: boolean;
+  /** The highlighted row, the list's length for Clear history, -1 for none */
+  active: number;
+  /** Clear history was pressed once */
+  armed: boolean;
+  /** The highlight moved by other than the pointer, so it scrolls into view */
+  scroll: boolean;
+}
+
+/** The rows for the box's text, and the slot Clear history takes after them, -1 when it doesn't show */
+export function listView(model: ListModel, text: string): { shown: HistoryItem[]; clearAt: number } {
+  const query = model.filtering ? text.trim() : '';
+  const shown = filterHistory(model.items, query);
+  return { shown, clearAt: model.items.length > 0 && query === '' ? shown.length : -1 };
+}
+
+/** The list opened over a box showing text: a word already there filters */
+export function openList(items: HistoryItem[], held: string | null, text: string): ListModel {
+  const filtering = text.trim() !== '' && !isLinkText(text);
+  const found = filtering && filterHistory(items, text).length > 0;
+  return { items, held, before: text, filtering, active: found ? 0 : -1, armed: false, scroll: true };
+}
+
+/** The list after the box's text changed to text: a word highlights its first match */
+export function typedInList(model: ListModel, text: string): ListModel {
+  const word = text.trim() !== '' && !isLinkText(text);
+  const found = word && filterHistory(model.items, text).length > 0;
+  return { ...model, filtering: true, active: found ? 0 : -1, armed: false, scroll: true };
+}
+
+export function highlight(model: ListModel, text: string, index: number, scroll: boolean): ListModel {
+  const armed = model.armed && index === listView(model, text).clearAt;
+  return { ...model, active: index, armed, scroll };
+}
+
+/** The list without url's entry; the highlight keeps its place, on the row that moved up */
+export function withoutEntry(model: ListModel, text: string, url: string): ListModel {
+  const at = listView(model, text).shown.findIndex((i) => i.url === url);
+  const next = { ...model, items: model.items.filter((i) => i.url !== url), armed: false, scroll: true };
+  const left = listView(next, text).shown.length;
+  return { ...next, active: at < 0 ? -1 : Math.min(at, left - 1) };
+}
+
+/** A press of Clear history: the first arms it, the second empties the list */
+export function pressedClear(model: ListModel): { model: ListModel; cleared: boolean } {
+  if (!model.armed) return { model: { ...model, armed: true }, cleared: false };
+  return { model: { ...model, items: [], armed: false, active: -1 }, cleared: true };
+}
+
+/** What the box's state holds after a dismissal: Esc always restores, any other keeps a link */
+export function closedText(model: ListModel, text: string, by: 'escape' | 'leave'): string | null {
+  return by === 'leave' && isLinkText(text) ? text : model.held;
+}
+
+/** What a key in the box does; none leaves it to the field, swallow takes it and does nothing */
+export type HistoryStep =
+  | { do: 'open' }
+  | { do: 'move'; active: number }
+  | { do: 'restore' }
+  | { do: 'pick'; index: number }
+  | { do: 'remove'; index: number }
+  | { do: 'clear' }
+  | { do: 'swallow' }
+  | { do: 'none' };
+
+export function historyStep(
+  model: ListModel | null,
+  text: string,
+  { key, shiftKey, composing }: { key: string; shiftKey: boolean; composing: boolean },
+  busy: boolean,
+): HistoryStep {
+  // an input method's Enter confirms its own text
+  if (busy || composing) return { do: 'none' };
+  if (model === null) return key === 'ArrowDown' ? { do: 'open' } : { do: 'none' };
+  const { shown, clearAt } = listView(model, text);
+  const last = clearAt >= 0 ? clearAt : shown.length - 1;
+  const onRow = model.active >= 0 && model.active < shown.length;
+  switch (key) {
+    case 'ArrowDown':
+      return { do: 'move', active: Math.min(model.active + 1, last) };
+    case 'ArrowUp':
+      return { do: 'move', active: Math.min(Math.max(model.active - 1, 0), last) };
+    case 'Escape':
+      return { do: 'restore' };
+    case 'Delete':
+      return shiftKey && onRow ? { do: 'remove', index: model.active } : { do: 'none' };
+    case 'Enter':
+      if (onRow) return { do: 'pick', index: model.active };
+      if (clearAt >= 0 && model.active === clearAt) return { do: 'clear' };
+      // a word never submits the form, which would reject it as a link
+      return isLinkText(text) ? { do: 'none' } : { do: 'swallow' };
+    default:
+      return { do: 'none' };
+  }
+}
+
+/** A read of the history that a close, or a newer read, leaves stale: start() tells whether it still counts */
+export function latestOnly() {
+  let last = 0;
+  return {
+    start: () => {
+      const mine = ++last;
+      return () => mine === last;
+    },
+    cancel: () => {
+      last++;
+    },
+  };
+}
