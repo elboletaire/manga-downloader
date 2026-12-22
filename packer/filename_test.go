@@ -405,3 +405,48 @@ func TestOutputNameLengthKeepsTheVersion(t *testing.T) {
 		t.Errorf("version suffix lost: %q vs %q", first, second)
 	}
 }
+
+// TestSeriesDirnameIsStable pins the folder names --series-folder has always
+// given, recorded from SeriesDirname before the file-name rules were unified:
+// a later change to those rules must not rename an existing folder.
+func TestSeriesDirnameIsStable(t *testing.T) {
+	tests := []struct {
+		in, want string
+	}{
+		{"One Piece", "One Piece"},
+		{"ワンピース", "ワンピース"},
+		{"Ван-Пис 第1話 원피스", "Ван-Пис 第1話 원피스"},
+		{"a<b>c|d*e", "a_b_c_d_e"},
+		{"a\x00b\x1fc\td\ne\x7ff", "a_b_c_d_e_f"},
+		{".hack", "_hack"},
+		{"CON", "CON_"},
+		{"con.txt", "con_.txt"},
+		{"CON .txt", "CON_.txt"},
+		{"CONIN$", "CONIN$_"},
+		{"COM¹", "COM¹_"},
+		{"COM0", "COM0"},
+		{"LPT0", "LPT0"},
+		{"COM10", "COM10"},
+		{"CONAN", "CONAN"},
+		{"NUL.tar.gz", "NUL_.tar.gz"},
+		{"Dr. Stone. . ", "Dr. Stone"},
+		{"The End...", "The End"},
+		{"...Hidden", "_..Hidden"},
+		{" Dr. Stone", " Dr. Stone"},
+		{"a/b\\c:d?e\"f", "a_b_c;d¿e'f"},
+		{"Re:Zero <1-10> | bundle", "Re;Zero _1-10_ _ bundle"},
+		{strings.Repeat("話", 100), "話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話話"},
+		{strings.Repeat("long title ", 30), "long title long title long title long title long title long title long title long title long title long title long title long title long title long ti"},
+		{"   ", "Untitled"},
+		{"", "Untitled"},
+	}
+	for _, tt := range tests {
+		got := SeriesDirname(tt.in)
+		if got != tt.want {
+			t.Errorf("SeriesDirname(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+		if again := SeriesDirname(got); again != got {
+			t.Errorf("SeriesDirname is not idempotent: %q then %q", got, again)
+		}
+	}
+}
