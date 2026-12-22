@@ -11,11 +11,14 @@ import {
   latestOnly,
   listView,
   openList,
+  pointerLeftClear,
+  pointerOnClear,
   pressedClear,
   typedInList,
   withoutEntry,
   isLinkText,
   type ListModel,
+  type Point,
 } from './historyModel';
 import { T, useI18n } from './i18n/react';
 import { ChevronIcon } from './icons';
@@ -67,11 +70,14 @@ export interface UrlHistory {
   /** The field's keys; true when the list took the key */
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => boolean;
   pick: (item: HistoryItem) => void;
-  remove: (item: HistoryItem) => void;
+  /** at is where the pointer clicked, absent for the keys */
+  remove: (item: HistoryItem, at?: Point) => void;
   pressClear: () => void;
-  clickClear: () => void;
-  /** The pointer is over the option at index */
+  clickClear: (at: Point) => void;
+  /** The pointer is over the row at index */
   hover: (index: number) => void;
+  overClear: (at: Point) => void;
+  leftClear: (at: Point) => void;
 }
 
 interface Box {
@@ -170,13 +176,13 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     shut();
     box.onPick(item.url);
   };
-  const remove = (item: HistoryItem) => {
+  const remove = (item: HistoryItem, at?: Point) => {
     if (model === null) return;
-    setModel(withoutEntry(model, box.text, item.url));
+    setModel(withoutEntry(model, box.text, item.url, at));
     setSaid(t('source.history.removed', { name: item.title || item.url }));
     store.remove(item.url).catch(reread);
   };
-  const clear = (press: typeof pressedClear) => {
+  const clear = (press: (from: ListModel) => ReturnType<typeof pressedClear>) => {
     if (model === null) return;
     const next = press({ ...model, active: view.clearAt, scroll: false });
     if (next.model.armed === model.armed && !next.cleared) return;
@@ -238,11 +244,17 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     pick,
     remove,
     pressClear,
-    clickClear: () => clear(clickedClear),
+    clickClear: (at) => clear((from) => clickedClear(from, at)),
     hover: (index) => {
-      // a locked Clear history may already be highlighted, and still needs the move
-      const unlocks = model?.locked && index === view.clearAt;
-      if (model !== null && (index !== model.active || unlocks)) move(highlight(model, box.text, index, false));
+      if (model !== null && index !== model.active) move(highlight(model, box.text, index, false));
+    },
+    overClear: (at) => {
+      if (model === null) return;
+      const next = pointerOnClear(model, box.text, at);
+      if (next !== model) move(next);
+    },
+    leftClear: (at) => {
+      if (model !== null) setModel(pointerLeftClear(model, at));
     },
   };
 }
@@ -325,7 +337,7 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                   title={t('source.history.removeTitle')}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (firstClick(e)) history.remove(item);
+                    if (firstClick(e)) history.remove(item, { x: e.clientX, y: e.clientY });
                   }}
                 >
                   ×
@@ -347,10 +359,11 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                 role="option"
                 aria-selected={clear.active}
                 className={`url-history-clear${clear.active ? ' active' : ''}${clear.armed ? ' armed' : ''}`}
-                onPointerMove={() => history.hover(history.shown.length)}
+                onPointerMove={(e) => history.overClear({ x: e.clientX, y: e.clientY })}
+                onPointerLeave={(e) => history.leftClear({ x: e.clientX, y: e.clientY })}
                 // a double-click must not be both presses
                 onClick={(e) => {
-                  if (firstClick(e)) history.clickClear();
+                  if (firstClick(e)) history.clickClear({ x: e.clientX, y: e.clientY });
                 }}
               >
                 {clear.armed ? t('source.history.clearConfirm') : t('source.history.clear')}

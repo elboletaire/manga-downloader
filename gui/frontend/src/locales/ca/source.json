@@ -31,7 +31,7 @@
     "empty": "Encara no hi ha sèries anteriors. Les que carreguis apareixeran aquí.",
     "removeTitle": "Treu de l'historial",
     "removeHint": "<kbd>Majús</kbd>+<kbd>Supr</kbd> treu la sèrie ressaltada",
-    "removeHintMac": "<kbd>fn</kbd>+<kbd>Majús</kbd>+<kbd>Supr</kbd> la treu",
+    "removeHintMac": "<kbd>fn</kbd>+<kbd>Majús</kbd>+<kbd>Esborrar</kbd> la treu",
     "clear": "Esborra l'historial",
     "clearConfirm": "Prem un altre cop per esborrar-ho tot",
     "removed": "S'ha tret {{name}} de l'historial",

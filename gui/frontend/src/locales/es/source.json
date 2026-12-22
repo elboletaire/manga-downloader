@@ -31,7 +31,7 @@
     "empty": "Aún no hay series anteriores. Las que cargues aparecerán aquí.",
     "removeTitle": "Quitar del historial",
     "removeHint": "<kbd>Mayús</kbd>+<kbd>Supr</kbd> quita la serie resaltada",
-    "removeHintMac": "<kbd>fn</kbd>+<kbd>Mayús</kbd>+<kbd>Supr</kbd> la quita",
+    "removeHintMac": "<kbd>fn</kbd>+<kbd>Mayús</kbd>+<kbd>Suprimir</kbd> la quita",
     "clear": "Borrar el historial",
     "clearConfirm": "Pulsa otra vez para borrarlo todo",
     "removed": "Se ha quitado {{name}} del historial",

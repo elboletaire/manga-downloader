@@ -11,9 +11,13 @@ import {
   latestOnly,
   listView,
   openList,
+  pointerLeftClear,
+  pointerOnClear,
   pressedClear,
   typedInList,
   withoutEntry,
+  JITTER_PX,
+  UNLOCK_PX,
   type ListModel,
 } from './historyModel';
 import type { HistoryItem } from './types';
@@ -209,19 +213,59 @@ describe('Clear history', () => {
   });
 });
 
-describe('Clear history after a removal', () => {
-  const removed = withoutEntry({ ...opened(), active: 2 }, LOADED, items[2].url);
+describe('Clear history after a removal with the pointer', () => {
+  const at = { x: 100, y: 100 };
+  const near = (dx: number, dy = 0) => ({ x: at.x + dx, y: at.y + dy });
+  const removed = withoutEntry({ ...opened(), active: 2 }, LOADED, items[2].url, at);
 
-  it('ignores clicks until the pointer moves over it', () => {
-    expect(clickedClear(removed)).toEqual({ model: removed, cleared: false });
-    const byKeys = highlight(removed, LOADED, 2, true);
-    expect(clickedClear(byKeys).model.armed).toBe(false);
-    expect(clickedClear(highlight(removed, LOADED, 0, false)).model.armed).toBe(false);
-    expect(clickedClear(highlight(removed, LOADED, 2, false)).model.armed).toBe(true);
+  it('ignores clicks and takes no highlight under a still pointer', () => {
+    expect(clickedClear(removed, at)).toEqual({ model: removed, cleared: false });
+    expect(pointerOnClear(removed, LOADED, at)).toBe(removed);
   });
 
-  it('still takes the keys', () => {
+  it('stays locked through a jitter over several clicks', () => {
+    let model = removed;
+    for (const [dx, dy] of [[1, 0], [0, -1], [3, 0], [-2, 2], [1, 1]]) {
+      model = pointerOnClear(model, LOADED, near(dx, dy));
+      // across the button's edge and back
+      model = pointerLeftClear(model, near(dx, dy));
+      const clicked = clickedClear(model, near(dx, dy));
+      expect([clicked.cleared, clicked.model.armed, clicked.model.active]).toEqual([false, false, removed.active]);
+      model = clicked.model;
+    }
+  });
+
+  it('unlocks after real travel', () => {
+    expect(pointerOnClear(removed, LOADED, near(UNLOCK_PX - 1))).toBe(removed);
+    const freed = pointerOnClear(removed, LOADED, near(-UNLOCK_PX));
+    expect([freed.active, freed.lock]).toEqual([2, null]);
+    // the lock is gone, wherever the pointer goes back to
+    expect(clickedClear(freed, at).model.armed).toBe(true);
+  });
+
+  it('unlocks once the pointer left the button and came back', () => {
+    const left = pointerLeftClear(removed, near(0, -JITTER_PX - 1));
+    expect(clickedClear(left, near(0, 2)).model.armed).toBe(true);
+    expect(pointerOnClear(left, LOADED, near(0, 2)).active).toBe(2);
+  });
+
+  it('takes a tap far enough away with no move before it', () => {
+    const first = clickedClear(removed, near(-60));
+    expect(first.model.armed).toBe(true);
+    expect(clickedClear(first.model, near(-60)).cleared).toBe(true);
+  });
+
+  it('locks again on a new removal', () => {
+    const freed = pointerOnClear(removed, LOADED, near(40));
+    const again = withoutEntry(freed, LOADED, items[1].url, near(40));
+    expect(clickedClear(again, near(41)).model.armed).toBe(false);
+  });
+
+  it('leaves the keys unlocked', () => {
     expect(pressedClear(removed).model.armed).toBe(true);
+    expect(highlight(removed, LOADED, 2, true).active).toBe(2);
+    const byKeys = withoutEntry({ ...opened(), active: 2 }, LOADED, items[2].url);
+    expect(clickedClear(byKeys, at).model.armed).toBe(true);
   });
 });
 

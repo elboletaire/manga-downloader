@@ -512,6 +512,8 @@ const openHistory: UrlHistory = {
   pressClear: noop,
   clickClear: noop,
   hover: noop,
+  overClear: noop,
+  leftClear: noop,
 };
 
 function render(element: ReactElement): string {

@@ -21,6 +21,27 @@ export function filterHistory(items: HistoryItem[], query: string): HistoryItem[
   return items.filter((i) => i.title.toLowerCase().includes(q) || i.url.toLowerCase().includes(q));
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Lock extends Point {
+  /** The pointer left the Clear button since */
+  left: boolean;
+}
+
+/** How far from the removal's click the pointer counts as moved on purpose, and how far a shaky hand goes */
+export const UNLOCK_PX = 12;
+export const JITTER_PX = 4;
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Whether Clear history takes the pointer at point */
+export function clearFree(lock: Lock | null, point: Point): boolean {
+  return lock === null || lock.left || distance(lock, point) >= UNLOCK_PX;
+}
+
 /** The open list; a closed one is null */
 export interface ListModel {
   items: HistoryItem[];
@@ -34,8 +55,8 @@ export interface ListModel {
   active: number;
   /** Clear history was pressed once */
   armed: boolean;
-  /** An entry went, so Clear history may have slid under the pointer: its clicks wait for a move */
-  locked: boolean;
+  /** Set by a removal with the pointer, as Clear history may slide under it: its clicks wait for real travel */
+  lock: Lock | null;
   /** The history can't be read: there is nothing to list, only to clear */
   broken: boolean;
   /** The highlight moved by other than the pointer, so it scrolls into view */
@@ -56,7 +77,7 @@ export function openList(history: HistoryItem[] | null, held: string | null, tex
   const filtering = text.trim() !== '' && !isLinkText(text);
   const found = filtering && filterHistory(items, text).length > 0;
   const broken = history === null;
-  return { items, held, before: text, filtering, active: found ? 0 : -1, armed: false, locked: false, broken, scroll: true };
+  return { items, held, before: text, filtering, active: found ? 0 : -1, armed: false, lock: null, broken, scroll: true };
 }
 
 /** The list after the box's text changed to text: a word highlights its first match */
@@ -67,16 +88,30 @@ export function typedInList(model: ListModel, text: string): ListModel {
 }
 
 export function highlight(model: ListModel, text: string, index: number, scroll: boolean): ListModel {
-  const onClear = index === listView(model, text).clearAt;
-  // only the pointer (which doesn't scroll) unlocks Clear history
-  const locked = model.locked && !(onClear && !scroll);
-  return { ...model, active: index, armed: model.armed && onClear, locked, scroll };
+  const armed = model.armed && index === listView(model, text).clearAt;
+  return { ...model, active: index, armed, scroll };
 }
 
-/** The list without url's entry; the highlight keeps its place, on the row that moved up */
-export function withoutEntry(model: ListModel, text: string, url: string): ListModel {
+/** The pointer moved over Clear history, which highlights it once it's free */
+export function pointerOnClear(model: ListModel, text: string, point: Point): ListModel {
+  const { clearAt } = listView(model, text);
+  if (clearAt < 0 || !clearFree(model.lock, point)) return model;
+  if (model.lock === null && model.active === clearAt) return model;
+  return { ...highlight(model, text, clearAt, false), lock: null };
+}
+
+/** The pointer left the Clear button; a jitter across its edge doesn't count */
+export function pointerLeftClear(model: ListModel, point: Point): ListModel {
+  if (model.lock === null || distance(model.lock, point) <= JITTER_PX) return model;
+  return { ...model, lock: { ...model.lock, left: true } };
+}
+
+/** The list without url's entry; the highlight keeps its place, on the row that moved up.
+ *  click is where the pointer removed it, absent for the keys */
+export function withoutEntry(model: ListModel, text: string, url: string, click?: Point): ListModel {
   const at = listView(model, text).shown.findIndex((i) => i.url === url);
-  const next = { ...model, items: model.items.filter((i) => i.url !== url), armed: false, locked: true, scroll: true };
+  const lock = click ? { ...click, left: false } : model.lock;
+  const next = { ...model, items: model.items.filter((i) => i.url !== url), armed: false, lock, scroll: true };
   const left = listView(next, text).shown.length;
   return { ...next, active: at < 0 ? -1 : Math.min(at, left - 1) };
 }
@@ -92,9 +127,9 @@ export function firstClick({ detail }: { detail: number }): boolean {
   return detail <= 1;
 }
 
-/** A click of Clear history, which does nothing while it's locked */
-export function clickedClear(model: ListModel): { model: ListModel; cleared: boolean } {
-  return model.locked ? { model, cleared: false } : pressedClear(model);
+/** A click of Clear history at point (a tap has no move before it), which does nothing while it's locked */
+export function clickedClear(model: ListModel, point: Point): { model: ListModel; cleared: boolean } {
+  return clearFree(model.lock, point) ? pressedClear({ ...model, lock: null }) : { model, cleared: false };
 }
 
 /** What the box's state holds after a dismissal: Esc always restores, any other keeps a link */
