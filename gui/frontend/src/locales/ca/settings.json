@@ -22,6 +22,7 @@
   "about": {
     "version": "Manga Downloader {{version}}",
     "website": "Lloc web",
+    "privacy": "Política de privacitat",
     "issues": "Informa d'un problema",
     "kofi": "Dona'm suport a Ko-fi",
     "madeBy": "Fet amb amor per <author>{{author}}</author> · © {{years}} · <license>{{license}}</license>"

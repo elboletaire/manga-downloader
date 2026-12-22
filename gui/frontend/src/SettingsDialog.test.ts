@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LANGS, type LangPref } from './i18n';
 import { I18nProvider } from './i18n/react';
 import { KOFI_URL, LICENSE_URL } from './links';
-import { SettingsDialog, websiteURL } from './SettingsDialog';
+import { privacyURL, SettingsDialog, websiteURL } from './SettingsDialog';
 import type { Platform, State } from './types';
 
 const persist = async () => undefined;
@@ -155,6 +155,15 @@ describe('SettingsDialog', () => {
     }
   });
 
+  it('links the privacy policy in the app language, after the website link', () => {
+    const names = { en: 'Privacy policy', es: 'Política de privacidad', ca: 'Política de privacitat', ja: 'プライバシーポリシー' };
+    for (const lang of LANGS) {
+      const html = render(lang, state());
+      expect(html, lang).toContain(`<a href="${privacyURL(lang)}">${names[lang]}</a>`);
+      expect(html.indexOf(names[lang]), lang).toBeGreaterThan(html.indexOf(websiteURL(lang)));
+    }
+  });
+
   it('links the version to the release only when there is one', () => {
     const release = 'https://github.com/elboletaire/manga-downloader/releases/tag/v1.18.0';
     expect(render('en', state())).toContain(`href="${release}"`);
@@ -168,5 +177,14 @@ describe('websiteURL', () => {
     expect(websiteURL('es')).toBe('https://mangadownloader.cat/es/');
     expect(websiteURL('ca')).toBe('https://mangadownloader.cat/ca/');
     expect(websiteURL('ja')).toBe('https://mangadownloader.cat/ja/');
+  });
+});
+
+describe('privacyURL', () => {
+  it('points each language at its own privacy page, English under /en/ too', () => {
+    expect(privacyURL('en')).toBe('https://mangadownloader.cat/en/privacy/');
+    expect(privacyURL('es')).toBe('https://mangadownloader.cat/es/privacy/');
+    expect(privacyURL('ca')).toBe('https://mangadownloader.cat/ca/privacy/');
+    expect(privacyURL('ja')).toBe('https://mangadownloader.cat/ja/privacy/');
   });
 });

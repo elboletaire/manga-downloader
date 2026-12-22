@@ -34,6 +34,11 @@ export function websiteURL(lang: Lang): string {
   return `https://mangadownloader.cat/${WEBSITE_PATHS[lang]}`;
 }
 
+/** The privacy policy in a language: the website has one page per language, English included */
+export function privacyURL(lang: Lang): string {
+  return `https://mangadownloader.cat/${lang}/privacy/`;
+}
+
 export function SettingsDialog({
   state,
   onClose,
@@ -157,6 +162,9 @@ export function SettingsDialog({
           )}
           <a href={websiteURL(lang)} onClick={link(websiteURL(lang))}>
             {t('settings.about.website')}
+          </a>
+          <a href={privacyURL(lang)} onClick={link(privacyURL(lang))}>
+            {t('settings.about.privacy')}
           </a>
           <a href={ISSUES_URL} onClick={link(ISSUES_URL)}>
             {t('settings.about.issues')}
