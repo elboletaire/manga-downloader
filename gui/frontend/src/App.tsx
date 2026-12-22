@@ -128,13 +128,18 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     if (!ios || !vv) return;
     const fit = () => {
       document.documentElement.style.height = `${vv.height}px`;
+      document.documentElement.toggleAttribute('data-keyboard', window.innerHeight - vv.height > 150);
       window.scrollTo(0, 0);
     };
     fit();
     vv.addEventListener('resize', fit);
+    // revealing the focused field can scroll after the resize
+    vv.addEventListener('scroll', fit);
     return () => {
       vv.removeEventListener('resize', fit);
+      vv.removeEventListener('scroll', fit);
       document.documentElement.style.height = '';
+      document.documentElement.removeAttribute('data-keyboard');
     };
   }, [ios]);
   // a push may show the run, which keeps the button locked on its own (see startLocked)

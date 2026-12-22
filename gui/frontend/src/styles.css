@@ -4202,10 +4202,17 @@ a.version:hover {
   }
 }
 
-/* a phone with the keyboard up is a short window: the dock and the log bar go, so the chapter rows show */
-@media (max-height: 500px) and (max-width: 599px) {
-  .app.mobile .workspace.mobile .dock,
-  .app.mobile .statusbar {
+/* a phone with the range keyboard up: the dock and the log bar go, so the chapter rows show.
+   No web view shrinks its media queries for the keyboard, so data-keyboard
+   comes from MainActivity and, on iOS, App.tsx */
+@media (max-width: 599px) {
+  .app.mobile:where(:root[data-keyboard] *):has(.range-form input:focus) {
+    /* the hidden log bar was what padded the keyboard */
+    padding-bottom: var(--keyboard, 0px);
+  }
+
+  .app.mobile:where(:root[data-keyboard] *):has(.range-form input:focus) .workspace.mobile .dock,
+  .app.mobile:where(:root[data-keyboard] *):has(.range-form input:focus) .statusbar {
     display: none;
   }
 }

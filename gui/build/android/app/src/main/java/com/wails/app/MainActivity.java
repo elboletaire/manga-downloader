@@ -228,9 +228,10 @@ public class MainActivity extends AppCompatActivity {
             String script = String.format(Locale.ROOT,
                     "(function(s){s.setProperty('--inset-top','%.2fpx');s.setProperty('--inset-right','%.2fpx');"
                             + "s.setProperty('--inset-bottom','%.2fpx');s.setProperty('--inset-left','%.2fpx');"
-                            + "s.setProperty('--keyboard','%.2fpx');})(document.documentElement.style);",
+                            + "s.setProperty('--keyboard','%.2fpx');})(document.documentElement.style);"
+                            + "document.documentElement.toggleAttribute('data-keyboard',%b);",
                     bars.top / density, bars.right / density, bars.bottom / density, bars.left / density,
-                    keyboard / density);
+                    keyboard / density, keyboard > 0);
             if (!script.equals(insetsScript)) {
                 insetsScript = script;
                 applyInsets(keyboard > 0);

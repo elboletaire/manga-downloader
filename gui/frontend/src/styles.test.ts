@@ -18,7 +18,8 @@ const SCOPE = ':where(:root:not([data-shot]))';
 /** Focus selectors that don't start with the shot-mode scope (the shot rule itself is exempt) */
 function unscopedFocus(text: string): string[] {
   return selectors(text).filter(
-    (sel) => sel.includes(':focus') && !sel.startsWith(SCOPE) && !sel.startsWith(':root[data-shot]'),
+    // :has(:focus) lays out around a focused field rather than styling it
+    (sel) => sel.replace(/:has\([^)]*\)/g, '').includes(':focus') && !sel.startsWith(SCOPE) && !sel.startsWith(':root[data-shot]'),
   );
 }
 
