@@ -206,6 +206,37 @@ func TestNameHelpersMatchPack(t *testing.T) {
 	}
 }
 
+// A bundle's name sanitizes the series title as a chapter's and a volume's do:
+// on Windows the ":" in "Tokyo Ghoul:re" cuts the file to an empty "Tokyo Ghoul"
+func TestBundleNameSanitizesTheSeries(t *testing.T) {
+	site := &fakeSite{title: "Tokyo Ghoul:re", template: FilenameTemplateDefault}
+	chapters := []*DownloadedChapter{
+		{Chapter: &grabber.Chapter{Number: 1}, Files: []*downloader.File{{Data: []byte("p")}}},
+		{Chapter: &grabber.Chapter{Number: 2}, Files: []*downloader.File{{Data: []byte("p")}}},
+	}
+	const want = "Tokyo Ghoul;re 1-2 - bundle.cbz"
+
+	name, err := BundleName(titleOf(site), FilenameTemplateDefault, FormatCBZ, "1-2", chaptersOf(chapters))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name != want {
+		t.Errorf("BundleName = %q, want %q", name, want)
+	}
+
+	dir := t.TempDir()
+	packed, err := PackBundle(dir, titleOf(site), site, chapters, "1-2", func(page, progress int) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if packed != want {
+		t.Errorf("PackBundle wrote %q, want %q", packed, want)
+	}
+	if info, err := os.Stat(filepath.Join(dir, want)); err != nil || info.Size() == 0 {
+		t.Errorf("%s is missing or empty: %v", want, err)
+	}
+}
+
 // titleOf is the title a site gives, which the packers used to fetch for themselves
 func titleOf(s grabber.Site) string {
 	title, _ := s.FetchTitle()

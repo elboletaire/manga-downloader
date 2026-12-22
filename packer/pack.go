@@ -149,7 +149,7 @@ func partsFile(title, template string, chapters []*grabber.Chapter) namedFile {
 // bundleFile names a bundle's file, as PackBundle does
 func bundleFile(title, template, rng string, chapters []*grabber.Chapter) namedFile {
 	return namedFile{template, FilenameTemplateParts{
-		Series: title,
+		Series: SanitizeFilename(title),
 		Number: rng,
 		Title:  "bundle",
 		Group:  sharedGroup(chapters),
