@@ -32,6 +32,7 @@ describe('UrlHistoryList', () => {
     const history: UrlHistory = {
       open: true,
       empty: false,
+      broken: false,
       shown: items,
       active: -1,
       clear: { shown: true, active: false, armed: false },
@@ -47,6 +48,7 @@ describe('UrlHistoryList', () => {
       pick: () => {},
       remove: () => {},
       pressClear: () => {},
+      clickClear: () => {},
       hover: () => {},
       ...patch,
     };
@@ -73,8 +75,16 @@ describe('UrlHistoryList', () => {
     expect(render({ clear: { shown: false, active: false, armed: false } })).not.toContain(CLEAR_ID);
   });
 
-  it('has no foot without rows', () => {
-    expect(render({ shown: [] })).not.toContain('url-history-foot');
+  it('has no foot with nothing to remove or clear', () => {
+    const none = { shown: false, active: false, armed: false };
+    expect(render({ shown: [], clear: none })).not.toContain('url-history-foot');
+  });
+
+  it('offers to clear a history that cannot be read', () => {
+    const html = render({ shown: [], empty: true, broken: true });
+    expect(html).toContain('t be read.');
+    expect(html).toContain(CLEAR_ID);
+    expect(html).not.toContain(HINT_ID);
   });
 
   it('shows the URL of an untitled entry once', () => {
@@ -87,13 +97,11 @@ describe('UrlHistoryList', () => {
 describe("the mock's history", () => {
   it('has enough entries to scroll, one untitled, and none with &nohistory', async () => {
     const all = await createMockApi().history();
-    expect(all.length).toBeGreaterThanOrEqual(8);
+    expect(all).toHaveLength(10);
     expect(all.filter((i) => i.title === '')).toHaveLength(1);
     expect(await createMockApi({ noHistory: true }).history()).toEqual([]);
   });
-});
 
-describe("the mock's history", () => {
   it('forgets one entry, then all of them, without touching the next mock', async () => {
     const api = createMockApi();
     const [first] = await api.history();

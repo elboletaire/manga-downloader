@@ -3,7 +3,6 @@
 // together because all three only take effect when the series is (re)loaded.
 
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { AUTO_LOAD_DELAY_MS, shouldAutoLoad } from './autoLoad';
 import { SelectField, TextField } from './fields';
 import { sameScanlator, typedValue, filterControl, filtersIdentified, filterOptions, shownSelection, type FilterControl, type FilterKind } from './filters';
 import { say } from './i18n';
@@ -12,6 +11,7 @@ import { shortcutLabel, isMac } from './settingsShortcut';
 import { AlertIcon, GearIcon, LinkIcon, RefreshIcon, Spinner } from './icons';
 import { HINT_ID, URL_HISTORY_ID, UrlHistoryButton, UrlHistoryList, useUrlHistory } from './UrlHistory';
 import { isPastedLink } from './historyModel';
+import { autoLoader, clearText, enterText } from './urlBox';
 import { Mascot, useExpression, Wordmark } from './Mascot';
 import type { Expression } from './expression';
 import { isBusy } from './run';
@@ -123,25 +123,14 @@ export function SourceBar({
   const busy = isBusy(state);
   const expression = useExpression(state);
   // a pasted or typed series URL loads once the typing pauses; the timer reads
-  // the latest state, since it fires after the render that started it
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const latest = useRef({ url: state.url, busy });
-  useEffect(() => {
-    latest.current = { url: state.url, busy };
-  }, [state.url, busy]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // the latest state and callback, since it fires after the render that started it
+  const latest = useRef({ url: state.url, busy, onLoad });
+  latest.current = { url: state.url, busy, onLoad };
+  const [auto] = useState(() => autoLoader((value) => latest.current.onLoad(value), () => latest.current));
+  useEffect(() => () => auto.cancel(), [auto]);
   // a pasted bare host may load on its own, a typed one waits for Load or Enter
   // (see onPaste and shouldAutoLoad)
   const pasting = useRef(false);
-  const changeUrl = (value: string, pasted = false) => {
-    setTyped(value);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      if (shouldAutoLoad(value, latest.current, { pasted })) {
-        onLoad(value.trim());
-      }
-    }, AUTO_LOAD_DELAY_MS);
-  };
   const input = useRef<HTMLInputElement>(null);
   // a past series picked from the drop-down loads at once, as a paste does
   const history = useUrlHistory(
@@ -157,28 +146,18 @@ export function SourceBar({
       input,
       busy,
       // nothing typed in the open list loads by itself
-      onOpen: () => clearTimeout(timer.current),
+      onOpen: auto.hold,
+      onDismiss: auto.resume,
       onPick: (picked) => {
-        clearTimeout(timer.current);
+        auto.cancel();
         setTyped(picked);
         onLoad(picked);
       },
     },
   );
   const same = state.loaded && history.answer.trim() === state.url;
-  // text put in the box by typing or pasting; while the list is open it filters,
-  // except a pasted link, which loads
-  const enter = (value: string, pasted: boolean) => {
-    if (history.open && !(pasted && isPastedLink(value))) {
-      clearTimeout(timer.current);
-      setTyped(value);
-      history.typed(value);
-      return;
-    }
-    history.shut();
-    changeUrl(value, pasted);
-  };
-  // the pasted text goes through changeUrl like typed text, marked as pasted; the
+  const box = { auto, list: history, set: setTyped };
+  // the pasted text goes in like typed text, marked as pasted; the
   // field keeps the focus whether or not there was anything to paste
   const paste = () => {
     readClipboard()
@@ -186,7 +165,7 @@ export function SourceBar({
         const value = pasteValue(text);
         // text typed while the clipboard was read wins over the paste
         if (value !== '' && input.current?.value === '') {
-          enter(value, true);
+          enterText(box, value, true);
         }
       })
       .catch(() => undefined)
@@ -223,7 +202,7 @@ export function SourceBar({
           onSubmit={(e) => {
             e.preventDefault();
             // Enter loads now, so the pending automatic load must not fire too
-            clearTimeout(timer.current);
+            auto.cancel();
             history.shut();
             onLoad(url);
           }}
@@ -245,7 +224,7 @@ export function SourceBar({
               spellCheck={false}
               autoComplete="off"
               onChange={(e) => {
-                enter(e.target.value, pasting.current);
+                enterText(box, e.target.value, pasting.current);
                 pasting.current = false;
               }}
               onKeyDown={(e) => {
@@ -267,7 +246,7 @@ export function SourceBar({
                 const link = e.clipboardData.getData('text').trim();
                 if (history.open && !busy && isPastedLink(link)) {
                   e.preventDefault();
-                  enter(link, true);
+                  enterText(box, link, true);
                   return;
                 }
                 pasting.current = true;
@@ -288,18 +267,7 @@ export function SourceBar({
                 onMouseDown={(e) => {
                   if (history.open) e.preventDefault();
                 }}
-                onClick={() => {
-                  // the pending automatic load must not fire on the emptied field
-                  clearTimeout(timer.current);
-                  setTyped('');
-                  // with the list open it only empties the filter
-                  if (history.open) {
-                    history.typed('');
-                    input.current?.focus();
-                    return;
-                  }
-                  onClear();
-                }}
+                onClick={() => clearText(box, () => input.current?.focus(), onClear)}
               >
                 ×
               </button>

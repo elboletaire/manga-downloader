@@ -34,6 +34,10 @@ export interface ListModel {
   active: number;
   /** Clear history was pressed once */
   armed: boolean;
+  /** An entry went, so Clear history may have slid under the pointer: its clicks wait for a move */
+  locked: boolean;
+  /** The history can't be read: there is nothing to list, only to clear */
+  broken: boolean;
   /** The highlight moved by other than the pointer, so it scrolls into view */
   scroll: boolean;
 }
@@ -42,14 +46,17 @@ export interface ListModel {
 export function listView(model: ListModel, text: string): { shown: HistoryItem[]; clearAt: number } {
   const query = model.filtering ? text.trim() : '';
   const shown = filterHistory(model.items, query);
-  return { shown, clearAt: model.items.length > 0 && query === '' ? shown.length : -1 };
+  const clearable = model.items.length > 0 || model.broken;
+  return { shown, clearAt: clearable && query === '' ? shown.length : -1 };
 }
 
-/** The list opened over a box showing text: a word already there filters */
-export function openList(items: HistoryItem[], held: string | null, text: string): ListModel {
+/** The list opened over a box showing text: a word already there filters. A null history can't be read */
+export function openList(history: HistoryItem[] | null, held: string | null, text: string): ListModel {
+  const items = history ?? [];
   const filtering = text.trim() !== '' && !isLinkText(text);
   const found = filtering && filterHistory(items, text).length > 0;
-  return { items, held, before: text, filtering, active: found ? 0 : -1, armed: false, scroll: true };
+  const broken = history === null;
+  return { items, held, before: text, filtering, active: found ? 0 : -1, armed: false, locked: false, broken, scroll: true };
 }
 
 /** The list after the box's text changed to text: a word highlights its first match */
@@ -60,14 +67,16 @@ export function typedInList(model: ListModel, text: string): ListModel {
 }
 
 export function highlight(model: ListModel, text: string, index: number, scroll: boolean): ListModel {
-  const armed = model.armed && index === listView(model, text).clearAt;
-  return { ...model, active: index, armed, scroll };
+  const onClear = index === listView(model, text).clearAt;
+  // only the pointer (which doesn't scroll) unlocks Clear history
+  const locked = model.locked && !(onClear && !scroll);
+  return { ...model, active: index, armed: model.armed && onClear, locked, scroll };
 }
 
 /** The list without url's entry; the highlight keeps its place, on the row that moved up */
 export function withoutEntry(model: ListModel, text: string, url: string): ListModel {
   const at = listView(model, text).shown.findIndex((i) => i.url === url);
-  const next = { ...model, items: model.items.filter((i) => i.url !== url), armed: false, scroll: true };
+  const next = { ...model, items: model.items.filter((i) => i.url !== url), armed: false, locked: true, scroll: true };
   const left = listView(next, text).shown.length;
   return { ...next, active: at < 0 ? -1 : Math.min(at, left - 1) };
 }
@@ -75,7 +84,17 @@ export function withoutEntry(model: ListModel, text: string, url: string): ListM
 /** A press of Clear history: the first arms it, the second empties the list */
 export function pressedClear(model: ListModel): { model: ListModel; cleared: boolean } {
   if (!model.armed) return { model: { ...model, armed: true }, cleared: false };
-  return { model: { ...model, items: [], armed: false, active: -1 }, cleared: true };
+  return { model: { ...model, items: [], armed: false, broken: false, active: -1 }, cleared: true };
+}
+
+/** Whether a click is a first one: the second of a double-click must not count again */
+export function firstClick({ detail }: { detail: number }): boolean {
+  return detail <= 1;
+}
+
+/** A click of Clear history, which does nothing while it's locked */
+export function clickedClear(model: ListModel): { model: ListModel; cleared: boolean } {
+  return model.locked ? { model, cleared: false } : pressedClear(model);
 }
 
 /** What the box's state holds after a dismissal: Esc always restores, any other keeps a link */
@@ -97,7 +116,7 @@ export type HistoryStep =
 export function historyStep(
   model: ListModel | null,
   text: string,
-  { key, shiftKey, composing }: { key: string; shiftKey: boolean; composing: boolean },
+  { key, shiftKey, composing, repeat }: { key: string; shiftKey: boolean; composing: boolean; repeat: boolean },
   busy: boolean,
 ): HistoryStep {
   // an input method's Enter confirms its own text
@@ -116,6 +135,8 @@ export function historyStep(
     case 'Delete':
       return shiftKey && onRow ? { do: 'remove', index: model.active } : { do: 'none' };
     case 'Enter':
+      // a held key must not arm and then clear, or go on to submit
+      if (repeat) return { do: 'swallow' };
       if (onRow) return { do: 'pick', index: model.active };
       if (clearAt >= 0 && model.active === clearAt) return { do: 'clear' };
       // a word never submits the form, which would reject it as a link

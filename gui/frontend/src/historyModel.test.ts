@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clickedClear,
   closedText,
   filterHistory,
+  firstClick,
   highlight,
   historyStep,
   isLinkText,
@@ -25,7 +27,7 @@ const items = [entry('One Piece', 'one-piece'), entry('Vinland Saga', 'vinland')
 const LOADED = items[0].url;
 const opened = (text = LOADED) => openList(items, null, text);
 const press = (model: ListModel | null, text: string, key: string, shiftKey = false) =>
-  historyStep(model, text, { key, shiftKey, composing: false }, false);
+  historyStep(model, text, { key, shiftKey, composing: false, repeat: false }, false);
 
 describe('isLinkText', () => {
   it('takes what starts as http: or https: for a link, anything else for a word', () => {
@@ -90,8 +92,8 @@ describe('historyStep', () => {
   it('does nothing while busy or composing', () => {
     for (const key of ['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Delete']) {
       for (const model of [null, { ...opened(), active: 0 }]) {
-        expect(historyStep(model, LOADED, { key, shiftKey: true, composing: false }, true)).toEqual({ do: 'none' });
-        expect(historyStep(model, LOADED, { key, shiftKey: true, composing: true }, false)).toEqual({ do: 'none' });
+        expect(historyStep(model, LOADED, { key, shiftKey: true, composing: false, repeat: false }, true)).toEqual({ do: 'none' });
+        expect(historyStep(model, LOADED, { key, shiftKey: true, composing: true, repeat: false }, false)).toEqual({ do: 'none' });
       }
     }
   });
@@ -123,6 +125,26 @@ describe('historyStep', () => {
     expect(press(on, LOADED, 'Backspace', true)).toEqual({ do: 'none' });
     expect(press(opened(), LOADED, 'Delete', true)).toEqual({ do: 'none' });
     expect(press({ ...on, active: 3 }, LOADED, 'Delete', true)).toEqual({ do: 'none' });
+  });
+});
+
+describe('a held Enter', () => {
+  it('neither arms Clear history, nor clears, nor submits the form', () => {
+    for (const model of [{ ...opened(), active: 3 }, { ...opened(), active: 3, armed: true }, opened()]) {
+      const held = { key: 'Enter', shiftKey: false, composing: false, repeat: true };
+      expect(historyStep(model, LOADED, held, false)).toEqual({ do: 'swallow' });
+    }
+  });
+});
+
+describe('a history that cannot be read', () => {
+  it('offers Clear history alone', () => {
+    const model = openList(null, null, LOADED);
+    expect(listView(model, LOADED)).toEqual({ shown: [], clearAt: 0 });
+    expect(press(model, LOADED, 'ArrowDown')).toEqual({ do: 'move', active: 0 });
+    expect(press({ ...model, active: 0 }, LOADED, 'Enter')).toEqual({ do: 'clear' });
+    const cleared = pressedClear(pressedClear(model).model).model;
+    expect([cleared.broken, listView(cleared, LOADED).clearAt]).toEqual([false, -1]);
   });
 });
 
@@ -184,6 +206,28 @@ describe('Clear history', () => {
     expect(highlight(armed, LOADED, 3, false).armed).toBe(true);
     expect(highlight(armed, LOADED, 2, true).armed).toBe(false);
     expect(typedInList(armed, '').armed).toBe(false);
+  });
+});
+
+describe('Clear history after a removal', () => {
+  const removed = withoutEntry({ ...opened(), active: 2 }, LOADED, items[2].url);
+
+  it('ignores clicks until the pointer moves over it', () => {
+    expect(clickedClear(removed)).toEqual({ model: removed, cleared: false });
+    const byKeys = highlight(removed, LOADED, 2, true);
+    expect(clickedClear(byKeys).model.armed).toBe(false);
+    expect(clickedClear(highlight(removed, LOADED, 0, false)).model.armed).toBe(false);
+    expect(clickedClear(highlight(removed, LOADED, 2, false)).model.armed).toBe(true);
+  });
+
+  it('still takes the keys', () => {
+    expect(pressedClear(removed).model.armed).toBe(true);
+  });
+});
+
+describe('firstClick', () => {
+  it('refuses the second click of a double-click', () => {
+    expect([0, 1, 2, 3].map((detail) => firstClick({ detail }))).toEqual([true, true, false, false]);
   });
 });
 

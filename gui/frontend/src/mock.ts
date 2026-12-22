@@ -28,6 +28,7 @@
 // (with update) makes the update one-click and opens its prompt on load, &shot
 // uses production release versions and a macOS output path (for screenshots),
 // &nohistory empties the URL box's history, which otherwise lists ten past series,
+// &brokenhistory makes it unreadable,
 // &nosimple turns the simpleStart pref off (an empty window opens on the full view),
 // &startlibrary turns the startOnLibrary pref on (a fresh launch opens on the Library),
 // and VITE_MOCK=1 at build time includes the mock in production builds (e.g.
@@ -195,6 +196,8 @@ export interface MockSetup {
   shot: boolean;
   /** The URL box's history is empty */
   noHistory: boolean;
+  /** The history can't be read until it's cleared */
+  brokenHistory: boolean;
   /** Chapter rows start fetching their page list before they download */
   fetching: boolean;
   /** Start with EPUB as the output format */
@@ -337,6 +340,7 @@ export function mockSetupFrom(search: string): MockSetup {
     locked: params.has('locked'),
     shot: params.has('shot'),
     noHistory: params.has('nohistory'),
+    brokenHistory: params.has('brokenhistory'),
     fetching: params.has('fetching'),
     epub: params.has('epub'),
     prompt: params.has('prompt'),
@@ -513,6 +517,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     locked,
     shot,
     noHistory,
+    brokenHistory,
     fetching,
     epub,
     prompt,
@@ -533,6 +538,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     locked: false,
     shot: false,
     noHistory: false,
+    brokenHistory: false,
     fetching: false,
     epub: false,
     prompt: false,
@@ -542,6 +548,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     ...(typeof setup === 'string' ? { scenario: setup } : setup),
   };
   let past = noHistory ? [] : [...MOCK_HISTORY];
+  let unreadable = brokenHistory;
   // the window's language: the one a multi site shows and lists in
   const uiLang = resolveLanguage(uiLanguage, typeof navigator === 'undefined' ? [] : navigator.languages);
   const offers = offersFor(site, uiLang);
@@ -1646,6 +1653,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       return changeLibrary((library) => setDefaultOf(library, 'output-dir', '/Users/reader/Comics', LIBRARY_BASELINE));
     },
     async history() {
+      if (unreadable) throw new Error('history.json is corrupt');
       return structuredClone(past);
     },
     async removeHistory(url) {
@@ -1653,6 +1661,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     },
     async clearHistory() {
       past = [];
+      unreadable = false;
     },
     async cancel() {
       if (!running || cancelling) {

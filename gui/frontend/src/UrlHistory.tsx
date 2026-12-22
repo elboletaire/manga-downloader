@@ -3,7 +3,9 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import {
+  clickedClear,
   closedText,
+  firstClick,
   highlight,
   historyStep,
   latestOnly,
@@ -31,6 +33,7 @@ export function inUrlBox(target: EventTarget | null): boolean {
 
 /** The backend's side of the history */
 export interface HistoryStore {
+  /** Rejects when the history can't be read */
   load: () => Promise<HistoryItem[]>;
   remove: (url: string) => Promise<void>;
   clear: () => Promise<void>;
@@ -40,6 +43,8 @@ export interface UrlHistory {
   open: boolean;
   /** No series is left, as opposed to none matching what was typed */
   empty: boolean;
+  /** The history can't be read */
+  broken: boolean;
   shown: HistoryItem[];
   /** The highlighted row, -1 for none */
   active: number;
@@ -64,6 +69,7 @@ export interface UrlHistory {
   pick: (item: HistoryItem) => void;
   remove: (item: HistoryItem) => void;
   pressClear: () => void;
+  clickClear: () => void;
   /** The pointer is over the option at index */
   hover: (index: number) => void;
 }
@@ -76,6 +82,8 @@ interface Box {
   input: RefObject<HTMLInputElement | null>;
   busy: boolean;
   onOpen: () => void;
+  /** The list closed and left this text in the box */
+  onDismiss: (text: string) => void;
   onPick: (url: string) => void;
 }
 
@@ -105,16 +113,14 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
       field.select();
     }
     const current = reads.start();
-    store
-      .load()
-      .then((items) => {
-        const now = latest.current.box;
-        if (!current() || now.busy) return;
-        now.onOpen();
-        setSaid('');
-        setModel(openList(items, now.held, now.text));
-      })
-      .catch(() => undefined);
+    const opened = (items: HistoryItem[] | null) => {
+      const now = latest.current.box;
+      if (!current() || now.busy) return;
+      now.onOpen();
+      setSaid('');
+      setModel(openList(items, now.held, now.text));
+    };
+    store.load().then(opened, () => opened(null));
   };
   const shut = () => {
     reads.cancel();
@@ -124,8 +130,11 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
   };
   const dismiss = (by: 'escape' | 'leave') => {
     const { model: open, box: now } = latest.current;
-    if (open !== null) now.set(closedText(open, now.text, by));
     shut();
+    if (open === null) return;
+    const left = closedText(open, now.text, by);
+    now.set(left);
+    now.onDismiss(left ?? open.before);
   };
   const leave = () => dismiss('leave');
   // a load started another way (a paste, a filter, the library) leaves no list behind
@@ -152,8 +161,10 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
   const reread = () => {
     store
       .load()
-      .then((items) => setModel((m) => (m === null ? null : { ...m, items, active: -1, armed: false })))
-      .catch(() => undefined);
+      .then(
+        (items) => setModel((m) => (m === null ? null : { ...m, items, broken: false, active: -1, armed: false })),
+        () => setModel((m) => (m === null ? null : { ...m, items: [], broken: true, active: -1, armed: false })),
+      );
   };
   const pick = (item: HistoryItem) => {
     shut();
@@ -165,13 +176,15 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     setSaid(t('source.history.removed', { name: item.title || item.url }));
     store.remove(item.url).catch(reread);
   };
-  const pressClear = () => {
+  const clear = (press: typeof pressedClear) => {
     if (model === null) return;
-    const next = pressedClear({ ...model, active: view.clearAt, scroll: false });
+    const next = press({ ...model, active: view.clearAt, scroll: false });
+    if (next.model.armed === model.armed && !next.cleared) return;
     setModel(next.model);
     setSaid(next.cleared ? t('source.history.cleared') : t('source.history.clearConfirm'));
     if (next.cleared) store.clear().catch(reread);
   };
+  const pressClear = () => clear(pressedClear);
 
   const active = model?.active ?? -1;
   const onClear = view.clearAt >= 0 && active === view.clearAt;
@@ -179,6 +192,7 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
   return {
     open,
     empty: model !== null && model.items.length === 0,
+    broken: model?.broken ?? false,
     shown: view.shown,
     active,
     clear: { shown: view.clearAt >= 0, active: onClear, armed: model?.armed ?? false },
@@ -194,7 +208,8 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     },
     onKeyDown: (e) => {
       const composing = e.nativeEvent.isComposing || e.keyCode === 229;
-      const step = historyStep(model, box.text, { key: e.key, shiftKey: e.shiftKey, composing }, box.busy);
+      const press = { key: e.key, shiftKey: e.shiftKey, composing, repeat: e.repeat };
+      const step = historyStep(model, box.text, press, box.busy);
       switch (step.do) {
         case 'open':
           show();
@@ -223,8 +238,11 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     pick,
     remove,
     pressClear,
+    clickClear: () => clear(clickedClear),
     hover: (index) => {
-      if (model !== null && index !== model.active) move(highlight(model, box.text, index, false));
+      // a locked Clear history may already be highlighted, and still needs the move
+      const unlocks = model?.locked && index === view.clearAt;
+      if (model !== null && (index !== model.active || unlocks)) move(highlight(model, box.text, index, false));
     },
   };
 }
@@ -277,10 +295,9 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
     >
       {history.shown.length === 0 ? (
         <p className="url-history-empty muted small" role="status">
-          {history.empty ? t('source.history.empty') : t('source.history.noMatch')}
+          {history.broken ? t('source.history.unreadable') : history.empty ? t('source.history.empty') : t('source.history.noMatch')}
         </p>
       ) : (
-        <>
           <ul role="presentation">
             {history.shown.map((item, i) => (
               <li
@@ -291,7 +308,10 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                 className={`url-history-item${i === history.active ? ' active' : ''}`}
                 // not mouseenter: a list scrolling under a still pointer changes nothing
                 onPointerMove={() => history.hover(i)}
-                onClick={() => history.pick(item)}
+                // a double-click on the row above's × can land here once it moved up
+                onClick={(e) => {
+                  if (firstClick(e)) history.pick(item);
+                }}
               >
                 <span className="url-history-title">{item.title || item.url}</span>
                 <span className="url-history-date muted small">{historyDate(item.date, lang)}</span>
@@ -305,7 +325,7 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                   title={t('source.history.removeTitle')}
                   onClick={(e) => {
                     e.stopPropagation();
-                    history.remove(item);
+                    if (firstClick(e)) history.remove(item);
                   }}
                 >
                   ×
@@ -313,10 +333,14 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
               </li>
             ))}
           </ul>
+      )}
+      {(history.shown.length > 0 || clear.shown) && (
           <div className={`url-history-foot${clear.armed ? ' armed' : ''}`} role="presentation">
-            <span id={HINT_ID} className="url-history-hint">
-              {isMac() ? <T k="source.history.removeHintMac" /> : <T k="source.history.removeHint" />}
-            </span>
+            {history.shown.length > 0 && (
+              <span id={HINT_ID} className="url-history-hint">
+                {isMac() ? <T k="source.history.removeHintMac" /> : <T k="source.history.removeHint" />}
+              </span>
+            )}
             {clear.shown && (
               <div
                 id={CLEAR_ID}
@@ -326,14 +350,13 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                 onPointerMove={() => history.hover(history.shown.length)}
                 // a double-click must not be both presses
                 onClick={(e) => {
-                  if (e.detail <= 1) history.pressClear();
+                  if (firstClick(e)) history.clickClear();
                 }}
               >
                 {clear.armed ? t('source.history.clearConfirm') : t('source.history.clear')}
               </div>
             )}
           </div>
-        </>
       )}
     </div>
   );

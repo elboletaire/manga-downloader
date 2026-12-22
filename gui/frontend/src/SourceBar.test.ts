@@ -1,10 +1,12 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AUTO_LOAD_DELAY_MS } from './autoLoad';
 import { createMockApi } from './mock';
 import { pasteValue, SourceBar } from './SourceBar';
 import { isMac, shortcutLabel } from './settingsShortcut';
 import type { State } from './types';
+import { autoLoader, clearText, enterText } from './urlBox';
 
 async function noneSite(language: string): Promise<State> {
   const base = await createMockApi({ scenario: 'loaded', site: 'none', freeze: true }).state();
@@ -142,5 +144,62 @@ describe('SourceBar load button', () => {
     const html = render(await createMockApi({ scenario: 'loaded', freeze: true }).state());
     expect(html).toContain(' Reload</button>');
     expect(html).not.toContain('>Load<');
+  });
+});
+
+describe('the URL box with the history list', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const LINK = 'https://example.com/manga/one';
+
+  function box(open: boolean) {
+    const load = vi.fn();
+    const auto = autoLoader(load, () => ({ url: '', busy: false }));
+    const list = { open, typed: vi.fn(), shut: vi.fn() };
+    const set = vi.fn();
+    const wait = () => vi.advanceTimersByTime(AUTO_LOAD_DELAY_MS * 3);
+    return { auto, list, set, load, wait };
+  }
+
+  it('starts no timer while typing in the open list', () => {
+    const b = box(true);
+    enterText(b, LINK, false);
+    b.wait();
+    expect(b.load).not.toHaveBeenCalled();
+    expect(b.list.typed).toHaveBeenCalledWith(LINK);
+    expect(b.list.shut).not.toHaveBeenCalled();
+  });
+
+  it('loads a link pasted into the open list once', () => {
+    const b = box(true);
+    enterText(b, LINK, true);
+    b.wait();
+    expect(b.list.shut).toHaveBeenCalledOnce();
+    expect(b.load).toHaveBeenCalledExactlyOnceWith(LINK);
+  });
+
+  it('keeps the list open on ×, and forgets no series', () => {
+    const b = box(true);
+    const [focus, forget] = [vi.fn(), vi.fn()];
+    clearText(b, focus, forget);
+    expect(b.set).toHaveBeenCalledWith('');
+    expect(b.list.typed).toHaveBeenCalledWith('');
+    expect(b.list.shut).not.toHaveBeenCalled();
+    expect(focus).toHaveBeenCalled();
+    expect(forget).not.toHaveBeenCalled();
+  });
+
+  it('takes up a held load once the box is back to its link, and not for another', () => {
+    const b = box(false);
+    enterText(b, LINK, false);
+    b.auto.hold();
+    b.wait();
+    b.auto.resume('https://example.com/manga/other');
+    b.wait();
+    expect(b.load).not.toHaveBeenCalled();
+    b.auto.resume(LINK);
+    b.wait();
+    expect(b.load).toHaveBeenCalledExactlyOnceWith(LINK);
   });
 });
