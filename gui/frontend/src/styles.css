@@ -3696,8 +3696,14 @@ a.version:hover {
   }
 }
 
+/* the column's width, not the buttons' nowrap label, sets the track, so a long line wraps */
 .app.mobile .workspace.mobile .dock {
   flex: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app.mobile .workspace.mobile .dock-dest {
+  white-space: normal;
 }
 
 .app.mobile .workspace.mobile .list-toolbar {
@@ -3738,10 +3744,12 @@ a.version:hover {
   gap: 8px;
 }
 
+/* a long label wraps in the button's width instead of running out of it */
 .app.mobile .dock-buttons .btn.primary {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  white-space: normal;
 }
 
 .app.mobile .dock-buttons .dock-options {
