@@ -3,8 +3,8 @@
 Effective date: 22 December 2026
 
 This policy covers the manga downloader apps: the command line tool (CLI), the
-desktop app for Windows, macOS and Linux, and the iOS and Android apps. The website at mangadownloader.cat is covered in its
-own section.
+desktop app for Windows, macOS and Linux, and the iOS and Android apps. The website at
+mangadownloader.cat is covered in its own section.
 
 ## In short
 
@@ -95,15 +95,16 @@ To turn the check off:
 When you choose to install an update from the desktop app, it downloads the release
 package and its checksums from GitHub. Nothing is downloaded without that choice.
 
-The mobile apps make no update check and no request to the update server. You install a newer APK from the releases page (or let Obtainium do it), or update the iOS app through AltStore or
-SideStore.
+The mobile apps make no update check and no request to the update server. You install a
+newer APK from the releases page (or let Obtainium do it), or update the iOS app through
+AltStore or SideStore.
 
 ## Website
 
 The website at mangadownloader.cat is separate from the apps:
 
 - It's hosted on GitHub Pages and served through Cloudflare. Both receive your IP address and request details as any web host does, under Cloudflare's privacy policy and GitHub's privacy statement.
-- AltStore and SideStore, if you use them to install it, fetch the app's source file, `altstore.json`, from mangadownloader.cat. GitHub Pages receives your IP address for that request, and those apps have their own privacy policies.
+- AltStore and SideStore, if you use them to install the iOS app, fetch the app's source file, `altstore.json`, from mangadownloader.cat. GitHub Pages and Cloudflare receive your IP address for that request, and those apps have their own privacy policies.
 - Its page code asks GitHub's API for the latest release, so GitHub receives your IP address for that request too. The answer is kept in your browser's session storage for a short time.
 - It keeps your chosen theme in your browser's local storage, and the language you pick in the header in a cookie, `md_lang`, which lasts a year. Both are there only so the site remembers them. It sets no other cookies.
 - It uses PostHog for cookieless analytics. PostHog processes the data for the project. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. The events are stored in the EU. PostHog sees your IP address and may derive an approximate location from it. It keeps the events for the retention period set in the project's PostHog account. There is no consent banner, because the analytics store nothing on your device.
