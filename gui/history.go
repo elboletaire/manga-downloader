@@ -5,8 +5,10 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -35,6 +37,10 @@ func historyPath(prefsPath string) string {
 	return filepath.Join(filepath.Dir(prefsPath), "history.json")
 }
 
+// errBrokenHistory is a history.json whose content is bad, as opposed to one
+// that couldn't be read
+var errBrokenHistory = errors.New("history.json is corrupt")
+
 // readHistory reads the history at path. A missing file is an empty history.
 func readHistory(path string) ([]HistoryEntry, error) {
 	data, err := os.ReadFile(path)
@@ -45,8 +51,10 @@ func readHistory(path string) ([]HistoryEntry, error) {
 		return nil, err
 	}
 	var list []HistoryEntry
+	// a field's own unmarshaler (the date's) fails with a plain error, so every
+	// failure here counts as a corrupt file
 	if err := json.Unmarshal(data, &list); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", errBrokenHistory, err)
 	}
 
 	return list, nil
@@ -63,16 +71,6 @@ func addHistory(list []HistoryEntry, e HistoryEntry) []HistoryEntry {
 	}
 
 	return out
-}
-
-// brokenHistory reports whether err says the file's content is bad, rather
-// than that it couldn't be read
-func brokenHistory(err error) bool {
-	var syntax *json.SyntaxError
-	var mistyped *json.UnmarshalTypeError
-	var date *time.ParseError
-
-	return errors.As(err, &syntax) || errors.As(err, &mistyped) || errors.As(err, &date)
 }
 
 // writeHistory saves list at path, readable by this user only: it says what
@@ -114,11 +112,65 @@ func (a *App) remember(url, title string) {
 		return
 	}
 	list, err := readHistory(path)
-	if err == nil || brokenHistory(err) {
+	if err == nil || errors.Is(err, errBrokenHistory) {
 		list = addHistory(list, HistoryEntry{Title: title, URL: url, Date: a.now()})
 		err = writeHistory(path, list)
 	}
 	if err != nil {
 		a.ctrl.addLog(LogWarn, "could not save the history: "+err.Error())
 	}
+}
+
+// RemoveHistory forgets the series loaded from url; the last one removed takes
+// the file with it
+func (a *App) RemoveHistory(url string) error {
+	a.historyMu.Lock()
+	defer a.historyMu.Unlock()
+	path := historyPath(a.prefsPath)
+	if path == "" {
+		return nil
+	}
+	list, err := readHistory(path)
+	if errors.Is(err, errBrokenHistory) {
+		// nothing of it is listed, so there's nothing to drop
+		return nil
+	}
+	if err == nil {
+		list = slices.DeleteFunc(list, func(e HistoryEntry) bool { return e.URL == url })
+		if len(list) == 0 {
+			err = removeHistoryFile(path)
+		} else {
+			err = writeHistory(path, list)
+		}
+	}
+	if err != nil {
+		a.ctrl.addLog(LogWarn, "could not save the history: "+err.Error())
+	}
+
+	return err
+}
+
+// ClearHistory deletes history.json, so nothing of it is left on disk
+func (a *App) ClearHistory() error {
+	a.historyMu.Lock()
+	defer a.historyMu.Unlock()
+	path := historyPath(a.prefsPath)
+	if path == "" {
+		return nil
+	}
+	if err := removeHistoryFile(path); err != nil {
+		a.ctrl.addLog(LogWarn, "could not clear the history: "+err.Error())
+		return err
+	}
+
+	return nil
+}
+
+// removeHistoryFile deletes path; one that isn't there is fine
+func removeHistoryFile(path string) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+
+	return nil
 }

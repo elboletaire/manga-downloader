@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -143,6 +144,69 @@ func TestHistoryIsPrivate(t *testing.T) {
 		if got := info.Mode().Perm(); got != want {
 			t.Errorf("%s mode = %o, want %o", path, got, want)
 		}
+	}
+}
+
+// any content that doesn't decode starts again, the date's plain errors included
+func TestCorruptHistoryStartsAgain(t *testing.T) {
+	for _, content := range []string{`[{"date":5}]`, `[{"date":"soon"}]`, `{}`, `[`, ""} {
+		a, _, prefs := newTestApp(t, 1)
+		path := filepath.Join(filepath.Dir(prefs), "history.json")
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		a.remember("https://example.com/manga/test", "Test")
+		if got := a.History(); len(got) != 1 {
+			t.Errorf("history over %q = %+v, want one entry", content, got)
+		}
+	}
+}
+
+func TestRemoveAndClearHistory(t *testing.T) {
+	a, _, prefs := newTestApp(t, 1)
+	path := filepath.Join(filepath.Dir(prefs), "history.json")
+	a.remember("https://example.com/a", "A")
+	a.remember("https://example.com/b", "B")
+
+	if err := a.RemoveHistory("https://example.com/b"); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.History(); len(got) != 1 || got[0].Title != "A" {
+		t.Fatalf("history = %+v, want A alone", got)
+	}
+	if err := a.RemoveHistory("https://example.com/a"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("history.json after the last entry went: %v, want no file", err)
+	}
+
+	a.remember("https://example.com/a", "A")
+	for range 2 { // a missing file is fine
+		if err := a.ClearHistory(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("history.json after clearing: %v, want no file", err)
+	}
+}
+
+// removing from a history that can't be read fails, and leaves it as it was
+func TestRemoveLeavesAnUnreadableHistory(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs a file its owner can't read")
+	}
+	a, _, prefs := newTestApp(t, 1)
+	path := filepath.Join(filepath.Dir(prefs), "history.json")
+	if err := os.WriteFile(path, []byte("[]"), 0o000); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.RemoveHistory("https://example.com/a"); err == nil {
+		t.Error("removing from an unreadable history succeeded")
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Errorf("history.json is gone: %v", err)
 	}
 }
 
