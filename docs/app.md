@@ -542,7 +542,8 @@ for convenience, since it comes from the same release as the APK.
 SideStore (free apps that install it with your own Apple ID) sign it when they
 install it. AltStore PAL installs only apps Apple has notarized, which this one isn't, so use AltStore Classic.
 Add the source in AltStore Classic or SideStore with `https://mangadownloader.cat/altstore.json`,
-then install Manga Downloader from it. The source lists the newest release only.
+then install Manga Downloader from it. Both need a computer the first time, to
+set them up. The source lists the newest release only.
 You can also download `manga-downloader-ios-<tag>.ipa` from the release and open it
 in AltStore Classic or SideStore.
 

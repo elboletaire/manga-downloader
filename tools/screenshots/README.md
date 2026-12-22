@@ -148,7 +148,7 @@ Two runs give the same bytes.
 - **The system bars' space**: on a real phone native code sets `--inset-top` and
   `--inset-bottom`, which the app pads for. The script sets them from `top` and
   `bottom` in `PHONES`, to the heights `frame.html` draws its bars at.
-- **The version** in the status line is `RELEASE_VERSION_SHOT`, as in the desktop
+- **The version** in the app's log bar is `RELEASE_VERSION_SHOT`, as in the desktop
   shots.
 
 The individual steps are the ones used for #248; `capture-all.sh` puts them

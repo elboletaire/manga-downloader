@@ -55,8 +55,9 @@ const write = (file, data) => {
 }
 
 const server = flag('--url') ? { url: option('--url'), stop() {} } : await serve()
-const browser = await launch(chrome)
+let browser
 try {
+  browser = await launch(chrome)
   for (const lang of langs) {
     for (const theme of ['light', 'dark']) {
       // 1. the source captures: each screen alone, lossless, at 3 device px per CSS px
@@ -94,6 +95,10 @@ try {
     }
   }
 } finally {
-  await browser.close()
-  server.stop()
+  // vite is ours to stop whatever Chrome did, at launch or at close
+  try {
+    await browser?.close()
+  } finally {
+    server.stop()
+  }
 }

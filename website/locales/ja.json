@@ -81,7 +81,7 @@
   "mobile": {
     "newTag": "v30の新機能",
     "title": "スマホやタブレットでも",
-    "text": "Android、iPhone、iPadでも流れは同じです。リンクを貼り付けるか、ブラウザーから共有して話を選び、終わったらファイルをリーダーアプリに送れます。ライブラリと、ブラウザーが必要なサイトはデスクトップ版だけです。",
+    "text": "Android、iPhone、iPadでも流れは同じです。リンクを貼り付けるかブラウザーから共有し、話を選んで、終わったらファイルをリーダーアプリに送れます。ライブラリと、ブラウザーが必要なサイトはデスクトップ版だけです。",
     "getTitle": "アプリストアの外で配布",
     "getText": "App StoreにもGoogle Playにもありません。AndroidではAPKから、iPhoneとiPadではAltStore ClassicかSideStoreでインストールします。<a href=\"#downloads\">すべてのダウンロード</a>と<a href=\"#faq-ios\">iPhone・iPad版のインストール方法</a>をご覧ください。",
     "alt": "iPhoneとAndroidスマホで表示したアプリ。24話を選択した作品の話リストと、「ファイルで開く」と「共有」のボタンがある完了画面。"
@@ -269,7 +269,7 @@
     "officialQ": "App StoreやGoogle Playにありますか？",
     "officialA": "いいえ。モバイルアプリは<a href=\"{{repo}}/releases\">GitHubのリリース</a>とこのサイトからのみ提供しています。App StoreやGoogle Playには置いていないため、そこにあるものは私たちのものではありません。",
     "iosQ": "iPhone・iPad版はどうやってインストールしますか？",
-    "iosA": "AltStore ClassicかSideStoreを使ってください。どちらも、お使いのApple IDでアプリに署名し直します。<code>{{altstoreSource}}</code> をソースとして追加し、そこからManga Downloaderをインストールするか、<a href=\"#downloads\">すべてのダウンロード</a>のリンクを使ってください。AltStore PALはAppleが公証したアプリしかインストールできず、このアプリは対象外のため、AltStore ClassicかSideStoreを使ってください。無料のApple IDでは、アプリは7日で期限切れになるため、更新を続けないと開けなくなります。インストーラーがアプリ拡張機能を入れるか尋ねたら、そのまま有効にしてください。共有シートにアプリを表示させているのは共有拡張機能です。IPAに署名し直せるツールなら、ほかのものでも構いません。詳しくは<a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">アプリガイド</a>をご覧ください（英語）。",
+    "iosA": "AltStore ClassicかSideStoreを使ってください。どちらも、お使いのApple IDでアプリに署名し直します。どちらも最初の1回だけパソコンが必要です。<code>{{altstoreSource}}</code> をソースとして追加し、そこからManga Downloaderをインストールするか、<a href=\"#downloads\">すべてのダウンロード</a>のリンクを使ってください。AltStore PALはAppleが公証したアプリしかインストールできず、このアプリは対象外のため、AltStore ClassicかSideStoreを使ってください。無料のApple IDでは、アプリは7日で期限切れになるため、更新を続けないと開けなくなります。インストーラーがアプリ拡張機能を入れるか尋ねたら、そのまま有効にしてください。共有シートにアプリを表示させているのは共有拡張機能です。IPAに署名し直せるツールなら、ほかのものでも構いません。詳しくは<a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">アプリガイド</a>をご覧ください（英語）。",
     "verifyQ": "ダウンロードしたファイルが正規のものか確認するには？",
     "verifyA": "同じリリースの <code>manga-downloader-mobile-&lt;tag&gt;-SHA256SUMS.txt</code> と照合します。<code>sha256sum -c --ignore-missing</code> を実行してください（macOSでは <code>shasum -a 256 -c --ignore-missing</code>）。各APKとIPAにはビルドの証明（アテステーション）もあります：<code>gh attestation verify &lt;ファイル&gt; -R elboletaire/manga-downloader</code>。AndroidのAPKは、SHA-256フィンガープリントが <code>{{androidCert}}</code> の鍵で署名されています。<code>apksigner verify --print-certs</code> はそれを小文字の16進数でコロンなしで表示するため、コロンと大文字小文字を無視して比較してください。信頼するのはこのサイトかREADMEにあるフィンガープリントで、リリースに含まれる証明書ファイルではありません。詳しくは<a href=\"%BASE%docs/app/#installing-and-verifying-the-mobile-app\" hreflang=\"en\">アプリガイド</a>をご覧ください（英語）。"
   },
