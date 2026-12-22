@@ -3744,7 +3744,7 @@ a.version:hover {
   gap: 8px;
 }
 
-/* a label can wrap to two lines, so the buttons grow with it; 44px is the touch target */
+/* a label can wrap, so the buttons grow with it; 44px is the touch target */
 .app.mobile .dock-buttons .btn {
   height: auto;
   min-height: 44px;
@@ -3756,7 +3756,7 @@ a.version:hover {
   min-width: 0;
   overflow: hidden;
   white-space: normal;
-  padding-block: 4px;
+  padding: 4px 8px;
   line-height: 1.25;
 }
 
@@ -3811,6 +3811,25 @@ a.version:hover {
 
 .app.mobile .volumes-form .input {
   flex: 1 1 120px;
+}
+
+/* a phone's height goes to the list: one row, where the button's label wraps instead */
+@media not all and (min-width: 700px) and (min-height: 501px) {
+  .app.mobile .volumes-form {
+    flex-wrap: nowrap;
+  }
+
+  .app.mobile .volumes-form .input {
+    flex: 1 1 0;
+    min-width: 120px;
+  }
+
+  .app.mobile .volumes-form .btn {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.2;
+  }
 }
 
 /* the sheets: Options (section), Settings (dialog) and the Log (drawer) fill the window */
@@ -4279,11 +4298,6 @@ a.version:hover {
   .app.mobile .dock-buttons .btn.primary {
     flex: none;
     width: 100%;
-  }
-
-  /* the dock's own width, not the old overflowing one, so the label keeps its line */
-  .app.mobile .dock-buttons .btn.primary {
-    padding-inline: 8px;
   }
 
   /* stacked, Open in Files is as wide as the others, so it shows its label */
