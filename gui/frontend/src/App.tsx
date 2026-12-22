@@ -300,6 +300,9 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
         optionError={optionError}
         onOpenSettings={() => setSettingsOpen(true)}
         settingsOpen={settingsOpen}
+        loadHistory={() => api.history()}
+        removeHistory={(url) => api.removeHistory(url)}
+        clearHistory={() => api.clearHistory()}
         settingsRef={gear}
         simple={view === 'simple'}
         nav={nav}

@@ -404,7 +404,10 @@ func TestLoadWaitsForAProbe(t *testing.T) {
 		t.Fatalf("BeginLoad refused during a probe: %v", err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- c.FinishLoad(loaded) }()
+	go func() {
+		_, err := c.FinishLoad(loaded)
+		done <- err
+	}()
 	time.Sleep(100 * time.Millisecond)
 	if n := calls.count(); n != 1 {
 		t.Fatalf("the load started during the probe (%d identifications)", n)

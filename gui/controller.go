@@ -530,7 +530,8 @@ func (c *Controller) Load(url string) error {
 	if err := c.BeginLoad(url); err != nil {
 		return err
 	}
-	return c.FinishLoad(url)
+	_, err := c.FinishLoad(url)
+	return err
 }
 
 // BeginLoad marks a load as started, synchronously, so the view can disable
@@ -595,8 +596,8 @@ func (c *Controller) abortLoad(err error) {
 }
 
 // FinishLoad does the work BeginLoad started. Call it exactly once after a
-// successful BeginLoad.
-func (c *Controller) FinishLoad(url string) error {
+// successful BeginLoad. The title is this load's own, "" when it failed.
+func (c *Controller) FinishLoad(url string) (string, error) {
 	c.mu.Lock()
 	s := c.settings
 	c.mu.Unlock()
@@ -624,9 +625,14 @@ func (c *Controller) FinishLoad(url string) error {
 		c.selected = nil
 		c.selGen++
 	}
+	// read before the lock goes, so a later load can't answer for this one
+	var title string
+	if c.series != nil {
+		title = c.series.Title
+	}
 	c.mu.Unlock()
 	c.emit()
-	return err
+	return title, err
 }
 
 func (c *Controller) load(url string, s *grabber.Settings) error {

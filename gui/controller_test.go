@@ -347,7 +347,7 @@ func TestClearRefusedWhileLoading(t *testing.T) {
 	if closed != 0 {
 		t.Error("a refused Clear closed the browser in use")
 	}
-	if err := c.FinishLoad(url); err != nil {
+	if _, err := c.FinishLoad(url); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -758,7 +758,7 @@ func TestNotStaleWhileReloadingAfterFilterChange(t *testing.T) {
 	if c.Stale() {
 		t.Error("a reload started after a filter change is reported as stale while it loads")
 	}
-	if err := c.FinishLoad("https://example.com/manga/test"); err != nil {
+	if _, err := c.FinishLoad("https://example.com/manga/test"); err != nil {
 		t.Fatal(err)
 	}
 	if c.Stale() {

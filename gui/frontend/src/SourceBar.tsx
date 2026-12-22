@@ -3,17 +3,19 @@
 // together because all three only take effect when the series is (re)loaded.
 
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { AUTO_LOAD_DELAY_MS, shouldAutoLoad } from './autoLoad';
 import { SelectField, TextField } from './fields';
 import { sameScanlator, typedValue, filterControl, filtersIdentified, filterOptions, shownSelection, type FilterControl, type FilterKind } from './filters';
 import { say } from './i18n';
 import { useI18n } from './i18n/react';
 import { shortcutLabel, isMac } from './settingsShortcut';
 import { AlertIcon, GearIcon, LinkIcon, RefreshIcon, Spinner } from './icons';
+import { HINT_ID, URL_HISTORY_ID, UrlHistoryButton, UrlHistoryList, useUrlHistory } from './UrlHistory';
+import { isPastedLink } from './historyModel';
+import { autoLoader, clearText, enterText } from './urlBox';
 import { Mascot, useExpression, Wordmark } from './Mascot';
 import type { Expression } from './expression';
 import { isBusy } from './run';
-import type { FilterChoice, Options, State } from './types';
+import type { FilterChoice, HistoryItem, Options, State } from './types';
 
 /** What the clipboard's text means for the URL box: trimmed, or '' when there is nothing to paste */
 export function pasteValue(clipboard: string): string {
@@ -78,6 +80,12 @@ interface Props {
   /** Opens the settings dialog from the gear button */
   onOpenSettings: () => void;
   settingsOpen: boolean;
+  /** Reads the series loaded before for the URL box's drop-down; without it the box has none */
+  loadHistory?: () => Promise<HistoryItem[]>;
+  /** Forgets one series of the history */
+  removeHistory?: (url: string) => Promise<void>;
+  /** Forgets the whole history */
+  clearHistory?: () => Promise<void>;
   /** The gear button, so the dialog can hand focus back to it when it closes */
   settingsRef?: Ref<HTMLButtonElement>;
   /** The simple view: the logo over the URL box and the settings button, no filters */
@@ -100,6 +108,9 @@ export function SourceBar({
   optionError,
   onOpenSettings,
   settingsOpen,
+  loadHistory,
+  removeHistory,
+  clearHistory,
   settingsRef,
   simple = false,
   nav,
@@ -111,29 +122,42 @@ export function SourceBar({
   const url = typed ?? state.url;
   const busy = isBusy(state);
   const expression = useExpression(state);
-  const same = state.loaded && url.trim() === state.url;
   // a pasted or typed series URL loads once the typing pauses; the timer reads
-  // the latest state, since it fires after the render that started it
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const latest = useRef({ url: state.url, busy });
-  useEffect(() => {
-    latest.current = { url: state.url, busy };
-  }, [state.url, busy]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // the latest state and callback, since it fires after the render that started it
+  const latest = useRef({ url: state.url, busy, onLoad });
+  latest.current = { url: state.url, busy, onLoad };
+  const [auto] = useState(() => autoLoader((value) => latest.current.onLoad(value), () => latest.current));
+  useEffect(() => () => auto.cancel(), [auto]);
   // a pasted bare host may load on its own, a typed one waits for Load or Enter
   // (see onPaste and shouldAutoLoad)
   const pasting = useRef(false);
-  const changeUrl = (value: string, pasted = false) => {
-    setTyped(value);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      if (shouldAutoLoad(value, latest.current, { pasted })) {
-        onLoad(value.trim());
-      }
-    }, AUTO_LOAD_DELAY_MS);
-  };
   const input = useRef<HTMLInputElement>(null);
-  // the pasted text goes through changeUrl like typed text, marked as pasted; the
+  // a past series picked from the drop-down loads at once, as a paste does
+  const history = useUrlHistory(
+    {
+      load: loadHistory ?? (async () => []),
+      remove: removeHistory ?? (async () => {}),
+      clear: clearHistory ?? (async () => {}),
+    },
+    {
+      held: typed,
+      text: url,
+      set: setTyped,
+      input,
+      busy,
+      // nothing typed in the open list loads by itself
+      onOpen: auto.hold,
+      onDismiss: auto.resume,
+      onPick: (picked) => {
+        auto.cancel();
+        setTyped(picked);
+        onLoad(picked);
+      },
+    },
+  );
+  const same = state.loaded && history.answer.trim() === state.url;
+  const box = { auto, list: history, set: setTyped };
+  // the pasted text goes in like typed text, marked as pasted; the
   // field keeps the focus whether or not there was anything to paste
   const paste = () => {
     readClipboard()
@@ -141,7 +165,7 @@ export function SourceBar({
         const value = pasteValue(text);
         // text typed while the clipboard was read wins over the paste
         if (value !== '' && input.current?.value === '') {
-          changeUrl(value, true);
+          enterText(box, value, true);
         }
       })
       .catch(() => undefined)
@@ -178,7 +202,8 @@ export function SourceBar({
           onSubmit={(e) => {
             e.preventDefault();
             // Enter loads now, so the pending automatic load must not fire too
-            clearTimeout(timer.current);
+            auto.cancel();
+            history.shut();
             onLoad(url);
           }}
         >
@@ -199,10 +224,31 @@ export function SourceBar({
               spellCheck={false}
               autoComplete="off"
               onChange={(e) => {
-                changeUrl(e.target.value, pasting.current);
+                enterText(box, e.target.value, pasting.current);
                 pasting.current = false;
               }}
-              onPaste={() => {
+              onKeyDown={(e) => {
+                if (loadHistory && history.onKeyDown(e)) e.preventDefault();
+              }}
+              onBlur={history.leave}
+              {...(loadHistory
+                ? {
+                    role: 'combobox',
+                    'aria-autocomplete': 'list' as const,
+                    'aria-expanded': history.open,
+                    'aria-controls': history.open ? URL_HISTORY_ID : undefined,
+                    'aria-describedby': history.open && history.shown.length > 0 ? HINT_ID : undefined,
+                    'aria-activedescendant': history.activeId,
+                  }
+                : {})}
+              onPaste={(e) => {
+                // a whole link replaces the filter rather than joining it
+                const link = e.clipboardData.getData('text').trim();
+                if (history.open && !busy && isPastedLink(link)) {
+                  e.preventDefault();
+                  enterText(box, link, true);
+                  return;
+                }
                 pasting.current = true;
                 // a paste that changes nothing fires no change, so the mark is dropped after it
                 setTimeout(() => {
@@ -217,12 +263,11 @@ export function SourceBar({
                 className="url-clear"
                 aria-label={t('source.url.clearLabel')}
                 title={t('source.url.clear')}
-                onClick={() => {
-                  // the pending automatic load must not fire on the emptied field
-                  clearTimeout(timer.current);
-                  setTyped('');
-                  onClear();
+                // while the list is open the focus stays, or it would close
+                onMouseDown={(e) => {
+                  if (history.open) e.preventDefault();
                 }}
+                onClick={() => clearText(box, () => input.current?.focus(), onClear)}
               >
                 ×
               </button>
@@ -233,16 +278,26 @@ export function SourceBar({
                 className="btn small ghost url-paste"
                 aria-label={t('source.url.pasteLabel')}
                 title={t('source.url.pasteLabel')}
+                onMouseDown={(e) => {
+                  if (history.open) e.preventDefault();
+                }}
                 onClick={paste}
               >
                 {t('source.url.paste')}
               </button>
             )}
+            {loadHistory && !busy && <UrlHistoryButton history={history} />}
+            {loadHistory && !busy && <UrlHistoryList history={history} />}
+            {loadHistory && (
+              <span className="sr-only" aria-live="polite">
+                {history.said}
+              </span>
+            )}
           </div>
           <button
             type="submit"
             className={`btn load-btn${same ? '' : ' primary'}`}
-            disabled={busy || url.trim() === ''}
+            disabled={busy || history.answer.trim() === ''}
           >
             {state.loading ? (
               <>

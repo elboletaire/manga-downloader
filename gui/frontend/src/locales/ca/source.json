@@ -22,5 +22,19 @@
     "notApplied": "Encara no aplicat",
     "appliesAtOnce": "En triar-ne un, s'aplica a l'instant",
     "appliesOnLoad": "S'aplica en carregar la sèrie"
+  },
+  "history": {
+    "dropdown": "Sèries anteriors",
+    "title": "Sèries anteriors",
+    "noMatch": "Cap sèrie anterior no coincideix.",
+    "unreadable": "No es pot llegir l'historial.",
+    "empty": "Encara no hi ha sèries anteriors. Les que carreguis apareixeran aquí.",
+    "removeTitle": "Treu de l'historial",
+    "removeHint": "<kbd>Majús</kbd>+<kbd>Supr</kbd> treu la sèrie ressaltada",
+    "removeHintMac": "<kbd>fn</kbd>+<kbd>Majús</kbd>+<kbd>Esborrar</kbd> la treu",
+    "clear": "Esborra l'historial",
+    "clearConfirm": "Prem un altre cop per esborrar-ho tot",
+    "removed": "S'ha tret {{name}} de l'historial",
+    "cleared": "S'ha esborrat l'historial"
   }
 }

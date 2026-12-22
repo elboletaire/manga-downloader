@@ -22,5 +22,19 @@
     "notApplied": "Aún sin aplicar",
     "appliesAtOnce": "Al elegir uno se aplica al momento",
     "appliesOnLoad": "Se aplica al cargar la serie"
+  },
+  "history": {
+    "dropdown": "Series anteriores",
+    "title": "Series anteriores",
+    "noMatch": "Ninguna serie anterior coincide.",
+    "unreadable": "No se puede leer el historial.",
+    "empty": "Aún no hay series anteriores. Las que cargues aparecerán aquí.",
+    "removeTitle": "Quitar del historial",
+    "removeHint": "<kbd>Mayús</kbd>+<kbd>Supr</kbd> quita la serie resaltada",
+    "removeHintMac": "<kbd>fn</kbd>+<kbd>Mayús</kbd>+<kbd>Suprimir</kbd> la quita",
+    "clear": "Borrar el historial",
+    "clearConfirm": "Pulsa otra vez para borrarlo todo",
+    "removed": "Se ha quitado {{name}} del historial",
+    "cleared": "Historial borrado"
   }
 }

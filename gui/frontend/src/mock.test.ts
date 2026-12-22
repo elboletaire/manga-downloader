@@ -569,6 +569,8 @@ describe('mockSetupFrom', () => {
       skip: false,
       exists: false,
       locked: false,
+      noHistory: false,
+      brokenHistory: false,
       shot: false,
       fetching: false,
       epub: false,

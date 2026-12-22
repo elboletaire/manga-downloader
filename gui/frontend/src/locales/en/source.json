@@ -22,5 +22,19 @@
     "notApplied": "Not applied yet",
     "appliesAtOnce": "Picking one applies it at once",
     "appliesOnLoad": "Applied when the series loads"
+  },
+  "history": {
+    "dropdown": "Past series",
+    "title": "Past series",
+    "noMatch": "No past series match.",
+    "unreadable": "The history can't be read.",
+    "empty": "No past series yet. The ones you load are listed here.",
+    "removeTitle": "Remove from the history",
+    "removeHint": "<kbd>Shift</kbd>+<kbd>Del</kbd> removes the highlighted series",
+    "removeHintMac": "<kbd>fn</kbd>+<kbd>Shift</kbd>+<kbd>Delete</kbd> removes it",
+    "clear": "Clear history",
+    "clearConfirm": "Press again to clear everything",
+    "removed": "{{name}} removed from the history",
+    "cleared": "History cleared"
   }
 }

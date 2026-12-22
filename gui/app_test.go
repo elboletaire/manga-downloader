@@ -73,6 +73,7 @@ func newTestApp(t *testing.T, n int) (*App, *fakeSink, string) {
 	a := newApp(c, sink, prefs, "", "v1.2.3")
 	a.interval = time.Millisecond
 	c.notify = a.notify
+	t.Cleanup(a.loads.Wait) // before TempDir's removal
 	return a, sink, prefs
 }
 

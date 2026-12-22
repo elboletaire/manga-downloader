@@ -68,6 +68,16 @@ export interface FilterDTO {
 }
 
 /**
+ * HistoryEntry is one series of the history: its title, the URL it was loaded
+ * from and when it was loaded last
+ */
+export interface HistoryEntry {
+    "title": string;
+    "url": string;
+    "date": string;
+}
+
+/**
  * JobDTO is the progress of one chapter (or of the whole bundle)
  */
 export interface JobDTO {

@@ -54,6 +54,12 @@ type App struct {
 	// prefsPath is the gui.json the options are saved to, "" when there's no
 	// config dir to save them in (the options then last for this run only)
 	prefsPath string
+	// historyMu serializes the reads and writes of history.json (see History)
+	historyMu sync.Mutex
+	// loads counts the loads in flight, which write files after they end
+	loads sync.WaitGroup
+	// now is the clock the history dates its entries with; a test seam
+	now func() time.Time
 	// tag is the build's release tag, "" for a dev build, which skips the
 	// update check
 	tag     string
@@ -98,6 +104,7 @@ func newApp(ctrl *Controller, s sink, prefsPath, tag, version string) *App {
 		ctrl:         ctrl,
 		sink:         s,
 		prefsPath:    prefsPath,
+		now:          time.Now,
 		tag:          tag,
 		version:      version,
 		updateSource: update.Default,
@@ -545,7 +552,9 @@ func (a *App) SetOptionsAndLoad(o OptionsDTO, url string) error {
 // finishLoad does the load BeginLoad or ConfigureLoad started, on its own
 // goroutine, and reports its chapters when it's done
 func (a *App) finishLoad(url string) {
+	a.loads.Add(1)
 	go func() {
+		defer a.loads.Done()
 		// a panic in a site's parser must not take the window down with it,
 		// and must not leave the controls locked behind a load that never ends
 		defer func() {
@@ -557,8 +566,11 @@ func (a *App) finishLoad(url string) {
 		// a filter the series doesn't have may have been reset to its fallback,
 		// which the saved options should show too
 		before := optionsOf(a.ctrl.Settings())
-		// the error is kept by the controller and reported through the state
-		_ = a.ctrl.FinishLoad(url)
+		// the error is kept by the controller and reported through the state;
+		// a series that loaded goes to the top of the URL box's history
+		if title, err := a.ctrl.FinishLoad(url); err == nil {
+			a.remember(url, title)
+		}
 		if optionsOf(a.ctrl.Settings()) != before {
 			a.save()
 		}

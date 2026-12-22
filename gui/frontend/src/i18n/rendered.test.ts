@@ -27,6 +27,7 @@ import type { Chapter, Library, LibraryKey, LibraryRun, LogLine, State } from '.
 import { UpdateDialog } from '../UpdateDialog';
 import type { DefaultWrites, EntryWrites, LibraryWrites } from '../useLibrary';
 import { ViewSwitch } from '../ViewSwitch';
+import { UrlHistoryButton, UrlHistoryList, type UrlHistory } from '../UrlHistory';
 import { CATALOG, createT, LANG_INFO, say, type Catalog } from './index';
 import { I18nProvider } from './react';
 
@@ -444,6 +445,20 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       name: 'Check',
       element: createElement(Check, { label: t('common.all'), checked: false, onChange: noop }),
     },
+    {
+      file: 'UrlHistory.tsx',
+      name: 'UrlHistory',
+      element: createElement(
+        'div',
+        null,
+        createElement(UrlHistoryButton, { history: openHistory }),
+        createElement(UrlHistoryList, { history: openHistory }),
+        createElement(UrlHistoryList, { history: { ...openHistory, clear: { shown: true, active: true, armed: true } } }),
+        createElement(UrlHistoryList, { history: { ...openHistory, shown: [] } }),
+        createElement(UrlHistoryList, { history: { ...openHistory, shown: [], empty: true, broken: true } }),
+        createElement(UrlHistoryList, { history: { ...openHistory, shown: [], empty: true } }),
+      ),
+    },
   ];
   if (state.update?.oneClick) {
     list.push({
@@ -471,6 +486,34 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
   }
   return list;
 }
+
+/** The URL box's drop-down, open on two past series */
+const openHistory: UrlHistory = {
+  open: true,
+  empty: false,
+  broken: false,
+  shown: [
+    { title: 'One Piece', url: 'https://example.com/op', date: '2026-11-29T18:00:00Z' },
+    { title: 'Vinland Saga', url: 'https://example.com/vs', date: '2026-11-27T09:30:00Z' },
+  ],
+  active: 0,
+  clear: { shown: true, active: false, armed: false },
+  said: '',
+  answer: '',
+  activeId: undefined,
+  scroll: false,
+  toggle: noop,
+  leave: noop,
+  shut: noop,
+  typed: noop,
+  onKeyDown: () => false,
+  pick: noop,
+  remove: noop,
+  pressClear: noop,
+  clickClear: noop,
+  hover: noop,
+  overClear: noop,
+};
 
 function render(element: ReactElement): string {
   return renderToStaticMarkup(

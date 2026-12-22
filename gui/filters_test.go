@@ -765,6 +765,7 @@ func TestChaptersCarryTheGroupWhenCopiesShareANumber(t *testing.T) {
 	c, _, _ := newTestController(t, false, nil,
 		fakeChapter{number: 1, pages: 1, group: "Alpha"}, fakeChapter{number: 2, pages: 1, group: "Alpha"})
 	b := newApp(c, &fakeSink{}, filepath.Join(t.TempDir(), "gui.json"), "", "v1")
+	t.Cleanup(b.loads.Wait)
 	if err := b.Load("https://example.com/manga/test"); err != nil {
 		t.Fatal(err)
 	}

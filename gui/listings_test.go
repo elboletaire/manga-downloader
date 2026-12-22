@@ -211,7 +211,7 @@ func TestPickIsNeverSeenAsNotApplied(t *testing.T) {
 	if err := c.ConfigureLoad(func(s *grabber.Settings) { s.Scanlator = "Delta" }, testURL); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.FinishLoad(testURL); err != nil {
+	if _, err := c.FinishLoad(testURL); err != nil {
 		t.Fatal(err)
 	}
 

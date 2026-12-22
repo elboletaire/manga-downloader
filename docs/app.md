@@ -15,13 +15,26 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
 1. **Paste the series' URL** into the box (or use its *Paste* button). The
    series loads on its own once you paste or stop typing; *Load* or Enter
    loads it at once. The window then turns into the full app, with the URL box
-   at the top and the chapter list below it. A chapter link opens the list on
-   that chapter, already selected (a volume link on mangafire.to, on that
-   volume), on the sites that can tell which one it names; only that release
-   is selected when several groups or languages released the chapter. The
-   link only selects: *Pack as* packs it as it would any selection. When the
-   linked chapter isn't in the list (another language or group, or locked),
-   the activity log says so and nothing is selected:
+   at the top and the chapter list below it. The arrow at the end of the box
+   (or the down arrow key) lists the series you loaded before, with the date
+   of each, newest first; typing filters the list by title or link, the arrow
+   keys and Enter or a click load one. While the list is open, nothing typed
+   loads by itself: Esc closes it and puts the box back as it was, and leaving
+   it keeps a typed link but drops a filter word. A pasted link still loads.
+   The × of a row, or Shift+Del on the highlighted one (fn+Shift+Delete on a
+   Mac laptop), removes that series, and *Clear history*, pressed twice,
+   removes them all and deletes the file. If the file can't be read, the list
+   says so and offers *Clear history* alone. The app keeps the last 100 in
+   `history.json`, next to `gui.json`. A chapter link and the series link of
+   the same series are listed separately. The list is the app's alone: the
+   command line has no history.
+
+   A chapter link opens the list on that chapter, already selected (a volume
+   link on mangafire.to, on that volume), on the sites that can tell which one
+   it names; only that release is selected when several groups or languages
+   released the chapter. The link only selects: *Pack as* packs it as it would
+   any selection. When the linked chapter isn't in the list (another language
+   or group, or locked), the activity log says so and nothing is selected:
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/02-loaded-dark.webp">

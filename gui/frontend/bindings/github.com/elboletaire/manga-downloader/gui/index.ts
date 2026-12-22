@@ -10,6 +10,7 @@ export type {
     ChapterDTO,
     FailureDTO,
     FilterDTO,
+    HistoryEntry,
     JobDTO,
     LibraryDTO,
     LibraryEntryDTO,

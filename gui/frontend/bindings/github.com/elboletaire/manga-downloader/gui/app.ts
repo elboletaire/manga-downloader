@@ -93,6 +93,13 @@ export function Clear(): $CancellablePromise<void> {
 }
 
 /**
+ * ClearHistory deletes history.json, so nothing of it is left on disk
+ */
+export function ClearHistory(): $CancellablePromise<void> {
+    return $Call.ByID(3429172794);
+}
+
+/**
  * ClearLibraryDefault removes key from the file's defaults
  */
 export function ClearLibraryDefault(key: string): $CancellablePromise<$models.LibraryDTO> {
@@ -135,6 +142,14 @@ export function DismissBrowserAlert(): $CancellablePromise<void> {
  */
 export function DismissLibraryNotice(): $CancellablePromise<void> {
     return $Call.ByID(3091229550);
+}
+
+/**
+ * History is the URL box's history, newest first. One that can't be read is an
+ * error, so the list can offer to clear it
+ */
+export function History(): $CancellablePromise<$models.HistoryEntry[] | null> {
+    return $Call.ByID(2171091415);
 }
 
 /**
@@ -247,6 +262,14 @@ export function Options(): $CancellablePromise<$models.OptionsDTO> {
  */
 export function ReloadLibrary(): $CancellablePromise<$models.LibraryDTO> {
     return $Call.ByID(1724113663);
+}
+
+/**
+ * RemoveHistory forgets the series loaded from url; the last one removed takes
+ * the file with it
+ */
+export function RemoveHistory(url: string): $CancellablePromise<void> {
+    return $Call.ByID(2992422079, url);
 }
 
 /**
