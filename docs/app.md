@@ -96,6 +96,11 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
      <img alt="The app's alert saying the browser needs you, with Dismiss and Show the browser window buttons" src="../assets/screenshots/09-browser-alert-light.webp">
    </picture>
 
+   When the check goes unsolved three times in a row (the window timed out or
+   was closed), it isn't opened again for that download: the chapters left fail
+   with "Not fetched: the browser check wasn't solved", without being fetched.
+   Downloading again, or reloading the series, tries the check again.
+
 5. **Press Download.** The *Activity* tab shows each chapter as it's fetched and
    packed. *Cancel* lets the chapters already downloading finish, and starts no
    new ones. A log is one click away in the status bar, and its *Clear* button
@@ -294,7 +299,9 @@ pass a browser check fails with "needs a person to pass a check in the browser
 window", and the update doesn't wait for you. *Retry* on a failed row, or *Retry N
 failed* in the summary, runs those series attended instead. If a site needs a check
 then, the browser window opens in front of you and the browser alert waits for
-you.
+you. Either way, a check that goes unsolved three times in a row isn't opened
+again for that series, as on the Series screen, and the next series starts
+the count over.
 
 While an update runs, the dock shows "N of M series done" with a percentage and a
 bar, and *Cancel*, with the note "Chapters already downloading finish; no new
