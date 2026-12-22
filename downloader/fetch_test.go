@@ -648,6 +648,48 @@ func TestFetchChapter_StopsAfterFirstPageError(t *testing.T) {
 	}
 }
 
+// A failed chapter returns only after its launched pages have finished, so
+// none writes to the caller's results after FetchChapter returns
+func TestFetchChapter_WaitsForPagesAfterError(t *testing.T) {
+	// Page 0 fails only once page 1 is in flight, so page 1 is launched
+	started := make(chan struct{})
+	var startOnce sync.Once
+	var finished atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/0" {
+			select {
+			case <-started:
+			case <-time.After(5 * time.Second):
+			}
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		startOnce.Do(func() { close(started) })
+		time.Sleep(150 * time.Millisecond)
+		finished.Store(true)
+		_, _ = w.Write([]byte("page"))
+	}))
+	defer server.Close()
+
+	site := &fetchChapterTestSite{Grabber: &grabber.Grabber{
+		URL: server.URL,
+		Settings: &grabber.Settings{
+			MaxConcurrency: grabber.MaxConcurrency{Chapters: 1, Pages: 2},
+		},
+	}}
+	chapter := &grabber.Chapter{Number: 1, Pages: []grabber.Page{
+		{Number: 1, URL: server.URL + "/0"},
+		{Number: 2, URL: server.URL + "/1"},
+	}}
+
+	if _, err := FetchChapter(context.Background(), site, chapter, func(page, progress int, err error) {}); err == nil {
+		t.Fatal("expected the chapter to fail")
+	}
+	if !finished.Load() {
+		t.Error("FetchChapter returned before the page in flight finished")
+	}
+}
+
 // A page whose pace ends with the chapter stopped sends no request
 func TestFetchFile_StoppedAfterPaceSendsNothing(t *testing.T) {
 	var requests int32

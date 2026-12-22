@@ -158,6 +158,10 @@ retries a failed page up to three times, the command line's defaults;
 *Chapters at once*, *Pages at once* and *Retries* under *Advanced* change them.
 Sites whose image servers limit the request rate get lower limits on their own.
 
+A big download needs memory while it runs, a bundle most of all. When it ends,
+whether it finished, failed or was cancelled, the app gives back the memory it
+no longer needs, so it doesn't stay large while the app sits open.
+
 Downloads go through the proxy in `HTTPS_PROXY` or `HTTP_PROXY` when the app is
 started with one set, as on the [command line](cli.md#environment-variables).
 

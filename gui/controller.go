@@ -1707,8 +1707,8 @@ func (d dupFlags) releaseTags(f grabber.Filterable) string {
 	return core.ReleaseTags(f, d.hasDuplicates, d.hasGroupDuplicates)
 }
 
-// live reports whether a chapter still accepts page progress: once it failed,
-// pages still in flight finish but must not move its bar. Callers hold mu.
+// live reports whether a chapter still accepts page progress: a failed one's
+// bar must not move. Callers hold mu.
 func (r *runState) live(ch *grabber.Chapter) bool {
 	return !r.failedC[ch]
 }
