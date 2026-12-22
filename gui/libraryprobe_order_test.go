@@ -75,7 +75,10 @@ func TestProbeQueuedDuringALoadStartsAfterItsRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- c.FinishLoad(loaded) }()
+	go func() {
+		_, err := c.FinishLoad(loaded)
+		done <- err
+	}()
 	waitUntil(t, "the load", func() bool { return calls.count() == 1 })
 	if _, err := a.AddLibraryEntry(probed); err != nil {
 		t.Fatal(err)
@@ -98,6 +101,7 @@ func TestProbeQueuedDuringADownloadStartsAfterItsRelease(t *testing.T) {
 	gate := make(chan struct{})
 	c, site, _ := newTestController(t, false, gate, chapters(1, 1)...)
 	a := newApp(c, &fakeSink{}, filepath.Join(t.TempDir(), "gui.json"), "", "v1.2.3")
+	t.Cleanup(a.loads.Wait)
 	a.interval = time.Millisecond
 	c.notify = a.notify
 	const probed = "https://probe.test/order-download"

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -49,7 +51,8 @@ func TestLoadRemembersTheSeries(t *testing.T) {
 	if err := a.Load("https://example.com/manga/test"); err != nil {
 		t.Fatal(err)
 	}
-	waitUntil(t, "the load", func() bool { return !a.State().Loading })
+	// written after the load ends, so wait for the entry itself
+	waitUntil(t, "the history", func() bool { return len(a.History()) > 0 })
 
 	got := a.History()
 	if len(got) != 1 || got[0].URL != "https://example.com/manga/test" || got[0].Title != a.State().Title || !got[0].Date.Equal(when) {
@@ -75,9 +78,71 @@ func TestBrokenHistoryStartsAgain(t *testing.T) {
 	if err := a.Load("https://example.com/manga/test"); err != nil {
 		t.Fatal(err)
 	}
-	waitUntil(t, "the load", func() bool { return !a.State().Loading })
-	if got := a.History(); len(got) != 1 {
-		t.Errorf("history after a load = %+v, want one entry", got)
+	waitUntil(t, "the history", func() bool { return len(a.History()) == 1 })
+}
+
+// a title read after the load could be the next series'
+func TestFinishLoadReturnsTheLoadsTitle(t *testing.T) {
+	c, _, _ := newTestController(t, false, nil, chapters(1, 2)...)
+	url := "https://example.com/manga/test"
+	if err := c.BeginLoad(url); err != nil {
+		t.Fatal(err)
+	}
+	title, err := c.FinishLoad(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if title == "" || title != c.Title() {
+		t.Errorf("title = %q, want the loaded series' %q", title, c.Title())
+	}
+}
+
+// a history that can't be read may be fine, so it isn't written over
+func TestUnreadableHistoryIsKept(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs a file its owner can't read")
+	}
+	a, _, prefs := newTestApp(t, 1)
+	path := filepath.Join(filepath.Dir(prefs), "history.json")
+	kept := `[{"title":"Kept","url":"https://example.com/kept","date":"2026-11-29T12:00:00Z"}]`
+	if err := os.WriteFile(path, []byte(kept), 0o000); err != nil {
+		t.Fatal(err)
+	}
+
+	a.remember("https://example.com/manga/test", "Test")
+
+	if err := os.Chmod(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != kept {
+		t.Errorf("history.json = %q (%v), want it untouched", data, err)
+	}
+	warned := false
+	for _, line := range a.Log() {
+		warned = warned || strings.HasPrefix(line.Text, "could not save the history: ")
+	}
+	if !warned {
+		t.Error("the skipped save isn't in the log")
+	}
+}
+
+func TestHistoryIsPrivate(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("no Unix file modes")
+	}
+	a, _, prefs := newTestApp(t, 1)
+	a.prefsPath = filepath.Join(filepath.Dir(prefs), "new", "gui.json")
+	a.remember("https://example.com/manga/test", "Test")
+
+	dir := filepath.Dir(a.prefsPath)
+	for path, want := range map[string]os.FileMode{dir: 0o700, filepath.Join(dir, "history.json"): 0o600} {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != want {
+			t.Errorf("%s mode = %o, want %o", path, got, want)
+		}
 	}
 }
 

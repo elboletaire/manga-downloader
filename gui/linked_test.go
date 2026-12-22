@@ -54,6 +54,7 @@ func loadLinked(t *testing.T, linkedID string, lockLinked bool) *App {
 		return linked, nil
 	}
 	a := newApp(c, &fakeSink{}, filepath.Join(t.TempDir(), "gui.json"), "", "v1.2.3")
+	t.Cleanup(a.loads.Wait)
 	a.interval = time.Millisecond
 	c.notify = a.notify
 	if err := a.Load("https://example.com/manga/test/chapter/2"); err != nil {

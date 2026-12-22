@@ -65,22 +65,25 @@ func addHistory(list []HistoryEntry, e HistoryEntry) []HistoryEntry {
 	return out
 }
 
-// writeHistory saves list at path, through a temporary file so a crash never
-// leaves half a file
+// brokenHistory reports whether err says the file's content is bad, rather
+// than that it couldn't be read
+func brokenHistory(err error) bool {
+	var syntax *json.SyntaxError
+	var mistyped *json.UnmarshalTypeError
+	var date *time.ParseError
+
+	return errors.As(err, &syntax) || errors.As(err, &mistyped) || errors.As(err, &date)
+}
+
+// writeHistory saves list at path, readable by this user only: it says what
+// they read
 func writeHistory(path string, list []HistoryEntry) error {
 	data, err := json.MarshalIndent(list, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
 
-	return os.Rename(tmp, path)
+	return writeFileAtomic(path, data)
 }
 
 // History is the URL box's history, newest first; empty when there's none or
@@ -101,8 +104,8 @@ func (a *App) History() []HistoryEntry {
 }
 
 // remember adds the series loaded from url to the history. A history that
-// can't be read starts again, and one that can't be saved is only logged: the
-// load itself worked.
+// doesn't parse starts again. One that can't be read is left alone, and, like
+// one that can't be saved, only logged: the load itself worked.
 func (a *App) remember(url, title string) {
 	a.historyMu.Lock()
 	defer a.historyMu.Unlock()
@@ -110,9 +113,12 @@ func (a *App) remember(url, title string) {
 	if path == "" {
 		return
 	}
-	list, _ := readHistory(path)
-	list = addHistory(list, HistoryEntry{Title: title, URL: url, Date: a.now()})
-	if err := writeHistory(path, list); err != nil {
+	list, err := readHistory(path)
+	if err == nil || brokenHistory(err) {
+		list = addHistory(list, HistoryEntry{Title: title, URL: url, Date: a.now()})
+		err = writeHistory(path, list)
+	}
+	if err != nil {
 		a.ctrl.addLog(LogWarn, "could not save the history: "+err.Error())
 	}
 }

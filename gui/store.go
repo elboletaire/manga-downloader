@@ -346,11 +346,18 @@ func loadPrefs(path string) PrefsDTO {
 // in one step so a crash mid-write can't leave a truncated file behind. The file
 // is private to the user, like the Manga Plus secret.
 func saveOptions(path string, o OptionsDTO, p PrefsDTO) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-		return err
-	}
 	data, err := json.MarshalIndent(guiFile{OptionsDTO: o, PrefsDTO: p, OptionsVersion: optionsVersion}, "", "  ")
 	if err != nil {
+		return err
+	}
+
+	return writeFileAtomic(path, append(data, '\n'))
+}
+
+// writeFileAtomic writes data to path (0600, its folder 0700) through a
+// temporary file, so a crash never leaves half a file
+func writeFileAtomic(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return err
 	}
 
@@ -360,7 +367,7 @@ func saveOptions(path string, o OptionsDTO, p PrefsDTO) error {
 	}
 	defer os.Remove(tmp.Name()) // a no-op once renamed
 
-	if _, err := tmp.Write(append(data, '\n')); err != nil {
+	if _, err := tmp.Write(data); err != nil {
 		tmp.Close()
 		return err
 	}
