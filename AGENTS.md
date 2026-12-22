@@ -41,7 +41,11 @@ Unit test coverage is thin; real verification is the makefile smoke targets, whi
 
 The makefile is tracked lowercase; on macOS `git add` needs the lowercase name. macOS also has no `timeout`.
 
-Releases: the version lives only in the git tag (the makefile injects the short sha, the release workflow also injects `git describe`). There's no CHANGELOG and no hardcoded version. **`release.yaml` triggers on a *published GitHub Release*, not on a tag push** — pushing a tag alone releases nothing. The macOS app and the CLI's darwin archives (the `darwin` job in `release.yaml`, on a macOS runner) are signed and notarized from the `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `ASC_KEY_P8`, `ASC_KEY_ID` and `ASC_ISSUER_ID` secrets, and without them a release fails in this repository.
+Releases: the version lives only in the git tag (the makefile injects the short sha, the release workflow also injects `git describe`). There's no CHANGELOG and no hardcoded version. **`release.yaml` triggers on a *published GitHub Release*, not on a tag push** — pushing a tag alone releases nothing. The macOS app and the CLI's darwin archives (the `darwin` job in `release.yaml`, on a macOS runner) are signed and notarized from the `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `ASC_KEY_P8`, `ASC_KEY_ID` and `ASC_ISSUER_ID` secrets, and without them a release fails in this repository. When GitHub has no Mac to run them, a self-hosted one can:
+  1. In Settings > Actions, require approval for all external contributors: while the runner is registered, a pull request's workflow could name its label.
+  2. Register the runner under a macOS user of its own, with Xcode or its Command Line Tools, and Python 3.11 or later first on its PATH.
+  3. `gh variable set MACOS_RUNNER --body <label>`, then re-run the failed jobs (cancel the run first if they are still queued).
+  4. Afterwards remove the runner and the variable, and check that `security list-keychains -d user` lists no `signing.keychain-db` left by a killed job.
 
 From v23.0.0 the tags stay `vX.Y.Z` but the numbers mean: major for new CLI/GUI features (v24.0.0, …), minor for new sites or grabbers (including a site added through an existing grabber, like `PlainHTML`), patch for fixes. The module path has no `/vN` suffix on purpose, so `go install …@latest` stays on v1.x and isn't supported.
 

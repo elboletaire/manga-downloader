@@ -125,7 +125,8 @@ jobs:
 
   macos:
     name: macOS universal
-    runs-on: macos-latest
+    # MACOS_RUNNER (a repository variable) names a self-hosted label when GitHub has no Mac to give
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ github.event.release.tag_name }}
