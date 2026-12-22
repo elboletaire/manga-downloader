@@ -58,12 +58,8 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 	guard := make(chan struct{}, site.GetMaxConcurrency().Pages)
 	errChan := make(chan error, 1)
 	done := make(chan bool)
-	// A local (not the named return) so page goroutines write into a slice that
-	// can never be nilled out from under them. If a page fails and the function
-	// returns early below, `return nil, err` sets the named return to nil - any
-	// page goroutine still downloading would then write to a nil slice and panic
-	// ("index out of range"). res is only handed to the caller on the success
-	// path, so such late writes are just garbage the GC reclaims.
+	// A local, not the named return, so the error path's `return nil, err` can't
+	// nil the slice under a page goroutine. It's returned only on success.
 	res := make([]*File, len(chapter.Pages)) // Pre-allocate slice with correct size
 
 	for i, page := range chapter.Pages {
