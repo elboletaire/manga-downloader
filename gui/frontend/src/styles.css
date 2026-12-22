@@ -3744,12 +3744,20 @@ a.version:hover {
   gap: 8px;
 }
 
+/* a label can wrap to two lines, so the buttons grow with it; 44px is the touch target */
+.app.mobile .dock-buttons .btn {
+  height: auto;
+  min-height: 44px;
+}
+
 /* a long label wraps in the button's width instead of running out of it */
 .app.mobile .dock-buttons .btn.primary {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: normal;
+  padding-block: 4px;
+  line-height: 1.25;
 }
 
 .app.mobile .dock-buttons .dock-options {
@@ -3794,6 +3802,15 @@ a.version:hover {
 /* beside Options and Download there's room for the icon only; the name is the aria-label */
 .app.mobile .dock-buttons .dock-files .files-label {
   display: none;
+}
+
+/* the box keeps a usable width, so the row wraps under the label instead of squeezing it */
+.app.mobile .volumes-form {
+  flex-wrap: wrap;
+}
+
+.app.mobile .volumes-form .input {
+  flex: 1 1 120px;
 }
 
 /* the sheets: Options (section), Settings (dialog) and the Log (drawer) fill the window */
@@ -4262,6 +4279,11 @@ a.version:hover {
   .app.mobile .dock-buttons .btn.primary {
     flex: none;
     width: 100%;
+  }
+
+  /* the dock's own width, not the old overflowing one, so the label keeps its line */
+  .app.mobile .dock-buttons .btn.primary {
+    padding-inline: 8px;
   }
 
   /* stacked, Open in Files is as wide as the others, so it shows its label */
