@@ -1,8 +1,11 @@
 # Config for the Stats workflow (elboletaire/github-stats-action).
 groups:
   - { name: app, label: Desktop app, assets: "manga-downloader-gui-*" }
+  - { name: android, label: Android app, assets: "manga-downloader-android-*" }
+  - { name: ios, label: iOS app, assets: "manga-downloader-ios-*" }
+  # last: the first match wins, and old releases have names without the version
   - { name: cli, label: CLI, assets: "manga-downloader-*" }
-ignore: ["*.md5", "*-SHA256SUMS.txt"]
+ignore: ["*.md5", "*-SHA256SUMS.txt", "*-certificate.txt"]
 counters:
   - { name: updates, label: In-app updates, assets: "manga-downloader-gui-*-SHA256SUMS.txt", from: v1.19.0, per-user: true }
 epochs:
@@ -12,6 +15,7 @@ epochs:
   - { version: v1.20.0, label: Multilingual }
   - { version: v23.0.0, label: Volume versions and Japanese }
   - { version: v27.0.0, label: Tsundoku Mode }
+  - { version: v30.0.0, label: Android and iOS apps }
 # dated marks on the date charts, kept off both stars charts (the action can't tell stars from stars@full)
 events:
   - { date: 2026-11-28, label: posted on r/mangapiracy, charts: &event-charts [downloads-total, downloads-per-day, cloudflare-users, traffic] }
