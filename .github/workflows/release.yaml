@@ -45,8 +45,9 @@ jobs:
   darwin:
     name: Release Go Binary (darwin)
     # macOS, not the matrix's Linux runner: the binaries are signed and notarized
-    # MACOS_RUNNER (a repository variable) names a self-hosted label when GitHub has no Mac to give
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
+    # Intel, as GitHub's ARM Macs are often all taken; both architectures are built on either.
+    # MACOS_RUNNER (a repository variable) names another label, hosted or self-hosted
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26-intel' }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
