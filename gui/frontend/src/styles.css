@@ -3972,12 +3972,13 @@ a.version:hover {
   margin-left: -8px;
 }
 
-/* over the backdrop, so the box and Load still take their taps. The start view's Load is under the list */
-.app.mobile .url-input,
-.app.mobile .url-clear,
-.app.mobile .url-paste,
-.app.mobile .url-history-btn,
-.app.mobile .source:not(.simple) .load-btn {
+/* over the backdrop, so the box and Load still take their taps, only while the list is open: the sheets are
+   below this z-index. The start view's Load is under the list */
+.app.mobile .source:has(.url-history-backdrop) .url-input,
+.app.mobile .source:has(.url-history-backdrop) .url-clear,
+.app.mobile .source:has(.url-history-backdrop) .url-paste,
+.app.mobile .source:has(.url-history-backdrop) .url-history-btn,
+.app.mobile .source:not(.simple):has(.url-history-backdrop) .load-btn {
   position: relative;
   z-index: 31;
 }
