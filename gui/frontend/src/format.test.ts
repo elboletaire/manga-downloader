@@ -10,6 +10,7 @@ import {
   summarySentence,
 } from './format';
 import { createT } from './i18n';
+import { savePlace } from './savePlace';
 import type { Job, Summary } from './types';
 
 const en = createT('en');
@@ -139,6 +140,15 @@ describe('summarySentence', () => {
     expect(summaryHeadline(bundled, en)).toBe('Already downloaded');
     expect(summarySentence(bundled, en)).toBe('The bundle was already in /out, so nothing was downloaded.');
     expect(summaryHeadline(bundled, es)).toBe('Ya descargado');
+  });
+});
+
+describe('summarySentence with a place', () => {
+  it('names the folder the place gives instead of the path', () => {
+    const place = (dir: string) => savePlace('ios', '/out', dir, en, 'iPhone') ?? dir;
+    expect(summarySentence({ ...base, saved: 3, dir: '/out/One Piece' }, en, place)).toBe(
+      'Saved 3 chapters to Files › On My iPhone › Manga Downloader › One Piece.',
+    );
   });
 });
 

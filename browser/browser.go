@@ -55,6 +55,9 @@ var ErrNoBrowser = errors.New(
 		browserOverrideEnv + " to the path of one",
 )
 
+// ErrMobileNoBrowser is returned on Android and iOS, which can't run the browser
+var ErrMobileNoBrowser = errors.New("this site needs a desktop browser, which the mobile app can't run")
+
 // timeouts for the first render attempt. The headless probe is kept short:
 // a page behind a challenge will never pass headless, so instead of making the
 // user wait we escalate to a visible browser as soon as it times out.

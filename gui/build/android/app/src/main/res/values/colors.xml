@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wails_blue">#3574D4</color>
+    <color name="wails_blue_dark">#2C5FB8</color>
+    <color name="wails_background">#FFF4F3F0</color>
+    <!-- Lavender mist, the launcher tile as one colour (assets/brand/app/android) -->
+    <color name="splash_icon_background">#FFF6F2FF</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>

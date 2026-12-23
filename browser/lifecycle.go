@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -158,6 +159,9 @@ func lock() context.Context {
 	return abort
 }
 
+// hostOS is the GOOS start refuses browsers on phones for; tests set it
+var hostOS = runtime.GOOS
+
 // lockHook, when set, runs in lock between reading the abort context and
 // waiting for mu. Tests only.
 var lockHook func()
@@ -182,6 +186,10 @@ func start(abort context.Context, host string) error {
 		teardown()
 	}
 
+	// a phone can't run the browser: fail before the notice says it's starting
+	if hostOS == "android" || hostOS == "ios" {
+		return ErrMobileNoBrowser
+	}
 	headed := !noWindow.Load() && (visible.Load() || auto)
 	if headed {
 		notice.Info("%s needs a real browser: starting it with a visible window (this can take a few seconds)...", host)

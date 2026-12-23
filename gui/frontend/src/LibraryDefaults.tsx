@@ -314,6 +314,7 @@ export function LibraryDefaults({ library, keys, updating, writing = false, writ
           />
           <TextField
             label={t('options.pages.quality.label')}
+            inputMode="numeric"
             value={String(o.jpegQuality)}
             mono
             locked={locked}

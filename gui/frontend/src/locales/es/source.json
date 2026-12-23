@@ -2,6 +2,7 @@
   "url": {
     "label": "URL de la serie",
     "placeholder": "Pega el enlace de una serie o de uno de sus capítulos",
+    "placeholderShort": "Enlace de la serie",
     "clear": "Borrar",
     "clearLabel": "Borrar la URL",
     "paste": "Pegar",
@@ -30,6 +31,7 @@
     "unreadable": "No se puede leer el historial.",
     "empty": "Aún no hay series anteriores. Las que cargues aparecerán aquí.",
     "removeTitle": "Quitar del historial",
+    "removeLabel": "Quitar {{name}}",
     "removeHint": "<kbd>Mayús</kbd>+<kbd>Supr</kbd> quita la serie resaltada",
     "removeHintMac": "<kbd>fn</kbd>+<kbd>Mayús</kbd>+<kbd>Suprimir</kbd> la quita",
     "clear": "Borrar el historial",

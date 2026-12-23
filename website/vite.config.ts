@@ -10,6 +10,7 @@ import { switcher } from './build/switcher.ts'
 import { themeScript } from './src/theme.ts'
 import { LANG_INFO, LANGS, type Lang } from './src/lang.ts'
 import { fetchStats, renderStats, softwareVersion, type Stats } from './build/stats.ts'
+import { altstoreSource, minimumOSVersion, usageDescriptions } from './build/altstore.ts'
 import { buildManual, manualAlternates, MANUALS, MEDIA, mediaFile } from './build/docs.ts'
 
 // Where the site is served from: the custom domain at its root. Without one,
@@ -31,6 +32,10 @@ const GLOBALS = {
   repo: 'https://github.com/elboletaire/manga-downloader',
   author: 'https://github.com/elboletaire',
   filenameTemplate: '{{.Series}} {{.Number}}',
+  altstoreSource: siteURL + 'altstore.json',
+  // The source URL as a deep link's `url=` value, for the AltStore and SideStore hrefs.
+  altstoreSourceEncoded: encodeURIComponent(siteURL + 'altstore.json'),
+  androidCert: '5B:5D:68:DE:BA:DC:A6:75:23:0C:10:5A:25:E4:DD:CC:BF:0C:4F:B4:8C:D7:80:F0:B0:86:46:30:FA:A0:FA:43',
 }
 
 type Tree = { [key: string]: string | Tree }
@@ -149,6 +154,7 @@ async function renderPage(html: string, lang: Lang): Promise<string> {
     .replaceAll('%OG_IMAGE%', siteURL + LANG_INFO[lang].ogImage)
     .replace('%SOFTWARE_VERSION%', () => softwareLine)
     .replaceAll('%SITE_URL%', siteURL)
+    .replaceAll('%ALTSTORE_SOURCE_ENCODED%', GLOBALS.altstoreSourceEncoded)
     .replaceAll('%PRIVACY%', base + LANG_INFO[lang].path + 'privacy/')
     .replaceAll('%BASE%', base)
 }
@@ -221,7 +227,7 @@ function siteData(): Plugin[] {
           next()
         })
       },
-      generateBundle(_options, bundle) {
+      async generateBundle(_options, bundle) {
         // Crawl files, generated so they follow SITE_URL.
         this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n\nSitemap: ${siteURL}sitemap.xml\n` })
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
@@ -247,6 +253,15 @@ function siteData(): Plugin[] {
           page.assets.filter((asset) => !hashed(asset)).forEach((asset) => copied.add(asset))
         }
         for (const asset of copied) this.emitFile({ type: 'asset', fileName: mediaFile(asset), source: readFileSync(path.join(repoRoot, asset)) })
+        // The AltStore source lists the releases the stats fetched; REQUIRE_RELEASES=1 (the Pages build) refuses to publish without them.
+        const stats = await (statsPromise ??= fetchStats())
+        if (process.env.REQUIRE_RELEASES === '1' && !stats) throw new Error('site-data: no releases fetched (REQUIRE_RELEASES=1)')
+        const iosDir = path.join(repoRoot, 'gui/build/ios')
+        const plist = readFileSync(path.join(iosDir, 'Info.plist'), 'utf8')
+        const privacy = { ...usageDescriptions(plist), ...usageDescriptions(readFileSync(path.join(iosDir, 'share/Info.plist'), 'utf8')) }
+        const source = altstoreSource(stats?.releases ?? [], { siteURL, iconURL: siteURL + 'altstore-icon.png', privacy, minOSVersion: minimumOSVersion(plist) })
+        this.emitFile({ type: 'asset', fileName: 'altstore.json', source: JSON.stringify(source, null, 2) + '\n' })
+        this.emitFile({ type: 'asset', fileName: 'altstore-icon.png', source: readFileSync(path.join(iosDir, 'appicon.png')) })
       },
       // "pre": runs before Vite parses the page for scripts and assets, in dev and build.
       transformIndexHtml: {

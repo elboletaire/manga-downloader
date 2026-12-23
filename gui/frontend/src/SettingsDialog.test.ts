@@ -4,14 +4,20 @@ import { describe, expect, it } from 'vitest';
 import { LANGS, type LangPref } from './i18n';
 import { I18nProvider } from './i18n/react';
 import { KOFI_URL, LICENSE_URL } from './links';
-import { SettingsDialog, websiteURL } from './SettingsDialog';
-import type { State } from './types';
+import { privacyURL, SettingsDialog, websiteURL } from './SettingsDialog';
+import type { Platform, State } from './types';
 
 const persist = async () => undefined;
 
 type Overrides = Partial<{
   releaseURL: string;
-  prefs: { uiLanguage: LangPref; checkUpdates: boolean; simpleStart: boolean; startOnLibrary: boolean };
+  platform: Platform;
+  prefs: {
+    uiLanguage: LangPref;
+    checkUpdates: boolean;
+    simpleStart: boolean;
+    startOnLibrary: boolean;
+  };
 }>;
 
 function state(overrides: Overrides = {}) {
@@ -106,6 +112,12 @@ describe('SettingsDialog', () => {
     expect(input).not.toContain('checked=""');
   });
 
+  it('hides the update section on every phone, where the app never checks', () => {
+    expect(render('en', state({ platform: 'ios' }))).not.toContain('Check for new versions at startup');
+    expect(render('en', state({ platform: 'android' }))).not.toContain('Check for new versions at startup');
+    expect(render('en', state({ platform: 'desktop' }))).toContain('Check for new versions at startup');
+  });
+
   it('enables the update switch with its hint on a release build', () => {
     const html = render('en', state());
     const input = updateSwitch(html);
@@ -113,6 +125,10 @@ describe('SettingsDialog', () => {
     expect(html).not.toContain('Development builds');
     expect(input).not.toContain('disabled=""');
     expect(input).toContain('checked=""');
+  });
+
+  it('has no Books section on iOS: adding to Books is a row button, not a setting', () => {
+    expect(render('en', state({ platform: 'ios' }))).not.toContain('<h3>Books</h3>');
   });
 
   it('links the author alias and the license, untranslated, in each language', () => {
@@ -139,6 +155,15 @@ describe('SettingsDialog', () => {
     }
   });
 
+  it('links the privacy policy in the app language, after the website link', () => {
+    const names = { en: 'Privacy policy', es: 'Política de privacidad', ca: 'Política de privacitat', ja: 'プライバシーポリシー' };
+    for (const lang of LANGS) {
+      const html = render(lang, state());
+      expect(html, lang).toContain(`<a href="${privacyURL(lang)}">${names[lang]}</a>`);
+      expect(html.indexOf(names[lang]), lang).toBeGreaterThan(html.indexOf(websiteURL(lang)));
+    }
+  });
+
   it('links the version to the release only when there is one', () => {
     const release = 'https://github.com/elboletaire/manga-downloader/releases/tag/v1.18.0';
     expect(render('en', state())).toContain(`href="${release}"`);
@@ -152,5 +177,14 @@ describe('websiteURL', () => {
     expect(websiteURL('es')).toBe('https://mangadownloader.cat/es/');
     expect(websiteURL('ca')).toBe('https://mangadownloader.cat/ca/');
     expect(websiteURL('ja')).toBe('https://mangadownloader.cat/ja/');
+  });
+});
+
+describe('privacyURL', () => {
+  it('points each language at its own privacy page, English under /en/ too', () => {
+    expect(privacyURL('en')).toBe('https://mangadownloader.cat/en/privacy/');
+    expect(privacyURL('es')).toBe('https://mangadownloader.cat/es/privacy/');
+    expect(privacyURL('ca')).toBe('https://mangadownloader.cat/ca/privacy/');
+    expect(privacyURL('ja')).toBe('https://mangadownloader.cat/ja/privacy/');
   });
 });

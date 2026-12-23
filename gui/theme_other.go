@@ -1,6 +1,6 @@
 // Copyright (C) 2023-2026 Òscar Casajuana Alonso
 
-//go:build !windows && !darwin && !linux
+//go:build !windows && !(linux && !android) && !darwin
 
 package main
 

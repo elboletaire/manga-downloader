@@ -8,3 +8,11 @@ info:
   copyright: "Copyright (C) 2023-2026 Òscar Casajuana Alonso"
   comments: "Downloads manga chapters from supported websites into CBZ, CBR, EPUB or PDF files"
   version: "0.0.0"
+
+# read by `wails3 ios xcode:gen` (xcode:gen's main.m and plist template); the
+# committed build/ios/Info.plist is the one the makefile ships
+ios:
+  bundleID: "com.github.elboletaire.mangadownloader"
+  displayName: "Manga Downloader"
+  version: "0.0.0"
+  minIOSVersion: "16.0"

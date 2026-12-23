@@ -17,6 +17,7 @@ Do it from a clean worktree off `origin/master`, at the commit the release will 
 |---|---|---|---|
 | App screenshots, `assets/screenshots/{01..20}-*-{light,dark}.webp` (English only, WebPs ~100-165 KB each) | `tools/screenshots/` (lossless PNGs in `out/`, not committed) | README and `docs/` | only the shots whose content changed (a new control, a moved panel, new text); a new version number alone doesn't count |
 | Website WebPs, `website/src/assets/screenshots/*.webp` and `{es,ca,ja}/*.webp` (`SHOT_LANG=all`) | the lossless PNGs in `tools/screenshots/out/`, cropped by `website/build/crop-screenshots.sh` | website | with the screenshots (`capture-all.sh --install` does it) |
+| Phone picture, `assets/screenshots/21-mobile-{light,dark}.webp` and the website's `mobile-{light,dark}-{1000,600}.webp` (and `{es,ca,ja}/`) | `tools/screenshots/mobile/capture.mjs` (headless Chrome; see "Phone picture" in `tools/screenshots/README.md`) | README, `docs/app.md`, website | when the phone layout, the chapter list or the run summary changes. `capture-all.sh` empties `out/`, so run it after that script |
 | Terminal GIFs, `assets/demos/*.gif` (dark) and `*-light.gif` | `assets/demos/*.tape` and `*-light.tape` twins | README (`download`), `docs/cli.md` (`prompt`, `groups`, `bundle`, `volumes`, `skip-existing`), website (`download`, `bundle`, `volumes`, `skip-existing`, copied from `assets/demos/` at build time) | only the tapes whose CLI output changed |
 | Brand rasters | `assets/brand/**.svg` | see "Brand" below | only when the brand changed |
 

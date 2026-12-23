@@ -22,6 +22,7 @@
   "about": {
     "version": "Manga Downloader {{version}}",
     "website": "Sitio web",
+    "privacy": "Política de privacidad",
     "issues": "Informar de un problema",
     "kofi": "Apóyame en Ko-fi",
     "madeBy": "Hecho con amor por <author>{{author}}</author> · © {{years}} · <license>{{license}}</license>"

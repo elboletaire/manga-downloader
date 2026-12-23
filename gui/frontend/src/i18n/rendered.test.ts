@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Api } from '../api';
 import { ActivityPanel } from '../ActivityPanel';
+import { FilesButton } from '../FilesButton';
+import { ShareButton } from '../ShareButton';
 import { App } from '../App';
 import { BrowserAlert } from '../BrowserAlert';
 import { ChapterPanel } from '../ChapterPanel';
@@ -22,6 +24,7 @@ import { LogDrawer, StatusBar } from '../LogPanel';
 import { createMockApi, type MockSetup } from '../mock';
 import { OptionsPanel } from '../OptionsPanel';
 import { SettingsDialog } from '../SettingsDialog';
+import { Sheet } from '../Sheet';
 import { SourceBar } from '../SourceBar';
 import type { Chapter, Library, LibraryKey, LibraryRun, LogLine, State } from '../types';
 import { UpdateDialog } from '../UpdateDialog';
@@ -163,6 +166,11 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       file: 'ViewSwitch.tsx',
       name: 'ViewSwitch',
       element: createElement(ViewSwitch, { section: 'series', library: state.library, onSelect: noop }),
+    },
+    {
+      file: 'Sheet.tsx',
+      name: 'Sheet',
+      element: createElement(Sheet, { title: t('app.tabs.options'), onClose: noop, children: null }),
     },
     {
       file: 'LibraryBar.tsx',
@@ -345,6 +353,16 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       element: createElement(ActivityPanel, { state, onOpenFolder: noop }),
     },
     {
+      file: 'ShareButton.tsx',
+      name: 'ShareButton',
+      element: createElement(ShareButton, { share: { busy: false, error: '', run: noop }, className: 'block' }),
+    },
+    {
+      file: 'FilesButton.tsx',
+      name: 'FilesButton',
+      element: createElement(FilesButton, { files: { busy: false, error: '', run: noop }, className: 'block' }),
+    },
+    {
       file: 'DownloadDock.tsx',
       name: 'DownloadDock',
       element: createElement(DownloadDock, { state, error: '', chapters, selected, onStart: noop, onCancel: noop }),
@@ -490,6 +508,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
 /** The URL box's drop-down, open on two past series */
 const openHistory: UrlHistory = {
   open: true,
+  mobile: false,
   empty: false,
   broken: false,
   shown: [

@@ -4,14 +4,14 @@ Guidance for coding agents working in this repository.
 
 ## Project
 
-Go CLI (cobra) that downloads manga chapters from supported websites and packs them into CBZ, CBR, EPUB or PDF files, plus a Wails desktop app in `gui/` (see the `gui` skill). Module: `github.com/elboletaire/manga-downloader`, targeting Go 1.26 (the `go` directive in `go.mod` and `gui/go.mod` is the minimum, 1.26.0; every workflow builds with the newest 1.26 patch through `go-version: "1.26"` and `check-latest`).
+Go CLI (cobra) that downloads manga chapters from supported websites and packs them into CBZ, CBR, EPUB or PDF files, plus a Wails app in `gui/` for the desktop and the iOS and Android apps (the `gui` skill covers the mobile apps too). Module: `github.com/elboletaire/manga-downloader`, targeting Go 1.26 (the `go` directive in `go.mod` and `gui/go.mod` is the minimum, 1.26.0; every workflow builds with the newest 1.26 patch through `go-version: "1.26"` and `check-latest`).
 
 ## On-demand guides
 
 These guides are not loaded with every session. Open the file when the task matches; agents that load skills by name can use the skill instead.
 
 - **Sites and grabbers** (adding, fixing or investigating a site (new or supported), smoke-test failures, Cloudflare/browser problems): the `grabbers` skill, `.agents/skills/grabbers/SKILL.md`.
-- **Desktop app** (`gui/`: Go backend, React frontend, bindings, packaging, theme, options): the `gui` skill, `.agents/skills/gui/SKILL.md`.
+- **Desktop and mobile apps** (`gui/`: Go backend, React frontend, bindings, packaging, theme, options, the iOS and Android builds, the AltStore source, the privacy page): the `gui` skill, `.agents/skills/gui/SKILL.md`.
 - **Release assets** (retaking the README and website screenshots and demo GIFs before a release; macOS only): the `pre-release` skill, `.agents/skills/pre-release/SKILL.md`.
 
 ## Commands
@@ -23,6 +23,9 @@ make build/all          # unix + windows binaries
 make build/demo         # the VHS tapes' binary, served from demo/series (demo tag, see demo/README.md)
 make test/demo          # the demo build's tests
 make build/gui/windows  # the release's GUI build (also /linux, /darwin; options in the makefile)
+make build/gui/ios      # the iOS app for the simulator (IOS_DEBUG=1 keeps the Web Inspector on)
+make build/gui/android  # the Android app (ANDROID_RELEASE=1 PRODUCT_VERSION=X.Y.Z for the release APKs, signed when the keystore variables are set)
+make package/gui/ios    # the iOS device .ipa, run on its own (CODESIGN_IDENTITY=- for the ad-hoc IPA AltStore and SideStore re-sign; IOS_PROFILE and CODESIGN_IDENTITY to sign)
 make test/gui           # the GUI's vet, race tests and frontend tests
 make check/website      # the website's tests, then its build, as CI runs them
 make test/worker        # both Workers' tests and typecheck (update check, language redirect), as worker-test.yaml runs them
@@ -41,7 +44,7 @@ Unit test coverage is thin; real verification is the makefile smoke targets, whi
 
 The makefile is tracked lowercase; on macOS `git add` needs the lowercase name. macOS also has no `timeout`.
 
-Releases: the version lives only in the git tag (the makefile injects the short sha, the release workflow also injects `git describe`). There's no CHANGELOG and no hardcoded version. **`release.yaml` triggers on a *published GitHub Release*, not on a tag push** — pushing a tag alone releases nothing. The macOS app and the CLI's darwin archives (the `darwin` job in `release.yaml`, on a macOS runner) are signed and notarized from the `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `ASC_KEY_P8`, `ASC_KEY_ID` and `ASC_ISSUER_ID` secrets, and without them a release fails in this repository. When GitHub has no Mac to run them, a self-hosted one can:
+Releases: the version lives only in the git tag (the makefile injects the short sha, the release workflow also injects `git describe`). There's no CHANGELOG and no hardcoded version. **`release.yaml` triggers on a *published GitHub Release*, not on a tag push** — pushing a tag alone releases nothing. The macOS app and the CLI's darwin archives (the `darwin` job in `release.yaml`, on a macOS runner) are signed and notarized from the `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `ASC_KEY_P8`, `ASC_KEY_ID` and `ASC_ISSUER_ID` secrets, and without them a release fails in this repository. `release-mobile.yaml` attaches the iOS and Android apps on the same trigger, to GitHub releases only: the mobile apps are not on the App Store or Google Play. Only Android's signing is required, once the repository variable `REQUIRE_MOBILE_SIGNING` is `true`; the IPA is ad-hoc signed, and AltStore and SideStore re-sign it. When GitHub has no Mac for `release.yaml` or `release-gui.yaml`, a self-hosted one can run them (the iOS jobs, on `xcode-27`, don't read `MACOS_RUNNER`: re-run them later):
   1. In Settings > Actions, require approval for all external contributors: while the runner is registered, a pull request's workflow could name its label.
   2. Register the runner under a macOS user of its own, with Xcode or its Command Line Tools, and Python 3.11 or later first on its PATH.
   3. `gh variable set MACOS_RUNNER --body <label>`, then re-run the failed jobs (cancel the run first if they are still queued).

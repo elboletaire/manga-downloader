@@ -21,7 +21,8 @@
 Manga Downloader downloads manga chapters from MangaDex and more than 500 other sites and
 packs them into CBZ, CBR, EPUB or PDF files, ready to read on your e-reader or in
 your favorite comic app. It comes as a **desktop app** for Windows, macOS and
-Linux, and as a **command line tool** for scripts, servers and Docker.
+Linux, as a **[phone and tablet app](#installing-the-mobile-app)** for Android
+and iOS, and as a **command line tool** for scripts, servers and Docker.
 
 <div align="center">
 
@@ -70,6 +71,9 @@ Linux, and as a **command line tool** for scripts, servers and Docker.
   images.
 - **Desktop app**: native folder picker, and a window that follows your system's
   light or dark theme.
+- **Phone and tablet app** (Android and iOS): the same series flow, Share to
+  other apps, opening links shared from the browser, and no Library (see
+  [installing the mobile app](#installing-the-mobile-app)).
 
 ## Installation
 
@@ -140,6 +144,48 @@ The app checks for a newer release when it starts and offers to update itself.
 Settings (the gear icon, or Ctrl+, / ⌘,) turns that off and sets the app's
 language; the [app guide](docs/app.md#settings-and-the-update-check) says what
 the check sends.
+
+### Installing the mobile app
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/21-mobile-dark.webp">
+  <img alt="The phone app on an iPhone and an Android phone: a series' chapter list with 24 chapters selected, and a finished run with its Open in Files and Share buttons" src="assets/screenshots/21-mobile-light.webp" width="600">
+</picture>
+
+</div>
+
+The app's series flow on Android, iPhone and iPad: paste a link or share one
+from your browser, pick chapters, download. It has no Library, and the sites
+that need a browser don't load in it; the
+[app guide](docs/app.md#mobile-app-ios-and-android) lists every difference. It
+isn't on the App Store or Google Play: get it from the [website][website] or the
+[releases page][releases], and any listing in a store isn't ours.
+
+- **Android** (11 or newer): install `manga-downloader-android-<tag>-arm64.apk`
+  (`-x86_64.apk` is for Chromebooks and emulators) and allow installs from that
+  app when Android asks. To get updates with
+  [Obtainium](https://github.com/ImranR98/Obtainium), add
+  `https://github.com/elboletaire/manga-downloader` and filter the APKs with
+  `arm64`.
+- **iPhone and iPad** (iOS 16 or newer): add
+  `https://mangadownloader.cat/altstore.json` as a source in AltStore Classic or
+  SideStore and install the app from it. Both need a computer the first time.
+  With a free Apple ID they sign the app for 7 days, so let them refresh it or it
+  stops opening. AltStore PAL can't install it for now. If they ask about the
+  app's extensions, keep them: they put the app in the Share sheet.
+
+<details>
+<summary>Checking a download</summary>
+
+The APKs are signed with the key whose SHA-256 fingerprint is
+`5B:5D:68:DE:BA:DC:A6:75:23:0C:10:5A:25:E4:DD:CC:BF:0C:4F:B4:8C:D7:80:F0:B0:86:46:30:FA:A0:FA:43`.
+Trust this fingerprint, not the certificate file a release ships. How to compare
+it, the checksums of every file and the build attestations are in
+[installing and verifying the mobile app](docs/app.md#installing-and-verifying-the-mobile-app).
+
+</details>
 
 ### Installing the command line tool
 

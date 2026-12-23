@@ -2,13 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const runtime = vi.hoisted(() => ({
   on: vi.fn(),
-  openURL: vi.fn(),
   clipboardText: vi.fn(),
 }));
 
 vi.mock('@wailsio/runtime', () => ({
   Events: { On: runtime.on },
-  Browser: { OpenURL: runtime.openURL },
   Clipboard: { Text: runtime.clipboardText },
 }));
 
@@ -16,6 +14,11 @@ const bound = vi.hoisted(() => ({
   Load: vi.fn(),
   Selection: vi.fn(),
   State: vi.fn(),
+  OpenURL: vi.fn(),
+  ShareLast: vi.fn(),
+  AddToBooks: vi.fn(),
+  OpenInFiles: vi.fn(),
+  SetKeepAliveText: vi.fn(),
 }));
 
 vi.mock('../bindings/github.com/elboletaire/manga-downloader/gui/app', () => bound);
@@ -84,14 +87,58 @@ describe('createWailsApi', () => {
     expect(cb).toHaveBeenCalledWith(state);
   });
 
-  it('logs a failed open instead of rejecting', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    runtime.openURL.mockRejectedValue(new Error('no browser'));
+  it('opens the link through the backend', async () => {
+    bound.OpenURL.mockResolvedValue(undefined);
 
     createWailsApi().openURL('https://example.com');
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(error).toHaveBeenCalledWith('could not open the URL:', expect.any(Error));
+    expect(bound.OpenURL).toHaveBeenCalledWith('https://example.com');
+  });
+
+  it('shares the last run through the backend', async () => {
+    bound.ShareLast.mockResolvedValue(undefined);
+
+    await expect(createWailsApi().shareLast()).resolves.toBeUndefined();
+    expect(bound.ShareLast).toHaveBeenCalledOnce();
+  });
+
+  it('hands one file to Books through the backend', async () => {
+    bound.AddToBooks.mockResolvedValue(undefined);
+
+    await expect(createWailsApi().addToBooks('Ch 1.epub')).resolves.toBeUndefined();
+    expect(bound.AddToBooks).toHaveBeenCalledWith('Ch 1.epub');
+  });
+
+  it('opens the downloads folder in Files through the backend', async () => {
+    bound.OpenInFiles.mockResolvedValue(undefined);
+
+    await expect(createWailsApi().openInFiles()).resolves.toBeUndefined();
+    expect(bound.OpenInFiles).toHaveBeenCalledOnce();
+  });
+
+  it('sends the keep-alive text through the backend', async () => {
+    bound.SetKeepAliveText.mockResolvedValue(undefined);
+
+    await expect(createWailsApi().setKeepAliveText('Downloading', 'Downloading: {{done}} of {{total}} done')).resolves.toBeUndefined();
+    expect(bound.SetKeepAliveText).toHaveBeenCalledWith('Downloading', 'Downloading: {{done}} of {{total}} done');
+  });
+
+  it('rejects a share with nothing left to share with the Message JSON', async () => {
+    const msg = { key: 'errors.nothingToShare', args: {}, text: 'nothing' };
+    bound.ShareLast.mockRejectedValue(messageError(msg));
+
+    await expect(createWailsApi().shareLast()).rejects.toBe(JSON.stringify(msg));
+  });
+
+  it('logs a failed open instead of rejecting', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    bound.OpenURL.mockRejectedValue(new Error('only http and https links can be opened'));
+
+    createWailsApi().openURL('file:///etc/passwd');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(error).toHaveBeenCalledWith('could not open the URL:', 'only http and https links can be opened');
     error.mockRestore();
   });
 });

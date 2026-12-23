@@ -38,6 +38,13 @@ describe('DownloadDock', () => {
     expect(ca).toContain('Cancel·la');
   });
 
+  it('names the Files place on a phone, with no path tooltip', async () => {
+    const phone = await render('en', { platform: 'ios' });
+    expect(phone).toContain('Files › On My iPhone › Manga Downloader');
+    expect(phone).not.toContain('/home/reader/Downloads');
+    expect(await render('en')).toContain('title="/home/reader/Downloads"');
+  });
+
   it('translates the refused download', async () => {
     expect(await render('es', {}, 'disco lleno')).toContain('No se puede descargar: disco lleno');
   });

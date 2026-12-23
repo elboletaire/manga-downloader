@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/core"
 	"github.com/elboletaire/manga-downloader/pagecheck"
 )
@@ -137,6 +138,8 @@ var sharedMessages = []struct {
 	{core.ErrExists, "job.reason.exists"},
 	{core.ErrNoPages, "job.reason.noPages"},
 	{core.ErrChecksUnsolved, "job.reason.checksUnsolved"},
+	// a chapter that needs the browser, on a phone: the same text as a listing's
+	{browser.ErrMobileNoBrowser, "errors.mobileBrowser"},
 }
 
 // messageOf is the message of err when the window translates it, nil otherwise

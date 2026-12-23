@@ -567,6 +567,7 @@ export function EntryOptions({ library, entry, keys, updating, writing, writes, 
           <div className={ofieldClass(own('jpegQuality'))} data-field="jpegQuality">
             <TextField
               label={t('options.pages.quality.label')}
+              inputMode="numeric"
               value={own('jpegQuality') ? String(entry.values.jpegQuality) : ''}
               placeholder={String(defaults.jpegQuality)}
               mono

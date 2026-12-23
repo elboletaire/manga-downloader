@@ -16,7 +16,13 @@ import {
   pressedClear,
   typedInList,
   withoutEntry,
+  tapRemoves,
+  DOUBLE_TAP_MS,
   UNLOCK_PX,
+  TAP_PX,
+  QUIET_MS,
+  historyRoom,
+  MIN_ROOM_PX,
   type ListModel,
 } from './historyModel';
 import type { HistoryItem } from './types';
@@ -191,6 +197,22 @@ describe('removing', () => {
   });
 });
 
+describe("a finger's ×", () => {
+  it('drops a tap too soon after a removal', () => {
+    expect(tapRemoves(-Infinity, 0)).toBe(true);
+    expect(tapRemoves(1000, 1000 + DOUBLE_TAP_MS - 1)).toBe(false);
+    expect(tapRemoves(1000, 1000 + DOUBLE_TAP_MS)).toBe(true);
+  });
+
+  it('leaves no row active, with or without a place', () => {
+    const filtered = typedInList(opened(), 'e');
+    expect(filtered.active).toBe(0);
+    for (const click of [{ x: 1, y: 1, since: 0 }, undefined]) {
+      expect(withoutEntry(filtered, 'e', items[0].url, click, true).active).toBe(-1);
+    }
+  });
+});
+
 describe('Clear history', () => {
   it('takes two presses', () => {
     const first = pressedClear({ ...opened(), active: 3 });
@@ -284,5 +306,82 @@ describe('latestOnly', () => {
     expect([first(), second()]).toEqual([false, true]);
     reads.cancel();
     expect(second()).toBe(false);
+  });
+});
+
+describe('Clear history under a finger', () => {
+  const list = openList(
+    [
+      { title: 'A', url: 'https://example.com/a', date: '' },
+      { title: 'B', url: 'https://example.com/b', date: '' },
+    ],
+    null,
+    '',
+  );
+  const tap = { x: 300, y: 200, reach: TAP_PX };
+  const removed = withoutEntry(list, '', 'https://example.com/b', tap);
+
+  it('ignores a tap on the spot of the removal, as far off as a finger lands', () => {
+    expect(clickedClear(removed, { x: 300, y: 200 }).model).toBe(removed);
+    expect(clickedClear(removed, { x: 300 - (TAP_PX - 1), y: 200 }).model).toBe(removed);
+  });
+
+  it('takes a tap TAP_PX away inside the quiet wait', () => {
+    const waiting = withoutEntry(list, '', 'https://example.com/b', { ...tap, since: 0 });
+    expect(clickedClear(waiting, { x: 300 - TAP_PX, y: 200 }, QUIET_MS - 1).model.armed).toBe(true);
+  });
+
+  it('takes a tap away from it, then the next one clears', () => {
+    const armed = clickedClear(removed, { x: 180, y: 200 });
+    expect(armed.model.armed).toBe(true);
+    expect(clickedClear(armed.model, { x: 180, y: 200 }).cleared).toBe(true);
+  });
+});
+
+describe('historyRoom', () => {
+  it('leaves out the foot and a gap under it', () => {
+    expect(historyRoom(800, 200, 44)).toBe(544);
+  });
+
+  it('never goes under two and a half rows', () => {
+    expect(historyRoom(300, 200, 44)).toBe(MIN_ROOM_PX);
+  });
+});
+
+describe("a finger's run of × taps going on over Clear history", () => {
+  const items = [1, 2, 3, 4, 5].map((n) => ({ title: `${n}`, url: `https://example.com/${n}`, date: '' }));
+  const spot = { x: 300, y: 200 };
+
+  /** The bottom × tapped every 650 ms: it removes while a row is there, then lands on Clear */
+  const run = (taps: number) => {
+    let model = openList(items, null, '');
+    let now = 0;
+    for (let i = 0; i < taps; i++) {
+      now = i * 650;
+      if (i < 4) model = withoutEntry(model, '', model.items.at(-1)!.url, { ...spot, reach: TAP_PX, since: now });
+      else model = clickedClear(model, spot, now).model;
+      expect(model.armed).toBe(false);
+    }
+    return { model, now };
+  };
+
+  it('never arms it', () => {
+    expect(run(20).model.items).toHaveLength(1);
+  });
+
+  it('arms it with a tap after a pause, and clears with the next', () => {
+    const { model, now } = run(8);
+    expect(clickedClear(model, spot, now + QUIET_MS - 1).model.armed).toBe(false);
+    const armed = clickedClear(model, spot, now + QUIET_MS);
+    expect(armed.model.armed).toBe(true);
+    expect(clickedClear(armed.model, spot, now + QUIET_MS + 600).cleared).toBe(true);
+  });
+
+  it("restarts the quiet period with a run's later clicks, which press nothing", () => {
+    const { model, now } = run(5);
+    const later = clickedClear(model, spot, now + 200, false).model;
+    expect(later.lock?.since).toBe(now + 200);
+    expect(clickedClear(later, spot, now + QUIET_MS).model.armed).toBe(false);
+    expect(clickedClear(model, { x: 100, y: 200 }, now + 200, false).model.armed).toBe(false);
   });
 });

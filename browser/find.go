@@ -52,6 +52,10 @@ func pathCandidate(name string) browserCandidate {
 // findBrowser returns the path of the browser to launch: the override from
 // MANGA_DOWNLOADER_BROWSER, else the first candidate found, else ErrNoBrowser
 func findBrowser(host browserHost) (string, error) {
+	// a phone or tablet has no browser the app can drive, whatever the override says
+	if host.goos == "android" || host.goos == "ios" {
+		return "", ErrMobileNoBrowser
+	}
 	if override := host.getenv(browserOverrideEnv); override != "" {
 		// like a shell: a bare name (e.g. "brave") is a command on PATH, anything
 		// with a path separator is a file path

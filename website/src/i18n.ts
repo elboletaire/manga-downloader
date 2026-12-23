@@ -10,6 +10,8 @@ export interface DownloadStrings {
   latest: string
   /** Contains {{tag}}. */
   desktopApp: string
+  /** Contains {{tag}}. */
+  androidApp: string
 }
 
 export interface RuntimeStrings {
@@ -27,6 +29,7 @@ export const EN_RUNTIME: RuntimeStrings = {
     forOS: 'Download for {{os}}',
     latest: 'Latest release on GitHub',
     desktopApp: 'Desktop app {{tag}}',
+    androidApp: 'Android app {{tag}}',
   },
   copy: { label: 'Copy command', done: 'Copied' },
   sites: {

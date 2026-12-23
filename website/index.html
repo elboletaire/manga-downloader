@@ -56,7 +56,7 @@
         ],
         %SOFTWARE_VERSION%
         "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "Windows, macOS, Linux",
+        "operatingSystem": "Windows, macOS, Linux, Android, iOS",
         "downloadUrl": "https://github.com/elboletaire/manga-downloader/releases/latest",
         "softwareHelp": "https://github.com/elboletaire/manga-downloader#readme",
         "license": "https://www.gnu.org/licenses/agpl-3.0.html",
@@ -332,6 +332,26 @@
                 </picture>
               </figure>
             </article>
+
+            <article class="showcase-item" id="mobile">
+              <div class="showcase-copy">
+                <div class="showcase-tag"><span class="tag">{{t:mobile.newTag}}</span></div>
+                <h3>{{t:mobile.title}}</h3>
+                <p>{{t:mobile.text}}</p>
+                <h3>{{t:mobile.getTitle}}</h3>
+                <p>{{t:mobile.getText}}</p>
+              </div>
+              <figure class="shot shot-phones">
+                <picture>
+                  <source type="image/webp" media="(prefers-color-scheme: dark)" srcset="/src/assets/screenshots/mobile-dark-600.webp 600w, /src/assets/screenshots/mobile-dark-1000.webp 1000w"
+                          sizes="(min-width: 821px) 45vw, 92vw" />
+                  <source type="image/webp" srcset="/src/assets/screenshots/mobile-light-600.webp 600w, /src/assets/screenshots/mobile-light-1000.webp 1000w"
+                          sizes="(min-width: 821px) 45vw, 92vw" />
+                  <img src="/src/assets/screenshots/mobile-light-1000.webp" srcset="/src/assets/screenshots/mobile-light-600.webp 600w, /src/assets/screenshots/mobile-light-1000.webp 1000w"
+                       sizes="(min-width: 821px) 45vw, 92vw" width="1000" height="1040" alt="{{a:mobile.alt}}" loading="lazy" />
+                </picture>
+              </figure>
+            </article>
           </div>
 
           <!-- All downloads. Links point at the releases page; with JS they're
@@ -389,6 +409,33 @@
                   <li><a href="https://github.com/elboletaire/manga-downloader/releases/latest" data-asset="linux-arm64.tar.gz">ARM64</a></li>
                   <li><a href="https://github.com/elboletaire/manga-downloader/releases/latest" data-asset="linux-386.tar.gz">{{t:downloads.bit32}}</a></li>
                 </ul>
+              </section>
+              <section class="platform" aria-labelledby="dl-android">
+                <h4 id="dl-android">Android</h4>
+                <!-- stats:android -->
+                <p class="platform-kind">{{t:downloads.androidKind}}</p>
+                <ul>
+                  <li><a href="https://github.com/elboletaire/manga-downloader/releases/latest" data-asset="android-arm64.apk">ARM64</a></li>
+                </ul>
+                <p class="platform-kind">{{t:downloads.androidX64Kind}}</p>
+                <ul>
+                  <li><a href="https://github.com/elboletaire/manga-downloader/releases/latest" data-asset="android-x86_64.apk">x64</a></li>
+                </ul>
+                <p class="platform-note">{{t:downloads.obtainium}}</p>
+              </section>
+              <section class="platform" aria-labelledby="dl-ios">
+                <h4 id="dl-ios">iOS</h4>
+                <!-- stats:ios -->
+                <p class="platform-kind">{{t:downloads.iosKind}}</p>
+                <ul>
+                  <li><a href="https://github.com/elboletaire/manga-downloader/releases/latest" data-asset="ios.ipa">IPA</a></li>
+                </ul>
+                <p class="platform-kind">{{t:downloads.iosSourceKind}}</p>
+                <ul>
+                  <li><a href="altstore-classic://source?url=%ALTSTORE_SOURCE_ENCODED%">AltStore Classic</a></li>
+                  <li><a href="sidestore://source?url=%ALTSTORE_SOURCE_ENCODED%">SideStore</a></li>
+                </ul>
+                <p class="platform-note">{{t:downloads.iosSource}}</p>
               </section>
             </div>
             <p class="downloads-foot">{{t:downloads.foot}}</p>
@@ -727,6 +774,18 @@ series:
             <details id="faq-data">
               <summary><span>{{t:faq.dataQ}}</span></summary>
               <p>{{t:faq.dataA}}</p>
+            </details>
+            <details id="faq-official">
+              <summary><span>{{t:faq.officialQ}}</span></summary>
+              <p>{{t:faq.officialA}}</p>
+            </details>
+            <details id="faq-ios">
+              <summary><span>{{t:faq.iosQ}}</span></summary>
+              <p>{{t:faq.iosA}}</p>
+            </details>
+            <details id="faq-verify">
+              <summary><span>{{t:faq.verifyQ}}</span></summary>
+              <p>{{t:faq.verifyA}}</p>
             </details>
           </div>
         </div>

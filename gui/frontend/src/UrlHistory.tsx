@@ -7,6 +7,7 @@ import {
   closedText,
   firstClick,
   highlight,
+  historyRoom,
   historyStep,
   latestOnly,
   listView,
@@ -14,15 +15,18 @@ import {
   pointerOnClear,
   pointerOnRow,
   pressedClear,
+  tapRemoves,
   typedInList,
   withoutEntry,
   isLinkText,
+  TAP_PX,
   type ListModel,
   type Point,
 } from './historyModel';
 import { T, useI18n } from './i18n/react';
 import { ChevronIcon } from './icons';
 import { isMac } from './settingsShortcut';
+import { useBackClosesSheet } from './sheetHistory';
 import type { HistoryItem } from './types';
 
 export const URL_HISTORY_ID = 'url-history';
@@ -44,6 +48,8 @@ export interface HistoryStore {
 
 export interface UrlHistory {
   open: boolean;
+  /** A phone or a tablet: touch rows, no hint, no focus taken */
+  mobile: boolean;
   /** No series is left, as opposed to none matching what was typed */
   empty: boolean;
   /** The history can't be read */
@@ -70,10 +76,11 @@ export interface UrlHistory {
   /** The field's keys; true when the list took the key */
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => boolean;
   pick: (item: HistoryItem) => void;
-  /** at is where the pointer clicked, absent for the keys */
-  remove: (item: HistoryItem, at?: Point) => void;
+  /** at is where the pointer clicked, absent for the keys; tapped is when the × was, absent for the keys */
+  remove: (item: HistoryItem, at?: Point, tapped?: number) => void;
   pressClear: () => void;
-  clickClear: (at: Point) => void;
+  /** first is false for a later click of a run (see firstClick) */
+  clickClear: (at: Point, now: number, first: boolean) => void;
   /** The pointer is over the row at index */
   hover: (index: number, at: Point) => void;
   overClear: (at: Point) => void;
@@ -86,6 +93,7 @@ interface Box {
   set: (value: string | null) => void;
   input: RefObject<HTMLInputElement | null>;
   busy: boolean;
+  mobile: boolean;
   onOpen: () => void;
   /** The list closed and left this text in the box */
   onDismiss: (text: string) => void;
@@ -97,6 +105,7 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
   const [model, setModel] = useState<ListModel | null>(null);
   const [said, setSaid] = useState('');
   const [reads] = useState(latestOnly);
+  const removedAt = useRef(-Infinity);
   // for the callbacks that outlive the render that made them
   const latest = useRef({ model, box });
   latest.current = { model, box };
@@ -106,16 +115,18 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     const field = box.input.current;
     if (box.busy || field === null) return;
     box.onOpen();
-    const word = box.text.trim() !== '' && !isLinkText(box.text);
-    // the arrow button gets the field the focus, for the keys to work; a link is
-    // selected so typing replaces it, a word keeps the caret after it
-    field.focus();
-    if (word) {
-      const value = field.value;
-      field.value = '';
-      field.value = value;
-    } else {
-      field.select();
+    // a phone's arrow leaves the focus alone, so no keyboard covers the list
+    if (!box.mobile) {
+      // the field gets the focus, for the keys to work; a link is selected so
+      // typing replaces it, a word keeps the caret after it
+      field.focus();
+      if (box.text.trim() !== '' && !isLinkText(box.text)) {
+        const value = field.value;
+        field.value = '';
+        field.value = value;
+      } else {
+        field.select();
+      }
     }
     const current = reads.start();
     const opened = (items: HistoryItem[] | null) => {
@@ -156,6 +167,9 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     return () => document.removeEventListener('pointerdown', press, true);
   }, [open]);
 
+  // Android's Back closes the list, as it does a sheet
+  useBackClosesSheet(box.mobile && open, leave);
+
   // a disarmed Clear history forgets what it said, so arming again is read again
   const move = (next: ListModel) => {
     if (model?.armed && !next.armed) setSaid('');
@@ -175,16 +189,26 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     shut();
     box.onPick(item.url);
   };
-  const remove = (item: HistoryItem, at?: Point) => {
+  const remove = (item: HistoryItem, at?: Point, tapped?: number) => {
     if (model === null) return;
-    setModel(withoutEntry(model, box.text, item.url, at));
+    const touched = box.mobile && tapped !== undefined;
+    if (touched) {
+      if (!tapRemoves(removedAt.current, tapped)) return;
+      removedAt.current = tapped;
+    }
+    const click = at && touched ? { ...at, reach: TAP_PX, since: tapped } : at;
+    setModel(withoutEntry(model, box.text, item.url, click, touched));
     setSaid(t('source.history.removed', { name: item.title || item.url }));
     store.remove(item.url).catch(reread);
   };
   const clear = (press: (from: ListModel) => ReturnType<typeof pressedClear>) => {
     if (model === null) return;
     const next = press({ ...model, active: view.clearAt, scroll: false });
-    if (next.model.armed === model.armed && !next.cleared) return;
+    if (next.model.armed === model.armed && !next.cleared) {
+      // a locked tap changes nothing but the lock
+      if (next.model.lock !== model.lock) setModel({ ...model, lock: next.model.lock });
+      return;
+    }
     setModel(next.model);
     setSaid(next.cleared ? t('source.history.cleared') : t('source.history.clearConfirm'));
     if (next.cleared) store.clear().catch(reread);
@@ -196,6 +220,7 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
 
   return {
     open,
+    mobile: box.mobile,
     empty: model !== null && model.items.length === 0,
     broken: model?.broken ?? false,
     shown: view.shown,
@@ -243,7 +268,7 @@ export function useUrlHistory(store: HistoryStore, box: Box): UrlHistory {
     pick,
     remove,
     pressClear,
-    clickClear: (at) => clear((from) => clickedClear(from, at)),
+    clickClear: (at, now, first) => clear((from) => clickedClear(from, at, now, first)),
     hover: (index, at) => {
       if (model === null) return;
       const next = pointerOnRow(model, box.text, index, at);
@@ -287,16 +312,20 @@ export function historyDate(date: string, lang: string): string {
 /** The list under the URL box, while it's open */
 export function UrlHistoryList({ history }: { history: UrlHistory }) {
   const { t, lang } = useI18n();
+  const root = useRef<HTMLDivElement>(null);
+  useHistoryRoom(root, history.mobile && history.open, `${history.shown.length} ${history.clear.shown}`);
   useEffect(() => {
     if (history.open && history.scroll && history.active >= 0) {
       document.getElementById(`${URL_HISTORY_ID}-${history.active}`)?.scrollIntoView({ block: 'nearest' });
     }
   }, [history.open, history.scroll, history.active, history.shown.length]);
   if (!history.open) return null;
-  const { clear } = history;
-  return (
+  const { clear, mobile } = history;
+  const hint = !mobile && history.shown.length > 0;
+  const list = (
     // a press in the list keeps the focus in the field
     <div
+      ref={root}
       id={URL_HISTORY_ID}
       className="url-history"
       role="listbox"
@@ -309,44 +338,68 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
         </p>
       ) : (
           <ul role="presentation">
-            {history.shown.map((item, i) => (
-              <li
-                key={item.url}
-                id={`${URL_HISTORY_ID}-${i}`}
-                role="option"
-                aria-selected={i === history.active}
-                className={`url-history-item${i === history.active ? ' active' : ''}`}
-                // not mouseenter: a list scrolling under a still pointer changes nothing
-                onPointerMove={(e) => history.hover(i, { x: e.clientX, y: e.clientY })}
-                // a double-click on the row above's × can land here once it moved up
-                onClick={(e) => {
-                  if (firstClick(e)) history.pick(item);
-                }}
-              >
-                <span className="url-history-title">{item.title || item.url}</span>
-                <span className="url-history-date muted small">{historyDate(item.date, lang)}</span>
-                {item.title !== '' && <span className="url-history-url muted small">{item.url}</span>}
-                {/* hidden from readers, which get Shift+Del: an option's buttons aren't exposed */}
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  className="url-history-remove"
-                  title={t('source.history.removeTitle')}
+            {history.shown.map((item, i) => {
+              const option = {
+                id: `${URL_HISTORY_ID}-${i}`,
+                role: 'option',
+                'aria-selected': i === history.active,
+              };
+              const text = (
+                <>
+                  <span className="url-history-title">{item.title || item.url}</span>
+                  <span className="url-history-date muted small">{historyDate(item.date, lang)}</span>
+                  {item.title !== '' && <span className="url-history-url muted small">{item.url}</span>}
+                </>
+              );
+              return (
+                <li
+                  key={item.url}
+                  // a phone's screen reader has no Shift+Del, so there the × sits beside the option, not inside it
+                  {...(mobile ? { role: 'presentation' } : option)}
+                  className={`url-history-item${i === history.active ? ' active' : ''}`}
+                  // not mouseenter: a list scrolling under a still pointer changes nothing.
+                  // A finger only highlights by tapping, or scrolling the list would
+                  onPointerMove={(e) => {
+                    if (e.pointerType !== 'touch') history.hover(i, { x: e.clientX, y: e.clientY });
+                  }}
+                  // a double-click on the row above's × can land here once it moved up
                   onClick={(e) => {
-                    e.stopPropagation();
-                    if (firstClick(e)) history.remove(item, { x: e.clientX, y: e.clientY });
+                    if (firstClick(e)) history.pick(item);
                   }}
                 >
-                  ×
-                </button>
-              </li>
-            ))}
+                  {mobile ? (
+                    <div {...option} className="url-history-text">
+                      {text}
+                    </div>
+                  ) : (
+                    text
+                  )}
+                  {/* hidden from desktop readers, which get Shift+Del: an option's buttons aren't exposed */}
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-hidden={mobile ? undefined : true}
+                    aria-label={mobile ? t('source.history.removeLabel', { name: item.title || item.url }) : undefined}
+                    className="url-history-remove"
+                    title={t('source.history.removeTitle')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      // a screen reader's click has no place (detail 0), so it locks nothing
+                      // a finger's run of taps counts each one (remove drops a double tap by time)
+                      if (!mobile && !firstClick(e)) return;
+                      history.remove(item, e.detail === 0 ? undefined : { x: e.clientX, y: e.clientY }, e.timeStamp);
+                    }}
+                  >
+                    ×
+                  </button>
+                </li>
+              );
+            })}
           </ul>
       )}
-      {(history.shown.length > 0 || clear.shown) && (
+      {(hint || clear.shown) && (
           <div className={`url-history-foot${clear.armed ? ' armed' : ''}`} role="presentation">
-            {history.shown.length > 0 && (
+            {hint && (
               <span id={HINT_ID} className="url-history-hint">
                 {isMac() ? <T k="source.history.removeHintMac" /> : <T k="source.history.removeHint" />}
               </span>
@@ -357,10 +410,15 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
                 role="option"
                 aria-selected={clear.active}
                 className={`url-history-clear${clear.active ? ' active' : ''}${clear.armed ? ' armed' : ''}`}
-                onPointerMove={(e) => history.overClear({ x: e.clientX, y: e.clientY })}
-                // a double-click must not be both presses
+                onPointerMove={(e) => {
+                  if (e.pointerType !== 'touch') history.overClear({ x: e.clientX, y: e.clientY });
+                }}
+                // a double-click must not be both presses; a screen reader's click has no place to lock out
                 onClick={(e) => {
-                  if (firstClick(e)) history.clickClear({ x: e.clientX, y: e.clientY });
+                  if (e.detail === 0) history.pressClear();
+                  // a finger's later taps still hold the lock
+                  else if (mobile || firstClick(e))
+                    history.clickClear({ x: e.clientX, y: e.clientY }, e.timeStamp, firstClick(e));
                 }}
               >
                 {clear.armed ? t('source.history.clearConfirm') : t('source.history.clear')}
@@ -370,4 +428,58 @@ export function UrlHistoryList({ history }: { history: UrlHistory }) {
       )}
     </div>
   );
+  if (!mobile) return list;
+  return (
+    <>
+      {/* takes the tap outside, so it closes the list and presses nothing under it */}
+      <div className="url-history-backdrop" aria-hidden="true" onClick={history.leave} />
+      {list}
+    </>
+  );
+}
+
+/** Keeps --history-room to what's left between a phone's list and the keyboard or the Log bar */
+function useHistoryRoom(root: RefObject<HTMLDivElement | null>, on: boolean, rows: string): void {
+  useEffect(() => {
+    const list = root.current;
+    if (!on || list === null) return;
+    const viewport = window.visualViewport;
+    const bar = [...document.querySelectorAll<HTMLElement>('.statusbar')].find((el) => el.offsetHeight > 0);
+    // over a keyboard the start view brings the box to the top, so what's typed stays in view.
+    // iOS only, as App.tsx sets data-keyboard nowhere else
+    const startBox = list.closest('.source.simple')?.querySelector('.url-box');
+    // fitted as the keyboard comes up or grows: App.tsx pins the window on every viewport scroll, and
+    // measuring the scrolled view again would shrink the rows
+    let fitted = Infinity;
+    const fit = () => {
+      const typing = document.documentElement.hasAttribute('data-keyboard') ? startBox : null;
+      const height = viewport?.height ?? 0;
+      if (!typing) fitted = Infinity;
+      else if (height >= fitted) return;
+      else {
+        fitted = height;
+        // at its full height there's the most to scroll by
+        list.style.removeProperty('--history-room');
+        typing.scrollIntoView({ block: 'start' });
+      }
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const limit = Math.min(bottom, bar ? bar.getBoundingClientRect().top : bottom);
+      const foot = list.querySelector<HTMLElement>('.url-history-foot')?.offsetHeight ?? 0;
+      list.style.setProperty('--history-room', `${historyRoom(limit, list.getBoundingClientRect().top, foot)}px`);
+      if (!typing) list.scrollIntoView({ block: 'nearest' });
+    };
+    fit();
+    // Android's keyboard only grows the bar's padding, which no viewport event tells
+    const observer = bar === undefined ? undefined : new ResizeObserver(fit);
+    if (bar !== undefined) observer?.observe(bar, { box: 'border-box' });
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
+    window.addEventListener('resize', fit);
+    return () => {
+      observer?.disconnect();
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
+      window.removeEventListener('resize', fit);
+    };
+  }, [on, rows]);
 }

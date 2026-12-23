@@ -1,5 +1,5 @@
 diff --git a/gui/main.go b/gui/main.go
-index eedc7871..ebc680b2 100644
+index 0e2b1e17..9585e1f4 100644
 --- a/gui/main.go
 +++ b/gui/main.go
 @@ -8,6 +8,8 @@ package main
@@ -11,10 +11,10 @@ index eedc7871..ebc680b2 100644
  
  	"github.com/elboletaire/manga-downloader/browser"
  	"github.com/elboletaire/manga-downloader/library"
-@@ -62,15 +64,23 @@ func main() {
- 		Linux: application.LinuxOptions{ProgramName: "manga-downloader-gui"},
- 	})
- 	installMenu(wapp)
+@@ -72,15 +74,23 @@ func main() {
+ 	if nativeShared != nil {
+ 		nativeShared(app.receiveShared)
+ 	}
 +	// v3 opens the content 1 pt smaller than asked, so +1 keeps SHOT_W/SHOT_H the content size
  	window := wapp.Window.NewWithOptions(application.WebviewWindowOptions{
  		Title:            "Manga Downloader",
@@ -40,7 +40,7 @@ index eedc7871..ebc680b2 100644
  	})
  	// set before Run, so the page's first calls find them in place
  	app.quit = wapp.Quit
-@@ -124,3 +134,30 @@ func versionString() string {
+@@ -144,3 +154,30 @@ func versionString() string {
  
  	return Version
  }

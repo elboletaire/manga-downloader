@@ -2,6 +2,7 @@
   "url": {
     "label": "URL de la sèrie",
     "placeholder": "Enganxa l'enllaç d'una sèrie o d'un dels seus capítols",
+    "placeholderShort": "Enllaç de la sèrie",
     "clear": "Esborra",
     "clearLabel": "Esborra l'URL",
     "paste": "Enganxa",
@@ -30,6 +31,7 @@
     "unreadable": "No es pot llegir l'historial.",
     "empty": "Encara no hi ha sèries anteriors. Les que carreguis apareixeran aquí.",
     "removeTitle": "Treu de l'historial",
+    "removeLabel": "Treu {{name}}",
     "removeHint": "<kbd>Majús</kbd>+<kbd>Supr</kbd> treu la sèrie ressaltada",
     "removeHintMac": "<kbd>fn</kbd>+<kbd>Majús</kbd>+<kbd>Esborrar</kbd> la treu",
     "clear": "Esborra l'historial",

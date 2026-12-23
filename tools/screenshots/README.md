@@ -115,6 +115,42 @@ do in English, which holds only while the window size is fixed. The Language
 select that `shot-select.sh` clicks is positioned the same way, so check its
 03 shot too.
 
+## Phone picture
+
+`21-mobile` in the README and `docs/app.md`, and `mobile` on the website, is one
+picture of two phones: an iPhone-like one with the chapter list
+(`platform=ios&scenario=loaded`) and an Android-like one with a finished run
+(`platform=android&scenario=done&chapters=12`). `mobile/capture.mjs` takes it with headless
+Chrome, from the frontend's mock in a browser: no window, no ImageMagick and no
+npm dependency, so the screen can be locked.
+
+```bash
+cd gui/frontend && pnpm install && cd ../..
+SHOT_LANG=all CHROME="<Chrome binary>" node tools/screenshots/mobile/capture.mjs --install
+```
+
+`CHROME` is Chrome's binary (inside its `.app` on macOS), and `SHOT_LANG` works
+as below. The script starts `vite` in `gui/frontend` on port 5199 and stops it
+at the end; `--url URL` uses a server already running instead. It writes each
+screen as a lossless PNG to `out/mobile/<lang>/mobile-{ios,android}-{light,dark}.png`
+and the composed `mobile-{light,dark}.png` next to them (`--out DIR` for another
+place). `--install` also writes English's `21-mobile-{light,dark}.webp` to
+`assets/screenshots/` (1600 px wide) and every language's
+`mobile-{light,dark}-{1000,600}.webp` to the website's `src/assets/screenshots/`.
+Two runs give the same bytes.
+
+`capture-all.sh` empties `out/`, so run this after it when retaking both.
+
+- **The frames** are `mobile/frame.html`: plain shapes drawn in CSS, with the
+  status bar, camera and gesture bar on top of each capture. A phone's screen
+  size is set there (`--w`, `--h`) and in `PHONES` in `capture.mjs`; keep the two
+  in step.
+- **The system bars' space**: on a real phone native code sets `--inset-top` and
+  `--inset-bottom`, which the app pads for. The script sets them from `top` and
+  `bottom` in `PHONES`, to the heights `frame.html` draws its bars at.
+- **The version** in the app's log bar is `RELEASE_VERSION_SHOT`, as in the desktop
+  shots.
+
 The individual steps are the ones used for #248; `capture-all.sh` puts them
 together, and retook every shot end to end for #245.
 
