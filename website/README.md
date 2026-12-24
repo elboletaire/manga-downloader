@@ -53,6 +53,12 @@ pnpm preview   # serve dist/
   has to match the IPA, or AltStore refuses it. `REQUIRE_RELEASES=1` fails the build when
   the releases can't be fetched; `pages.yaml` sets it, so the site never goes out without
   its source.
+  The same build also writes `altstore-pal.json`, the AltStore PAL source: one app with a
+  `marketplaceID`, listing the published releases whose notarized package (ADP) is complete:
+  `manifest.json`, `signature`, and a `<publicId>.ipa` asset for every variant and delta the
+  manifest lists, with at least one variant, matching its tag. PAL and Classic
+  refuse each other's file, so the two stay apart. `PAL_SOURCE_REPO=owner/name` builds only
+  that file from another repository's releases, for the rehearsal.
 - **Latest release**: the build also embeds the latest GitHub release (skipping
   drafts and pre-releases) so the download button works even when the browser's
   API request hits the rate limit. The browser fetches it again to show a newer

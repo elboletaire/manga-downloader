@@ -1,4 +1,4 @@
-import type { Release as PageRelease } from '../src/release.ts'
+import { REPO, type Release as PageRelease } from '../src/release.ts'
 
 export type OSKey = 'windows' | 'macos' | 'linux' | 'android' | 'ios'
 
@@ -53,7 +53,8 @@ export function assetOS(name: string): OSKey | null {
   if (name.includes('-android-')) {
     return 'android'
   }
-  if (name.includes('-ios-')) {
+  // An ADP's IPA is named by Apple (a UUID), so only the extension marks it.
+  if (name.includes('-ios-') || name.endsWith('.ipa')) {
     return 'ios'
   }
   return null
@@ -159,7 +160,7 @@ export async function fetchStats(fetchFn: typeof fetch = fetch): Promise<Stats |
   }
 
   try {
-    const releases = await fetchAllReleases(fetchFn)
+    const releases = await fetchReleases(REPO, fetchFn)
     const { total, byOS } = sumDownloads(releases)
     const dockerPulls = await fetchDockerPulls(fetchFn)
     const latest = latestRelease(releases)
@@ -172,12 +173,13 @@ export async function fetchStats(fetchFn: typeof fetch = fetch): Promise<Stats |
   }
 }
 
-async function fetchAllReleases(fetchFn: typeof fetch): Promise<Release[]> {
+/** Every release of a GitHub repository, newest first, from its public API. */
+export async function fetchReleases(repo: string, fetchFn: typeof fetch = fetch): Promise<Release[]> {
   const releases: Release[] = []
   let page = 1
 
   while (true) {
-    const url = `https://api.github.com/repos/elboletaire/manga-downloader/releases?per_page=100&page=${page}`
+    const url = `https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`
     const headers: Record<string, string> = {
       Accept: 'application/vnd.github+json',
       'User-Agent': 'manga-downloader-website',

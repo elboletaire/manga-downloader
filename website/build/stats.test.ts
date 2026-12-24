@@ -48,6 +48,12 @@ describe('assetOS', () => {
     expect(assetOS('manga-downloader-ios-v1.14.0.ipa')).toBe('ios')
   })
 
+  it('counts the IPA of a notarized package as iOS, and its manifest and signature as nothing', () => {
+    expect(assetOS('6F1C2B3A-0000-4000-8000-000000000001.ipa')).toBe('ios')
+    expect(assetOS('manifest.json')).toBeNull()
+    expect(assetOS('signature')).toBeNull()
+  })
+
   it('returns null for unrecognized names', () => {
     expect(assetOS('unknown-file.txt')).toBeNull()
     expect(assetOS('CHANGELOG.md')).toBeNull()
