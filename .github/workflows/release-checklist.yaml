@@ -62,16 +62,6 @@ jobs:
           exit 0
         fi
 
-        # older checklists are replaced: AltStore PAL can skip versions, so only the newest one counts
-        older=$(gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" \
-          | jq -s -r 'add
-            | map(select(.pull_request == null and .user.login == "github-actions[bot]"
-              and (.title | test("^Release v[0-9]+\\.[0-9]+\\.[0-9]+: manual steps$"))))
-            | .[].number')
-        for number in $older; do
-          gh issue close "$number" --comment "Replaced by the checklist for $TAG: AltStore PAL can skip versions, so only the newest release's checklist is kept."
-        done
-
         # one function per section, so another (signing approvals) is a few lines
         altstore_pal() {
           cat <<'EOF'
@@ -93,3 +83,16 @@ jobs:
         } > "$body"
 
         gh issue create --title "$title" --body-file "$body" --assignee "$OWNER"
+
+        # AltStore PAL can skip versions, so the lists of the releases before this one are closed,
+        # after the new one is open: a failure must not leave the owner with none
+        gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" \
+          | jq -s -r 'add
+            | map(select(.pull_request == null and .user.login == "github-actions[bot]"))
+            | .[] | . as $issue | .title
+            | capture("^Release (?<tag>v[0-9]+\\.[0-9]+\\.[0-9]+): manual steps$")
+            | "\($issue.number) \(.tag)"' \
+          | while read -r number tag; do
+            [ "$tag" != "$TAG" ] && [ "$(printf '%s\n' "$tag" "$TAG" | sort -V | head -n1)" = "$tag" ] || continue
+            gh issue close "$number" --comment "Replaced by the checklist for $TAG: AltStore PAL can skip versions." </dev/null
+          done
