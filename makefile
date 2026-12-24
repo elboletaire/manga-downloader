@@ -1012,7 +1012,7 @@ grabber/readhunters:
 grabber/rubycomics:
 	go run . https://rubycomics.net/manga/love-by-mistake/ 1
 grabber/deatte5:
-	go run . https://www.deatte5.com/manga/deatte_5_byou_de_battle/ 242
+	go run . https://www.deatte5.com/manga/deatte_5_byou_de_battle/ 240
 grabber/frieren:
 	go run . https://ww5.frieren.online/manga/sousou-no-frieren/ 147
 # a Madara site whose reader encrypts the page list (wp-manga-chapter-images-protection)
@@ -1071,10 +1071,10 @@ grabber/3asq:
 grabber/animeallstar30:
 	go run . https://animeallstar30.com/category/one-piece-espanol/ 1195
 
-# Blogger, matched by its markup: a series is the blog's search for its title
-# (the posts carry no label per series). Two chapters a few behind the newest.
+# WordPress category like animeallstar30, with lazy-loaded pages (FIFU); a
+# chapter a few behind the newest, which may still be a teaser
 grabber/animeallstar1:
-	go run . "https://www.animeallstar1.com/search?q=One+Piece" 1188-1189
+	go run . https://animeallstar1.com/category/one-piece/ 1201
 
 # WordPress category clones of animeallstar30 (plain HTTP): a chapter post
 # resolves to its series, so the URL is a post a few behind the newest.
@@ -1090,7 +1090,7 @@ grabber/jujutsukaisenmanga:
 grabber/tvymanga3:
 	go run . https://tvymanga3.com/chainsaw-man-100/ 100
 
-# Blogger blog, series search by title as for animeallstar1
+# Blogger blog: a series is the blog's search for its title
 grabber/mangadelsiglotvmanga:
 	go run . "https://www.mangadelsiglotvmanga.com.mx/search?q=Kagurabachi" 130
 
@@ -2323,7 +2323,7 @@ grabber/komikzona:
 grabber/lectortaurus:
 	go run . https://lectortaurus.com/manga/regresion-del-tanque-clase-sss/ 4
 grabber/linkmanga:
-	go run . https://linkmanga.com/manga/ultimate-shut-in/ 50
+	go run . https://linkmanga.com/manga/ultimate-shut-in/ 100
 grabber/mangalc:
 	go run . https://manga-lc.net/manga/yandere-ka-to-omottara-motto-yabe-onna-datta/ 13
 grabber/mangakimi:

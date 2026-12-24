@@ -430,7 +430,7 @@ func wpHiddenImage(s *goquery.Selection) bool {
 // if the theme sets one, else the bv-img-url the Bv loader keeps inside its
 // base64 SVG placeholder (the placeholder's src is the only copy of it).
 func wpLazyURL(s *goquery.Selection) string {
-	for _, attr := range []string{"data-src", "data-lazy-src", "bv-img-url", "data-bv-img-url"} {
+	for _, attr := range []string{"data-src", "fifu-data-src", "data-lazy-src", "bv-img-url", "data-bv-img-url"} {
 		if v := strings.TrimSpace(s.AttrOr(attr, "")); v != "" {
 			return v
 		}

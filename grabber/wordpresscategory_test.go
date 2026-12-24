@@ -206,7 +206,7 @@ func TestWordPressCategoryElementorPageImages(t *testing.T) {
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(`
 		<div class="elementor-widget-theme-post-content">
 			<figure class="wp-block-image"><img data-lazyloaded="1" src="data:image/svg+xml;base64,PHN2Zz" data-src="https://cdn.test/01.jpg" width="727" height="1062"></figure>
-			<figure class="wp-block-image"><img data-lazyloaded="1" src="data:image/svg+xml;base64,PHN2Zz" data-src="https://cdn.test/02.jpg" width="727" height="1062"></figure>
+			<figure class="wp-block-image"><img src="data:image/gif;base64,R0lGOD" fifu-data-src="https://cdn.test/02.jpg" width="727" height="1062"></figure>
 		</div>`))
 	if err != nil {
 		t.Fatal(err)

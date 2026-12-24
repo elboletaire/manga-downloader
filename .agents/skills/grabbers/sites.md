@@ -20,6 +20,10 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
 - **taiyo.moe** (Nov 2026): the whole site 307s to a sign-in page.
 - **mangadelsiglotvmanga.com.mx** (Nov 2026): the Blogger domain no longer maps to a blog, so there is no reader to scrape.
 - **hentaivn** (Nov 2026): hentaivn.show 530s, and hentaivn.top is now a redirect page to hentaivnreal.com, a different platform and a new site to probe later.
+- **animeallstar1.com** (Dec 2026): moved from Blogger to WordPress on the same domain, read by `WordPressCategory`; a series is `/category/{slug}/`, and the old `/search?q=` links are gone.
+- **madaradex.org** (Dec 2026): a new reader puts its images behind a Turnstile check, so the `authorizeMadaradex` handshake above gets no pages.
+- **toonz.to, toonx.to** (Dec 2026): shut down.
+- **lhtranslation.net** (Dec 2026): rebuilt with no series on it. **klikmanga.org** moved to v1.klikmanga.net, still a maintenance page. **kaliscan.org**'s hosting is suspended and serves malware: don't open it in a normal browser.
 - **colamanga** (#30): app-gated reader on top of client-side image encryption. Not feasible.
 - **capibaratraductor.com** (#610, #611, Dec 2026; Astro, Spanish; `/{org}/manga/{slug}` and the adult `/red/{org}/manga/{slug}`): the listing and `/api/manga-custom/{slug}/chapter/{n}/pages` (with `x-organization: {org}`) are plain HTTP, but every page's `imageUrl` is one decoy image; the real URLs are encrypted in each page's `ph`, decoded by a WASM blob in `callApi.*.js`, and decoy pages are dropped through an index token in the HTML. Its terms forbid scraping without consent, so it stays unsupported unless its authors agree; with consent it would get a custom grabber on their conditions (concurrency limits, a User-Agent naming the tool).
 - **comick.dev**: CF is beatable and the chapter-list JSON is reachable, but the page-image endpoint returns `[]` anonymously for every chapter tried, and the live reader receives no images either. Needs an account.
