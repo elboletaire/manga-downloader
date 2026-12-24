@@ -32,8 +32,8 @@ var (
 	titleRe  = regexp.MustCompile(`^Release (v[0-9]+\.[0-9]+\.[0-9]+): manual steps$`)
 	boxRe    = regexp.MustCompile(`^\s*- \[([ xX])\] .*<!-- pal:([a-z]+) -->`)
 	stateRe  = regexp.MustCompile(`^<!-- pal-state: (.*) -->$`)
-	// the status and state lines are rewritten, so these sanitise the text
-	statusTextRepl = strings.NewReplacer("\r", " ", "\n", " ", "<!--", "", "-->", "")
+	// the status shares its line with a marker, so its text can't open a comment
+	statusTextRepl = strings.NewReplacer("\r", " ", "\n", " ", "<", "&lt;", ">", "&gt;")
 )
 
 // State is what the workflow keeps in the body's pal-state line.
@@ -151,7 +151,7 @@ func isStatus(content string) bool {
 func sectionRange(lines []string) (start, end int, found bool) {
 	start = -1
 	for i, line := range lines {
-		if strings.TrimSuffix(line, "\r") == sectionHeading {
+		if strings.TrimRight(line, " \t\r") == sectionHeading {
 			start = i
 			break
 		}

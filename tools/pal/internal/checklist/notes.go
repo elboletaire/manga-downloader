@@ -17,6 +17,7 @@ var (
 	whatsNewBlockRe = regexp.MustCompile(`(?s)<!-- whats-new(.*?)-->`)
 	htmlCommentRe   = regexp.MustCompile(`(?s)<!--.*?-->`)
 	codeSpanRe      = regexp.MustCompile("`[^`]*`")
+	autolinkRe      = regexp.MustCompile(`<(https?://[^>\s]+)>`)
 	htmlTagRe       = regexp.MustCompile(`</?[a-zA-Z][^>]*>`)
 	imageRe         = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
 	linkRe          = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
@@ -25,7 +26,7 @@ var (
 	headingRe       = regexp.MustCompile(`^#+\s*`)
 	doubleSpaceRe   = regexp.MustCompile(` {2,}`)
 	prRefRe         = regexp.MustCompile(` \(#\d+(?:, ?#\d+)*\)`)
-	tableRuleRe     = regexp.MustCompile(`^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$`)
+	tableRuleRe     = regexp.MustCompile(`^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$`)
 )
 
 // WhatsNew is the What's New text of a release: the <!-- whats-new --> block
@@ -74,6 +75,7 @@ func plainContent(s string) string {
 	s = strings.TrimPrefix(s, "> ")
 	// the markup inside code spans is literal, so it's left alone
 	s = outsideCode(s, func(t string) string {
+		t = autolinkRe.ReplaceAllString(t, "$1")
 		t = htmlTagRe.ReplaceAllString(t, "")
 		t = imageRe.ReplaceAllString(t, "")
 		t = linkRe.ReplaceAllString(t, "$1")

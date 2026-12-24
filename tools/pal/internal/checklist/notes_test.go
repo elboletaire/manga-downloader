@@ -72,13 +72,18 @@ func TestWhatsNewMarkdown(t *testing.T) {
 			"Before after",
 		},
 		{
+			"autolinks keep their address",
+			"See <https://x.y/z> now",
+			"See https://x.y/z now",
+		},
+		{
 			"several PR references go",
 			"- Fixed a thing (#531, #568)",
 			"- Fixed a thing",
 		},
 		{
 			"table separator rows go, nested lists keep their indent",
-			"| a | b |\n| --- | :---: |\n- top\n  - nested",
+			"| a | b |\n|:--|-:|\n| --- | :---: |\n- top\n  - nested",
 			"| a | b |\n- top\n  - nested",
 		},
 		{

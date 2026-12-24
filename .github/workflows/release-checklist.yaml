@@ -81,7 +81,7 @@ jobs:
         }
         body="$RUNNER_TEMP/checklist-body.md"
         {
-          echo "Opened automatically for $TAG. It's closed once every step below is done; close it by hand if none is left."
+          echo "Opened automatically for $TAG. The AltStore PAL workflow closes it once every box below is ticked."
           echo
           altstore_pal
         } > "$body"

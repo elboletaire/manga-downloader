@@ -128,7 +128,7 @@ func TestSetStatusKeepsTheRest(t *testing.T) {
 }
 
 func TestSetStatusSanitisesTheText(t *testing.T) {
-	got := SetStatus(wrap(palSection), "line one\nline <!-- two --> end")
+	got := SetStatus(wrap(palSection), "line one\nline <<!--!-- two --> end")
 	var status string
 	for _, line := range strings.Split(got, "\n") {
 		if strings.HasPrefix(line, "Status: ") {
@@ -138,7 +138,7 @@ func TestSetStatusSanitisesTheText(t *testing.T) {
 	if strings.Count(status, "<!--") != 1 || strings.Count(status, "-->") != 1 {
 		t.Errorf("status line keeps comment markers in its text: %q", status)
 	}
-	if !strings.HasPrefix(status, "Status: line one line  two  end ") || !strings.HasSuffix(status, statusMark) {
+	if !strings.HasPrefix(status, "Status: line one line &lt;&lt;!--!-- two --&gt; end ") || !strings.HasSuffix(status, statusMark) {
 		t.Errorf("status line = %q", status)
 	}
 	if _, _, ok := Parse(got); !ok {
