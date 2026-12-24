@@ -42,18 +42,14 @@ func TestGitHubRateLimitIsTransient(t *testing.T) {
 	}
 }
 
-// TestGitHubBrokenReplyIsTransient: a reply cut off while it is read, or one
-// that isn't JSON, is retried.
-func TestGitHubBrokenReplyIsTransient(t *testing.T) {
+// TestGitHubCutOffReplyIsTransient: a reply cut off while it is read is
+// retried; a complete reply that isn't the JSON expected is not.
+func TestGitHubCutOffReplyIsTransient(t *testing.T) {
 	cases := map[string]http.HandlerFunc{
 		"cut off": func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Length", "100")
 			w.WriteHeader(http.StatusOK)
 			w.Write([]byte(`{"number":`))
-		},
-		"undecodable": func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusOK)
-			w.Write([]byte("<html>"))
 		},
 	}
 	for name, handler := range cases {
@@ -65,4 +61,14 @@ func TestGitHubBrokenReplyIsTransient(t *testing.T) {
 			}
 		})
 	}
+	t.Run("not JSON", func(t *testing.T) {
+		g := gitHubAt(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte("<html>"))
+		})
+		_, err := g.Issue(context.Background(), 1)
+		if err == nil || IsTransient(err) {
+			t.Errorf("err = %v, want a non-transient error", err)
+		}
+	})
 }

@@ -148,7 +148,7 @@ func TestOlderVersionInReviewBlocksWithoutWrites(t *testing.T) {
 	if code := h.run(true); code != 0 {
 		t.Fatalf("exit = %d", code)
 	}
-	h.expectStatus("waiting for 30.0.0 in Apple's review")
+	h.expectStatus("waiting for 30.0.0 with Apple or an open message")
 	h.noAppleWrites()
 	h.expectComments(1, "waits for 30.0.0")
 }

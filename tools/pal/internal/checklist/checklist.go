@@ -39,9 +39,10 @@ var (
 
 // State is what the workflow keeps in the body's pal-state line.
 type State struct {
-	Hold     string   `json:"hold,omitempty"`     // why the hourly passes stopped
-	Notified []string `json:"notified,omitempty"` // keys of comments already posted
-	Sent     *Sent    `json:"sent,omitempty"`     // the build the last upload sent
+	Hold     string     `json:"hold,omitempty"`     // why the hourly passes stopped
+	Notified []string   `json:"notified,omitempty"` // keys of comments already posted
+	Sent     *Sent      `json:"sent,omitempty"`     // the build the last upload sent
+	Accepted *time.Time `json:"accepted,omitempty"` // when a pass first saw the version accepted
 }
 
 // Sent is the build number an upload sent, and when.

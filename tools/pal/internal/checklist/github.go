@@ -28,14 +28,14 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("%s %s: HTTP %d", e.Method, e.Target, e.Status)
 }
 
-// readError is a reply that broke off while it was read, or isn't JSON.
+// readError is a reply that broke off while it was read.
 type readError struct{ err error }
 
 func (e *readError) Error() string { return "reading the reply: " + e.err.Error() }
 func (e *readError) Unwrap() error { return e.err }
 
 // IsTransient reports a 429, a 5xx, a rate-limited 403, a network failure or a
-// broken reply, which the next pass retries.
+// reply cut off while read, which the next pass retries.
 func IsTransient(err error) bool {
 	var apiErr *Error
 	var urlErr *url.Error
@@ -250,7 +250,7 @@ func (g *GitHub) request(ctx context.Context, method, target string, in, out any
 	}
 	if out != nil {
 		if err := json.Unmarshal(data, out); err != nil {
-			return nil, &readError{fmt.Errorf("%s %s: %w", method, target, err)}
+			return nil, fmt.Errorf("%s %s: %w", method, target, err)
 		}
 	}
 	return resp.Header, nil

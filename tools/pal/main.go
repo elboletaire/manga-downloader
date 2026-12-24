@@ -238,7 +238,7 @@ func buildExists(ctx context.Context, a *asc.Client, tag, build string) (bool, e
 		return false, err
 	}
 	for _, b := range builds {
-		if build == "" || b.Number == build {
+		if build == "" || sameNumber(b.Number, build) {
 			return true, nil
 		}
 	}

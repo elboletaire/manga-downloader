@@ -25,6 +25,9 @@ const retryStatus = "waiting for Apple or GitHub, the next pass retries"
 // sentLimit is how long Apple may take to list a build after its upload.
 const sentLimit = 24 * time.Hour
 
+// packageLimit is how long an accepted version may wait for its package.
+const packageLimit = 24 * time.Hour
+
 // Version (appVersionState) and submission states the pass reads.
 const (
 	stPrepare                   = "PREPARE_FOR_SUBMISSION"
@@ -40,6 +43,8 @@ const (
 	stReadyForDistribution      = "READY_FOR_DISTRIBUTION"
 	stProcessingForDistribution = "PROCESSING_FOR_DISTRIBUTION"
 	stPendingDeveloperRelease   = "PENDING_DEVELOPER_RELEASE"
+	stPendingAppleRelease       = "PENDING_APPLE_RELEASE"
+	stReplaced                  = "REPLACED_WITH_NEW_VERSION"
 )
 
 // Build processing states, and the review settings every version gets.
@@ -78,18 +83,22 @@ type reconciler struct {
 	skipped bool            // a dry run refused a write the steps after read
 	now     func() time.Time
 	sent    *checklist.Sent // the build the last upload sent, when recorded
+	// when a pass first saw the version accepted without its package
+	acceptedSince *time.Time
 }
 
 // outcome is what a pass records on the checklist: the boxes to tick, the
 // status, one comment, a sent upload and whether the release is published.
 // err is returned after the save.
 type outcome struct {
-	status    string
-	ticks     []string
-	alert     *alert
-	published bool
-	sent      *checklist.Sent
-	err       error
+	status     string
+	ticks      []string
+	alert      *alert
+	published  bool
+	sent       *checklist.Sent
+	acceptedAt *time.Time
+	forget     func(key string) bool // drops the matching keys from Notified
+	err        error
 }
 
 // alert is a comment, posted once per key. hold also stops the hourly passes
@@ -120,6 +129,7 @@ func (r *reconciler) run(ctx context.Context, submit bool) int {
 	var st checklist.State
 	r.boxes, st, _ = checklist.Parse(iss.Body)
 	r.sent = st.Sent
+	r.acceptedSince = st.Accepted
 	o := r.pass(ctx, submit)
 	if o.status != "" {
 		r.log("%s: %s", r.version, o.status)
@@ -211,14 +221,17 @@ func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 		case stWaiting, stInReview:
 			o.ticks = append(o.ticks, checklist.BoxSubmit)
 			o.status = "with Apple"
+			o.forget = exactKey("rejected:" + r.version)
 			return o
 		case stRejected, stMetadataRejected, stInvalidBinary:
 			return r.rejected(o)
 		case stDeveloperRejected:
 			o.status = "removed from review, not resubmitted"
 			return o
-		case stAccepted, stReadyForDistribution, stProcessingForDistribution, stPendingDeveloperRelease:
-			o.status = "accepted, waiting for Apple's package"
+		case stAccepted, stPendingAppleRelease, stReadyForDistribution, stProcessingForDistribution, stPendingDeveloperRelease:
+			return r.accepted(o)
+		case stReplaced:
+			o.status = "replaced with a newer version, nothing to do"
 			return o
 		case stPrepare, stReadyForReview:
 		default:
@@ -227,11 +240,12 @@ func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 		}
 	}
 	if blocker := r.blocker(snap.versions, snap.subs); blocker != nil {
-		o.status = fmt.Sprintf("waiting for %s in Apple's review", blocker.VersionString)
+		o.status = fmt.Sprintf("waiting for %s with Apple or an open message", blocker.VersionString)
 		o.alert = newAlert(r.owner, "blocked-by:"+blocker.VersionString,
-			fmt.Sprintf("%s waits for %s in Apple's review, so nothing is prepared for it yet. The pass picks it up after that review.", r.version, blocker.VersionString), false)
+			fmt.Sprintf("%s waits for %s, which is with Apple or has an open message, so nothing is prepared for it yet. The pass picks it up after that.", r.version, blocker.VersionString), false)
 		return o
 	}
+	o.forget = keyPrefix("blocked-by:")
 	return r.prepareFrom(ctx, o, submit, snap)
 }
 
@@ -404,7 +418,7 @@ func (r *reconciler) prepare(ctx context.Context, o outcome, submit bool, whatsN
 	}
 	if !submit {
 		o.status = "ready in App Store Connect, waiting for the submission"
-		o.alert = newAlert(r.owner, "ready:"+r.version,
+		o.alert = newAlert(r.owner, "ready:"+r.version+":"+build.Number,
 			fmt.Sprintf("%s is ready in [App Store Connect](https://appstoreconnect.apple.com) (Notarization, build %s). Submit it there, or set `PAL_AUTO_SUBMIT` to `true`.", r.version, build.Number), false)
 		return o
 	}
@@ -548,6 +562,23 @@ func (r *reconciler) renamable(versions []asc.Version, subs []asc.Submission) *a
 	return best
 }
 
+// accepted waits for Apple's package. A version still without one a day after
+// it was first seen gets one comment, asking for the marketplace link.
+func (r *reconciler) accepted(o outcome) outcome {
+	o.status = "accepted, waiting for Apple's package"
+	if r.acceptedSince == nil {
+		now := r.now()
+		o.acceptedAt = &now
+		return o
+	}
+	if r.now().Sub(*r.acceptedSince) < packageLimit {
+		return o
+	}
+	o.alert = newAlert(r.owner, "no-package:"+r.version,
+		fmt.Sprintf("Apple accepted %s, but its package isn't in App Store Connect a day later. Check that the marketplace is linked in [App Store Connect](https://appstoreconnect.apple.com); the pass keeps waiting. See the [altstore-pal skill](%s).", r.version, r.skill), false)
+	return o
+}
+
 // fail records an App Store Connect error. A transient one only ends the pass;
 // a 401 or 403 needs the key's role fixed; anything else holds the pass.
 func (r *reconciler) fail(o outcome, err error, step string) outcome {
@@ -624,6 +655,12 @@ func save(ctx context.Context, gh *checklist.GitHub, n int, o outcome, log logge
 		for _, box := range o.ticks {
 			b = checklist.Tick(b, box)
 		}
+		if o.forget != nil {
+			st.Notified = slices.DeleteFunc(st.Notified, o.forget)
+		}
+		if o.acceptedAt != nil && st.Accepted == nil {
+			st.Accepted = o.acceptedAt
+		}
 		if o.status != "" && !held {
 			b = checklist.SetStatus(b, o.status)
 		}
@@ -664,6 +701,16 @@ func save(ctx context.Context, gh *checklist.GitHub, n int, o outcome, log logge
 		}
 	}
 	return nil
+}
+
+// exactKey returns a filter for the one comment key.
+func exactKey(key string) func(string) bool {
+	return func(k string) bool { return k == key }
+}
+
+// keyPrefix returns a filter for the comment keys that start with prefix.
+func keyPrefix(prefix string) func(string) bool {
+	return func(k string) bool { return strings.HasPrefix(k, prefix) }
 }
 
 // refused reports whether err is a write that a dry run refused.

@@ -130,6 +130,14 @@ jobs:
           [ -z "$BUILD" ] || args+=(-build "$BUILD")
           if [ "$DRY_RUN" = true ]; then args+=(-dry-run); else args+=(-mark); fi
           go run ./tools/pal uploaded "${args[@]}"
+      # a requested build that Apple couldn't be asked about would otherwise be skipped in silence
+      - name: Stop when Apple can't say whether the build is there
+        if: steps.uploaded.outputs.exists == 'unknown' && inputs.build && !inputs.dry_run
+        env:
+          BUILD: ${{ inputs.build }}
+        run: |
+          echo "::error::Apple could not be asked whether build $BUILD is listed; run the job again"
+          exit 1
       # a dry run re-signs even when the build is at Apple, so its checks still run
       - name: Re-sign the IPA for the store
         if: steps.uploaded.outputs.exists == 'false' || inputs.dry_run
@@ -173,8 +181,8 @@ jobs:
   reconcile:
     name: Reconcile
     needs: [plan, upload]
-    # runs after a failed upload too: the build's state at Apple is still worth reading
-    if: ${{ !cancelled() && needs.plan.outputs.reconcile == 'true' }}
+    # not after a failed upload: its hold stands, and a second pass would comment over it
+    if: ${{ !cancelled() && needs.plan.outputs.reconcile == 'true' && (needs.upload.result == 'success' || needs.upload.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: altstore-pal
