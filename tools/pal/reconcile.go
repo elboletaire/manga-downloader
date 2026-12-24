@@ -67,7 +67,7 @@ type FetchAttach func(ctx context.Context, adpID, tag string) error
 type logger func(format string, args ...any)
 
 // reconciler is one pass over a release. It reads App Store Connect, moves
-// the release one step, and returns what the checklist has to record.
+// the release one step, and returns what the state has to record.
 type reconciler struct {
 	asc     *asc.Client
 	gh      *checklist.GitHub
@@ -174,7 +174,7 @@ func (r *reconciler) run(ctx context.Context, submit bool) int {
 	return 1
 }
 
-// failStart ends a pass that couldn't load the checklist: a transient GitHub
+// failStart ends a pass that couldn't read the release: a transient GitHub
 // error is a retry, anything else is an error.
 func (r *reconciler) failStart(err error) int {
 	if checklist.IsTransient(err) {
@@ -191,7 +191,7 @@ func transient(err error) bool {
 }
 
 // pass decides the next step from Apple's states. Versions, submissions and
-// the package decide first; builds only set the upload box and are consulted
+// the package decide first; builds only record the upload and are consulted
 // when a version has to be prepared.
 func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 	var o outcome
@@ -283,7 +283,7 @@ func (r *reconciler) prepareFrom(ctx context.Context, o outcome, submit bool, sn
 	}
 	build, ok := usableBuild(snap.builds)
 	if !ok {
-		o.status = "no usable build, see the comment"
+		o.status = "no usable build, see the issue"
 		o.alert = newAlert(r.owner, "build-invalid:"+r.version+":"+newest.Number,
 			fmt.Sprintf("Apple has no usable build of %s: the newest one has expired. Run the AltStore PAL workflow by hand with the release's `tag` and a higher `build` number. It holds until then. See the [altstore-pal skill](%s).", r.version, r.skill), true)
 		return o
@@ -301,7 +301,7 @@ func (r *reconciler) prepareSent(ctx context.Context, o outcome, submit bool, sn
 			o.status = fmt.Sprintf("uploaded, waiting for Apple to list build %s", sent)
 			return o
 		}
-		o.status = fmt.Sprintf("Apple has not listed build %s in 24 hours, see the comment", sent)
+		o.status = fmt.Sprintf("Apple has not listed build %s in 24 hours, see the issue", sent)
 		o.alert = newAlert(r.owner, "upload-missing:"+sent,
 			fmt.Sprintf("Apple has not listed build %s of %s 24 hours after its upload. Check the upload job's log and the builds in [App Store Connect](https://appstoreconnect.apple.com). Run the AltStore PAL workflow by hand with the release's `tag` and `build` %s to send it again; it holds until then. See the [altstore-pal skill](%s).", sent, r.version, sent, r.skill), true)
 		return o
@@ -315,7 +315,7 @@ func (r *reconciler) prepareSent(ctx context.Context, o outcome, submit bool, sn
 		return o
 	}
 	if build.Expired {
-		o.status = "no usable build, see the comment"
+		o.status = "no usable build, see the issue"
 		o.alert = newAlert(r.owner, "build-invalid:"+r.version+":"+build.Number,
 			fmt.Sprintf("Apple's build %s of %s has expired. Run the AltStore PAL workflow by hand with the release's `tag` and a higher `build` number. It holds until then. See the [altstore-pal skill](%s).", build.Number, r.version, r.skill), true)
 		return o
@@ -326,7 +326,7 @@ func (r *reconciler) prepareSent(ctx context.Context, o outcome, submit bool, sn
 // invalidBuild holds the pass on a build Apple refused. The hold stays until a
 // new build is uploaded and run by hand.
 func (r *reconciler) invalidBuild(o outcome, b asc.Build) outcome {
-	o.status = fmt.Sprintf("Apple could not process build %s, see the comment", b.Number)
+	o.status = fmt.Sprintf("Apple could not process build %s, see the issue", b.Number)
 	o.alert = newAlert(r.owner, fmt.Sprintf("build-invalid:%s:%s", r.version, b.Number),
 		fmt.Sprintf("Apple could not process build %s of %s. Run the AltStore PAL workflow by hand with the release's `tag` and a higher `build` number. It holds until then. See the [altstore-pal skill](%s).", b.Number, r.version, r.skill), true)
 	return o
@@ -466,7 +466,7 @@ func (r *reconciler) submitVersion(ctx context.Context, o outcome, versionID str
 	var open *asc.Submission
 	for i := range subs {
 		if holdsOther(subs[i], versionID) {
-			o.status = "held, see the comment"
+			o.status = "held, see the issue"
 			o.alert = newAlert(r.owner, "error:submission",
 				fmt.Sprintf("An open review submission in [App Store Connect](https://appstoreconnect.apple.com) holds an item other than %s, so %s isn't sent to review. Finish or remove that submission there, then run AltStore PAL by hand; it holds until then. See the [altstore-pal skill](%s).", r.version, r.version, r.skill), true)
 			return o
@@ -536,7 +536,7 @@ func (r *reconciler) rejected(o outcome) outcome {
 }
 
 // blocker returns the older version this one waits for: one in review, or one
-// with an open message. Apple's states decide, not the boxes.
+// with an open message. Apple's states decide, not the recorded steps.
 func (r *reconciler) blocker(versions []asc.Version, subs []asc.Submission) *asc.Version {
 	for i := range versions {
 		v := &versions[i]
@@ -617,7 +617,7 @@ func (r *reconciler) failGitHub(o outcome, err error, step string) outcome {
 // says so, and one comment holds the pass.
 func (r *reconciler) halt(o outcome, err error, key, text string) outcome {
 	o.err = err
-	o.status = "stopped, see the comment"
+	o.status = "stopped, see the issue"
 	o.alert = newAlert(r.owner, key, text, true)
 	return o
 }
@@ -693,7 +693,7 @@ func save(ctx context.Context, gh *checklist.GitHub, tag string, o outcome, log 
 	if newKey {
 		err := gh.Notify(ctx, tag, o.alert.owner, o.alert.text)
 		if refused(err) {
-			log("would: comment %s", o.alert.key)
+			log("would: tell the owner: %s", o.alert.key)
 		} else if err != nil {
 			return st, notifyError{err}
 		}

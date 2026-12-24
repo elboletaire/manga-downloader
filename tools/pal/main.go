@@ -26,7 +26,7 @@ const usage = `usage: pal <command> [flags]
   plan [-tag vX.Y.Z] [-force] [-stop] [-dry-run]      what the workflow needs next (GitHub only)
   uploaded -tag vX.Y.Z [-build N] [-mark] [-dry-run]  whether App Store Connect has the build
   uploaded -tag vX.Y.Z -sent [-build N] [-dry-run]    the upload was sent; no App Store Connect call
-  hold -tag vX.Y.Z -reason TEXT [-dry-run]            hold the hourly passes, comment once
+  hold -tag vX.Y.Z -reason TEXT [-dry-run]            hold the hourly passes, tell the owner once
   reconcile -tag vX.Y.Z [-submit] [-dry-run]          one pass over the release
 `
 

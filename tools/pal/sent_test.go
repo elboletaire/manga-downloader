@@ -94,7 +94,7 @@ func TestSentBuildFailedHoldsWithoutFallback(t *testing.T) {
 	if code := h.run(true); code != 0 {
 		t.Fatalf("exit = %d", code)
 	}
-	h.expectStatus("Apple could not process build 30.0.2, see the comment")
+	h.expectStatus("Apple could not process build 30.0.2, see the issue")
 	h.expectComments(1, "could not process build 30.0.2")
 	h.expectHold("build-invalid:30.0.1:30.0.2")
 	h.noAppleWrites()
@@ -148,7 +148,7 @@ func TestSentBuildMissingAfter24HoursHolds(t *testing.T) {
 			t.Fatalf("exit = %d", code)
 		}
 	}
-	h.expectStatus("Apple has not listed build 30.0.2 in 24 hours, see the comment")
+	h.expectStatus("Apple has not listed build 30.0.2 in 24 hours, see the issue")
 	h.expectComments(1, "build 30.0.2")
 	h.expectHold("upload-missing:30.0.2")
 	h.noAppleWrites()

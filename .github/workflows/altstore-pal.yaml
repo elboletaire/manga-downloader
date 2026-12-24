@@ -187,7 +187,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: go run ./tools/pal hold -tag "$TAG" -reason "the upload job failed ($RUN_URL)"
+        run: go run ./tools/pal hold -tag "$TAG" -reason "the upload job did not finish ($RUN_URL)"
       # runs after a failure too, so the keychain and the profiles never outlive the job
       - name: Remove the signing files
         if: always()
@@ -196,7 +196,7 @@ jobs:
   reconcile:
     name: Reconcile
     needs: [plan, upload]
-    # not after a failed upload: its hold stands, and a second pass would comment over it
+    # not after a failed upload: its hold stands, and a pass now would replace its reason
     if: ${{ !cancelled() && needs.plan.outputs.reconcile == 'true' && (needs.upload.result == 'success' || needs.upload.result == 'skipped' || inputs.dry_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
