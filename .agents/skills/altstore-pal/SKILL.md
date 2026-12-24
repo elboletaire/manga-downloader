@@ -337,8 +337,9 @@ pre-release has none.
    Apple already lists isn't uploaded again.
 2. **Prepare**, once Apple has processed the build. It creates version X.Y.Z,
    or gives that number to an older version that is still editable and in no
-   submission. It sets Notarization and a manual release, selects the newest
-   valid build, sets What's New, and reads it all back.
+   submission. It sets Notarization and a manual release, selects the build
+   it uploaded (or a higher one uploaded by hand), sets What's New, and reads
+   it all back.
 3. **Submit.** With the repository variable `PAL_AUTO_SUBMIT` set to `true`,
    it submits the version. Otherwise it comments that the version is ready,
    and waits for you.
@@ -375,12 +376,12 @@ immutable releases must stay off for the repository, as they are.
 
 A hold stops the automatic runs for that release, so a failure isn't retried
 every hour. The comment names the reason: the upload job failed or was
-cancelled, Apple couldn't process the build or it expired, App Store Connect
-refused the key (its role, or a revoked key), an open review submission holds
-something else, the version didn't read back as prepared or is in a state the
-pass doesn't handle, the package couldn't be fetched or attached, or GitHub or
-Apple refused a request. Rate limits, server errors and network failures don't
-hold: the next pass retries.
+cancelled, Apple couldn't process the build, never listed it or it expired,
+App Store Connect refused the key (its role, or a revoked key), an open review
+submission holds something else, the version didn't read back as prepared or
+is in a state the pass doesn't handle, the package couldn't be fetched or
+attached, or GitHub or Apple refused a request. Rate limits, server errors and
+network failures don't hold: the next pass retries.
 
 Fix the cause, then run the workflow by hand, which clears the hold:
 
@@ -402,9 +403,9 @@ page, from `master`: the environment refuses any other branch.
 | `build` | Uploads the release's IPA again under this build number, even when the upload box is ticked: for a build Apple couldn't process. It takes up to three numbers and must be higher than the last, so `30.1.1` is the second build of `30.1.0`. |
 | `dry_run` | Re-signs and checks the IPA and reads App Store Connect, but uploads nothing, writes nothing to Apple or GitHub, fetches no package, and neither clears nor sets a hold. The log has a `would:` line per write. |
 
-After a `build` run, Apple can take minutes to list the new build. If the pass
-of that run still finds the old one and holds again, run the workflow once
-more without `build`.
+Apple can take minutes to list a new build. The passes wait for that exact one
+and never fall back to an older one; after 24 hours without it they comment
+and hold.
 
 A checklist opened before this workflow has no `pal-state` line and is
 ignored. To bring it in, replace its AltStore PAL section with the one
@@ -560,7 +561,7 @@ local fakes of both APIs, without the network.
 |---|---|
 | `plan [-tag vX.Y.Z] [-force]` | GitHub only. Finds the checklist and says whether the upload and the reconcile jobs are needed. `-force` clears a hold. |
 | `uploaded -tag vX.Y.Z [-build N] [-mark]` | Says whether Apple lists a build of the version; `-mark` ticks the upload box when it does. |
-| `uploaded -tag vX.Y.Z -sent` | Ticks the upload box without asking Apple, after an upload. |
+| `uploaded -tag vX.Y.Z -sent [-build N]` | Ticks the upload box without asking Apple, after an upload, and records the build for the passes to wait for. |
 | `hold -tag vX.Y.Z -reason TEXT` | Sets a hold and comments once. |
 | `reconcile -tag vX.Y.Z [-submit]` | One pass over the release, steps 2 to 5 of Checklist B. Only `-submit` lets it send a version to review. |
 
