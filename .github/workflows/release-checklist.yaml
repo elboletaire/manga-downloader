@@ -9,14 +9,15 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'An existing release tag, such as v30.0.1'
+        description: 'The latest release tag, such as v30.0.1'
         required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.tag }}
+  # one at a time, so a run sees the checklist the one before it opened
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
