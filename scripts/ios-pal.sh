@@ -112,6 +112,9 @@ check_bundle() {
 		arch="$(lipo -archs "$bundle/$exe" 2>/dev/null || true)"
 		[ "$arch" = arm64 ] || bad "$name: $exe is \"$arch\", not arm64"
 	fi
+	# App Store Connect refuses any bundle, extensions included, that doesn't declare it (90502)
+	[ "$(plist_value "$bundle/Info.plist" UIRequiredDeviceCapabilities.0)" = arm64 ] ||
+		bad "$name: Info.plist has no arm64 in UIRequiredDeviceCapabilities"
 }
 
 # check <ipa> [version] [build]: offline checks that the IPA is a store build of this app; the
