@@ -63,7 +63,18 @@ jobs:
           exit 0
         fi
 
-        # one function per section, so another (signing approvals) is a few lines
+        # one function per section
+        signpath() {
+          cat <<'EOF'
+        ## Windows signing: approve it now
+
+        The release's workflows wait up to 5.5 hours for each approval in [SignPath](https://app.signpath.io/), then fail. If one is missed, re-run the failed jobs and approve the new request.
+
+        - [ ] `cli-binaries`, from the Release workflow
+        - [ ] `gui-binaries`, from the Release GUI workflow
+        - [ ] `gui-installers`, from the same workflow, requested once `gui-binaries` is signed
+        EOF
+        }
         altstore_pal() {
           cat <<'EOF'
         ## AltStore PAL
@@ -79,6 +90,8 @@ jobs:
         body="$RUNNER_TEMP/checklist-body.md"
         {
           echo "Opened automatically for $TAG. Close it by hand once the steps below are done."
+          echo
+          signpath
           echo
           altstore_pal
         } > "$body"

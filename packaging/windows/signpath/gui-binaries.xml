@@ -1,0 +1,12 @@
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters><parameter name="version" required="true" /></parameters>
+  <zip-file>
+    <pe-file-set product-name="Manga Downloader" product-version="${version}">
+      <include path="amd64/manga-downloader-gui.exe" />
+      <include path="arm64/manga-downloader-gui.exe" />
+      <include path="amd64/uninstall.exe" />
+      <include path="arm64/uninstall.exe" />
+      <for-each><authenticode-sign /></for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

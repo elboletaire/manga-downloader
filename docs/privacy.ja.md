@@ -61,8 +61,11 @@ MANGA Plusについては、初めて必要になったときにアプリがMANG
 
 - **デスクトップアプリ：** 設定を開き、アップデートで「起動時にアップデートを確認」をオフにします。既定ではオンです。
 - **CLI：** 環境変数`MANGA_DOWNLOADER_NO_UPDATE_CHECK=1`を設定します。
+- **Windowsのインストーラー（英語表示）：** 新規インストールでは、Privacyページの「Check for new versions when the app starts (you can change this later in Settings)」のチェックを外すか、`/NOUPDATECHECK`を付けて実行します（サイレントインストールでは`/S`も付けます）。インストーラーは`--disable-update-check`を付けてアプリを実行し、アプリは設定を保存して終了します。
 
 デスクトップアプリからアップデートのインストールを選んだ場合にだけ、リリースのパッケージとチェックサムのファイルをGitHubからダウンロードします。その選択をしない限り、何もダウンロードされません。
+
+Windowsでは、システムにWebView2ランタイムがない場合、インストーラーがMicrosoftからダウンロードします。アプリも、初回起動時の提案に同意するとダウンロードします。これには[Microsoftのプライバシーに関する声明](https://privacy.microsoft.com/privacystatement)が適用されます。
 
 モバイルアプリは、アップデートの確認も、アップデートサーバーへのリクエストも行いません。APKの新しいバージョンはリリースのページからインストールします（Obtainiumを使うこともできます）。iOSアプリはAltStoreまたはSideStoreから更新します。
 

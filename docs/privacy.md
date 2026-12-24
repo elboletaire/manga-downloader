@@ -91,9 +91,12 @@ To turn the check off:
 
 - **Desktop app:** open Settings, go to Updates and switch off *Check for new versions at startup*. It's on by default.
 - **CLI:** set the environment variable `MANGA_DOWNLOADER_NO_UPDATE_CHECK=1`.
+- **Windows installer:** on a fresh install, untick *Check for new versions when the app starts (you can change this later in Settings)* on its Privacy page, or run it with `/NOUPDATECHECK` (add `/S` for a silent install). The installer then runs the app with `--disable-update-check`, which saves the setting and exits.
 
 When you choose to install an update from the desktop app, it downloads the release
 package and its checksums from GitHub. Nothing is downloaded without that choice.
+
+On Windows, the installer downloads Microsoft's WebView2 runtime from Microsoft if your system doesn't have it, and so does the app if you accept its offer on first launch, under [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement).
 
 The mobile apps make no update check and no request to the update server. You install a
 newer APK from the releases page (or let Obtainium do it), or update the iOS app through

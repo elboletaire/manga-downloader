@@ -1714,6 +1714,15 @@ code {
   color: var(--muted);
 }
 
+/* The code signing policy text: paragraphs with a gap. */
+.policy {
+  max-width: 720px;
+}
+
+.policy > * + * {
+  margin-top: 16px;
+}
+
 /* footer ---------------------------------------------------------------- */
 
 .site-footer {

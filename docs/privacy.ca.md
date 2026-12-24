@@ -92,10 +92,13 @@ Per desactivar la comprovació:
 
 - **App d'escriptori:** obre Configuració, ves a Actualitzacions i desactiva *Cerca actualitzacions en obrir l'app*. Ve activada per defecte.
 - **CLI:** defineix la variable d'entorn `MANGA_DOWNLOADER_NO_UPDATE_CHECK=1`.
+- **Instal·lador del Windows (en anglès):** en una instal·lació nova, desmarca *Check for new versions when the app starts (you can change this later in Settings)* a la seva pàgina Privacy, o executa'l amb `/NOUPDATECHECK` (afegeix-hi `/S` per a una instal·lació silenciosa). L'instal·lador executa llavors l'app amb `--disable-update-check`, que desa la configuració i surt.
 
 Quan decideixes instal·lar una actualització des de l'app d'escriptori, es descarrega de GitHub
 el paquet de la versió i el seu fitxer de sumes de verificació. No es descarrega res sense
 aquesta decisió.
+
+Al Windows, l'instal·lador descarrega de Microsoft l'entorn d'execució WebView2 si el teu sistema no el té, i l'app també si n'acceptes l'oferta en obrir-la per primera vegada, d'acord amb la [declaració de privacitat de Microsoft](https://privacy.microsoft.com/privacystatement).
 
 Les apps mòbils no comproven actualitzacions ni envien peticions al servidor d'actualitzacions.
 Instal·les un APK més nou des de la pàgina de versions (o amb Obtainium), o
