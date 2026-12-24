@@ -175,13 +175,15 @@ takes the new name and downloads its chapters again, into a new folder. Editing
 an entry's URL forgets that series' name in the same way. The URL is compared as
 written, with its spaces trimmed, so another spelling of it is another series.
 
-A title link of xcomic.me or comik.to loads one of the title's sources, and the
-cache also keeps the source the first update took, so a later update stays on it
-even when another source grows longer. A `scanlator:` in the entry chooses among the
-title's sources, and when the kept one left the site the series fails until one is set.
 Changing the language, on the entry, in `defaults:` or with a typed `--language`,
 makes the series use that language's own kept name. The other language's name
 stays in the cache until its URL leaves the file.
+
+A title link of xcomic.me or comik.to loads one of the title's sources. The cache also
+keeps the source the first update took and the `scanlator:` it took it under
+(`sourceScanlator`), so a later update stays on it even when another source grows
+longer. While the entry keeps that `scanlator:`, a kept source gone from the site fails
+the series; once the entry changes its `scanlator:`, the series picks afresh under it.
 
 Some flags make no sense for a library, so a library refuses them, in the file
 and on the command line: `bundle` (a bundle's file name holds its chapter
@@ -310,6 +312,10 @@ it. Use `--scanlator <name>` to keep only one group's releases (the name is
 matched ignoring case; an unknown one lists the groups the series has), or
 `--scanlator all` for every group, which is the same as the default. Releases
 that name no group are left out whenever a group is selected.
+
+A title link of xcomic.me or comik.to lists one source, the longest in the language
+by default. `--scanlator '#token'` picks another source by its token, and a source with
+no group is named by that token in the file names, as `[#3gk8o]`.
 
 The default file name adds the release's group in brackets when it names one
 (`One Piece 5 - Chapter 5 [Alpha]`), so each release keeps its own file. A
@@ -662,7 +668,7 @@ the check.
 | `--reading-direction` |       | Reading direction for EPUB (page turns) and PDF (two-page spreads): `rtl` or `ltr` | `rtl` |
 | `--filename-template` | `-t`  | Template for the file names                                    | [see File names](#file-names) |
 | `--language`          | `-l`  | Only download the specified language                           | site default   |
-| `--scanlator`         | `-s`  | Only download the specified scanlation group (or `all`)        | `all`          |
+| `--scanlator`         | `-s`  | Only download the specified scanlation group, or a `#token` on a title link (or `all`) | `all`          |
 | `--convert-images`    |       | Formats to JPEG: `avif`, `webp`, `svg` or `none`               | `avif,svg`     |
 | `--compress`          |       | Re-encode pages to JPEG when that's smaller (not GIF or SVG)    | off            |
 | `--jpeg-quality`      |       | JPEG quality of re-encoded pages (1-100); lower shrinks JPEG pages more | `90`           |

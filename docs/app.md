@@ -48,7 +48,9 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    a lock and can't be selected.
 3. **Choose a language and a scanlation group** when the site offers them. The
    selectors tell you when a series has none, and picking one reloads the
-   chapter list. Sites that support it also offer *All*.
+   chapter list. Sites that support it also offer *All*. A title link of xcomic.me
+   or comik.to lists one source, the longest by default, and its group selector lists
+   the groups and the `#token` of each ungrouped source, with no *All*.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/03-language-selector-dark.webp">
@@ -411,7 +413,8 @@ file exists.
   is on disk first, so the app and a command-line run can share it. Deleting it is
   safe, and the next update rebuilds it, but it forgets the names: a series the site
   has since renamed then takes the new name and downloads into a new folder. For a
-  title link of xcomic.me or comik.to it also keeps the source the first update took.
+  title link of xcomic.me or comik.to it also keeps the source the first update took,
+  and the group it took that under.
   The [command line guide](cli.md#library) has the details.
 
 ## Mobile app (iOS and Android)
