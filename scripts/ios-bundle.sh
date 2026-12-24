@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Finishes a linked iOS app bundle and its PlugIns/*.appex (resources, DT* keys, signatures); a
-# profile for another app id fails at build time. IOS_SHARE_PROFILE signs the extensions.
+# profile for another app id fails at build time. IOS_SHARE_PROFILE signs the extensions;
+# IOS_SIGN_ONLY=1 only re-signs a bundle that was already built (see ios-pal.sh resign).
 #   scripts/ios-bundle.sh <app> <iphoneos|iphonesimulator> <identity> [profile]
 set -euo pipefail
 
@@ -139,14 +140,18 @@ checked_profile() {
 	echo "$path"
 }
 
-cp "$res/PrivacyInfo.xcprivacy" "$app/"
-cp -R "$res"/*.lproj "$app/"
+# IOS_SIGN_ONLY=1 keeps the resources and DT* keys the build wrote: stamping them again on
+# another Xcode would name an SDK the binary wasn't built with
+if [ "${IOS_SIGN_ONLY:-}" != 1 ]; then
+	cp "$res/PrivacyInfo.xcprivacy" "$app/"
+	cp -R "$res"/*.lproj "$app/"
 
-stamp_info "$app"
-for appex in "$app"/PlugIns/*.appex; do
-	[ -d "$appex" ] || continue
-	stamp_info "$appex"
-done
+	stamp_info "$app"
+	for appex in "$app"/PlugIns/*.appex; do
+		[ -d "$appex" ] || continue
+		stamp_info "$appex"
+	done
+fi
 
 xattr -cr "$app"
 
