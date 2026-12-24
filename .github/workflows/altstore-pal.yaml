@@ -1,7 +1,8 @@
 name: AltStore PAL
 
-# Takes each release of the iOS app through Apple's Notarization for AltStore PAL. The release's
-# checklist issue says what is still to do. The secrets are in an environment only master can use.
+# Takes each release of the iOS app through Apple's Notarization for AltStore PAL. The state is in the
+# release's notes, and an issue is opened only when a person is needed. The secrets are in an
+# environment only master can use.
 on:
   workflow_run:
     workflows: [Release mobile]
@@ -11,11 +12,15 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "A release tag with an open checklist; empty for the newest"
+        description: "A release tag; empty for the newest release"
         required: false
       build:
         description: "A build number for a second upload of the same version, such as 30.0.2 for 30.0.1"
         required: false
+      stop:
+        description: "Hold this release: nothing runs for it until the next run by hand"
+        type: boolean
+        default: false
       dry_run:
         description: "Re-sign and check, and read App Store Connect, but write nothing"
         type: boolean
@@ -24,7 +29,7 @@ on:
 permissions:
   contents: read
 
-# one run at a time, so each plans from the checklist the run before it left
+# one run at a time, so each plans from the state the run before it left
 concurrency:
   group: altstore-pal
   cancel-in-progress: false
@@ -32,18 +37,18 @@ concurrency:
 jobs:
   plan:
     name: Plan
-    # a fork has no checklist issues, and its runs must not reach the environment's secrets
+    # a fork has no PAL state in its releases, and its runs must not reach the environment's secrets
     if: github.repository == 'elboletaire/manga-downloader'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
-      # -force clears a hold, which edits the checklist issue
+      # -force and -stop edit the release's notes
+      contents: write
+      # closing the issues of replaced releases
       issues: write
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       version: ${{ steps.plan.outputs.version }}
-      issue: ${{ steps.plan.outputs.issue }}
       upload: ${{ steps.plan.outputs.upload }}
       reconcile: ${{ steps.plan.outputs.reconcile }}
     steps:
@@ -57,10 +62,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          STOP: ${{ inputs.stop }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=()
           [ -z "$TAG" ] || args+=(-tag "$TAG")
+          [ "$STOP" != true ] || args+=(-stop)
           # a run by hand clears a hold; a dry run only plans as if it did
           [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || args+=(-force)
           [ "$DRY_RUN" != true ] || args+=(-dry-run)
@@ -69,14 +76,15 @@ jobs:
   upload:
     name: Upload
     needs: plan
-    # a build input uploads its number even when the checklist already has the upload box ticked
-    if: needs.plan.outputs.issue != '' && (needs.plan.outputs.upload == 'true' || inputs.build)
+    # a build input uploads its number even when the release already records an upload
+    if: needs.plan.outputs.tag != '' && !inputs.stop && (needs.plan.outputs.upload == 'true' || inputs.build)
     # the fixed label keeps the signing secrets off any self-hosted Mac
     runs-on: macos-26-intel
     timeout-minutes: 30
     environment: altstore-pal
     permissions:
-      contents: read
+      # the upload is recorded in the release's notes, and a hold may open an issue
+      contents: write
       issues: write
       attestations: read
     steps:
@@ -154,8 +162,8 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: scripts/ios-pal.sh upload "gui/build/bin/ios/manga-downloader-store-$VERSION.ipa"
-      # Apple may take minutes to list the build, so the tick doesn't ask: the next run would upload it again
-      - name: Tick the upload box
+      # Apple may take minutes to list the build, so the record doesn't wait for it: the next run would upload it again
+      - name: Record the upload
         if: steps.upload.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ github.token }}
