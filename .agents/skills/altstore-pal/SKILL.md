@@ -267,7 +267,7 @@ Keep these, outside the repository:
 ## The first submission
 
 v30.0.1 was uploaded by hand and its checklist predates the workflow, which
-ignores it: go on from step 3, then follow "By hand" for its package.
+ignores it: go on with "By hand" from step 2.
 
 A first version can go through the workflow of Checklist B like any other. It
 needs Checklist A and "The workflow's setup" done, and `PAL_AUTO_SUBMIT`

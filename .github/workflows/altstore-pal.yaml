@@ -182,7 +182,7 @@ jobs:
     name: Reconcile
     needs: [plan, upload]
     # not after a failed upload: its hold stands, and a second pass would comment over it
-    if: ${{ !cancelled() && needs.plan.outputs.reconcile == 'true' && (needs.upload.result == 'success' || needs.upload.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.plan.outputs.reconcile == 'true' && (needs.upload.result == 'success' || needs.upload.result == 'skipped' || inputs.dry_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: altstore-pal
