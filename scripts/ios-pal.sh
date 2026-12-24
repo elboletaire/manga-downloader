@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Builds or re-signs the store-signed iOS IPA, checks it, uploads it to App Store Connect, then
-# attaches the notarized ADP to the GitHub release: AltStore PAL reads the release's own files, so
-# none goes to a server of ours. Runs on the owner's Mac, and ci-setup/ci-cleanup on the CI runner.
-# The commands are in usage below.
+# Builds or re-signs the store-signed iOS IPA, checks it, uploads it to App Store Connect and
+# attaches the notarized ADP to the GitHub release, which AltStore PAL reads, so no server of ours.
+# The owner's Mac runs all of it; CI runs resign and upload too, after ci-setup. See usage.
 set -euo pipefail
 
 BUNDLE_ID=com.github.elboletaire.mangadownloader
@@ -492,7 +491,7 @@ attach() {
 # resign <ipa> <version> [build]: re-signs the release's ad-hoc IPA with the store identity and
 # profiles, without a rebuild; ios-bundle.sh's IOS_SIGN_ONLY keeps what the build wrote
 resign() {
-	local ipa="${1:-}" version="${2:-}" build="${3:-}" dir="$tmp/resign" apps app appex out
+	local ipa="${1:-}" version="${2:-}" build="${3:-}" dir="$tmp/resign" apps app appex out listing entries
 	[ $# -ge 2 ] && [ $# -le 3 ] || usage
 	[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || usage
 	[ -z "$build" ] || [[ "$build" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || usage
@@ -509,10 +508,19 @@ resign() {
 		exit 1
 	}
 
+	# unzip refuses some links with its own error, so the listing is checked first
+	listing="$(unzip -Z "$ipa")"
+	grep -q '^l' <<<"$listing" && {
+		echo "$ipa holds a symbolic link, refused" >&2
+		exit 1
+	}
 	rm -rf "$dir" && mkdir -p "$dir"
 	unzip -qq "$ipa" -d "$dir"
+	no_symlinks "$dir"
+	# ls -A counts hidden entries too, which the glob below doesn't
+	entries="$(ls -A "$dir/Payload" 2>/dev/null | wc -l | tr -d ' ' || true)"
 	apps=("$dir"/Payload/*.app)
-	[ ${#apps[@]} -eq 1 ] && [ -d "${apps[0]}" ] || {
+	[ "$entries" = 1 ] && [ ${#apps[@]} -eq 1 ] && [ -d "${apps[0]}" ] || {
 		echo "$ipa holds no single Payload/*.app" >&2
 		exit 1
 	}
@@ -541,9 +549,10 @@ resign() {
 	echo "$out"
 }
 
-# expiry_check <profile> <name>: prints the profile's ExpirationDate, and a CI warning under 30 days
+# expiry_check <profile> <name>: prints the profile's ExpirationDate; an expired profile fails
+# the setup, an unreadable date only warns, and so does a date under 30 days away
 expiry_check() {
-	local plist exp exp_epoch=""
+	local plist exp exp_epoch="" now
 	plist="$(mktemp "$tmp/expiry.XXXXXX")"
 	security cms -D -i "$1" >"$plist" 2>/dev/null || {
 		echo "$2 isn't a readable provisioning profile" >&2
@@ -552,30 +561,52 @@ expiry_check() {
 	exp="$(plist_value "$plist" ExpirationDate)"
 	echo "$2 expires $exp"
 	exp_epoch="$(date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$exp" +%s 2>/dev/null || true)"
-	if [ -n "$exp_epoch" ] && [ $((exp_epoch - $(date +%s))) -lt $((30 * 86400)) ]; then
-		echo "::warning::$2 expires within 30 days, renew it"
+	if [ -z "$exp_epoch" ]; then
+		echo "::warning::could not read the expiry date of the $2"
+		return 0
+	fi
+	now="$(date +%s)"
+	if [ "$exp_epoch" -le "$now" ]; then
+		echo "::error::the $2 has expired, renew it" >&2
+		exit 1
+	fi
+	if [ $((exp_epoch - now)) -lt $((30 * 86400)) ]; then
+		echo "::warning::the $2 expires within 30 days, renew it"
 	fi
 }
 
-# under_temp <path>: 0 when the path is inside $RUNNER_TEMP, so cleanup never deletes an
-# owner's file
-under_temp() {
-	case "$1" in
-	"$RUNNER_TEMP"/*) return 0 ;;
+# ci_owned <path>: 0 for a file ci-setup writes straight under $RUNNER_TEMP, so cleanup never
+# deletes another path, not even one reached through ..
+ci_owned() {
+	case "$(basename "$1")" in
+	pal.keychain-db | pal-keychains.txt | pal-dist.p12 | pal-store.mobileprovision | pal-share.mobileprovision | AuthKey_*.p8) ;;
+	*) return 1 ;;
 	esac
-	return 1
+	[ "$(dirname "$1")" = "$RUNNER_TEMP" ]
+}
+
+# find_identities <keychain>: sets identities to the hash of each valid Apple Distribution
+# identity; the names stay out of the log
+find_identities() {
+	local out
+	out="$(security find-identity -v -p codesigning "$1" 2>/dev/null)" || {
+		echo "::error::security find-identity failed on the keychain" >&2
+		exit 1
+	}
+	identities="$(sed -n 's/^ *[0-9][0-9]*) \([0-9A-F]\{40\}\) "Apple Distribution.*/\1/p' <<<"$out")"
 }
 
 # ci-setup: CI only. Imports the Apple Distribution identity into a throwaway keychain, and
 # writes the keychain, profile and key paths to GITHUB_ENV for the re-sign and the upload
 ci_setup() {
+	set +x
 	: "${GITHUB_ENV:?ci-setup needs GITHUB_ENV}"
 	: "${RUNNER_TEMP:?ci-setup needs RUNNER_TEMP}"
-	local name missing="" pw kc="$RUNNER_TEMP/pal.keychain-db" saved="$RUNNER_TEMP/pal-keychains.txt"
-	local p12="$tmp/dist.p12" key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
-	local store="$RUNNER_TEMP/pal-store.mobileprovision" share="$RUNNER_TEMP/pal-share.mobileprovision"
-	local keychains=() k ca n hashes count
-	for name in IOS_DIST_CERT_P12 IOS_DIST_CERT_PASSWORD IOS_PROFILE_B64 IOS_SHARE_PROFILE_B64 ASC_KEY_P8 ASC_KEY_ID; do
+	local name missing="" pw key="" kc="$RUNNER_TEMP/pal.keychain-db" saved="$RUNNER_TEMP/pal-keychains.txt"
+	local p12="$RUNNER_TEMP/pal-dist.p12" store="$RUNNER_TEMP/pal-store.mobileprovision"
+	local share="$RUNNER_TEMP/pal-share.mobileprovision"
+	local keychains=() k ca n identities count
+	for name in IOS_DIST_CERT_P12 IOS_DIST_CERT_PASSWORD IOS_PROFILE_B64 IOS_SHARE_PROFILE_B64 ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID; do
 		[ -n "${!name:-}" ] || missing="$missing $name"
 	done
 	[ -z "$missing" ] || {
@@ -586,14 +617,15 @@ ci_setup() {
 		echo "::error::ASC_KEY_ID has characters other than letters and digits" >&2
 		exit 1
 	}
+	key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
 
 	umask 077
+	# the user's search list as it was, saved before anything changes it
+	security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//' >"$saved"
 	pw="$(openssl rand -base64 24)"
 	security create-keychain -p "$pw" "$kc"
 	# set before the rest, so ci-cleanup removes the keychain after a failure
 	echo "IOS_KEYCHAIN=$kc" >> "$GITHUB_ENV"
-	# the user's search list as it was, for ci-cleanup to put back
-	security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//' >"$saved"
 	security set-keychain-settings -lut 21600 "$kc"
 	security unlock-keychain -p "$pw" "$kc"
 	printf '%s' "$IOS_DIST_CERT_P12" | base64 --decode >"$p12"
@@ -607,20 +639,17 @@ ci_setup() {
 	done <"$saved"
 	security list-keychains -d user -s "${keychains[@]}"
 
-	# the identity's hash only: the name stays out of the log
-	hashes="$(security find-identity -v -p codesigning "$kc" 2>/dev/null |
-		sed -n 's/^ *[0-9][0-9]*) \([0-9A-F]\{40\}\) "Apple Distribution.*/\1/p')"
-	if [ -z "$hashes" ]; then
+	find_identities "$kc"
+	if [ -z "$identities" ]; then
 		# a certificate whose chain Apple's intermediates don't complete isn't valid, so it's not listed
 		for n in G3 G6; do
 			ca="$tmp/AppleWWDRCA$n.cer"
 			curl -fsSL -o "$ca" "https://www.apple.com/certificateauthority/AppleWWDRCA$n.cer"
 			security import "$ca" -k "$kc" >/dev/null
 		done
-		hashes="$(security find-identity -v -p codesigning "$kc" 2>/dev/null |
-			sed -n 's/^ *[0-9][0-9]*) \([0-9A-F]\{40\}\) "Apple Distribution.*/\1/p')"
+		find_identities "$kc"
 	fi
-	count="$(grep -c . <<<"$hashes" || true)"
+	count="$(grep -c . <<<"$identities" || true)"
 	[ "$count" = 1 ] || {
 		echo "::error::expected exactly one Apple Distribution identity, found $count" >&2
 		exit 1
@@ -634,7 +663,7 @@ ci_setup() {
 	echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 	expiry_check "$store" "store profile"
 	expiry_check "$share" "share profile"
-	echo "IOS_DIST_IDENTITY=$hashes" >> "$GITHUB_ENV"
+	echo "IOS_DIST_IDENTITY=$identities" >> "$GITHUB_ENV"
 }
 
 # ci-cleanup: CI only. Removes what ci-setup made, each step on its own so a half-finished setup
@@ -644,7 +673,7 @@ ci_cleanup() {
 	: "${RUNNER_TEMP:?ci-cleanup needs RUNNER_TEMP}"
 	local saved="$RUNNER_TEMP/pal-keychains.txt" k f
 	local keychains=()
-	if [ -n "${IOS_KEYCHAIN:-}" ] && under_temp "$IOS_KEYCHAIN"; then
+	if [ -n "${IOS_KEYCHAIN:-}" ] && ci_owned "$IOS_KEYCHAIN"; then
 		security delete-keychain "$IOS_KEYCHAIN" >/dev/null 2>&1 || true
 	fi
 	if [ -f "$saved" ]; then
@@ -656,8 +685,8 @@ ci_cleanup() {
 		fi
 		rm -f "$saved" || true
 	fi
-	for f in "${IOS_PROFILE:-}" "${IOS_SHARE_PROFILE:-}" "${ASC_KEY_PATH:-}"; do
-		if [ -n "$f" ] && under_temp "$f"; then
+	for f in "${IOS_PROFILE:-}" "${IOS_SHARE_PROFILE:-}" "${ASC_KEY_PATH:-}" "$RUNNER_TEMP/pal-dist.p12"; do
+		if [ -n "$f" ] && ci_owned "$f"; then
 			rm -f "$f" || true
 		fi
 	done
