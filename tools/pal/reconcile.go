@@ -142,6 +142,12 @@ func (r *reconciler) run(ctx context.Context, submit bool) int {
 	}
 	state, err := save(ctx, r.gh, r.tag, o, r.log)
 	if err != nil {
+		// a failed message is never retried quietly; a failed save is redone by the next pass
+		var ne notifyError
+		if !errors.As(err, &ne) && checklist.IsTransient(err) {
+			r.log("warning: saving the release state: %v; the next pass retries", err)
+			return 0
+		}
 		r.log("error: saving the release state: %v", err)
 		return 1
 	}
@@ -150,6 +156,8 @@ func (r *reconciler) run(ctx context.Context, submit bool) int {
 		err := r.gh.CloseOpen(ctx, "", func(tag string) bool { return tag == r.tag })
 		if refused(err) {
 			r.log("would: close the issue")
+		} else if checklist.IsTransient(err) {
+			r.log("warning: closing the issue: %v; the next pass retries", err)
 		} else if err != nil {
 			r.log("error: closing the issue: %v", err)
 			return 1
@@ -631,6 +639,13 @@ func (r *reconciler) dryStop(o outcome) outcome {
 	return o
 }
 
+// notifyError is a message that failed after the state recorded its key: the
+// key is saved, so the message is never sent again and the run must fail.
+type notifyError struct{ err error }
+
+func (e notifyError) Error() string { return e.err.Error() }
+func (e notifyError) Unwrap() error { return e.err }
+
 // save records one pass in the release's state line, in one edit. A new key is
 // sent to the owner only after the edit records it, so a failed save tells
 // nobody. It returns the state it wrote, or would have written.
@@ -680,7 +695,7 @@ func save(ctx context.Context, gh *checklist.GitHub, tag string, o outcome, log 
 		if refused(err) {
 			log("would: comment %s", o.alert.key)
 		} else if err != nil {
-			return st, err
+			return st, notifyError{err}
 		}
 	}
 	return st, nil

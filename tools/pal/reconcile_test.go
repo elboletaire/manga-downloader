@@ -301,8 +301,8 @@ func TestFailedSaveBeforeCommentPostsNothing(t *testing.T) {
 	h := newHarness(t, false)
 	h.asc.builds = []fakeBuild{{id: "b3", number: "3", state: "INVALID"}}
 	h.gh.failPatch = true
-	if code := h.run(false); code != 1 {
-		t.Fatalf("exit = %d, want 1", code)
+	if code := h.run(false); code != 0 {
+		t.Fatalf("exit = %d, want 0: a 500 on the save is retried by the next pass", code)
 	}
 	h.expectComments(0, "")
 }

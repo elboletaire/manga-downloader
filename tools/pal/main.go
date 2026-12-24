@@ -92,8 +92,7 @@ func plan(ctx context.Context, args []string, cfg config) int {
 	}
 	out, err := planFor(ctx, gh, cfg, *tag, *force, *stop, *dryRun)
 	if err != nil {
-		var hard hardError
-		if errors.As(err, &hard) || !checklist.IsTransient(err) {
+		if !checklist.IsTransient(err) {
 			return fatal(cfg, err)
 		}
 		fmt.Fprintln(cfg.stderr, "pal: warning:", err, "; the next run retries")
@@ -125,7 +124,7 @@ func planFor(ctx context.Context, gh *checklist.GitHub, cfg config, tag string, 
 			return emptyPlan(), nil
 		}
 		if err := closeReplaced(ctx, gh, newest, log); err != nil {
-			return nil, hardError{err}
+			fmt.Fprintf(cfg.stderr, "::warning::closing the AltStore PAL issues of older releases failed, so they stay open: %v\n", err)
 		}
 		tag, body, assets = newest, notes, files
 	} else {
@@ -186,13 +185,6 @@ func planFor(ctx context.Context, gh *checklist.GitHub, cfg config, tag string, 
 	upload := !st.Done(checklist.StepUpload) && slices.Contains(assets, "manga-downloader-ios-"+tag+".ipa")
 	return []kv{{"tag", tag}, {"version", strings.TrimPrefix(tag, "v")}, {"upload", fmt.Sprint(upload)}, {"reconcile", "true"}}, nil
 }
-
-// hardError is a failure that fails the plan even when it is transient: the
-// plan doesn't go on without the closing it asked for.
-type hardError struct{ err error }
-
-func (e hardError) Error() string { return e.err.Error() }
-func (e hardError) Unwrap() error { return e.err }
 
 // closeReplaced closes the PAL issues of the releases older than newest. A
 // refused write is logged as what the dry run would have done.

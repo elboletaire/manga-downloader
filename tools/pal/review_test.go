@@ -85,18 +85,50 @@ func TestUploadRecordedMeansNoUpload(t *testing.T) {
 	}
 }
 
-// TestTransientCloseFailsTheRun: a 502 closing the release's issue fails the
-// run loudly, after the state was saved.
-func TestTransientCloseFailsTheRun(t *testing.T) {
+// TestTransientCloseWarnsAndExitsZero: a 502 closing the release's issue is
+// retried by the next hourly pass, which closes it.
+func TestTransientCloseWarnsAndExitsZero(t *testing.T) {
 	h := newHarness(t, false)
 	h.gh.issuesStatus = 502
+	if code := h.run(false); code != 0 {
+		t.Fatalf("exit = %d, want 0", code)
+	}
+	if !strings.Contains(h.out.String(), "warning: closing the issue") {
+		t.Errorf("no warning: %s", h.out.String())
+	}
+	h.noAppleWrites()
+}
+
+// TestFailedCloseFailsTheRun: a refused close is not retried quietly.
+func TestFailedCloseFailsTheRun(t *testing.T) {
+	h := newHarness(t, false)
+	h.gh.issuesStatus = 403
 	if code := h.run(false); code != 1 {
 		t.Fatalf("exit = %d, want 1", code)
 	}
 	if !strings.Contains(h.out.String(), "error: closing the issue") {
 		t.Errorf("no error line: %s", h.out.String())
 	}
-	h.noAppleWrites()
+}
+
+// TestTransientSaveWarnsAndSendsNothing: a failed state save is redone by the
+// next pass, and an alert whose key wasn't saved is never sent.
+func TestTransientSaveWarnsAndSendsNothing(t *testing.T) {
+	h := newHarness(t, false)
+	h.gh.failPatch = true
+	h.asc.builds = []fakeBuild{validBuild} // records the upload step, so the pass writes
+	if code := h.run(false); code != 0 {
+		t.Fatalf("quiet pass: exit = %d, want 0", code)
+	}
+	if !strings.Contains(h.out.String(), "warning: saving the release state") {
+		t.Errorf("no warning: %s", h.out.String())
+	}
+
+	h.asc.builds = []fakeBuild{{id: "b3", number: "3", state: "INVALID"}}
+	if code := h.run(false); code != 0 {
+		t.Fatalf("alert pass: exit = %d, want 0", code)
+	}
+	h.expectComments(0, "")
 }
 
 // TestTransientSaveFailsSentLoudly: a 500 saving the upload leaves the upload
@@ -133,15 +165,21 @@ func TestStopOverHoldForgetsItsComment(t *testing.T) {
 	}
 }
 
-// TestFailedCloseOfReplacedIssueFailsThePlan: a failed close of the older
-// releases' issues stops the plan, which outputs nothing.
-func TestFailedCloseOfReplacedIssueFailsThePlan(t *testing.T) {
-	h := newHarness(t, false)
-	h.gh.addRelease("v30.0.2", false, false)
-	h.gh.issues = []*fakeIssue{{number: 1, title: checklist.Title(testTag), author: checklist.Author, state: "open"}}
-	h.gh.issuesStatus = 502
-	code, out, errOut := runMain(h, "plan")
-	if code != 1 || out != "" {
-		t.Errorf("exit %d, outputs %q; want 1 and none (%s)", code, out, errOut)
+// TestFailedCloseOfReplacedIssueWarnsAndPlans: closing the older releases'
+// issues is housekeeping; a failure is a warning, and the newest release is
+// planned as usual.
+func TestFailedCloseOfReplacedIssueWarnsAndPlans(t *testing.T) {
+	for _, status := range []int{403, 502} {
+		h := newHarness(t, false)
+		h.gh.addRelease("v30.0.2", false, false)
+		h.gh.issues = []*fakeIssue{{number: 1, title: checklist.Title(testTag), author: checklist.Author, state: "open"}}
+		h.gh.issuesStatus = status
+		code, out, errOut := runMain(h, "plan")
+		if code != 0 || out != "tag=v30.0.2\nversion=30.0.2\nupload=false\nreconcile=true\n" {
+			t.Errorf("status %d: exit %d, outputs %q", status, code, out)
+		}
+		if !strings.Contains(errOut, "::warning::") {
+			t.Errorf("status %d: no warning: %s", status, errOut)
+		}
 	}
 }
