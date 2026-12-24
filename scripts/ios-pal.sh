@@ -243,12 +243,12 @@ upload() {
 	xcrun altool --upload-app -f "$ipa" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" ${key_args[@]+"${key_args[@]}"}
 }
 
-# no_symlinks <dir>: refuses a symbolic link, which could point outside the ADP
+# no_symlinks <dir>: refuses a symbolic link, which could point outside the archive
 no_symlinks() {
 	local links
 	links="$(find "$1" -type l)"
 	[ -z "$links" ] || {
-		echo "the ADP holds a symbolic link, refused: $(sed -n 1p <<<"$links")" >&2
+		echo "the archive holds a symbolic link, refused: $(sed -n 1p <<<"$links")" >&2
 		exit 1
 	}
 }
@@ -305,7 +305,10 @@ unpack_adp() {
 		exit 1
 	fi
 	# unzip refuses some links with its own error, so the listing is checked first
-	listing="$(unzip -Z "$zip")"
+	listing="$(unzip -Z "$zip" 2>/dev/null)" || {
+		echo "$zip isn't a readable zip archive" >&2
+		exit 1
+	}
 	grep -q '^l' <<<"$listing" && {
 		echo "the ADP holds a symbolic link, refused" >&2
 		exit 1
@@ -509,7 +512,10 @@ resign() {
 	}
 
 	# unzip refuses some links with its own error, so the listing is checked first
-	listing="$(unzip -Z "$ipa")"
+	listing="$(unzip -Z "$ipa" 2>/dev/null)" || {
+		echo "$ipa isn't a readable zip archive" >&2
+		exit 1
+	}
 	grep -q '^l' <<<"$listing" && {
 		echo "$ipa holds a symbolic link, refused" >&2
 		exit 1
