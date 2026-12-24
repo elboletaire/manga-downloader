@@ -1,0 +1,95 @@
+name: Release checklist
+
+# Opens one issue per published release with the steps the maintainer still does by hand,
+# assigned to the owner so GitHub notifies them. Nothing in a release waits for it.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'An existing release tag, such as v30.0.1'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  checklist:
+    name: Checklist
+    # a fork with Actions on would open issues in its own tracker
+    if: github.repository == 'elboletaire/manga-downloader' && github.event.release.prerelease != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # there's no checkout here, so gh needs the repository named
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+    - name: Open the checklist issue
+      run: |
+        set -euo pipefail
+        if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::$TAG isn't a release tag (vX.Y.Z)" >&2
+          exit 1
+        fi
+        # a dispatch has no release event to read, so ask the API; it also skips pre-releases
+        if ! prerelease=$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.prerelease'); then
+          echo "::error::couldn't read the published GitHub release $TAG" >&2
+          exit 1
+        fi
+        if [ "$prerelease" = true ]; then
+          echo "::notice::$TAG is a pre-release, so there's no checklist"
+          exit 0
+        fi
+
+        title="Release $TAG: manual steps"
+        # the search index lags behind, so list every issue and compare titles exactly
+        existing=$(gh api --paginate "repos/$GH_REPO/issues?state=all&per_page=100" \
+          | jq -s -r --arg t "$title" 'add | map(select(.pull_request == null and .title == $t)) | .[0].html_url // empty')
+        if [ -n "$existing" ]; then
+          echo "The checklist for $TAG already exists: $existing"
+          exit 0
+        fi
+
+        # older checklists are replaced: AltStore PAL can skip versions, so only the newest one counts
+        older=$(gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" \
+          | jq -s -r 'add
+            | map(select(.pull_request == null and .user.login == "github-actions[bot]"
+              and (.title | test("^Release v[0-9]+\\.[0-9]+\\.[0-9]+: manual steps$"))))
+            | .[].number')
+        for number in $older; do
+          gh issue close "$number" --comment "Replaced by the checklist for $TAG: AltStore PAL can skip versions, so only the newest release's checklist is kept."
+        done
+
+        # one function per section, so another (signing approvals) is a few lines
+        altstore_pal() {
+          cat <<'EOF'
+        ## AltStore PAL
+
+        Nothing in the release waits for these. The steps are in the [checklist](https://github.com/elboletaire/manga-downloader/blob/master/packaging/altstore-pal/README.md#checklist-b-each-release).
+
+        - [ ] Build and upload the store build from the tag
+        - [ ] Submit it for notarization in App Store Connect
+        - [ ] Once Apple accepts it, fetch the package and attach it to the release
+        - [ ] Run the Website workflow, or wait for the daily one
+        EOF
+        }
+        body="$RUNNER_TEMP/checklist-body.md"
+        {
+          echo "Opened automatically for $TAG. Close it by hand once the steps below are done."
+          echo
+          altstore_pal
+        } > "$body"
+
+        gh issue create --title "$title" --body-file "$body" --assignee "$OWNER"
