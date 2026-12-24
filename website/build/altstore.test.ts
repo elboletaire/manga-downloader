@@ -139,6 +139,19 @@ describe('altstoreSource', () => {
     expect(version.localizedDescription).toMatch(/…\n\nhttps:\/\/github\.com\/\S+\/v1\.0\.0$/)
   })
 
+  it('leaves the HTML comments of the notes out: the PAL state line and the What\'s New block', () => {
+    const commented: Release = {
+      ...releases[1],
+      body: 'Faster page loads.\n<!-- whats-new -->\n<!-- pal-state: {"hold":"x"} -->',
+    }
+    const [version] = altstoreSource([commented], OPTIONS)!.apps[0].versions
+    expect(version.localizedDescription).toBe('Faster page loads.\n\nhttps://github.com/elboletaire/manga-downloader/releases/tag/v1.2.0')
+
+    const onlyComment: Release = { ...releases[1], body: '<!-- pal-state: {} -->\n' }
+    const [bare] = altstoreSource([onlyComment], OPTIONS)!.apps[0].versions
+    expect(bare.localizedDescription).toBe('https://github.com/elboletaire/manga-downloader/releases/tag/v1.2.0')
+  })
+
   it('lists one version even when many releases ship an IPA', () => {
     const many: Release[] = Array.from({ length: 12 }, (_, i) => ({
       tag_name: `v1.${i}.0`,
