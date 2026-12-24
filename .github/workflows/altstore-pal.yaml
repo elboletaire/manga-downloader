@@ -1,7 +1,7 @@
 name: AltStore PAL
 
 # Takes each release of the iOS app through Apple's Notarization for AltStore PAL. The release's
-# checklist issue says what is still to do, and each run does one step of it, from master only.
+# checklist issue says what is still to do. The secrets are in an environment only master can use.
 on:
   workflow_run:
     workflows: [Release mobile]
@@ -61,10 +61,9 @@ jobs:
         run: |
           args=()
           [ -z "$TAG" ] || args+=(-tag "$TAG")
-          # a dry run writes nothing, so it leaves a hold in place
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$DRY_RUN" != true ]; then
-            args+=(-force)
-          fi
+          # a run by hand clears a hold; a dry run only plans as if it did
+          [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || args+=(-force)
+          [ "$DRY_RUN" != true ] || args+=(-dry-run)
           go run ./tools/pal plan "${args[@]}"
 
   upload:
@@ -94,16 +93,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern "manga-downloader-ios-$TAG.ipa" --dir "$RUNNER_TEMP/ipa"
-      # only an IPA that Release mobile built is signed: a file swapped on the release fails here
+      # only an IPA that Release mobile built from the tag or master is signed: a file swapped on
+      # the release, or built from another branch, fails here
       - name: Verify the IPA's attestation
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
+          signer="^https://github\\.com/$GITHUB_REPOSITORY/\\.github/workflows/release-mobile\\.yaml"
           gh attestation verify "$RUNNER_TEMP/ipa/manga-downloader-ios-$TAG.ipa" \
-            --repo "$GITHUB_REPOSITORY" \
-            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-mobile.yaml"
-      # the secrets reach this step only, and a missing one fails here by name, then the hold stops the hourly runs
+            --repo "$GITHUB_REPOSITORY" --deny-self-hosted-runners \
+            --cert-identity-regex "$signer@refs/(tags/${TAG//./\\.}|heads/master)\$"
+      # the signing secrets reach this step only; a missing one fails here by name, and the hold follows
       - name: Set up the signing identity and profiles
         env:
           IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
@@ -131,7 +132,7 @@ jobs:
           go run ./tools/pal uploaded "${args[@]}"
       # a dry run re-signs even when the build is at Apple, so its checks still run
       - name: Re-sign the IPA for the store
-        if: steps.uploaded.outputs.exists != 'true' || inputs.dry_run
+        if: steps.uploaded.outputs.exists == 'false' || inputs.dry_run
         env:
           IPA: ${{ runner.temp }}/ipa/manga-downloader-ios-${{ needs.plan.outputs.tag }}.ipa
           VERSION: ${{ needs.plan.outputs.version }}
@@ -139,32 +140,27 @@ jobs:
         run: scripts/ios-pal.sh resign "$IPA" "$VERSION" "$BUILD"
       - name: Upload to App Store Connect
         id: upload
-        if: steps.uploaded.outputs.exists != 'true' && !inputs.dry_run
+        if: steps.uploaded.outputs.exists == 'false' && !inputs.dry_run
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: scripts/ios-pal.sh upload "gui/build/bin/ios/manga-downloader-store-$VERSION.ipa"
-      # Apple may list a fresh upload a moment late; an unticked box is marked by the next run, without uploading again
+      # Apple may take minutes to list the build, so the tick doesn't ask: the next run would upload it again
       - name: Tick the upload box
         if: steps.upload.outcome == 'success'
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           GITHUB_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
-          BUILD: ${{ inputs.build }}
-        run: |
-          args=(-tag "$TAG")
-          [ -z "$BUILD" ] || args+=(-build "$BUILD")
-          go run ./tools/pal uploaded "${args[@]}" -mark
+        run: go run ./tools/pal uploaded -tag "$TAG" -sent
       # the hourly runs stop until a dispatch clears the hold, so a broken upload isn't retried on a Mac every hour
       - name: Hold the hourly runs
-        if: failure() && !inputs.dry_run
+        if: (failure() || cancelled()) && !inputs.dry_run
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
-        run: go run ./tools/pal hold -tag "$TAG" -reason "the upload job failed, see its run log"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: go run ./tools/pal hold -tag "$TAG" -reason "the upload job failed ($RUN_URL)"
       # runs after a failure too, so the keychain and the profiles never outlive the job
       - name: Remove the signing files
         if: always()
