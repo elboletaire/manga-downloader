@@ -183,7 +183,8 @@ A title link of xcomic.me or comik.to loads one of the title's sources. The cach
 keeps the source the first update took and the `scanlator:` it took it under
 (`sourceScanlator`), so a later update stays on it even when another source grows
 longer. While the entry keeps that `scanlator:`, a kept source gone from the site fails
-the series; once the entry changes its `scanlator:`, the series picks afresh under it.
+the series. After a change of `scanlator:`, the series stays on the kept source if the
+new value still allows it, and takes the longest one it allows otherwise.
 
 Some flags make no sense for a library, so a library refuses them, in the file
 and on the command line: `bundle` (a bundle's file name holds its chapter
@@ -315,7 +316,11 @@ that name no group are left out whenever a group is selected.
 
 A title link of xcomic.me or comik.to lists one source, the longest in the language
 by default. `--scanlator '#token'` picks another source by its token, and a source with
-no group is named by that token in the file names, as `[#3gk8o]`.
+no group is named by that token in the file names, as `[#3gk8o]`. A source with a group
+chosen by its token is named by both, as `[Asura Scans #z78nxl]`, so moving to or from
+the token downloads its chapters again under the other name. Outside a library nothing
+remembers the source: when one group has several, a later `--skip-existing` run can
+continue from another of them, so choose it by its token to stay on one.
 
 The default file name adds the release's group in brackets when it names one
 (`One Piece 5 - Chapter 5 [Alpha]`), so each release keeps its own file. A

@@ -615,6 +615,7 @@ func TestXcomicTitleKeepsSource(t *testing.T) {
 		{"kept source in a group", "#ddd444", "Alpha Scans", Settings{Scanlator: "Alpha Scans"}, "ddd444"},
 		{"kept source outside a changed scanlator", "#aaa111", "", Settings{Scanlator: "Beta Team"}, "bbb222"},
 		{"kept source in another language", "#eee555", "", Settings{}, "eee555"},
+		{"kept source in another language outside a changed scanlator", "#eee555", "", Settings{Scanlator: "Alpha Scans"}, "aaa111"},
 		{"gone with a changed scanlator re-picks", "#zzz999", "Beta Team", Settings{Scanlator: "Alpha Scans"}, "aaa111"},
 		{"gone with all re-picks", "#zzz999", "", Settings{Scanlator: "all"}, "bbb222"},
 	}

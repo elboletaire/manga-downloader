@@ -276,10 +276,11 @@ func (c *Cache) Save(path string) error {
 		if d, ok := disk.entries[k]; ok {
 			e.Title = pin(d.Title, e.Title, c.loaded[k].Title)
 			e.Folder = pin(d.Folder, e.Folder, c.loaded[k].Folder)
-			e.Source = pin(d.Source, e.Source, c.loaded[k].Source)
-			// a source and the scanlator it was taken under are pinned together
-			if e.Source == d.Source {
-				e.SourceScanlator = d.SourceScanlator
+			// a source and the scanlator it was taken under are pinned as one
+			l := c.loaded[k]
+			same := e.Source == l.Source && e.SourceScanlator == l.SourceScanlator
+			if d.Source != "" && (l.Source == "" || same) {
+				e.Source, e.SourceScanlator = d.Source, d.SourceScanlator
 			}
 		}
 		merged[k] = e

@@ -494,6 +494,21 @@ func TestCacheSaveKeepsASourceSomeoneElseWrote(t *testing.T) {
 }
 
 // a source taken under another scanlator by another run is kept with that scanlator
+// a run that keeps the source under another scanlator saves that scanlator
+func TestCacheSaveUpdatesTheScanlatorOfAKeptSource(t *testing.T) {
+	path := filepath.Join(t.TempDir(), cacheName)
+	for _, scanlator := range []string{"", "Alpha Scans", "all", ""} {
+		run := LoadCache(path)
+		run.Set("https://example.com/a", "", CacheEntry{Title: "A", Source: "#aaa111", SourceScanlator: scanlator})
+		if err := run.Save(path); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := LoadCache(path).Get("https://example.com/a", ""); got.SourceScanlator != scanlator {
+			t.Errorf("saved scanlator %q, want %q", got.SourceScanlator, scanlator)
+		}
+	}
+}
+
 func TestCacheSaveKeepsASourceScanlatorWithItsSource(t *testing.T) {
 	path := filepath.Join(t.TempDir(), cacheName)
 	seed := LoadCache(path)
