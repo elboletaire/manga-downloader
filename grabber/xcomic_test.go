@@ -4,6 +4,10 @@ package grabber
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	nethttp "net/http"
+	"net/http/httptest"
 	"os"
 	"slices"
 	"strings"
@@ -28,10 +32,11 @@ func TestXcomicTest(t *testing.T) {
 		{"/source/m7jej8", true},
 		{"/source/m7jej8?page=2", true},
 		{"/chapter/blrd367", true},
-		{"/title/mgo5j", true},
+		// a title page is XcomicTitle's, so it's declined without being fetched
+		{"/title/mgo5j", false},
 		// a page without the site's Qwik state is not xcomic, whatever its path
 		{"/source/x", false},
-		// outside the source, chapter and title paths the page is never fetched
+		// outside the source and chapter paths the page is never fetched
 		{"/", false},
 		{"/about", false},
 	}
@@ -46,7 +51,7 @@ func TestXcomicTest(t *testing.T) {
 		}
 	}
 
-	for _, path := range []string{"/", "/about"} {
+	for _, path := range []string{"/", "/about", "/title/mgo5j"} {
 		if n := hits.count(path); n != 0 {
 			t.Errorf("%s was fetched %d times", path, n)
 		}
@@ -75,6 +80,298 @@ func TestXcomicResolveSeriesURL(t *testing.T) {
 	x := NewXcomic(&Grabber{URL: "https://xcomic.me/title/mgo5j"})
 	if err := x.resolveSeriesURL(); err == nil {
 		t.Error("resolveSeriesURL(title) = nil, want an error")
+	}
+}
+
+// xcomicTitleFixture reads the title page fixture, of six sources
+func xcomicTitleFixture(t *testing.T) string {
+	t.Helper()
+	body, err := os.ReadFile("testdata/identify/xcomic_title.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(body)
+}
+
+func TestXcomicTitleTest(t *testing.T) {
+	base, hits := newFixtureServer(t, "https://xcomic.me", map[string]string{
+		"/title/doelw":     "xcomic_title.html",
+		"/source/m7jej8":   "xcomic_series.html",
+		"/chapter/blrd367": "xcomic_chapter.html",
+	})
+
+	cases := []struct {
+		path string
+		want bool
+	}{
+		{"/title/doelw", true},
+		// only a title path is read; the others are XcomicTitle's to decline unfetched
+		{"/source/m7jej8", false},
+		{"/chapter/blrd367", false},
+		{"/", false},
+	}
+	for _, c := range cases {
+		got, err := NewXcomicTitle(&Grabber{URL: base + c.path}).Test()
+		if err != nil {
+			t.Fatalf("Test(%s): %v", c.path, err)
+		}
+		if got != c.want {
+			t.Errorf("Test(%s) = %v, want %v", c.path, got, c.want)
+		}
+	}
+
+	for _, path := range []string{"/source/m7jej8", "/chapter/blrd367", "/"} {
+		if n := hits.count(path); n != 0 {
+			t.Errorf("%s was fetched %d times", path, n)
+		}
+	}
+}
+
+func TestXcomicSources(t *testing.T) {
+	want := []xcomicSource{
+		{token: "aaa111", group: "Alpha Scans", language: "en", rows: 12, numbers: 10},
+		{token: "bbb222", group: "Beta Team", language: "en", rows: 30, numbers: 30},
+		{token: "ccc333", group: "", language: "en", rows: 31, numbers: 25},
+		{token: "ddd444", group: "Alpha Scans", language: "en", rows: 5, numbers: 5},
+		{token: "eee555", group: "Gamma", language: "pt-br", rows: 40, numbers: 40},
+		{token: "fff666", group: "", language: "id", rows: 2, numbers: 2},
+	}
+	sources, err := xcomicSources(xcomicTitleFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(sources, want) {
+		t.Errorf("sources = %+v\nwant %+v", sources, want)
+	}
+
+	// a page that counts another number of sources than its state lists fails
+	counted := strings.Replace(xcomicTitleFixture(t), "Sources 6", "Sources 7", 1)
+	if _, err := xcomicSources(counted); err == nil {
+		t.Error("a page counting 7 sources of 6 listed was not an error")
+	}
+	for name, body := range map[string]string{
+		"no state":     `<h2>Sources 0</h2>`,
+		"no sources":   `<script type="qwik/state">[0,"x",0,"y"]</script>`,
+		"broken state": `<script type="qwik/state">[0,</script>`,
+	} {
+		if _, err := xcomicSources(body); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}
+
+// xcomicTitlePick picks the source of the title fixture under settings
+func xcomicTitlePick(t *testing.T, body string, settings Settings) (*xcomicSource, []xcomicSource, error) {
+	t.Helper()
+	x := NewXcomicTitle(&Grabber{URL: "https://xcomic.me/title/doelw", Settings: &settings})
+	x.body = body
+
+	return x.pick()
+}
+
+func TestXcomicTitlePick(t *testing.T) {
+	body := xcomicTitleFixture(t)
+
+	cases := []struct {
+		name      string
+		settings  Settings
+		wantToken string
+	}{
+		{"default", Settings{}, "bbb222"},
+		{"group ignoring case", Settings{Scanlator: "alpha scans"}, "aaa111"},
+		{"a #token", Settings{Scanlator: "#ddd444"}, "ddd444"},
+		{"an ungrouped #token", Settings{Scanlator: "#ccc333"}, "ccc333"},
+		{"all", Settings{Scanlator: "all"}, "bbb222"},
+		{"pt_br", Settings{Language: "PT_BR"}, "eee555"},
+		{"pt-br", Settings{Language: "pt-br"}, "eee555"},
+		{"id", Settings{Language: "id"}, "fff666"},
+	}
+	for _, c := range cases {
+		picked, _, err := xcomicTitlePick(t, body, c.settings)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		if picked.token != c.wantToken {
+			t.Errorf("%s: picked %q, want %q", c.name, picked.token, c.wantToken)
+		}
+	}
+
+	// a language the title lacks, and a group none of its sources has, are errors
+	// naming what the title offers
+	misses := []struct {
+		name      string
+		settings  Settings
+		filter    string
+		available []string
+	}{
+		{"unknown language", Settings{Language: "fr"}, "language", []string{"en", "pt-br", "id"}},
+		{"unknown group", Settings{Scanlator: "Nobody"}, "scanlator", []string{"#ccc333", "Alpha Scans", "Beta Team"}},
+		{"group of another language", Settings{Language: "pt-br", Scanlator: "Beta Team"}, "scanlator", []string{"Gamma"}},
+	}
+	for _, c := range misses {
+		_, _, err := xcomicTitlePick(t, body, c.settings)
+		var unavailable *UnavailableFilterError
+		if !errors.As(err, &unavailable) {
+			t.Errorf("%s: error %v, want an UnavailableFilterError", c.name, err)
+			continue
+		}
+		if unavailable.Filter != c.filter || !slices.Equal(SortedValues(unavailable.Available), SortedValues(c.available)) {
+			t.Errorf("%s: %s %v, want %s %v", c.name, unavailable.Filter, unavailable.Available, c.filter, c.available)
+		}
+	}
+
+	// a title without English takes its longest source in the language of that one
+	noEnglish := strings.ReplaceAll(body, `0,"en"`, `0,"de"`)
+	picked, _, err := xcomicTitlePick(t, noEnglish, Settings{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if picked.token != "eee555" {
+		t.Errorf("without English picked %q, want eee555", picked.token)
+	}
+}
+
+func TestXcomicTitleOptions(t *testing.T) {
+	body := xcomicTitleFixture(t)
+	options := func(settings Settings) (FilterOptions, FilterOptions) {
+		x := NewXcomicTitle(&Grabber{URL: "https://xcomic.me/title/doelw", Settings: &settings})
+		x.body = body
+
+		return x.LanguageOptions(), x.ScanlatorOptions()
+	}
+
+	languages, scanlators := options(Settings{})
+	if !slices.Equal(languages.Values, []string{"en", "pt-br", "id"}) || languages.Current != "en" {
+		t.Errorf("languages = %+v, want en, pt-br, id with Current en", languages)
+	}
+	if !slices.Equal(scanlators.Values, []string{"Alpha Scans", "Beta Team", "#ccc333"}) || scanlators.Current != "Beta Team" {
+		t.Errorf("scanlators = %+v, want the English groups with Current Beta Team", scanlators)
+	}
+
+	_, scanlators = options(Settings{Scanlator: "#ccc333"})
+	if scanlators.Current != "#ccc333" {
+		t.Errorf("Current with #ccc333 = %q", scanlators.Current)
+	}
+
+	// a scanlator miss still lists the language's values, with no Current
+	_, scanlators = options(Settings{Scanlator: "Nobody"})
+	if !slices.Equal(scanlators.Values, []string{"Alpha Scans", "Beta Team", "#ccc333"}) || scanlators.Current != "" {
+		t.Errorf("scanlators after a miss = %+v", scanlators)
+	}
+}
+
+// xcomicFixtures answers each request by its full URL, query included, and
+// counts the requests per URL. A URL it lacks is a test failure.
+type xcomicFixtures struct {
+	t      *testing.T
+	bodies map[string]string
+	hits   map[string]int
+}
+
+// RoundTrip answers a request from the fixtures
+func (f *xcomicFixtures) RoundTrip(req *nethttp.Request) (*nethttp.Response, error) {
+	key := req.URL.String()
+	f.hits[key]++
+	rec := httptest.NewRecorder()
+	if body, ok := f.bodies[key]; ok {
+		rec.WriteString(body)
+	} else {
+		f.t.Errorf("unexpected request %s", key)
+		rec.WriteHeader(nethttp.StatusNotFound)
+	}
+	resp := rec.Result()
+	resp.Request = req
+
+	return resp, nil
+}
+
+// xcomicTitleFetch runs a title link through Test, FetchTitle and FetchChapters
+// against the recorded listing of source bbb222 (or ccc333) and the title fixture
+func xcomicTitleFetch(t *testing.T, scanlator string) (*XcomicTitle, Filterables, map[string]int) {
+	t.Helper()
+	const origin = "https://xcomic.me"
+	fixtures := &xcomicFixtures{t: t, bodies: map[string]string{
+		origin + "/title/doelw": xcomicTitleFixture(t),
+	}, hits: map[string]int{}}
+	for _, source := range []string{"bbb222", "ccc333"} {
+		for page := 1; page <= 3; page++ {
+			body, err := os.ReadFile(fmt.Sprintf("testdata/linked/xcomic/source_page%d.html", page))
+			if err != nil {
+				t.Fatal(err)
+			}
+			fixtures.bodies[fmt.Sprintf("%s/source/%s?page=%d", origin, source, page)] = string(body)
+		}
+	}
+	chapter, err := os.ReadFile("testdata/identify/xcomic_chapter.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixtures.bodies[origin+"/chapter/blrd367"] = string(chapter)
+	mhttp.SetRoundTripper(fixtures)
+	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
+
+	x := NewXcomicTitle(&Grabber{URL: origin + "/title/doelw", Settings: &Settings{Scanlator: scanlator}})
+	if ok, err := x.Test(); !ok || err != nil {
+		t.Fatalf("Test() = %v, %v", ok, err)
+	}
+	if title, err := x.FetchTitle(); err != nil || title != "Series A Title" {
+		t.Fatalf("FetchTitle() = %q, %v", title, err)
+	}
+	chapters, errs := x.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatalf("FetchChapters() errors: %v", errs)
+	}
+
+	return x, chapters, fixtures.hits
+}
+
+func TestXcomicTitleFetch(t *testing.T) {
+	x, chapters, hits := xcomicTitleFetch(t, "")
+	if n := hits["https://xcomic.me/title/doelw"]; n != 1 {
+		t.Errorf("the title page was requested %d times, want 1", n)
+	}
+	if x.URL != "https://xcomic.me/title/doelw" {
+		t.Errorf("URL moved to %s", x.URL)
+	}
+	if len(chapters) != 4 {
+		t.Fatalf("chapters = %d, want 4", len(chapters))
+	}
+	for _, c := range chapters {
+		if groups := GroupsOf(c); !slices.Equal(groups, []string{"Beta Team"}) {
+			t.Errorf("chapter %s groups = %v, want Beta Team", c.(*XcomicChapter).ID, groups)
+		}
+	}
+
+	// a source with no group lists its chapters without one
+	_, chapters, _ = xcomicTitleFetch(t, "#ccc333")
+	for _, c := range chapters {
+		if groups := GroupsOf(c); len(groups) != 0 {
+			t.Errorf("chapter %s groups = %v, want none", c.(*XcomicChapter).ID, groups)
+		}
+	}
+}
+
+func TestXcomicTitleFetchChapter(t *testing.T) {
+	_, chapters, _ := xcomicTitleFetch(t, "")
+	var listed Filterable
+	for _, c := range chapters {
+		if c.(*XcomicChapter).ID == "blrd367" {
+			listed = c
+		}
+	}
+	if listed == nil {
+		t.Fatal("blrd367 is not listed")
+	}
+
+	x := NewXcomicTitle(&Grabber{URL: "https://xcomic.me/title/doelw", Settings: &Settings{}})
+	chapter, err := x.FetchChapter(listed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if chapter.ID != "blrd367" || !slices.Equal(chapter.Groups, []string{"Beta Team"}) || chapter.Group != "Beta Team" {
+		t.Errorf("chapter = ID %q, groups %v, group %q", chapter.ID, chapter.Groups, chapter.Group)
 	}
 }
 
