@@ -9,8 +9,8 @@ import { parseSites, renderSites } from './build/sites.ts'
 import { switcher } from './build/switcher.ts'
 import { themeScript } from './src/theme.ts'
 import { LANG_INFO, LANGS, type Lang } from './src/lang.ts'
-import { fetchStats, renderStats, softwareVersion, type Stats } from './build/stats.ts'
-import { altstoreSource, minimumOSVersion, usageDescriptions } from './build/altstore.ts'
+import { fetchReleases, fetchStats, renderStats, softwareVersion, type Stats } from './build/stats.ts'
+import { altstorePalSource, altstoreSource, fetchPalManifests, minimumOSVersion, usageDescriptions, type AltStoreOptions } from './build/altstore.ts'
 import { buildManual, manualAlternates, MANUALS, MEDIA, mediaFile } from './build/docs.ts'
 
 // Where the site is served from: the custom domain at its root. Without one,
@@ -35,6 +35,8 @@ const GLOBALS = {
   altstoreSource: siteURL + 'altstore.json',
   // The source URL as a deep link's `url=` value, for the AltStore and SideStore hrefs.
   altstoreSourceEncoded: encodeURIComponent(siteURL + 'altstore.json'),
+  altstorePalSource: siteURL + 'altstore-pal.json',
+  altstorePalSourceEncoded: encodeURIComponent(siteURL + 'altstore-pal.json'),
   androidCert: '5B:5D:68:DE:BA:DC:A6:75:23:0C:10:5A:25:E4:DD:CC:BF:0C:4F:B4:8C:D7:80:F0:B0:86:46:30:FA:A0:FA:43',
 }
 
@@ -155,6 +157,7 @@ async function renderPage(html: string, lang: Lang): Promise<string> {
     .replace('%SOFTWARE_VERSION%', () => softwareLine)
     .replaceAll('%SITE_URL%', siteURL)
     .replaceAll('%ALTSTORE_SOURCE_ENCODED%', GLOBALS.altstoreSourceEncoded)
+    .replaceAll('%ALTSTORE_PAL_SOURCE_ENCODED%', GLOBALS.altstorePalSourceEncoded)
     .replaceAll('%PRIVACY%', base + LANG_INFO[lang].path + 'privacy/')
     .replaceAll('%BASE%', base)
 }
@@ -259,8 +262,17 @@ function siteData(): Plugin[] {
         const iosDir = path.join(repoRoot, 'gui/build/ios')
         const plist = readFileSync(path.join(iosDir, 'Info.plist'), 'utf8')
         const privacy = { ...usageDescriptions(plist), ...usageDescriptions(readFileSync(path.join(iosDir, 'share/Info.plist'), 'utf8')) }
-        const source = altstoreSource(stats?.releases ?? [], { siteURL, iconURL: siteURL + 'altstore-icon.png', privacy, minOSVersion: minimumOSVersion(plist) })
+        const options: AltStoreOptions = { siteURL, iconURL: siteURL + 'altstore-icon.png', privacy, minOSVersion: minimumOSVersion(plist) }
+        const source = altstoreSource(stats?.releases ?? [], options)
         this.emitFile({ type: 'asset', fileName: 'altstore.json', source: JSON.stringify(source, null, 2) + '\n' })
+        // The PAL source lists the releases whose notarized package is on them, from each one's manifest.json.
+        // PAL_SOURCE_REPO (the rehearsal) reads another repository's releases, for this file only.
+        const palRepo = process.env.PAL_SOURCE_REPO
+        if (palRepo && process.env.REQUIRE_RELEASES === '1') throw new Error('site-data: PAL_SOURCE_REPO is for the rehearsal, not the Pages build (REQUIRE_RELEASES=1)')
+        const palReleases = palRepo ? await fetchReleases(palRepo) : (stats?.releases ?? [])
+        const manifests = await fetchPalManifests(palReleases, fetch, process.env.REQUIRE_RELEASES === '1')
+        const palSource = altstorePalSource(palReleases, manifests, options)
+        this.emitFile({ type: 'asset', fileName: 'altstore-pal.json', source: JSON.stringify(palSource, null, 2) + '\n' })
         this.emitFile({ type: 'asset', fileName: 'altstore-icon.png', source: readFileSync(path.join(iosDir, 'appicon.png')) })
       },
       // "pre": runs before Vite parses the page for scripts and assets, in dev and build.

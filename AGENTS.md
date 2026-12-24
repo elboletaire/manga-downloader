@@ -12,6 +12,7 @@ These guides are not loaded with every session. Open the file when the task matc
 
 - **Sites and grabbers** (adding, fixing or investigating a site (new or supported), smoke-test failures, Cloudflare/browser problems): the `grabbers` skill, `.agents/skills/grabbers/SKILL.md`.
 - **Desktop and mobile apps** (`gui/`: Go backend, React frontend, bindings, packaging, theme, options, the iOS and Android builds, the AltStore source, the privacy page): the `gui` skill, `.agents/skills/gui/SKILL.md`.
+- **AltStore PAL** (submitting the iOS app to Apple for notarization, App Store Connect, `scripts/ios-pal.sh`, attaching Apple's package to a release): the `altstore-pal` skill, `.agents/skills/altstore-pal/SKILL.md`.
 - **Release assets** (retaking the README and website screenshots and demo GIFs before a release; macOS only): the `pre-release` skill, `.agents/skills/pre-release/SKILL.md`.
 
 ## Commands

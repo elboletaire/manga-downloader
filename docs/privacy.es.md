@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Fecha de entrada en vigor: 22 de diciembre de 2026
+Fecha de entrada en vigor: 23 de diciembre de 2026
 
 Esta política cubre las apps de manga downloader: la herramienta de línea de comandos (CLI),
 la app de escritorio para Windows, macOS y Linux, y las apps para iOS y Android. La web
@@ -105,7 +105,8 @@ Obtainium), o actualizas la app de iOS con AltStore o SideStore.
 La web mangadownloader.cat es independiente de las apps:
 
 - Está alojada en GitHub Pages y se sirve a través de Cloudflare. Ambos reciben tu dirección IP y los datos de la petición como cualquier servidor web, según la política de privacidad de Cloudflare y la de GitHub.
-- AltStore y SideStore, si los usas para instalar la app de iOS, descargan de mangadownloader.cat el archivo de fuente de la app, `altstore.json`. GitHub Pages y Cloudflare reciben tu dirección IP en esa petición, y esas apps tienen sus propias políticas de privacidad.
+- AltStore y SideStore, si los usas para instalar la app de iOS, descargan de mangadownloader.cat el archivo de fuente de la app (`altstore.json`, o `altstore-pal.json` en AltStore PAL), y la app en sí de las versiones del proyecto en GitHub. GitHub Pages, Cloudflare y GitHub reciben tu dirección IP en esas peticiones, y esas apps tienen sus propias políticas de privacidad.
+- Una instalación con AltStore PAL pasa además por los servidores de AltStore y por Apple, que revisa esa versión y permite que tu dispositivo la instale. Lo que registran depende de sus propias políticas de privacidad. No cambia nada en lo que envía la app.
 - Su código pide a la API de GitHub la última versión, así que GitHub recibe también tu dirección IP en esa petición. La respuesta se guarda un rato en el almacenamiento de sesión de tu navegador.
 - Guarda tu tema elegido en el almacenamiento local de tu navegador, y el idioma que eliges en la cabecera en una cookie, `md_lang`, que dura un año. Solo sirven para que el sitio los recuerde. No usa ninguna otra cookie.
 - Usa PostHog para analíticas sin cookies. PostHog trata los datos para el proyecto. Registra las vistas de página y las salidas de página, con la dirección de la página, la página desde la que llegas y los datos del navegador y del dispositivo. La captura automática, las grabaciones de sesiones y las encuestas están desactivadas, y no se crean perfiles de persona. Los eventos se guardan en la UE. PostHog ve tu dirección IP y puede deducir de ella una ubicación aproximada. Conserva los eventos durante el plazo de retención fijado en la cuenta de PostHog del proyecto. No hay banner de consentimiento, porque las analíticas no guardan nada en tu dispositivo.

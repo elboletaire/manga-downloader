@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective date: 22 December 2026
+Effective date: 23 December 2026
 
 This policy covers the manga downloader apps: the command line tool (CLI), the
 desktop app for Windows, macOS and Linux, and the iOS and Android apps. The website at
@@ -104,7 +104,8 @@ AltStore or SideStore.
 The website at mangadownloader.cat is separate from the apps:
 
 - It's hosted on GitHub Pages and served through Cloudflare. Both receive your IP address and request details as any web host does, under Cloudflare's privacy policy and GitHub's privacy statement.
-- AltStore and SideStore, if you use them to install the iOS app, fetch the app's source file, `altstore.json`, from mangadownloader.cat. GitHub Pages and Cloudflare receive your IP address for that request, and those apps have their own privacy policies.
+- AltStore and SideStore, if you use them to install the iOS app, fetch the app's source file (`altstore.json`, or `altstore-pal.json` for AltStore PAL) from mangadownloader.cat, and the app itself from the project's GitHub releases. GitHub Pages, Cloudflare and GitHub receive your IP address for those requests, and those apps have their own privacy policies.
+- An install through AltStore PAL also goes through AltStore's servers and through Apple, which reviews that build and lets your device install it. What they record is under their own privacy policies. It changes nothing in what the app itself sends.
 - Its page code asks GitHub's API for the latest release, so GitHub receives your IP address for that request too. The answer is kept in your browser's session storage for a short time.
 - It keeps your chosen theme in your browser's local storage, and the language you pick in the header in a cookie, `md_lang`, which lasts a year. Both are there only so the site remembers them. It sets no other cookies.
 - It uses PostHog for cookieless analytics. PostHog processes the data for the project. It records pageviews and pageleaves, with the page's address, the referrer, and browser and device details. Autocapture, session recordings and surveys are off, and no person profiles are created. The events are stored in the EU. PostHog sees your IP address and may derive an approximate location from it. It keeps the events for the retention period set in the project's PostHog account. There is no consent banner, because the analytics store nothing on your device.
