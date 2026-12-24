@@ -145,6 +145,16 @@ func TestXcomicSources(t *testing.T) {
 		t.Errorf("sources = %+v\nwant %+v", sources, want)
 	}
 
+	// the count is read from the heading only, and a page without one fails
+	outside := strings.Replace(xcomicTitleFixture(t), "<h2>Sources 6</h2>", "<p>Sources 6</p>", 1)
+	if _, err := xcomicSources(outside); err == nil {
+		t.Error("a count outside the heading was not an error")
+	}
+	headless := strings.Replace(xcomicTitleFixture(t), "<h2>Sources 6</h2>", "", 1)
+	if _, err := xcomicSources(headless); err == nil {
+		t.Error("a page with no source count was not an error")
+	}
+
 	// a page that counts another number of sources than its state lists fails
 	counted := strings.Replace(xcomicTitleFixture(t), "Sources 6", "Sources 7", 1)
 	if _, err := xcomicSources(counted); err == nil {
@@ -162,12 +172,19 @@ func TestXcomicSources(t *testing.T) {
 }
 
 // xcomicTitlePick picks the source of the title fixture under settings, a library
-// having kept the source kept when it's not empty
+// having kept the source kept under the same scanlator when it's not empty
 func xcomicTitlePick(t *testing.T, body string, settings Settings, kept string) (xcomicChoice, error) {
+	t.Helper()
+
+	return xcomicPinnedPick(t, body, settings, kept, settings.Scanlator)
+}
+
+// xcomicPinnedPick is xcomicTitlePick with the scanlator the source was kept under
+func xcomicPinnedPick(t *testing.T, body string, settings Settings, kept, recorded string) (xcomicChoice, error) {
 	t.Helper()
 	x := NewXcomicTitle(&Grabber{URL: "https://xcomic.me/title/doelw", Settings: &settings})
 	x.body = body
-	x.KeepSource(kept)
+	x.KeepSource(kept, recorded)
 
 	return x.pick()
 }
@@ -315,7 +332,7 @@ func xcomicTitleFetch(t *testing.T, settings Settings, kept string) (*XcomicTitl
 	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
 
 	x := NewXcomicTitle(&Grabber{URL: origin + "/title/doelw", Settings: &settings})
-	x.KeepSource(kept)
+	x.KeepSource(kept, settings.Scanlator)
 	if ok, err := x.Test(); !ok || err != nil {
 		t.Fatalf("Test() = %v, %v", ok, err)
 	}
@@ -347,11 +364,24 @@ func TestXcomicTitleFetch(t *testing.T) {
 		}
 	}
 
-	// a source with no group lists its chapters without one
+	// a source with no group is named by its token, and a #token names a named source's group too
 	_, chapters, _ = xcomicTitleFetch(t, Settings{Scanlator: "#ccc333"}, "")
 	for _, c := range chapters {
-		if groups := GroupsOf(c); len(groups) != 0 {
-			t.Errorf("chapter %s groups = %v, want none", c.(*XcomicChapter).ID, groups)
+		if groups := GroupsOf(c); !slices.Equal(groups, []string{"#ccc333"}) {
+			t.Errorf("chapter %s groups = %v, want #ccc333", c.(*XcomicChapter).ID, groups)
+		}
+	}
+	_, chapters, _ = xcomicTitleFetch(t, Settings{Scanlator: "#bbb222"}, "")
+	for _, c := range chapters {
+		if groups := GroupsOf(c); !slices.Equal(groups, []string{"Beta Team #bbb222"}) {
+			t.Errorf("chapter %s groups = %v, want Beta Team #bbb222", c.(*XcomicChapter).ID, groups)
+		}
+	}
+	// a plain group, a default pick and a pin keep the group's name
+	_, chapters, _ = xcomicTitleFetch(t, Settings{}, "#ccc333")
+	for _, c := range chapters {
+		if groups := GroupsOf(c); !slices.Equal(groups, []string{"#ccc333"}) {
+			t.Errorf("pinned chapter %s groups = %v, want #ccc333", c.(*XcomicChapter).ID, groups)
 		}
 	}
 }
@@ -569,24 +599,27 @@ func TestXcomicLinkRoundTrip(t *testing.T) {
 	})
 }
 
-// TestXcomicTitleKeepsSource picks with a kept source: it's taken again whatever
-// the other sources' lengths, and a missing one is an error unless a scanlator is set
+// TestXcomicTitleKeepsSource picks with a kept source: it's taken again while the
+// settings select it, and a source gone from the page fails while the scanlator is
+// the one it was kept under, and re-picks once the scanlator changed
 func TestXcomicTitleKeepsSource(t *testing.T) {
 	body := xcomicTitleFixture(t)
 	cases := []struct {
 		name     string
 		kept     string
+		recorded string
 		settings Settings
 		want     string
 	}{
-		{"kept source over the longer one", "#aaa111", Settings{}, "aaa111"},
-		{"kept source in a group", "#ddd444", Settings{Scanlator: "Alpha Scans"}, "ddd444"},
-		{"kept source outside the scanlator", "#aaa111", Settings{Scanlator: "Beta Team"}, "bbb222"},
-		{"all moves on from a missing source", "#zzz999", Settings{Scanlator: "all"}, "bbb222"},
-		{"kept source in another language", "#eee555", Settings{}, "eee555"},
+		{"kept source over the longer one", "#aaa111", "", Settings{}, "aaa111"},
+		{"kept source in a group", "#ddd444", "Alpha Scans", Settings{Scanlator: "Alpha Scans"}, "ddd444"},
+		{"kept source outside a changed scanlator", "#aaa111", "", Settings{Scanlator: "Beta Team"}, "bbb222"},
+		{"kept source in another language", "#eee555", "", Settings{}, "eee555"},
+		{"gone with a changed scanlator re-picks", "#zzz999", "Beta Team", Settings{Scanlator: "Alpha Scans"}, "aaa111"},
+		{"gone with all re-picks", "#zzz999", "", Settings{Scanlator: "all"}, "bbb222"},
 	}
 	for _, c := range cases {
-		choice, err := xcomicTitlePick(t, body, c.settings, c.kept)
+		choice, err := xcomicPinnedPick(t, body, c.settings, c.kept, c.recorded)
 		if err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
@@ -595,11 +628,36 @@ func TestXcomicTitleKeepsSource(t *testing.T) {
 			t.Errorf("%s: picked %q, want %q", c.name, choice.source.token, c.want)
 		}
 	}
+}
 
-	// a kept source gone from the page, with no scanlator, names the options
-	_, err := xcomicTitlePick(t, body, Settings{}, "#zzz999")
-	if err == nil || !strings.Contains(err.Error(), "#zzz999") || !strings.Contains(err.Error(), "Beta Team") {
-		t.Errorf("missing kept source: error %v, want one naming #zzz999 and the options", err)
+// a kept source gone from the page fails while the scanlator is the one it was
+// kept under, whatever that is, and its advice names a #token and offers "all" only
+// when the scanlator isn't already "all"
+func TestXcomicTitleGoneKeptSourceFails(t *testing.T) {
+	body := xcomicTitleFixture(t)
+	cases := []struct {
+		name     string
+		recorded string
+		settings Settings
+		wantAll  bool
+	}{
+		{"same group", "Alpha Scans", Settings{Scanlator: "Alpha Scans"}, true},
+		{"default", "", Settings{}, true},
+		{"all", "all", Settings{Scanlator: "all"}, false},
+	}
+	for _, c := range cases {
+		_, err := xcomicPinnedPick(t, body, c.settings, "#zzz999", c.recorded)
+		if err == nil {
+			t.Errorf("%s: no error", c.name)
+			continue
+		}
+		msg := err.Error()
+		if !strings.Contains(msg, "#zzz999") || !strings.Contains(msg, "#ccc333") || !strings.Contains(msg, "a group or #token") {
+			t.Errorf("%s: error %q, want #zzz999, the options and the #token advice", c.name, msg)
+		}
+		if strings.Contains(msg, `"all"`) != c.wantAll {
+			t.Errorf("%s: error %q, want the all advice %t", c.name, msg, c.wantAll)
+		}
 	}
 }
 

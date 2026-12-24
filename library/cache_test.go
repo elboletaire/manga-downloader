@@ -432,15 +432,15 @@ func TestCacheRecordKeepsSource(t *testing.T) {
 	at := time.Unix(0, 0)
 	const url = "https://example.com/a"
 
-	cache.Record(url, "", core.SeriesResult{SiteTitle: "A", Title: "A", Source: "#aaa111"}, at)
-	if e, _ := cache.Get(url, ""); e.Source != "#aaa111" {
-		t.Fatalf("Source = %q, want #aaa111", e.Source)
+	cache.Record(url, "", core.SeriesResult{SiteTitle: "A", Title: "A", Source: "#aaa111", SourceScanlator: "Alpha Scans"}, at)
+	if e, _ := cache.Get(url, ""); e.Source != "#aaa111" || e.SourceScanlator != "Alpha Scans" {
+		t.Fatalf("Source = %q under %q, want #aaa111 under Alpha Scans", e.Source, e.SourceScanlator)
 	}
 
 	cache.Record(url, "", core.SeriesResult{SiteTitle: "A", Title: "A"}, at)
-	cache.Record(url, "", core.SeriesResult{Source: "#bbb222"}, at)
-	if e, _ := cache.Get(url, ""); e.Source != "#aaa111" {
-		t.Errorf("Source = %q after runs with none or unopened, want #aaa111", e.Source)
+	cache.Record(url, "", core.SeriesResult{Source: "#bbb222", SourceScanlator: "Beta Team"}, at)
+	if e, _ := cache.Get(url, ""); e.Source != "#aaa111" || e.SourceScanlator != "Alpha Scans" {
+		t.Errorf("Source = %q under %q after runs with none or unopened, want #aaa111 under Alpha Scans", e.Source, e.SourceScanlator)
 	}
 }
 
@@ -490,5 +490,31 @@ func TestCacheSaveKeepsASourceSomeoneElseWrote(t *testing.T) {
 
 	if got, _ := LoadCache(path).Get("https://example.com/a", ""); got.Source != "#ccc333" || got.Saved != 2 {
 		t.Errorf("entry = %+v, want the other run's source and this run's result", got)
+	}
+}
+
+// a source taken under another scanlator by another run is kept with that scanlator
+func TestCacheSaveKeepsASourceScanlatorWithItsSource(t *testing.T) {
+	path := filepath.Join(t.TempDir(), cacheName)
+	seed := LoadCache(path)
+	seed.Set("https://example.com/a", "", CacheEntry{Title: "A", Source: "#aaa111", SourceScanlator: "Alpha Scans"})
+	if err := seed.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	run := LoadCache(path)
+	other := LoadCache(path)
+	other.Set("https://example.com/a", "", CacheEntry{Title: "A", Source: "#ccc333"})
+	if err := other.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	e, _ := run.Get("https://example.com/a", "")
+	run.Set("https://example.com/a", "", e)
+	if err := run.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, _ := LoadCache(path).Get("https://example.com/a", ""); got.Source != "#ccc333" || got.SourceScanlator != "" {
+		t.Errorf("entry = %+v, want the other run's source with its own (empty) scanlator", got)
 	}
 }

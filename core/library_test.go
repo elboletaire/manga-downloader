@@ -864,12 +864,12 @@ func TestUpdateSeriesRangeVolumePacksItsChaptersInRange(t *testing.T) {
 // given before its title was fetched, and reports the source "#took" from Source
 type keepingSite struct {
 	libSite
-	kept, heard string
-	keeps       int
+	kept, keptScanlator, heard string
+	keeps                      int
 }
 
-func (k *keepingSite) KeepSource(source string) {
-	k.kept = source
+func (k *keepingSite) KeepSource(source, scanlator string) {
+	k.kept, k.keptScanlator = source, scanlator
 	k.keeps++
 }
 
@@ -893,20 +893,22 @@ func TestUpdateSeriesKeepsSource(t *testing.T) {
 	}
 
 	entry := libraryEntry("https://example.com/k", t.TempDir())
-	entry.Source = "#aaa111"
+	entry.Source, entry.SourceScanlator = "#aaa111", "Alpha Scans"
+	entry.Settings.Scanlator = "Alpha Scans"
 	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
 	if r.Err != nil {
 		t.Fatalf("Err = %v", r.Err)
 	}
-	if site.heard != "#aaa111" || r.Source != "#took" {
-		t.Errorf("heard %q, result source %q; want #aaa111 and #took", site.heard, r.Source)
+	if site.heard != "#aaa111" || site.keptScanlator != "Alpha Scans" || r.Source != "#took" || r.SourceScanlator != "Alpha Scans" {
+		t.Errorf("heard %q under %q, result %q under %q; want #aaa111 under Alpha Scans, and #took under Alpha Scans",
+			site.heard, site.keptScanlator, r.Source, r.SourceScanlator)
 	}
 
 	// an entry with no pinned source makes no KeepSource call, and still reports the source
 	site.keeps, site.kept = 0, ""
 	r = UpdateSeries(context.Background(), libraryEntry("https://example.com/k", t.TempDir()), 0, 1, &libRecorder{})
-	if site.keeps != 0 || r.Source != "#took" {
-		t.Errorf("keeps %d, result source %q; want no call and #took", site.keeps, r.Source)
+	if site.keeps != 0 || r.Source != "#took" || r.SourceScanlator != "" {
+		t.Errorf("keeps %d, result %q under %q; want no call and #took under no scanlator", site.keeps, r.Source, r.SourceScanlator)
 	}
 }
 

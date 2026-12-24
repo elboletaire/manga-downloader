@@ -184,11 +184,11 @@ func TestLibraryKeepingTheNameLine(t *testing.T) {
 func TestLibraryCacheSeedsPinsFromTheFile(t *testing.T) {
 	plainLibraryOutput(t)
 	cache, _ := cacheAt(t)
-	cache.Set("https://example.com/a", "", library.CacheEntry{Title: "Pinned", Folder: "Pinned", Source: "#aaa111"})
+	cache.Set("https://example.com/a", "", library.CacheEntry{Title: "Pinned", Folder: "Pinned", Source: "#aaa111", SourceScanlator: "Alpha Scans"})
 	resolved := cacheResolved(t, "series:\n  - https://example.com/a\n  - https://example.com/new\n")
 
 	rep := newLibraryReport(resolved, cache)
-	if rep.entries[0].Title != "Pinned" || rep.entries[0].Folder != "Pinned" || rep.entries[0].Source != "#aaa111" {
+	if rep.entries[0].Title != "Pinned" || rep.entries[0].Folder != "Pinned" || rep.entries[0].Source != "#aaa111" || rep.entries[0].SourceScanlator != "Alpha Scans" {
 		t.Errorf("pinned entry = %+v", rep.entries[0])
 	}
 	if rep.entries[1].Title != "" || rep.entries[1].Folder != "" || rep.entries[1].Source != "" {

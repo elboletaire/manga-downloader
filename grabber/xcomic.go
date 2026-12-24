@@ -463,8 +463,9 @@ type XcomicTitle struct {
 	sources    []xcomicSource
 	sourcesErr error
 	parsed     bool
-	// kept is the #token a library pinned (KeepSource), taken by Source's listing
-	kept, taken string
+	// kept is the #token a library pinned (KeepSource) and keptScanlator the
+	// --scanlator value it was pinned under; taken is the #token Source reports
+	kept, keptScanlator, taken string
 }
 
 // NewXcomicTitle returns a new XcomicTitle grabber
@@ -491,8 +492,8 @@ type xcomicChoice struct {
 	language   []xcomicSource
 }
 
-// xcomicSourcesRe reads the "Sources N" count the title page shows
-var xcomicSourcesRe = regexp.MustCompile(`Sources ([\d,.]+)`)
+// xcomicSourcesRe reads the "Sources N" count of the title page's heading
+var xcomicSourcesRe = regexp.MustCompile(`<h2[^>]*>\s*Sources ([\d,.]+)\s*</h2>`)
 
 // xcomicBracketRe matches the "[Group]" a source's name may end with
 var xcomicBracketRe = regexp.MustCompile(`\[([^\[\]]+)\]\s*$`)
@@ -563,10 +564,12 @@ func xcomicSources(body string) ([]xcomicSource, error) {
 	if len(sources) == 0 {
 		return nil, errors.New("xcomic title: no sources in the page's state")
 	}
-	if m := xcomicSourcesRe.FindStringSubmatch(body); m != nil {
-		if want, _ := xcomicCount(m[1]); want != len(sources) {
-			return nil, fmt.Errorf("xcomic title: the page counts %d sources, its state lists %d", want, len(sources))
-		}
+	m := xcomicSourcesRe.FindStringSubmatch(body)
+	if m == nil {
+		return nil, errors.New("xcomic title: no source count on the page")
+	}
+	if want, _ := xcomicCount(m[1]); want != len(sources) {
+		return nil, fmt.Errorf("xcomic title: the page counts %d sources, its state lists %d", want, len(sources))
 	}
 
 	return sources, nil
@@ -715,12 +718,11 @@ func xcomicScanlators(sources []xcomicSource) []string {
 	return values
 }
 
-// xcomicMatching returns the sources a --scanlator value names: a #token, or a group ignoring case
+// xcomicMatching returns the sources a --scanlator value names
 func xcomicMatching(sources []xcomicSource, scanlator string) []xcomicSource {
-	token, isToken := strings.CutPrefix(scanlator, "#")
 	var matches []xcomicSource
 	for _, s := range sources {
-		if (isToken && s.token == token) || (!isToken && strings.EqualFold(s.group, scanlator)) {
+		if xcomicSelects(s, scanlator) {
 			matches = append(matches, s)
 		}
 	}
@@ -728,9 +730,36 @@ func xcomicMatching(sources []xcomicSource, scanlator string) []xcomicSource {
 	return matches
 }
 
+// xcomicSelects reports whether a --scanlator value takes a source: a #token, a
+// group ignoring case, or any source for the default
+func xcomicSelects(s xcomicSource, scanlator string) bool {
+	if xcomicDefaultScanlator(scanlator) {
+		return true
+	}
+	if token, isToken := strings.CutPrefix(scanlator, "#"); isToken {
+		return s.token == token
+	}
+
+	return strings.EqualFold(s.group, scanlator)
+}
+
 // xcomicDefaultScanlator reports whether a --scanlator value takes the default source
 func xcomicDefaultScanlator(scanlator string) bool {
 	return scanlator == "" || strings.EqualFold(scanlator, FilterAll)
+}
+
+// xcomicGroup is the group a listed chapter of a title link carries: the source's
+// group, else its #token, so file names tell the sources apart. A #token scanlator
+// adds the token to the group, since the person named that source.
+func xcomicGroup(s xcomicSource, scanlator string) string {
+	if s.group == "" {
+		return "#" + s.token
+	}
+	if strings.HasPrefix(scanlator, "#") {
+		return s.group + " #" + s.token
+	}
+
+	return s.group
 }
 
 // xcomicDescribe names a source for a notice, "#token (Group, 378 chapters)"
@@ -742,23 +771,25 @@ func xcomicDescribe(s xcomicSource) string {
 	return fmt.Sprintf("#%s (%s, %d chapters)", s.token, s.group, s.numbers)
 }
 
-// pick chooses the source the settings name, or the kept one when it's still
-// there. A language the title lacks, or a scanlator no source of it has, is an
-// UnavailableFilterError, and a missing kept source with no scanlator set is an
-// error too: the choice is never moved to another source on its own.
+// pick chooses the source the settings name, or the kept one while the settings
+// still select it. A kept source that's gone from the page is an error while the
+// scanlator is the one it was pinned under, and otherwise a fresh pick. A language
+// the title lacks, or a scanlator no source of it has, is an UnavailableFilterError.
 func (x *XcomicTitle) pick() (xcomicChoice, error) {
 	sources, err := x.page()
 	if err != nil {
 		return xcomicChoice{}, err
 	}
+	scanlator := strings.TrimSpace(x.Settings.Scanlator)
 	token, _ := strings.CutPrefix(x.kept, "#")
 	kept := xcomicByToken(sources, token)
+	keptSelected := kept != nil && xcomicSelects(*kept, scanlator)
 
 	language := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(x.Settings.Language), "_", "-"))
 	if language == "" || language == FilterAll {
 		language = xcomicDefaultLanguage(sources)
 		// a title that gained English keeps the kept source in its own language
-		if kept != nil {
+		if keptSelected {
 			language = kept.language
 		}
 	}
@@ -767,7 +798,6 @@ func (x *XcomicTitle) pick() (xcomicChoice, error) {
 		return xcomicChoice{}, &UnavailableFilterError{Filter: "language", Value: x.Settings.Language, Available: xcomicLanguages(sources)}
 	}
 
-	scanlator := strings.TrimSpace(x.Settings.Scanlator)
 	candidates := inLanguage
 	if !xcomicDefaultScanlator(scanlator) {
 		candidates = xcomicMatching(inLanguage, scanlator)
@@ -776,8 +806,8 @@ func (x *XcomicTitle) pick() (xcomicChoice, error) {
 		if s := xcomicByToken(candidates, token); s != nil {
 			return xcomicChoice{source: s, kept: true, candidates: candidates, language: inLanguage}, nil
 		}
-		if scanlator == "" {
-			return xcomicChoice{language: inLanguage}, fmt.Errorf("xcomic: source %s, which this library follows, is no longer on the title's page; set scanlator to one of its sources (%s), or to \"all\" for the longest", x.kept, strings.Join(xcomicScanlators(inLanguage), ", "))
+		if strings.EqualFold(scanlator, strings.TrimSpace(x.keptScanlator)) {
+			return xcomicChoice{language: inLanguage}, xcomicGone(x.kept, scanlator, xcomicScanlators(inLanguage))
 		}
 	}
 	if len(candidates) == 0 {
@@ -785,6 +815,17 @@ func (x *XcomicTitle) pick() (xcomicChoice, error) {
 	}
 
 	return xcomicChoice{source: xcomicLongest(candidates), candidates: candidates, language: inLanguage}, nil
+}
+
+// xcomicGone is the error for a kept source missing from the page under the scanlator
+// it was pinned with. Its advice names a group or #token, and "all" only when unset.
+func xcomicGone(kept, scanlator string, options []string) error {
+	advice := fmt.Sprintf("set scanlator to a group or #token of its sources (%s)", strings.Join(options, ", "))
+	if !strings.EqualFold(scanlator, FilterAll) {
+		advice += `, or to "all" for the longest`
+	}
+
+	return fmt.Errorf("xcomic: source %s, which this library follows, is no longer on the title's page; %s", kept, advice)
 }
 
 // xcomicByToken returns the source with a token, nil when there is none
@@ -802,9 +843,10 @@ func xcomicByToken(sources []xcomicSource, token string) *xcomicSource {
 }
 
 // KeepSource names the #token of the source an earlier update of the library took,
-// so this listing takes it again whatever the other sources' lengths
-func (x *XcomicTitle) KeepSource(source string) {
-	x.kept = source
+// and the --scanlator value it took it under. The listing takes it again while
+// the settings still select it.
+func (x *XcomicTitle) KeepSource(source, scanlator string) {
+	x.kept, x.keptScanlator = source, scanlator
 }
 
 // Source returns the #token of the source the last listing came from, "" before one
@@ -859,8 +901,9 @@ func (x *XcomicTitle) FetchChapters() (Filterables, []error) {
 	if len(errs) > 0 {
 		return nil, errs
 	}
+	group := xcomicGroup(*choice.source, strings.TrimSpace(x.Settings.Scanlator))
 	for _, c := range chapters {
-		c.(*XcomicChapter).SetGroups(choice.source.group)
+		c.(*XcomicChapter).SetGroups(group)
 	}
 	x.taken = "#" + choice.source.token
 	x.notify(choice)

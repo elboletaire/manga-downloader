@@ -125,8 +125,9 @@ type Refilterable interface {
 // (xcomic's title links). A library hands back the source its first update
 // took, so a later update never moves to another one on its own.
 type SourceKeeper interface {
-	// KeepSource names the source an earlier update took, before anything is fetched
-	KeepSource(source string)
+	// KeepSource names the source an earlier update took and the scanlator it took it
+	// under, before anything is fetched
+	KeepSource(source, scanlator string)
 	// Source is the source the last listing came from, as a value --scanlator takes
 	Source() string
 }
