@@ -345,9 +345,12 @@ export async function fetchPalManifests(
   return manifests
 }
 
-/** The release's notes, cut to MAX_NOTES, then the release page's link. */
+/**
+ * The release's notes without their HTML comments (the PAL state line, the What's New block),
+ * cut to MAX_NOTES, then the release page's link.
+ */
 function releaseNotes(release: Release): string {
-  const body = (release.body ?? '').trim()
+  const body = (release.body ?? '').replace(/<!--[\s\S]*?-->\s*/g, '').trim()
   const notes = body.length > MAX_NOTES ? `${body.slice(0, MAX_NOTES).trimEnd()}…` : body
   return [notes, release.html_url].filter(Boolean).join('\n\n')
 }

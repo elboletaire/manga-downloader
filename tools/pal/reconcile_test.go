@@ -44,8 +44,8 @@ func TestInvalidBuildCommentsOnceAndHolds(t *testing.T) {
 		}
 	}
 	h.expectComments(1, "could not process build 3")
-	if !strings.Contains(h.body(), `"hold":"build-invalid:30.0.1:3"`) {
-		t.Errorf("state has no hold:\n%s", h.body())
+	if h.state().Hold != "build-invalid:30.0.1:3" {
+		t.Errorf("state has no hold: %+v", h.state())
 	}
 	h.noAppleWrites()
 }
@@ -111,7 +111,7 @@ func TestPrepareWithSubmitSendsTheSubmissionInOrder(t *testing.T) {
 	if strings.Join(order, "\n") != strings.Join(want, "\n") {
 		t.Errorf("writes:\n%s\nwant:\n%s", strings.Join(order, "\n"), strings.Join(want, "\n"))
 	}
-	h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit)
+	h.expectTicks(checklist.StepUpload)
 	h.expectStatus("submitted to Apple, waiting for its review")
 }
 
@@ -133,15 +133,15 @@ func TestReviewTypeThatDoesNotReadBackHolds(t *testing.T) {
 		t.Fatalf("exit = %d, want 1", code)
 	}
 	h.expectComments(1, "did not read back")
-	if !strings.Contains(h.body(), `"hold":"error:readback"`) {
-		t.Errorf("no hold:\n%s", h.body())
+	if h.state().Hold != "error:readback" {
+		t.Errorf("no hold: %+v", h.state())
 	}
 	if n := len(h.asc.writesTo("POST", "/v1/reviewSubmissions")); n != 0 {
 		t.Errorf("a submission was created after a failed readback")
 	}
 }
 
-func TestOlderVersionInReviewBlocksWithoutWrites(t *testing.T) {
+func TestOlderVersionInReviewBlocksWithoutIssue(t *testing.T) {
 	h := newHarness(t, false)
 	h.asc.builds = []fakeBuild{validBuild}
 	h.asc.versions = []*fakeVersion{{id: "v-0", vs: "30.0.0", state: "WAITING_FOR_REVIEW"}}
@@ -150,7 +150,7 @@ func TestOlderVersionInReviewBlocksWithoutWrites(t *testing.T) {
 	}
 	h.expectStatus("waiting for 30.0.0 with Apple or an open message")
 	h.noAppleWrites()
-	h.expectComments(1, "waits for 30.0.0")
+	h.expectComments(0, "")
 }
 
 func TestOlderEditableVersionIsRenamedByOnePatch(t *testing.T) {
@@ -200,7 +200,7 @@ func TestRejectedCommentsOnceWithoutHold(t *testing.T) {
 		}
 	}
 	h.expectComments(1, "rejected 30.0.1")
-	if strings.Contains(h.body(), `"hold"`) {
+	if h.state().Hold != "" {
 		t.Error("a rejection holds the passes; it must keep polling")
 	}
 	h.noAppleWrites()
@@ -220,7 +220,8 @@ func TestAcceptedWithoutPackageWaits(t *testing.T) {
 
 func TestAcceptedWithPackageAttachesDispatchesAndCloses(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = checklist.Tick(palBody, checklist.BoxUpload) // ticked by uploaded -mark, before the pass
+	h.setState(checklist.State{Steps: []string{checklist.StepUpload}}) // recorded by uploaded -mark, before the pass
+	h.gh.issues = []*fakeIssue{{number: 1, title: checklist.Title(testTag), author: checklist.Author, state: "open"}}
 	h.asc.builds = []fakeBuild{validBuild}
 	h.asc.versions = []*fakeVersion{{id: "v-1", vs: "30.0.1", state: "ACCEPTED", build: "b3"}}
 	h.asc.pkgs["v-1"] = "adp-9"
@@ -233,30 +234,13 @@ func TestAcceptedWithPackageAttachesDispatchesAndCloses(t *testing.T) {
 	if len(h.gh.dispatched) != 1 || h.gh.dispatched[0] != "master" {
 		t.Errorf("dispatches = %q, want one on master", h.gh.dispatched)
 	}
-	h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit, checklist.BoxAttach, checklist.BoxWebsite)
-	if h.gh.issue.state != "closed" {
-		t.Errorf("issue state = %q, want closed", h.gh.issue.state)
+	h.expectTicks(checklist.StepUpload, checklist.StepAttach, checklist.StepWebsite)
+	if h.gh.issue(1).state != "closed" {
+		t.Errorf("issue state = %q, want closed", h.gh.issue(1).state)
 	}
 }
 
-func TestAnotherSectionsUntickedBoxKeepsTheIssueOpen(t *testing.T) {
-	h := newHarness(t, false)
-	h.gh.issue.body += "\n## Other\n\n- [ ] unrelated\n"
-	h.asc.builds = []fakeBuild{validBuild}
-	h.asc.versions = []*fakeVersion{{id: "v-1", vs: "30.0.1", state: "ACCEPTED", build: "b3"}}
-	h.asc.pkgs["v-1"] = "adp-9"
-	if code := h.run(true); code != 0 {
-		t.Fatalf("exit = %d", code)
-	}
-	if h.gh.issue.state != "open" {
-		t.Errorf("issue closed with an unticked box elsewhere")
-	}
-	if len(h.gh.dispatched) != 1 {
-		t.Errorf("the website was not dispatched")
-	}
-}
-
-func TestAttachFailureTicksSubmitOnlyAndCommentsOnce(t *testing.T) {
+func TestAttachFailureHoldsAndCommentsOnce(t *testing.T) {
 	h := newHarness(t, false)
 	h.attachErr = errAttach
 	h.asc.builds = []fakeBuild{validBuild}
@@ -267,7 +251,7 @@ func TestAttachFailureTicksSubmitOnlyAndCommentsOnce(t *testing.T) {
 			t.Fatalf("exit = %d, want 1", code)
 		}
 	}
-	h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit)
+	h.expectTicks(checklist.StepUpload)
 	h.expectComments(1, "could not be fetched and attached")
 	if len(h.gh.dispatched) != 0 {
 		t.Error("the website was dispatched after a failed attach")
@@ -281,8 +265,8 @@ func TestForbiddenKeyCommentsAndHolds(t *testing.T) {
 		t.Fatalf("exit = %d, want 1", code)
 	}
 	h.expectComments(1, "refused the key")
-	if !strings.Contains(h.body(), `"hold":"forbidden"`) {
-		t.Errorf("no hold:\n%s", h.body())
+	if h.state().Hold != "forbidden" {
+		t.Errorf("no hold: %+v", h.state())
 	}
 }
 
@@ -293,7 +277,7 @@ func TestTransientErrorExitsZeroWithoutComment(t *testing.T) {
 		t.Fatalf("exit = %d, want 0", code)
 	}
 	h.expectComments(0, "")
-	if strings.Contains(h.body(), `"hold"`) {
+	if h.state().Hold != "" {
 		t.Error("a transient error held the passes")
 	}
 }
@@ -317,8 +301,8 @@ func TestFailedSaveBeforeCommentPostsNothing(t *testing.T) {
 	h := newHarness(t, false)
 	h.asc.builds = []fakeBuild{{id: "b3", number: "3", state: "INVALID"}}
 	h.gh.failPatch = true
-	if code := h.run(false); code != 1 {
-		t.Fatalf("exit = %d, want 1", code)
+	if code := h.run(false); code != 0 {
+		t.Fatalf("exit = %d, want 0: a 500 on the save is retried by the next pass", code)
 	}
 	h.expectComments(0, "")
 }
@@ -350,7 +334,7 @@ func TestOpenEmptySubmissionIsReused(t *testing.T) {
 	if n := len(h.asc.writesTo("PATCH", "/v1/reviewSubmissions/s-0")); n != 1 {
 		t.Errorf("submit writes to s-0 = %d, want 1", n)
 	}
-	h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit)
+	h.expectTicks(checklist.StepUpload)
 }
 
 func TestSubmissionHoldingAnotherItemHolds(t *testing.T) {
@@ -366,11 +350,15 @@ func TestSubmissionHoldingAnotherItemHolds(t *testing.T) {
 	}
 }
 
-func TestUnreadableSectionIsAnError(t *testing.T) {
+func TestUnreadableStateIsAnError(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = "## AltStore PAL\n\nold wording\n"
+	h.gh.releaseBody = "Notes.\n<!-- pal-state: {\"tag\":\"v30.0.1\"} -->\n<!-- pal-state: {\"tag\":\"v30.0.1\"} -->\n"
 	if code := h.run(false); code != 1 {
 		t.Fatalf("exit = %d, want 1", code)
 	}
 	h.noAppleWrites()
+	h.expectComments(0, "")
+	if len(h.gh.writes) != 0 {
+		t.Errorf("GitHub writes = %q, want none", h.gh.writes)
+	}
 }

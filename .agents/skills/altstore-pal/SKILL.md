@@ -1,6 +1,6 @@
 ---
 name: altstore-pal
-description: Use when submitting the iOS app to Apple for AltStore PAL or working on it - the AltStore PAL workflow (altstore-pal.yaml), its checklist issue, holds and secrets, tools/pal, the store-signed build and scripts/ios-pal.sh, App Store Connect and its record, notarization, a reviewer's question or rejection, attaching Apple's package (ADP) to a release, the PAL source (altstore-pal.json), or the App Store Connect screenshots.
+description: Use when submitting the iOS app to Apple for AltStore PAL or working on it - the AltStore PAL workflow (altstore-pal.yaml), its state line in the release notes, the issue it opens when it needs the owner, holds and secrets, tools/pal, the store-signed build and scripts/ios-pal.sh, App Store Connect and its record, notarization, a reviewer's question or rejection, attaching Apple's package (ADP) to a release, the PAL source (altstore-pal.json), or the App Store Connect screenshots.
 ---
 
 # AltStore PAL
@@ -24,16 +24,16 @@ maintainer keeps outside the repository: `listing.md`, for the app record, and
 | Path | What |
 |---|---|
 | `.github/workflows/altstore-pal.yaml` | The workflow: upload, prepare, submit, attach, website. |
-| `tools/pal/` | Its Go tool, which reads App Store Connect and keeps the checklist issue. |
+| `tools/pal/` | Its Go tool, which reads App Store Connect, keeps the state line in the release's notes and opens the issue that reaches the owner. |
 | `scripts/ios-pal.sh` | Builds or re-signs, checks and uploads the IPA, then fetches and attaches the ADP. |
 | `assets/altstore-pal/iphone/`, `assets/altstore-pal/ipad/` | Four screenshots each. |
 
 Rules for this skill and everything typed into App Store Connect:
 
-- **Uploads are automatic. Submission is automatic only when the owner sets
-  `PAL_AUTO_SUBMIT`.** An agent never sets that variable on its own, and never
-  submits a version or uploads one by hand without the owner's go-ahead, given
-  after seeing what is sent.
+- **Uploads are automatic. Submission is automatic only while the owner keeps
+  `PAL_AUTO_SUBMIT` on.** An agent never changes that variable on its own, and
+  never submits a version or uploads one by hand without the owner's go-ahead,
+  given after seeing what is sent.
 - **Say what the app does.** The description and the review notes describe it
   completely and as it is. If a reviewer asks a question, answer it the same
   way. Never resubmit with a changed account of what the app does.
@@ -59,18 +59,10 @@ something that documentation doesn't show.
 
 ## Checklist A: once
 
-One sitting, about an hour, in this order: the developer portal first, then
-App Store Connect from top to bottom. Nothing here needs a build of the app.
-
-Have at hand: the Mac with its keychain, a phone number and an email for the
-reviewer to reach you, and the two text files.
-
-Three things can stop the sitting, and none loses what is done:
-
-- an agreement that needs reading (step 1);
-- the trader choice: declaring a trader account means verifying an address, a
-  phone and an email, with a document upload (step 4);
-- the name being taken (step 6).
+Done on 24 December 2026, the developer portal first, then App Store Connect
+from top to bottom. It is kept for the yearly renewal (step 3) and for doing
+it again. Nothing here needs a build of the app, and the two text files are
+at hand throughout.
 
 ### In the developer portal
 
@@ -254,44 +246,19 @@ Keep these, outside the repository:
   one of these that goes anywhere public, and nothing has to be done with it:
   the source reads it from Apple's package.
 
-### What can wait
-
-- A different trader status for this app alone: **Apps**, the app, **App
-  Compliance** under **General**, **Edit** under **Digital Services Act**.
-  Any time.
-- The upload key (step 5), until the first upload.
-- Everything about the GitHub release and the source: only once Apple has
-  accepted a version.
-- A listing on explore.alt.store: not planned.
+A different trader status for this app alone can be set at any time: **Apps**,
+the app, **App Compliance** under **General**, **Edit** under **Digital
+Services Act**.
 
 ## The first submission
 
-v30.0.1 was uploaded by hand and its checklist predates the workflow, which
-ignores it: go on with "By hand" from step 2.
+v30.0.1 is the first version. It was uploaded and submitted by hand, and is
+with Apple. The workflow leaves it alone and starts with the release after
+it, so when Apple accepts it, finish with "By hand", steps 3 to 5.
 
-A first version can go through the workflow of Checklist B like any other. It
-needs Checklist A and "The workflow's setup" done, and `PAL_AUTO_SUBMIT`
-unset. Before submitting, check:
-
-- `https://mangadownloader.cat/en/privacy/` and its `#contact` section open.
-- The build has the *Privacy policy* link in Settings.
-- The test steps of `review-notes.md` work on the phone with that build.
-
-Then:
-
-1. Run the workflow by hand with `tag` and `dry_run` (and `build`, when the
-   upload box is already ticked: without it that run re-signs nothing). The
-   log shows the re-signed IPA passing `check`, and a `would:` line for each
-   write.
-2. Run it again without `dry_run`. That run uploads, and the hourly ones
-   after it prepare the version and comment when it is ready. Apple refuses
-   What's New on an app's first version, so the pass skips it.
-3. Submit it in App Store Connect ("When a comment asks").
-4. The pass attaches the first accepted package straight to the real release.
-   To try it from a temporary public repository first, such as
-   `md-pal-staging`, close the checklist issue before Apple accepts the
-   version, which stops the workflow for it. Then get the package ID ("By
-   hand", step 3) and:
+1. To try the first package from a temporary public repository before the
+   real release, such as `md-pal-staging`, get the package ID ("By hand",
+   step 3) and:
 
    ```sh
    scripts/ios-pal.sh fetch <ADP ID> /tmp/adp
@@ -306,8 +273,8 @@ Then:
    AltStore PAL (2.2 or later) and install. If it works, attach the same
    package to the real release and run `Website` ("By hand", steps 4 and 5),
    and delete the staging repository.
-5. Download one chapter, and share a link from Safari to the app.
-6. Write down, in this skill: how long the review took, the state the accepted
+2. Download one chapter, and share a link from Safari to the app.
+3. Write down, in this skill: how long the review took, the state the accepted
    version ended in, the files the ADP really holds and its manifest's fields,
    whether a development build or a Classic install had to be deleted first,
    and whether PAL asked for anything the source lacked. Then update "Not
@@ -320,46 +287,59 @@ README, `docs/app.md` and the website.
 
 Publish the release as always. That is all: the `AltStore PAL` workflow
 (`.github/workflows/altstore-pal.yaml`) does the rest, and nothing in the
-release waits for it or fails because of it.
-
-The release's checklist issue ("Release vX.Y.Z: manual steps", opened by
-`release-checklist.yaml`) says where the release is: four boxes, a status
-line, and a comment that mentions the owner when a person is needed. The
-workflow keeps its state in that issue, so don't edit the AltStore PAL section
-by hand.
+release waits for it or fails because of it. With `PAL_AUTO_SUBMIT` on and
+nothing going wrong, it opens no issue and notifies nobody.
 
 The workflow runs from `master` when `Release mobile` ends, every hour, and by
-hand. A run takes the newest open checklist, moves it as far as it can and
-ends; none waits for Apple. With no open checklist it ends in seconds, and a
-pre-release has none.
+hand. A run takes the newest published release after v30.0.1 (never a draft
+or a pre-release), moves it as far as it can and ends; none waits for Apple.
 
-1. **Upload**, on a GitHub-hosted Mac. It downloads the release's
-   `manga-downloader-ios-vX.Y.Z.ipa`, verifies its build attestation, re-signs
-   it with the store certificate and profiles, checks it and uploads it.
-   Nothing is rebuilt: PAL gets the binary Classic and SideStore get. A build
-   Apple already lists isn't uploaded again.
-2. **Prepare**, once Apple has processed the build. It creates version X.Y.Z,
-   or gives that number to an older version that is still editable and in no
-   submission. It sets Notarization and a manual release, selects the build
-   it uploaded (or a higher one uploaded by hand), sets What's New, and reads
-   it all back.
-3. **Submit.** With the repository variable `PAL_AUTO_SUBMIT` set to `true`,
-   it submits the version. Otherwise it comments that the version is ready,
-   and waits for you.
-4. **Attach.** Apple makes the package when it accepts the version. The pass
-   then fetches it through AltStore and attaches it to the release
-   (`ios-pal.sh fetch` and `attach`).
-5. **Website.** It runs the `Website` workflow on `master`, so the PAL source
-   lists the version, and closes the issue once no box is left unticked.
+1. **Upload**, on a GitHub-hosted Mac: the release's
+   `manga-downloader-ios-vX.Y.Z.ipa`, once its build attestation verifies,
+   re-signed with the store certificate and profiles, and checked. Nothing is
+   rebuilt, and a build Apple already lists isn't uploaded again.
+2. **Prepare**, once Apple has processed the build: version X.Y.Z (created, or
+   an older version that is still editable and in no submission, renamed) as
+   a Notarization with a manual release, with the build it uploaded (or a
+   higher one uploaded by hand) and What's New. It reads the version back
+   before going on.
+3. **Submit**, when the repository variable `PAL_AUTO_SUBMIT` is `true`.
+   Otherwise it opens an issue saying the version is ready, and closes it
+   once you have submitted.
+4. **Attach**, once Apple has accepted the version and made its package: the
+   pass fetches it through AltStore and attaches it to the release.
+5. **Website**: it runs the `Website` workflow on `master`, so the PAL source
+   lists the version. The release is then finished.
 
-A newer release closes the checklists before it: PAL can skip versions. While
-an older version is in Apple's review, or its submission has an open message,
-the newer one waits, and nothing is cancelled for you.
+A newer release replaces the ones before it: PAL can skip versions, so the
+next run takes only the newest and closes an older release's issue. While an
+older version is in Apple's review the newer one waits, and nothing is
+cancelled for you.
 
-The assets are added to a release that is already published, so GitHub's
-immutable releases must stay off for the repository, as they are.
+### The state line
 
-### When a comment asks
+The workflow keeps where a release is in one hidden line of the release's
+notes, `<!-- pal-state: {"tag":"vX.Y.Z",…} -->`: the steps finished (`upload`,
+`attach`, `website`), the build sent, a hold, and what the owner was already
+told. GitHub doesn't show it, and it reaches neither Apple nor the AltStore
+sources.
+
+Leave the line alone when editing the notes. Without it the workflow starts
+over: nothing is uploaded twice, as it asks Apple first, but a message can
+repeat. A line copied from another release's notes is ignored and replaced. A
+line that can't be read (not JSON, or two for the same release) stops the
+release, with a warning in the run, until the notes are fixed.
+
+The notes are edited and the assets added on a release that is already
+published, so GitHub's immutable releases must stay off for the repository, as
+they are.
+
+### When an issue asks
+
+When the workflow needs a person it opens the issue "Release vX.Y.Z: AltStore
+PAL", assigned to the owner. Each reason is told once: the first opens the
+issue, the next ones are comments. The pass that needs nothing any more closes
+it, and a new reason reopens it.
 
 - **"X.Y.Z is ready in App Store Connect"**: `PAL_AUTO_SUBMIT` isn't `true`.
   In **Apps**, select the app and the version, look it over, click **Add for
@@ -372,8 +352,8 @@ immutable releases must stay off for the repository, as they are.
   message"**: see "A rejection". The API carries no text from Apple, and a
   question asked during the review doesn't show in it at all: Apple emails
   it. The pass keeps watching, and picks up a version resubmitted by hand.
-- **X.Y.Z waits for an older version**: that one is with Apple, which needs
-  nothing from you, or has an open message, which does: see "A rejection".
+- **X.Y.Z waits for an older version, which has an open message**: answer it,
+  see "A rejection".
 - **Apple accepted X.Y.Z but there is no package**: after a day, check that
   the marketplace is linked (Checklist A). The pass keeps looking.
 - **A hold**: see below.
@@ -381,7 +361,7 @@ immutable releases must stay off for the repository, as they are.
 ### A hold
 
 A hold stops the automatic runs for that release, so a failure isn't retried
-every hour. The comment names the reason: the upload job failed or was
+every hour. The issue names the reason: the upload job failed or was
 cancelled, Apple couldn't process the build, never listed it or it expired,
 App Store Connect refused the key (its role, or a revoked key), an open review
 submission holds something else, the version didn't read back as prepared or
@@ -395,8 +375,14 @@ Fix the cause, then run the workflow by hand, which clears the hold:
 gh workflow run altstore-pal.yaml -f tag=vX.Y.Z
 ```
 
-The same failure holds and comments again. Closing the checklist issue stops
-everything for that version.
+The same failure holds and tells you again.
+
+To stop a release yourself, hold it. Nothing runs for it until the next run
+by hand without `stop`, and closing its issue stops nothing:
+
+```sh
+gh workflow run altstore-pal.yaml -f tag=vX.Y.Z -f stop=true
+```
 
 ### Running it by hand
 
@@ -405,17 +391,17 @@ page, from `master`: the environment refuses any other branch.
 
 | Input | What it does |
 |---|---|
-| `tag` | A release tag with an open checklist. Empty is the newest one. |
-| `build` | Uploads the release's IPA again under this build number, even when the upload box is ticked: for a build Apple couldn't process. It takes up to three numbers and must be higher than the last, so `30.1.1` is the second build of `30.1.0`. |
+| `tag` | A release tag. Empty is the newest release. |
+| `build` | Uploads the release's IPA again under this build number, even when its upload is recorded: for a build Apple couldn't process. It takes up to three numbers and must be higher than the last, so `30.1.1` is the second build of `30.1.0`. |
+| `stop` | Holds the release instead of running anything ("A hold"). |
 | `dry_run` | Re-signs and checks the IPA and reads App Store Connect, but uploads nothing, writes nothing to Apple or GitHub, fetches no package, and neither clears nor sets a hold. The log has a `would:` line per write. |
 
-Apple can take minutes to list a new build. The passes wait for that exact one
-and never fall back to an older one; after 24 hours without it they comment
-and hold.
+Only a run that names its tag takes an older release, v30.0.1 and the ones
+before it included, and it makes one pass: the hourly runs don't go on with
+it. A pre-release runs nothing, and an unknown tag fails the run.
 
-A checklist opened before this workflow has no `pal-state` line and is
-ignored. To bring it in, replace its AltStore PAL section with the one
-`release-checklist.yaml` writes, ticking the boxes that are already done.
+Apple can take minutes to list a new build. The passes wait for that exact one
+and never fall back to an older one; after 24 hours without it they hold.
 
 ### What's New
 
@@ -469,8 +455,11 @@ for their go-ahead before uploading or submitting.
    ```
 
 5. Run the `Website` workflow from `master`, or wait for the daily deploy
-   (05:17 UTC). Until then PAL users stay on the version before. Then tick the
-   boxes and close the checklist.
+   (05:17 UTC). Until then PAL users stay on the version before.
+
+A release the workflow handles needs nothing after a step done by hand: its
+next pass reads Apple's state, attaches only what is missing, runs `Website`
+and finishes.
 
 ### When the website build fails
 
@@ -485,8 +474,10 @@ incomplete is left out of the PAL source with a warning.
 
 ## The workflow's setup
 
-Done once by the owner, from a terminal in the repository. Nothing here prints
-a secret, and an agent never reads the files it names.
+Done by the owner on 24 December 2026, from a terminal in the repository, with
+an App Store Connect key of PAL's own. The commands stay for the yearly
+renewal. Nothing here prints a secret, and an agent never reads the files it
+names.
 
 The secrets live in an environment, `altstore-pal`, that only `master` can
 use. The workflow's three triggers all run it from `master`, which takes only
@@ -527,14 +518,18 @@ uses. An environment secret replaces the repository secret of the same name in
 this environment's jobs only; `ASC_ISSUER_ID` is the team's, so the
 repository's serves.
 
-`PAL_AUTO_SUBMIT` is a repository variable, unset at first. Only the exact
-value `true` submits, and only the owner sets it.
+`PAL_AUTO_SUBMIT` is a repository variable, `true` since 24 December 2026 at
+the owner's request. Only the exact value `true` submits, and only the owner
+changes it. Each pass reads it, so it can change midway: turned on, the next
+pass submits a version that is ready and closes its issue; turned off before
+the submission, the next pass stops at ready and opens the issue. Once a
+version is with Apple it changes nothing.
 
 **Each year** the certificate and both profiles expire. Renew them (Checklist
 A, step 3) and set the first four secrets again. The upload job prints each
 profile's expiry date, warns from 30 days before it, and fails on an expired
 one. An expired certificate fails it too, as no valid identity. Either way the
-failure holds the release with a comment.
+failure holds the release and opens its issue.
 
 ## `scripts/ios-pal.sh`
 
@@ -568,10 +563,10 @@ local fakes of both APIs, without the network.
 
 | Command | What it does |
 |---|---|
-| `plan [-tag vX.Y.Z] [-force]` | GitHub only. Finds the checklist and says whether the upload and the reconcile jobs are needed. `-force` clears a hold. |
-| `uploaded -tag vX.Y.Z [-build N] [-mark]` | Says whether Apple lists a build of the version; `-mark` ticks the upload box when it does. |
-| `uploaded -tag vX.Y.Z -sent [-build N]` | Ticks the upload box without asking Apple, after an upload, and records the build for the passes to wait for. |
-| `hold -tag vX.Y.Z -reason TEXT` | Sets a hold and comments once. |
+| `plan [-tag vX.Y.Z] [-force] [-stop]` | GitHub only. Finds the release, closes the issues of the releases it replaces, and says whether the upload and the reconcile jobs are needed. `-force` clears a hold, and `-stop` sets one without telling anyone. |
+| `uploaded -tag vX.Y.Z [-build N] [-mark]` | Says whether Apple lists a build of the version; `-mark` records the upload when it does. |
+| `uploaded -tag vX.Y.Z -sent [-build N]` | Records the upload without asking Apple, after an upload, and the build for the passes to wait for. |
+| `hold -tag vX.Y.Z -reason TEXT` | Sets a hold and tells the owner once. |
 | `reconcile -tag vX.Y.Z [-submit]` | One pass over the release, steps 2 to 5 of Checklist B. Only `-submit` lets it send a version to review. |
 
 It exits 0 when a pass finished, waited or hit an error the next pass retries,
@@ -604,16 +599,17 @@ the owner's decision.
 - **Public logs and issues**: the client asks only for the fields it uses
   (never who submitted or their email), never prints a reply, and a comment
   carries nothing from Apple but an error's code and detail.
-- **The checklist**: boxes are found by their `<!-- pal:… -->` markers, a
-  comment is posted once per reason, and only the AltStore PAL section is
-  edited.
+- **The release notes and the issue**: only the `pal-state` line of the notes
+  is edited, the owner is told once per reason, and an issue is opened only
+  when a person is needed. The plan and upload jobs hold `contents: write` for
+  that line alone, and no job leaves its token in the checkout.
 
 ## Not verified yet
 
-As of 24 December 2026 the workflow hasn't run against App Store Connect.
-Check these on the first runs, and write what happened here:
+As of 24 December 2026 the workflow hasn't run for a release: v30.0.1 went by
+hand. Check these on the first runs, and write what happened here:
 
-- The role of the repository's API key.
+- That the environment's API key has the role the passes need.
 - The state a Notarization-only version ends in once accepted. Apple doesn't
   document it, so the pass goes by the package existing.
 - That `altool` on `macos-26-intel` uploads an IPA built with Xcode 27. If it
@@ -645,8 +641,8 @@ A rejection of one version is routine and touches nothing else in the account.
    ```
 
    Or publish the fix as a new release. Its pass waits while the rejected
-   submission has an open message, then gives the rejected version the new
-   number, once it is in no submission.
+   submission has an open message, and says so in its issue, then gives the
+   rejected version the new number, once it is in no submission.
 3. If only the texts need a change, edit them: the same build can go back.
    Bring `listing.md` and `review-notes.md` in step.
 4. Select the new build in the version, if there is one, and submit again by

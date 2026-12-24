@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -24,29 +25,13 @@ import (
 )
 
 const (
-	testRepo = "elboletaire/manga-downloader"
-	testTag  = "v30.0.1"
+	testRepo      = "elboletaire/manga-downloader"
+	testTag       = "v30.0.1"
+	testReleaseID = 42
 )
 
 // testNow is the clock every test starts from; the harness moves it.
 var testNow = time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
-
-// palBody is a checklist as release-checklist.yaml writes it, with a section
-// of another workflow before and after the PAL section.
-const palBody = `Manual steps for the release.
-
-## AltStore PAL
-
-The ` + "`AltStore PAL`" + ` workflow does these by itself.
-
-- [ ] Store build uploaded to App Store Connect <!-- pal:upload -->
-- [ ] Submitted to Apple for notarization <!-- pal:submit -->
-- [ ] Accepted by Apple, and its package attached to the release <!-- pal:attach -->
-- [ ] Website deployed with the new version <!-- pal:website -->
-
-Status: waiting for the upload <!-- pal:status -->
-<!-- pal-state: {} -->
-`
 
 // harness wires the real clients to httptest servers: a fake App Store Connect
 // and a fake GitHub that record every request.
@@ -57,6 +42,7 @@ type harness struct {
 	ghURL     string
 	ascURL    string
 	env       map[string]string
+	after     string // the floor a run without a tag plans above; "" is the built-in one
 	out       bytes.Buffer
 	attached  []string // "adpID tag" of each attach call
 	attachErr error
@@ -66,9 +52,8 @@ type harness struct {
 
 func newHarness(t *testing.T, dry bool) *harness {
 	t.Helper()
-	h := &harness{t: t, now: testNow}
-	h.gh = &fakeGH{t: t, issue: fakeIssue{number: 1, title: "Release " + testTag + ": manual steps", body: palBody, state: "open"},
-		releaseBody: "## Notes\n- A fix."}
+	h := &harness{t: t, now: testNow, after: "v30.0.0"}
+	h.gh = &fakeGH{t: t, releaseBody: "## Notes\n- A fix."}
 	h.asc = &fakeASC{t: t, locs: map[string][]*fakeLoc{}, pkgs: map[string]string{}}
 	ghSrv := httptest.NewServer(h.gh)
 	t.Cleanup(ghSrv.Close)
@@ -111,51 +96,65 @@ func (h *harness) config(stdout, stderr io.Writer) config {
 		githubURL: h.ghURL,
 		ascURL:    h.ascURL,
 		now:       h.clock,
+		after:     h.after,
 	}
 }
 
 // clock is the harness time, which a test moves by setting now.
 func (h *harness) clock() time.Time { return h.now }
 
-// body is the checklist's current body.
-func (h *harness) body() string { return h.gh.issue.body }
+// body is the release notes of the test release, which carry the state line.
+func (h *harness) body() string { return h.gh.releaseBody }
 
-// expectStatus fails unless the status line reads text.
+// state is the state line of the release, as the next command reads it.
+func (h *harness) state() checklist.State {
+	h.t.Helper()
+	st, ok := checklist.ReadState(h.gh.releaseBody, testTag)
+	if !ok {
+		h.t.Fatalf("the state line can't be read:\n%s", h.gh.releaseBody)
+	}
+	return st
+}
+
+// setState writes st as the state line of the release.
+func (h *harness) setState(st checklist.State) {
+	h.gh.releaseBody = checklist.WriteState(h.gh.releaseBody, testTag, st)
+}
+
+// expectStatus fails unless the last status the pass logged reads text.
 func (h *harness) expectStatus(text string) {
 	h.t.Helper()
-	want := "Status: " + text + " <!-- pal:status -->"
-	if !strings.Contains(h.body(), want) {
-		h.t.Errorf("status line: want %q in\n%s", want, h.body())
+	last := ""
+	for _, line := range strings.Split(h.out.String(), "\n") {
+		if s, ok := strings.CutPrefix(line, "30.0.1: "); ok {
+			last = s
+		}
+	}
+	if last != text {
+		h.t.Errorf("status = %q, want %q; log:\n%s", last, text, h.out.String())
 	}
 }
 
-// expectTicks fails unless exactly the named boxes are ticked.
-func (h *harness) expectTicks(ticked ...string) {
+// expectTicks fails unless the release records exactly the named steps.
+func (h *harness) expectTicks(steps ...string) {
 	h.t.Helper()
-	boxes, _, ok := checklist.Parse(h.body())
-	if !ok {
-		h.t.Fatalf("body no longer parses:\n%s", h.body())
-	}
-	for _, box := range []string{checklist.BoxUpload, checklist.BoxSubmit, checklist.BoxAttach, checklist.BoxWebsite} {
-		want := false
-		for _, t := range ticked {
-			want = want || t == box
-		}
-		if boxes[box] != want {
-			h.t.Errorf("box %s ticked = %v, want %v", box, boxes[box], want)
+	st := h.state()
+	for _, step := range []string{checklist.StepUpload, checklist.StepAttach, checklist.StepWebsite} {
+		if st.Done(step) != slices.Contains(steps, step) {
+			h.t.Errorf("step %s done = %v, want %v (steps %v)", step, st.Done(step), !st.Done(step), st.Steps)
 		}
 	}
 }
 
-// expectComments fails unless exactly n comments were posted, the first
-// containing want when given.
+// expectComments fails unless exactly n messages reached the owner, the first
+// containing want when given. An issue's opening body is the first message.
 func (h *harness) expectComments(n int, want string) {
 	h.t.Helper()
 	if len(h.gh.comments) != n {
-		h.t.Fatalf("comments = %d, want %d: %q", len(h.gh.comments), n, h.gh.comments)
+		h.t.Fatalf("messages = %d, want %d: %q", len(h.gh.comments), n, h.gh.comments)
 	}
 	if n > 0 && want != "" && !strings.Contains(h.gh.comments[0], want) {
-		h.t.Errorf("comment %q does not contain %q", h.gh.comments[0], want)
+		h.t.Errorf("message %q does not contain %q", h.gh.comments[0], want)
 	}
 }
 
@@ -203,33 +202,79 @@ func errorReply(w http.ResponseWriter, status int, code, detail string) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"errors": []map[string]string{{"code": code, "detail": detail}}})
 }
 
-// fakeGH is the checklist repository: one issue, a release and the calls made.
+// fakeGH is the repository: the test release, the releases a test adds, the
+// issues, and the calls made.
 type fakeGH struct {
 	t              *testing.T
-	issue          fakeIssue
+	releaseBody    string // the test release's notes, which carry the state line
 	assets         []string
-	releaseBody    string
-	comments       []string
+	extra          []*fakeRelease // releases a test adds
+	issues         []*fakeIssue
+	comments       []string // what reached the owner: an issue's opening body, then each comment
 	dispatched     []string
 	writes         []string
-	failPatch      bool
-	failComment    bool
-	listStatus     int // when not 0, the issue listing answers this status
-	releaseStatus  int // when not 0, the release read answers this status
-	dispatchStatus int // when not 0, the workflow dispatch answers this status
+	failPatch      bool // a release PATCH answers 500
+	failComment    bool // a comment or an issue POST answers 500
+	listStatus     int  // the release and issue listings answer this status when not 0
+	issuesStatus   int  // the issue listing alone answers this status when not 0
+	releaseStatus  int  // a release read answers this status when not 0
+	dispatchStatus int  // the workflow dispatch answers this status when not 0
 	reads          []string
 }
 
-type fakeIssue struct {
-	number int
-	title  string
-	body   string
-	state  string
+// fakeRelease is one release of the fake repository.
+type fakeRelease struct {
+	id                int
+	tag, body         string
+	assets            []string
+	draft, prerelease bool
 }
 
-func (g *fakeGH) issueJSON() map[string]any {
-	return map[string]any{"number": g.issue.number, "title": g.issue.title, "body": g.issue.body,
-		"state": g.issue.state, "user": map[string]any{"login": checklist.Author}}
+// fakeIssue is one issue of the fake repository.
+type fakeIssue struct {
+	number    int
+	title     string
+	author    string
+	state     string
+	assignees []string
+}
+
+// addRelease adds a release of tag to the repository.
+func (g *fakeGH) addRelease(tag string, draft, prerelease bool) *fakeRelease {
+	rel := &fakeRelease{id: testReleaseID + len(g.extra) + 1, tag: tag, body: "notes of " + tag,
+		draft: draft, prerelease: prerelease}
+	g.extra = append(g.extra, rel)
+	return rel
+}
+
+// releases lists every release, the test's own first.
+func (g *fakeGH) releases() []*fakeRelease {
+	first := &fakeRelease{id: testReleaseID, tag: testTag, body: g.releaseBody, assets: g.assets}
+	return append([]*fakeRelease{first}, g.extra...)
+}
+
+func (rel *fakeRelease) json() map[string]any {
+	var assets []map[string]string
+	for _, a := range rel.assets {
+		assets = append(assets, map[string]string{"name": a})
+	}
+	return map[string]any{"id": rel.id, "tag_name": rel.tag, "body": rel.body, "assets": assets,
+		"draft": rel.draft, "prerelease": rel.prerelease}
+}
+
+func (is *fakeIssue) json() map[string]any {
+	return map[string]any{"number": is.number, "title": is.title, "state": is.state,
+		"user": map[string]any{"login": is.author}}
+}
+
+// issue returns the issue numbered n, or nil.
+func (g *fakeGH) issue(n int) *fakeIssue {
+	for _, is := range g.issues {
+		if is.number == n {
+			return is
+		}
+	}
+	return nil
 }
 
 func (g *fakeGH) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -238,37 +283,95 @@ func (g *fakeGH) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.Unmarshal(raw, &body)
 	if r.Method == http.MethodGet {
 		g.reads = append(g.reads, r.URL.Path)
-	}
-	issuePath := fmt.Sprintf("/repos/%s/issues/%d", testRepo, g.issue.number)
-	if r.Method != http.MethodGet {
+	} else {
 		g.writes = append(g.writes, r.Method+" "+r.URL.Path)
 	}
+	path := strings.TrimPrefix(r.URL.Path, "/repos/"+testRepo)
+	var n, id int
 	switch {
-	case r.Method == http.MethodGet && r.URL.Path == "/repos/"+testRepo+"/issues":
+	case r.Method == http.MethodGet && path == "/releases":
 		if g.listStatus != 0 {
 			rawJSON(w, g.listStatus, map[string]string{"message": "down"})
 			return
 		}
 		var list []map[string]any
-		if r.URL.Query().Get("state") == "all" || g.issue.state == "open" {
-			list = append(list, g.issueJSON())
+		for _, rel := range g.releases() {
+			list = append(list, rel.json())
 		}
 		rawJSON(w, 200, list)
-	case r.Method == http.MethodGet && r.URL.Path == issuePath:
-		rawJSON(w, 200, g.issueJSON())
-	case r.Method == http.MethodPatch && r.URL.Path == issuePath:
+	case r.Method == http.MethodGet && strings.HasPrefix(path, "/releases/tags/"):
+		if g.releaseStatus != 0 {
+			http.Error(w, "down", g.releaseStatus)
+			return
+		}
+		tag := strings.TrimPrefix(path, "/releases/tags/")
+		for _, rel := range g.releases() {
+			if rel.tag == tag {
+				rawJSON(w, 200, rel.json())
+				return
+			}
+		}
+		http.NotFound(w, r)
+	case r.Method == http.MethodPatch && strings.HasPrefix(path, "/releases/"):
 		if g.failPatch {
 			http.Error(w, "boom", http.StatusInternalServerError)
 			return
 		}
-		if b, ok := body["body"].(string); ok {
-			g.issue.body = b
+		_, _ = fmt.Sscanf(path, "/releases/%d", &id)
+		text, _ := body["body"].(string)
+		if id == testReleaseID {
+			g.releaseBody = text
+		}
+		for _, rel := range g.extra {
+			if rel.id == id {
+				rel.body = text
+			}
+		}
+		w.WriteHeader(http.StatusOK)
+	case r.Method == http.MethodGet && path == "/issues":
+		if g.issuesStatus != 0 {
+			rawJSON(w, g.issuesStatus, map[string]string{"message": "down"})
+			return
+		}
+		if g.listStatus != 0 {
+			rawJSON(w, g.listStatus, map[string]string{"message": "down"})
+			return
+		}
+		state := r.URL.Query().Get("state")
+		list := []map[string]any{}
+		for _, is := range g.issues {
+			if state == "all" || is.state == state {
+				list = append(list, is.json())
+			}
+		}
+		rawJSON(w, 200, list)
+	case r.Method == http.MethodPost && path == "/issues":
+		if g.failComment {
+			http.Error(w, "boom", http.StatusInternalServerError)
+			return
+		}
+		title, _ := body["title"].(string)
+		text, _ := body["body"].(string)
+		var assignees []string
+		for _, a := range body["assignees"].([]any) {
+			assignees = append(assignees, a.(string))
+		}
+		is := &fakeIssue{number: len(g.issues) + 1, title: title, author: checklist.Author, state: "open", assignees: assignees}
+		g.issues = append(g.issues, is)
+		g.comments = append(g.comments, text)
+		rawJSON(w, 201, is.json())
+	case r.Method == http.MethodPatch && strings.HasPrefix(path, "/issues/"):
+		_, _ = fmt.Sscanf(path, "/issues/%d", &n)
+		is := g.issue(n)
+		if is == nil {
+			http.NotFound(w, r)
+			return
 		}
 		if s, ok := body["state"].(string); ok {
-			g.issue.state = s
+			is.state = s
 		}
-		rawJSON(w, 200, g.issueJSON())
-	case r.Method == http.MethodPost && r.URL.Path == issuePath+"/comments":
+		rawJSON(w, 200, is.json())
+	case r.Method == http.MethodPost && strings.HasPrefix(path, "/issues/") && strings.HasSuffix(path, "/comments"):
 		if g.failComment {
 			http.Error(w, "boom", http.StatusInternalServerError)
 			return
@@ -276,17 +379,7 @@ func (g *fakeGH) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		text, _ := body["body"].(string)
 		g.comments = append(g.comments, text)
 		rawJSON(w, 201, map[string]any{"id": len(g.comments)})
-	case r.Method == http.MethodGet && r.URL.Path == "/repos/"+testRepo+"/releases/tags/"+testTag:
-		if g.releaseStatus != 0 {
-			http.Error(w, "down", g.releaseStatus)
-			return
-		}
-		var assets []map[string]string
-		for _, a := range g.assets {
-			assets = append(assets, map[string]string{"name": a})
-		}
-		rawJSON(w, 200, map[string]any{"body": g.releaseBody, "assets": assets, "prerelease": false})
-	case r.Method == http.MethodPost && r.URL.Path == "/repos/"+testRepo+"/actions/workflows/pages.yaml/dispatches":
+	case r.Method == http.MethodPost && path == "/actions/workflows/pages.yaml/dispatches":
 		if g.dispatchStatus != 0 {
 			http.Error(w, "down", g.dispatchStatus)
 			return

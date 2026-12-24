@@ -2,7 +2,6 @@ package main
 
 import (
 	"net/http"
-	"slices"
 	"strings"
 	"testing"
 
@@ -18,26 +17,26 @@ func TestGitHubTransientReleaseWaitsWithoutHolding(t *testing.T) {
 	if code := h.run(false); code != 0 {
 		t.Fatalf("exit = %d, want 0", code)
 	}
-	h.expectStatus(retryStatus)
+	if !strings.Contains(h.out.String(), "next pass retries") {
+		t.Errorf("no retry warning: %s", h.out.String())
+	}
 	h.expectComments(0, "")
-	if strings.Contains(h.body(), `"hold"`) {
+	if h.state().Hold != "" {
 		t.Error("a transient GitHub error held the passes")
 	}
 }
 
-// TestGitHubReleaseFailureHoldsWithOneComment covers a non-transient release read.
-func TestGitHubReleaseFailureHoldsWithOneComment(t *testing.T) {
+// TestGitHubReleaseFailureStopsTheRun covers a non-transient release read: the
+// run has no state to write into, so it fails and tells nobody.
+func TestGitHubReleaseFailureStopsTheRun(t *testing.T) {
 	h := newHarness(t, false)
 	h.asc.builds = []fakeBuild{validBuild}
 	h.gh.releaseStatus = http.StatusNotFound
 	if code := h.run(false); code != 1 {
 		t.Fatalf("exit = %d, want 1", code)
 	}
-	h.expectStatus("stopped, see the comment")
-	h.expectComments(1, "stopped at the release step")
-	if !strings.Contains(h.body(), `"hold":"error:release"`) {
-		t.Errorf("no hold:\n%s", h.body())
-	}
+	h.expectComments(0, "")
+	h.noAppleWrites()
 }
 
 // TestWebsiteFailureKeepsAttachAndDoesNotReattach covers a failed dispatch
@@ -51,9 +50,12 @@ func TestWebsiteFailureKeepsAttachAndDoesNotReattach(t *testing.T) {
 	if code := h.run(true); code != 1 {
 		t.Fatalf("first exit = %d, want 1", code)
 	}
-	h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit, checklist.BoxAttach)
+	h.expectTicks(checklist.StepUpload, checklist.StepAttach)
 	h.expectComments(1, "stopped at the website step")
 	h.gh.dispatchStatus = 0
+	if code, _, errOut := runMain(h, "plan", "-force"); code != 0 {
+		t.Fatalf("plan: exit = %d: %s", code, errOut)
+	}
 	if code := h.run(true); code != 0 {
 		t.Fatalf("second exit = %d, want 0", code)
 	}
@@ -63,7 +65,7 @@ func TestWebsiteFailureKeepsAttachAndDoesNotReattach(t *testing.T) {
 	if len(h.gh.dispatched) != 1 {
 		t.Errorf("dispatches = %d, want 1", len(h.gh.dispatched))
 	}
-	if h.gh.issue.state != "closed" {
+	if h.gh.issue(1).state != "closed" {
 		t.Errorf("issue not closed after the website was dispatched")
 	}
 }
@@ -80,17 +82,6 @@ func TestTransientDispatchWaitsWithStatus(t *testing.T) {
 	}
 	h.expectStatus(retryStatus)
 	h.expectComments(0, "")
-}
-
-// TestClosedChecklistIsRefused: a closed checklist is never reconciled.
-func TestClosedChecklistIsRefused(t *testing.T) {
-	h := newHarness(t, false)
-	h.asc.builds = []fakeBuild{validBuild}
-	h.gh.issue.state = "closed"
-	if code := h.run(true); code != 1 {
-		t.Fatalf("exit = %d, want 1", code)
-	}
-	h.noAppleWrites()
 }
 
 // TestDryRunPublishSendsNothing: a dry run that reaches publish attaches and dispatches nothing.
@@ -162,8 +153,8 @@ func TestDeveloperRejectedWithSubmitSendsNothing(t *testing.T) {
 	h.expectStatus("removed from review, not resubmitted")
 }
 
-// TestInReviewStatesTickSubmitted: a version with Apple counts as submitted.
-func TestInReviewStatesTickSubmitted(t *testing.T) {
+// TestInReviewStatesAreWithApple: a version with Apple is waited for, not submitted again.
+func TestInReviewStatesAreWithApple(t *testing.T) {
 	for _, state := range []string{"WAITING_FOR_REVIEW", "IN_REVIEW"} {
 		t.Run(state, func(t *testing.T) {
 			h := newHarness(t, false)
@@ -172,7 +163,7 @@ func TestInReviewStatesTickSubmitted(t *testing.T) {
 			if code := h.run(true); code != 0 {
 				t.Fatalf("exit = %d", code)
 			}
-			h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit)
+			h.expectTicks(checklist.StepUpload)
 			h.noAppleWrites()
 		})
 	}
@@ -203,6 +194,7 @@ func TestUnresolvedOlderSubmissionBlocks(t *testing.T) {
 		t.Fatalf("exit = %d", code)
 	}
 	h.expectStatus("waiting for 30.0.0 with Apple or an open message")
+	h.expectComments(1, "waits for 30.0.0")
 	h.noAppleWrites()
 }
 
@@ -277,7 +269,7 @@ func TestHoldsOtherRefusesBeforeAddVersion(t *testing.T) {
 // TestTickedWebsiteIsNotDispatchedAgain: the website box records the dispatch.
 func TestTickedWebsiteIsNotDispatchedAgain(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = checklist.Tick(palBody, checklist.BoxWebsite)
+	h.setState(checklist.State{Steps: []string{checklist.StepWebsite}})
 	h.asc.builds = []fakeBuild{validBuild}
 	h.asc.versions = []*fakeVersion{{id: "v-1", vs: "30.0.1", state: "ACCEPTED", build: "b3"}}
 	h.asc.pkgs["v-1"] = "adp-9"
@@ -340,21 +332,6 @@ func TestReadbackEachFieldAlone(t *testing.T) {
 	}
 }
 
-// TestPlanSkipsAssetCheckWhenUploadTicked: a ticked upload box means the upload
-// is done, so the release is not read for its asset.
-func TestPlanSkipsAssetCheckWhenUploadTicked(t *testing.T) {
-	h := newHarness(t, false)
-	h.gh.assets = []string{"manga-downloader-ios-v30.0.1.ipa"}
-	h.gh.issue.body = checklist.Tick(palBody, checklist.BoxUpload)
-	code, out, _ := runMain(h, "plan")
-	if code != 0 || !strings.Contains(out, "upload=false\n") {
-		t.Fatalf("exit %d, outputs %q", code, out)
-	}
-	if slices.ContainsFunc(h.gh.reads, func(p string) bool { return strings.Contains(p, "/releases/") }) {
-		t.Error("the release was read although upload is ticked")
-	}
-}
-
 // TestSentTicksUploadWithoutAppleAccess: -sent marks the upload from the workflow
 // without asking App Store Connect.
 func TestSentTicksUploadWithoutAppleAccess(t *testing.T) {
@@ -364,8 +341,7 @@ func TestSentTicksUploadWithoutAppleAccess(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit = %d: %s", code, errOut)
 	}
-	h.expectTicks(checklist.BoxUpload)
-	h.expectStatus("uploaded, waiting for Apple to list it")
+	h.expectTicks(checklist.StepUpload)
 	if len(h.asc.gets)+len(h.asc.writes) != 0 {
 		t.Errorf("App Store Connect was called with -sent")
 	}
@@ -386,7 +362,7 @@ func TestSentWithMarkIsUsageError(t *testing.T) {
 // is a wait, not an error.
 func TestUploadTickedWithoutBuildWaits(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = checklist.Tick(palBody, checklist.BoxUpload)
+	h.setState(checklist.State{Steps: []string{checklist.StepUpload}})
 	if code := h.run(true); code != 0 {
 		t.Fatalf("exit = %d, want 0", code)
 	}
@@ -401,7 +377,7 @@ func TestUploadTickedWhenBuildIsListed(t *testing.T) {
 	if code := h.run(false); code != 0 {
 		t.Fatalf("exit = %d", code)
 	}
-	h.expectTicks(checklist.BoxUpload)
+	h.expectTicks(checklist.StepUpload)
 }
 
 // TestWithAppleIgnoresFailedLaterBuild: a failed newer build doesn't hide a version with Apple.
@@ -414,7 +390,7 @@ func TestWithAppleIgnoresFailedLaterBuild(t *testing.T) {
 	}
 	h.expectStatus("with Apple")
 	h.expectComments(0, "")
-	h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit)
+	h.expectTicks(checklist.StepUpload)
 }
 
 // TestPackageIgnoresProcessingBuild: a package is attached whatever the
@@ -436,12 +412,12 @@ func TestPackageIgnoresProcessingBuild(t *testing.T) {
 func TestPlanForceDryRunReportsWithoutEditing(t *testing.T) {
 	h := newHarness(t, true)
 	h.gh.assets = []string{"manga-downloader-ios-v30.0.1.ipa"}
-	h.gh.issue.body = checklist.SetState(palBody, checklist.State{Hold: "error:attach"})
+	h.setState(checklist.State{Hold: "error:attach"})
 	code, out, _ := runMain(h, "plan", "-force", "-dry-run")
 	if code != 0 || !strings.Contains(out, "upload=true\nreconcile=true\n") {
 		t.Fatalf("exit %d, outputs %q", code, out)
 	}
-	if _, st, _ := checklist.Parse(h.body()); st.Hold != "error:attach" {
+	if h.state().Hold != "error:attach" {
 		t.Errorf("a dry run cleared the hold")
 	}
 	if len(h.gh.writes) != 0 {
@@ -470,19 +446,20 @@ func TestPlanTransientGitHubExitsZeroWithEmptyOutputs(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit = %d, want 0", code)
 	}
-	want := "tag=\nversion=\nissue=\nupload=false\nreconcile=false\n"
+	want := "tag=\nversion=\nupload=false\nreconcile=false\n"
 	if out != want {
 		t.Errorf("outputs %q, want %q", out, want)
 	}
 }
 
-// TestPlanIgnoresClosedChecklist: a closed checklist gives no outputs, even by tag.
-func TestPlanIgnoresClosedChecklist(t *testing.T) {
+// TestPlanIgnoresAClosedPALIssue: the release decides what runs, not its issue.
+func TestPlanIgnoresAClosedPALIssue(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.state = "closed"
+	h.gh.assets = []string{"manga-downloader-ios-v30.0.1.ipa"}
+	h.gh.issues = []*fakeIssue{{number: 1, title: checklist.Title(testTag), author: checklist.Author, state: "closed"}}
 	_, out, _ := runMain(h, "plan", "-tag", testTag)
-	if out != "tag=\nversion=\nissue=\nupload=false\nreconcile=false\n" {
-		t.Errorf("closed checklist gave outputs %q", out)
+	if out != "tag=v30.0.1\nversion=30.0.1\nupload=true\nreconcile=true\n" {
+		t.Errorf("closed issue changed the outputs: %q", out)
 	}
 }
 
@@ -531,7 +508,7 @@ func TestUploadedNonTransientAppleExitsOneWithoutOutput(t *testing.T) {
 func TestUploadedMarkGitHubTransientWritesExistsFirst(t *testing.T) {
 	h := newHarness(t, false)
 	h.asc.builds = []fakeBuild{validBuild}
-	h.gh.listStatus = http.StatusServiceUnavailable
+	h.gh.releaseStatus = http.StatusServiceUnavailable
 	code, out, _ := runMain(h, "uploaded", "-tag", testTag, "-build", "3", "-mark")
 	if code != 1 {
 		t.Fatalf("exit = %d, want 1", code)
@@ -549,8 +526,8 @@ func TestHoldReasonWithURLReadsWell(t *testing.T) {
 		t.Fatalf("exit = %d: %s", code, errOut)
 	}
 	h.expectComments(1, "@elboletaire: the AltStore PAL pass is on hold: "+url+". ")
-	if _, st, _ := checklist.Parse(h.body()); st.Hold != "hold:"+url {
-		t.Errorf("hold = %q", st.Hold)
+	if h.state().Hold != "hold:"+url {
+		t.Errorf("hold = %q", h.state().Hold)
 	}
 }
 

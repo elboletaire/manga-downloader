@@ -61,70 +61,11 @@ type GitHub struct {
 type apiIssue struct {
 	Number      int       `json:"number"`
 	Title       string    `json:"title"`
-	Body        string    `json:"body"`
 	State       string    `json:"state"`
 	PullRequest *struct{} `json:"pull_request"`
 	User        struct {
 		Login string `json:"login"`
 	} `json:"user"`
-}
-
-// Pending returns the newest open checklist whose PAL section Parse accepts,
-// or nil. A body from the old wording is skipped, never edited.
-func (g *GitHub) Pending(ctx context.Context) (*Issue, error) {
-	issues, err := g.checklists(ctx, "open")
-	if err != nil {
-		return nil, err
-	}
-	var best *Issue
-	for i := range issues {
-		iss := issues[i]
-		if !iss.Open || !accepted(iss.Body) {
-			continue
-		}
-		if best == nil || newer(iss.Tag, best.Tag) {
-			best = &iss
-		}
-	}
-	return best, nil
-}
-
-// ForTag returns the checklist of tag, open or closed, or nil when there is none.
-func (g *GitHub) ForTag(ctx context.Context, tag string) (*Issue, error) {
-	issues, err := g.checklists(ctx, "all")
-	if err != nil {
-		return nil, err
-	}
-	for i := range issues {
-		if issues[i].Tag == tag {
-			return &issues[i], nil
-		}
-	}
-	return nil, nil
-}
-
-// Issue reads issue n afresh, so an edit starts from the body GitHub has now.
-func (g *GitHub) Issue(ctx context.Context, n int) (*Issue, error) {
-	var a apiIssue
-	if _, err := g.request(ctx, http.MethodGet, g.issueURL(n, ""), nil, &a); err != nil {
-		return nil, err
-	}
-	return &Issue{Number: a.Number, Tag: tagOf(a.Title), Body: a.Body, Open: a.State == "open"}, nil
-}
-
-// Edit applies edit to the body of issue n and saves it, but only when the
-// edit changes it.
-func (g *GitHub) Edit(ctx context.Context, n int, edit func(string) string) error {
-	iss, err := g.Issue(ctx, n)
-	if err != nil {
-		return err
-	}
-	body := edit(iss.Body)
-	if body == iss.Body {
-		return nil
-	}
-	_, err = g.request(ctx, http.MethodPatch, g.issueURL(n, ""), map[string]string{"body": body}, nil)
-	return err
 }
 
 // Comment posts text on issue n.
@@ -170,7 +111,7 @@ func (g *GitHub) Dispatch(ctx context.Context, workflow, ref string) error {
 	return err
 }
 
-// checklists lists the issues of state (open, closed or all) that are checklists.
+// checklists lists the issues of state (open, closed or all) that are PAL issues.
 func (g *GitHub) checklists(ctx context.Context, state string) ([]Issue, error) {
 	var out []Issue
 	// the search index lags, so every issue is listed and filtered here
@@ -182,11 +123,11 @@ func (g *GitHub) checklists(ctx context.Context, state string) ([]Issue, error) 
 			return nil, err
 		}
 		for _, a := range page {
-			tag := tagOf(a.Title)
-			if tag == "" || a.PullRequest != nil || a.User.Login != Author {
+			m := palTitleRe.FindStringSubmatch(a.Title)
+			if m == nil || a.PullRequest != nil || a.User.Login != Author {
 				continue
 			}
-			out = append(out, Issue{Number: a.Number, Tag: tag, Body: a.Body, Open: a.State == "open"})
+			out = append(out, Issue{Number: a.Number, Tag: m[1], Open: a.State == "open"})
 		}
 		next = nextLink(header.Get("Link"))
 		// the token goes to the next page, so it never leaves the API

@@ -4,8 +4,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/elboletaire/manga-downloader/tools/pal/internal/checklist"
 )
 
 // countComments returns how many comments contain text.
@@ -68,16 +66,19 @@ func TestRejectionCommentsAgainAfterAResubmission(t *testing.T) {
 }
 
 // TestBlockedByCommentsAgainOnceNothingBlocks: a version held back by an older
-// one comments again when it is blocked anew, after nothing blocked it.
+// one with an open message comments again when it is blocked anew, after
+// nothing blocked it.
 func TestBlockedByCommentsAgainOnceNothingBlocks(t *testing.T) {
 	h := newHarness(t, false)
 	h.asc.builds = []fakeBuild{validBuild}
-	h.asc.versions = []*fakeVersion{{id: "v-0", vs: "30.0.0", state: "WAITING_FOR_REVIEW"}}
+	h.asc.versions = []*fakeVersion{{id: "v-0", vs: "30.0.0", state: "READY_FOR_DISTRIBUTION"}}
+	open := []*fakeSub{{id: "s-0", state: "UNRESOLVED_ISSUES", items: []string{"v-0"}}}
+	h.asc.subs = open
 	h.run(false)
 	h.expectComments(1, "waits for 30.0.0")
-	h.asc.versions[0].state = "READY_FOR_DISTRIBUTION"
+	h.asc.subs = nil
 	h.run(false)
-	h.asc.versions[0].state = "WAITING_FOR_REVIEW"
+	h.asc.subs = open
 	h.run(false)
 	if n := h.countComments("waits for 30.0.0"); n != 2 {
 		t.Errorf("blocked-by comments = %d, want 2", n)
@@ -92,7 +93,7 @@ func TestAcceptedWithoutPackageCommentsOnceAfterADay(t *testing.T) {
 	h.asc.builds = []fakeBuild{validBuild}
 	h.asc.versions = []*fakeVersion{{id: "v-1", vs: "30.0.1", state: "ACCEPTED", build: "b3"}}
 	h.run(true)
-	if _, st, _ := checklist.Parse(h.body()); st.Accepted == nil || !st.Accepted.Equal(testNow) {
+	if st := h.state(); st.Accepted == nil || !st.Accepted.Equal(testNow) {
 		t.Fatalf("accepted = %v, want %v", st.Accepted, testNow)
 	}
 	h.run(true)

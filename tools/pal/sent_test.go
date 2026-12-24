@@ -7,17 +7,16 @@ import (
 	"github.com/elboletaire/manga-downloader/tools/pal/internal/checklist"
 )
 
-// sentBody is the checklist after -sent: the upload box ticked and the build
+// sentState is the state after -sent: the upload step done and the build
 // recorded as sent at sentAt.
-func sentBody(build string, sentAt time.Time) string {
-	body := checklist.SetState(palBody, checklist.State{Sent: &checklist.Sent{Build: build, At: sentAt}})
-	return checklist.Tick(body, checklist.BoxUpload)
+func sentState(build string, sentAt time.Time) checklist.State {
+	return checklist.State{Steps: []string{checklist.StepUpload}, Sent: &checklist.Sent{Build: build, At: sentAt}}
 }
 
 // expectHold fails unless the checklist holds the passes under key.
 func (h *harness) expectHold(key string) {
 	h.t.Helper()
-	if _, st, _ := checklist.Parse(h.body()); st.Hold != key {
+	if st := h.state(); st.Hold != key {
 		h.t.Errorf("hold = %q, want %q", st.Hold, key)
 	}
 }
@@ -37,8 +36,8 @@ func TestSentRecordsBuildAndTime(t *testing.T) {
 		if code, _, errOut := runMain(h, args...); code != 0 {
 			t.Fatalf("%q: exit = %d: %s", args, code, errOut)
 		}
-		h.expectTicks(checklist.BoxUpload)
-		if _, st, _ := checklist.Parse(h.body()); st.Sent == nil || st.Sent.Build != tc.want || !st.Sent.At.Equal(testNow) {
+		h.expectTicks(checklist.StepUpload)
+		if st := h.state(); st.Sent == nil || st.Sent.Build != tc.want || !st.Sent.At.Equal(testNow) {
 			t.Errorf("%q: sent = %+v, want build %s at %v", args, st.Sent, tc.want, testNow)
 		}
 	}
@@ -48,7 +47,7 @@ func TestSentRecordsBuildAndTime(t *testing.T) {
 // in for the sent one.
 func TestSentBuildWaitsUntilListed(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = sentBody("30.0.2", testNow.Add(-time.Hour))
+	h.setState(sentState("30.0.2", testNow.Add(-time.Hour)))
 	h.asc.builds = []fakeBuild{{id: "b1", number: "30.0.1", state: "VALID"}}
 	if code := h.run(true); code != 0 {
 		t.Fatalf("exit = %d", code)
@@ -62,7 +61,7 @@ func TestSentBuildWaitsUntilListed(t *testing.T) {
 // valid build listed beside it.
 func TestSentBuildIsUsedExactly(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = sentBody("30.0.2", testNow.Add(-time.Hour))
+	h.setState(sentState("30.0.2", testNow.Add(-time.Hour)))
 	h.asc.builds = []fakeBuild{{id: "b2", number: "30.0.2", state: "VALID"}, {id: "b1", number: "30.0.1", state: "VALID"}}
 	if code := h.run(false); code != 0 {
 		t.Fatalf("exit = %d", code)
@@ -76,7 +75,7 @@ func TestSentBuildIsUsedExactly(t *testing.T) {
 // TestSentBuildComparesNumbersByParts: 30.0.02 is the build sent as 30.0.2.
 func TestSentBuildComparesNumbersByParts(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = sentBody("30.0.2", testNow.Add(-time.Hour))
+	h.setState(sentState("30.0.2", testNow.Add(-time.Hour)))
 	h.asc.builds = []fakeBuild{{id: "b2", number: "30.0.02", state: "VALID"}}
 	if code := h.run(false); code != 0 {
 		t.Fatalf("exit = %d", code)
@@ -90,12 +89,12 @@ func TestSentBuildComparesNumbersByParts(t *testing.T) {
 // the pass, and an older valid build is never prepared in its place.
 func TestSentBuildFailedHoldsWithoutFallback(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = sentBody("30.0.2", testNow.Add(-time.Hour))
+	h.setState(sentState("30.0.2", testNow.Add(-time.Hour)))
 	h.asc.builds = []fakeBuild{{id: "b2", number: "30.0.2", state: "FAILED"}, {id: "b1", number: "30.0.1", state: "VALID"}}
 	if code := h.run(true); code != 0 {
 		t.Fatalf("exit = %d", code)
 	}
-	h.expectStatus("Apple could not process build 30.0.2, see the comment")
+	h.expectStatus("Apple could not process build 30.0.2, see the issue")
 	h.expectComments(1, "could not process build 30.0.2")
 	h.expectHold("build-invalid:30.0.1:30.0.2")
 	h.noAppleWrites()
@@ -105,7 +104,7 @@ func TestSentBuildFailedHoldsWithoutFallback(t *testing.T) {
 // replaced by an older valid one.
 func TestSentBuildExpiredHoldsWithoutFallback(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = sentBody("30.0.2", testNow.Add(-time.Hour))
+	h.setState(sentState("30.0.2", testNow.Add(-time.Hour)))
 	h.asc.builds = []fakeBuild{{id: "b2", number: "30.0.2", state: "VALID", expired: true}, {id: "b1", number: "30.0.1", state: "VALID"}}
 	if code := h.run(true); code != 0 {
 		t.Fatalf("exit = %d", code)
@@ -126,7 +125,7 @@ func TestHigherBuildSupersedesSent(t *testing.T) {
 	for name, builds := range cases {
 		t.Run(name, func(t *testing.T) {
 			h := newHarness(t, false)
-			h.gh.issue.body = sentBody("30.0.2", testNow.Add(-time.Hour))
+			h.setState(sentState("30.0.2", testNow.Add(-time.Hour)))
 			h.asc.builds = builds
 			if code := h.run(false); code != 0 {
 				t.Fatalf("exit = %d", code)
@@ -142,14 +141,14 @@ func TestHigherBuildSupersedesSent(t *testing.T) {
 // after its upload comments once and holds the passes.
 func TestSentBuildMissingAfter24HoursHolds(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = sentBody("30.0.2", testNow.Add(-25*time.Hour))
+	h.setState(sentState("30.0.2", testNow.Add(-25*time.Hour)))
 	h.asc.builds = []fakeBuild{{id: "b1", number: "30.0.1", state: "VALID"}}
 	for range 2 {
 		if code := h.run(true); code != 0 {
 			t.Fatalf("exit = %d", code)
 		}
 	}
-	h.expectStatus("Apple has not listed build 30.0.2 in 24 hours, see the comment")
+	h.expectStatus("Apple has not listed build 30.0.2 in 24 hours, see the issue")
 	h.expectComments(1, "build 30.0.2")
 	h.expectHold("upload-missing:30.0.2")
 	h.noAppleWrites()
@@ -158,7 +157,7 @@ func TestSentBuildMissingAfter24HoursHolds(t *testing.T) {
 // TestSentBuildWithin24HoursWaits: before the day is out, the pass only waits.
 func TestSentBuildWithin24HoursWaits(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.body = sentBody("30.0.2", testNow.Add(-23*time.Hour))
+	h.setState(sentState("30.0.2", testNow.Add(-23*time.Hour)))
 	h.asc.builds = []fakeBuild{{id: "b1", number: "30.0.1", state: "VALID"}}
 	if code := h.run(true); code != 0 {
 		t.Fatalf("exit = %d", code)
@@ -177,7 +176,7 @@ func TestFailedBuildThenDispatchWaitsForTheNewOne(t *testing.T) {
 		t.Fatalf("first pass: exit = %d", code)
 	}
 	h.expectComments(1, "could not process build 30.0.1")
-	if _, st, _ := checklist.Parse(h.body()); st.Hold == "" {
+	if h.state().Hold == "" {
 		t.Fatal("first pass did not hold on the failed build")
 	}
 	// the dispatch: plan -force clears the hold, the upload sends build 30.0.2
@@ -196,25 +195,25 @@ func TestFailedBuildThenDispatchWaitsForTheNewOne(t *testing.T) {
 	h.noAppleWrites()
 }
 
-// TestHoldSetsItsStatus: a hold says so in the status line, and an upload that
-// runs while it is set leaves the status alone and still ticks its box.
-func TestHoldSetsItsStatus(t *testing.T) {
+// TestHoldSurvivesAnUploadMark: an upload that runs while a hold is set ticks
+// its step and leaves the hold to a run by hand.
+func TestHoldSurvivesAnUploadMark(t *testing.T) {
 	h := newHarness(t, false)
 	if code, _, errOut := runMain(h, "hold", "-tag", testTag, "-reason", "upload failed"); code != 0 {
 		t.Fatalf("hold: exit = %d: %s", code, errOut)
 	}
-	h.expectStatus("on hold, see the comment")
 	h.asc.builds = []fakeBuild{validBuild}
 	if code, _, errOut := runMain(h, "uploaded", "-tag", testTag, "-build", "3", "-mark"); code != 0 {
 		t.Fatalf("uploaded: exit = %d: %s", code, errOut)
 	}
-	h.expectStatus("on hold, see the comment")
-	h.expectTicks(checklist.BoxUpload)
+	h.expectTicks(checklist.StepUpload)
+	if h.state().Hold != "hold:upload failed" {
+		t.Errorf("hold = %q, want it kept", h.state().Hold)
+	}
 }
 
-// TestPlanForceClearsHoldAndPassWritesStatus: -force lifts the hold, so the
-// next pass writes its own status.
-func TestPlanForceClearsHoldAndPassWritesStatus(t *testing.T) {
+// TestPlanForceClearsHoldAndPassRuns: -force lifts the hold, so the next pass runs.
+func TestPlanForceClearsHoldAndPassRuns(t *testing.T) {
 	h := newHarness(t, false)
 	runMain(h, "hold", "-tag", testTag, "-reason", "upload failed")
 	if code, _, errOut := runMain(h, "plan", "-force"); code != 0 {

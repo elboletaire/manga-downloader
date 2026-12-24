@@ -14,6 +14,9 @@ import (
 
 const bot = "github-actions[bot]"
 
+// palTitle is the title of the issue the workflow opens for testTag.
+const palTitle = "Release v30.0.1: AltStore PAL"
+
 // call is one request the test server got.
 type call struct {
 	Method, Path, Query string
@@ -53,67 +56,21 @@ func issue(n int, title, author, state string, body string, pr bool) map[string]
 	return m
 }
 
-func TestPendingPicksNewestOpenChecklistWithSection(t *testing.T) {
-	list := []map[string]any{
-		issue(1, "Release v30.0.9: manual steps", bot, "open", palSection, false),
-		issue(2, "Release v30.1.0: manual steps", bot, "open", palSection, false),
-		issue(3, "Release v30.2.0: manual steps", bot, "open", palSection, true),          // a pull request
-		issue(4, "Release v30.3.0: manual steps", "someone", "open", palSection, false),   // not the bot
-		issue(5, "Release v30.4.0: manual steps", bot, "closed", palSection, false),       // closed
-		issue(6, "Release v30.5.0: manual steps", bot, "open", "no section here", false),  // no section
-		issue(7, "Release v30.6.0: manual steps (draft)", bot, "open", palSection, false), // other title
-	}
-	g, _ := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) { writeJSON(w, list) })
-
-	got, err := g.Pending(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got == nil || got.Tag != "v30.1.0" || got.Number != 2 || !got.Open {
-		t.Fatalf("Pending = %+v, want v30.1.0 (#2)", got)
-	}
-}
-
-func TestPendingSkipsTheOldWording(t *testing.T) {
-	// the old wording (#707) is newer, so only Parse's refusal keeps it out
-	list := []map[string]any{
-		issue(1, "Release v30.0.9: manual steps", bot, "open", palSection, false),
-		issue(2, "Release v30.1.0: manual steps", bot, "open", oldBody, false),
-	}
-	g, _ := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) { writeJSON(w, list) })
-
-	got, err := g.Pending(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got == nil || got.Tag != "v30.0.9" {
-		t.Fatalf("Pending = %+v, want v30.0.9 (#1)", got)
-	}
-}
-
-func TestPendingNoneIsNil(t *testing.T) {
-	g, _ := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) { writeJSON(w, []any{}) })
-	got, err := g.Pending(context.Background())
-	if err != nil || got != nil {
-		t.Fatalf("Pending = %+v, %v; want nil, nil", got, err)
-	}
-}
-
 func TestListingPaginates(t *testing.T) {
 	g, calls := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("page") == "2" {
-			writeJSON(w, []map[string]any{issue(2, "Release v30.0.1: manual steps", bot, "open", palSection, false)})
+			writeJSON(w, []map[string]any{issue(2, palTitle, bot, "open", "", false)})
 			return
 		}
 		w.Header().Set("Link", fmt.Sprintf(`<http://%s/repos/owner/repo/issues?state=open&per_page=100&page=2>; rel="next"`, r.Host))
-		writeJSON(w, []map[string]any{issue(1, "Release v30.0.0: manual steps", bot, "open", palSection, false)})
+		writeJSON(w, []map[string]any{issue(1, "Release v30.0.0: AltStore PAL", bot, "open", "", false)})
 	})
-	got, err := g.ForTag(context.Background(), "v30.0.1")
+	got, err := g.checklists(context.Background(), "open")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got == nil || got.Number != 2 {
-		t.Fatalf("ForTag on page two = %+v", got)
+	if len(got) != 2 || got[1].Number != 2 || got[1].Tag != "v30.0.1" {
+		t.Fatalf("checklists on page two = %+v", got)
 	}
 	if len(*calls) != 2 {
 		t.Errorf("made %d requests, want 2 pages", len(*calls))
@@ -125,62 +82,11 @@ func TestPaginationRefusesALinkOutsideTheAPI(t *testing.T) {
 		w.Header().Set("Link", `<https://elsewhere.example/issues?page=2>; rel="next"`)
 		writeJSON(w, []any{})
 	})
-	if _, err := g.ForTag(context.Background(), "v30.0.1"); err == nil {
-		t.Fatal("ForTag followed a next link outside the API")
+	if _, err := g.checklists(context.Background(), "open"); err == nil {
+		t.Fatal("the listing followed a next link outside the API")
 	}
 	if len(*calls) != 1 {
 		t.Errorf("made %d requests, want 1: the foreign page must not be fetched", len(*calls))
-	}
-}
-
-func TestForTagNoneIsNil(t *testing.T) {
-	g, _ := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) { writeJSON(w, []any{}) })
-	got, err := g.ForTag(context.Background(), "v30.0.1")
-	if err != nil || got != nil {
-		t.Fatalf("ForTag = %+v, %v; want nil, nil", got, err)
-	}
-}
-
-func TestIssueReadsTheBodyAfresh(t *testing.T) {
-	g, _ := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, issue(7, "Release v30.0.1: manual steps", bot, "closed", "now", false))
-	})
-	got, err := g.Issue(context.Background(), 7)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Number != 7 || got.Tag != "v30.0.1" || got.Body != "now" || got.Open {
-		t.Errorf("Issue = %+v", got)
-	}
-}
-
-func TestEditSendsOnlyAChange(t *testing.T) {
-	g, calls := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodGet {
-			writeJSON(w, issue(7, "Release v30.0.1: manual steps", bot, "open", "old", false))
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-	})
-	ctx := context.Background()
-
-	if err := g.Edit(ctx, 7, func(body string) string { return body }); err != nil {
-		t.Fatal(err)
-	}
-	if len(*calls) != 1 || (*calls)[0].Method != http.MethodGet {
-		t.Fatalf("an unchanged edit sent %+v, want one GET", *calls)
-	}
-
-	var seen string
-	if err := g.Edit(ctx, 7, func(body string) string { seen = body; return "new" }); err != nil {
-		t.Fatal(err)
-	}
-	if seen != "old" {
-		t.Errorf("edit started from %q, want the body read now", seen)
-	}
-	last := (*calls)[len(*calls)-1]
-	if last.Method != http.MethodPatch || last.Path != "/repos/owner/repo/issues/7" || last.Body["body"] != "new" {
-		t.Errorf("changed edit sent %+v, want PATCH with the new body", last)
 	}
 }
 
@@ -192,16 +98,13 @@ func TestWritesSendTheDocumentedRequests(t *testing.T) {
 			return
 		}
 		if r.Method == http.MethodGet {
-			writeJSON(w, issue(7, "Release v30.0.1: manual steps", bot, "open", "old", false))
+			writeJSON(w, issue(7, palTitle, bot, "open", "", false))
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 	ctx := context.Background()
 
-	if err := g.Edit(ctx, 7, func(string) string { return "new body" }); err != nil {
-		t.Fatal(err)
-	}
 	if err := g.Comment(ctx, 7, "hello"); err != nil {
 		t.Fatal(err)
 	}
@@ -217,8 +120,6 @@ func TestWritesSendTheDocumentedRequests(t *testing.T) {
 	}
 
 	want := []call{
-		{Method: "GET", Path: "/repos/owner/repo/issues/7"},
-		{Method: "PATCH", Path: "/repos/owner/repo/issues/7", Body: map[string]any{"body": "new body"}},
 		{Method: "POST", Path: "/repos/owner/repo/issues/7/comments", Body: map[string]any{"body": "hello"}},
 		{Method: "POST", Path: "/repos/owner/repo/issues/7/comments", Body: map[string]any{"body": "done"}},
 		{Method: "PATCH", Path: "/repos/owner/repo/issues/7", Body: map[string]any{"state": "closed", "state_reason": "completed"}},
@@ -239,7 +140,7 @@ func TestWritesSendTheDocumentedRequests(t *testing.T) {
 func TestDryRunSendsNoWrite(t *testing.T) {
 	g, calls := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
-			writeJSON(w, issue(1, "Release v30.0.1: manual steps", bot, "open", "old", false))
+			writeJSON(w, issue(1, "Release v30.0.1: an old title", bot, "open", "old", false))
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -248,7 +149,6 @@ func TestDryRunSendsNoWrite(t *testing.T) {
 	ctx := context.Background()
 
 	writes := []error{
-		g.Edit(ctx, 1, func(string) string { return "x" }),
 		g.Comment(ctx, 1, "x"),
 		g.Close(ctx, 1, "x"),
 		g.Dispatch(ctx, "pages.yaml", "master"),

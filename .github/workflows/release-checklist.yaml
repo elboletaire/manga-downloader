@@ -1,7 +1,8 @@
 name: Release checklist
 
-# Opens one issue per published release with the steps the maintainer still does by hand,
-# assigned to the owner so GitHub notifies them. Nothing in a release waits for it.
+# Opens one issue per published release that has steps left for the maintainer by hand, assigned
+# to the owner so GitHub notifies them. Nothing in a release waits for it; the AltStore PAL workflow
+# opens its own issue when it needs the owner.
 
 on:
   release:
@@ -54,6 +55,20 @@ jobs:
           exit 0
         fi
 
+        # one function per section, named in this list; a section that prints nothing is left out
+        sections=()
+        steps="$RUNNER_TEMP/checklist-steps.md"
+        : > "$steps"
+        # a plain "${sections[@]}" fails on an empty list under set -u in bash before 4.4, as on macOS
+        for section in ${sections[@]+"${sections[@]}"}; do
+          text=$(set -e; "$section")
+          if [ -n "$text" ]; then printf '\n%s\n' "$text" >> "$steps"; fi
+        done
+        if [ ! -s "$steps" ]; then
+          echo "::notice::$TAG leaves nothing to do by hand, so no checklist is opened"
+          exit 0
+        fi
+
         title="Release $TAG: manual steps"
         # the search index lags behind, so list every issue and compare titles exactly
         existing=$(gh api --paginate "repos/$GH_REPO/issues?state=all&per_page=100" \
@@ -63,32 +78,15 @@ jobs:
           exit 0
         fi
 
-        # one function per section, so another (signing approvals) is a few lines
-        altstore_pal() {
-          cat <<'EOF'
-        ## AltStore PAL
-
-        The `AltStore PAL` workflow does these by itself, and nothing in the release waits for them. What each step does, and how to do one by hand, is in the [checklist](https://github.com/elboletaire/manga-downloader/blob/master/.agents/skills/altstore-pal/SKILL.md#checklist-b-each-release). You only act when a comment here asks you to.
-
-        - [ ] Store build uploaded to App Store Connect <!-- pal:upload -->
-        - [ ] Submitted to Apple for notarization <!-- pal:submit -->
-        - [ ] Accepted by Apple, and its package attached to the release <!-- pal:attach -->
-        - [ ] Website deployed with the new version <!-- pal:website -->
-
-        Status: waiting for the upload <!-- pal:status -->
-        <!-- pal-state: {} -->
-        EOF
-        }
         body="$RUNNER_TEMP/checklist-body.md"
         {
-          echo "Opened automatically for $TAG. The AltStore PAL workflow closes it once every box below is ticked."
-          echo
-          altstore_pal
+          echo "Opened automatically for $TAG. Close it by hand once the steps below are done."
+          cat "$steps"
         } > "$body"
 
         gh issue create --title "$title" --body-file "$body" --assignee "$OWNER"
 
-        # AltStore PAL can skip versions, so the lists of the releases before this one are closed,
+        # a release can skip versions, so the lists of the releases before this one are closed,
         # after the new one is open: a failure must not leave the owner with none
         gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" \
           | jq -s -r 'add
@@ -98,5 +96,5 @@ jobs:
             | "\($issue.number) \(.tag)"' \
           | while read -r number tag; do
             [ "$tag" != "$TAG" ] && [ "$(printf '%s\n' "$tag" "$TAG" | sort -V | head -n1)" = "$tag" ] || continue
-            gh issue close "$number" --comment "Replaced by the checklist for $TAG: AltStore PAL can skip versions." </dev/null
+            gh issue close "$number" --comment "Replaced by the checklist for $TAG." </dev/null
           done
