@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds the store-signed iOS IPA, checks it, uploads it to App Store Connect, then attaches the
-# notarized ADP to the GitHub release: AltStore PAL reads the release's own files, so none goes
-# to a server of ours. Runs on the owner's Mac; the commands are in usage below.
+# Builds or re-signs the store-signed iOS IPA, checks it, uploads it to App Store Connect and
+# attaches the notarized ADP to the GitHub release, which AltStore PAL reads, so no server of ours.
+# The owner's Mac runs all of it; CI runs resign and upload too, after ci-setup. See usage.
 set -euo pipefail
 
 BUNDLE_ID=com.github.elboletaire.mangadownloader
@@ -9,11 +9,14 @@ BUNDLE_ID=com.github.elboletaire.mangadownloader
 usage() {
 	cat >&2 <<-EOF
 		usage: $0 build <version> [build]
+		       $0 resign <ipa> <version> [build]
 		       $0 check <ipa> [version] [build]
 		       $0 upload <ipa>
 		       $0 fetch <adp-id> <dir>
 		       $0 fetch --zip <file> <dir>
 		       $0 attach <tag> <dir> [--repo owner/name]
+		       $0 ci-setup
+		       $0 ci-cleanup
 	EOF
 	exit 2
 }
@@ -240,12 +243,12 @@ upload() {
 	xcrun altool --upload-app -f "$ipa" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" ${key_args[@]+"${key_args[@]}"}
 }
 
-# no_symlinks <dir>: refuses a symbolic link, which could point outside the ADP
+# no_symlinks <dir>: refuses a symbolic link, which could point outside the archive
 no_symlinks() {
 	local links
 	links="$(find "$1" -type l)"
 	[ -z "$links" ] || {
-		echo "the ADP holds a symbolic link, refused: $(sed -n 1p <<<"$links")" >&2
+		echo "the archive holds a symbolic link, refused: $(sed -n 1p <<<"$links")" >&2
 		exit 1
 	}
 }
@@ -302,7 +305,10 @@ unpack_adp() {
 		exit 1
 	fi
 	# unzip refuses some links with its own error, so the listing is checked first
-	listing="$(unzip -Z "$zip")"
+	listing="$(unzip -Z "$zip" 2>/dev/null)" || {
+		echo "$zip isn't a readable zip archive" >&2
+		exit 1
+	}
 	grep -q '^l' <<<"$listing" && {
 		echo "the ADP holds a symbolic link, refused" >&2
 		exit 1
@@ -485,10 +491,227 @@ attach() {
 	echo "$tag has all ${#files[@]} ADP files (${#pending[@]} uploaded now)"
 }
 
+# resign <ipa> <version> [build]: re-signs the release's ad-hoc IPA with the store identity and
+# profiles, without a rebuild; ios-bundle.sh's IOS_SIGN_ONLY keeps what the build wrote
+resign() {
+	local ipa="${1:-}" version="${2:-}" build="${3:-}" dir="$tmp/resign" apps app appex out listing entries
+	[ $# -ge 2 ] && [ $# -le 3 ] || usage
+	[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || usage
+	[ -z "$build" ] || [[ "$build" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || usage
+	for var in IOS_DIST_IDENTITY IOS_PROFILE IOS_SHARE_PROFILE; do
+		[ -n "${!var:-}" ] || {
+			echo "$var must be set" >&2
+			exit 1
+		}
+	done
+	need unzip
+	need zip
+	[ -f "$ipa" ] || {
+		echo "no such IPA: $ipa" >&2
+		exit 1
+	}
+
+	# unzip refuses some links with its own error, so the listing is checked first
+	listing="$(unzip -Z "$ipa" 2>/dev/null)" || {
+		echo "$ipa isn't a readable zip archive" >&2
+		exit 1
+	}
+	grep -q '^l' <<<"$listing" && {
+		echo "$ipa holds a symbolic link, refused" >&2
+		exit 1
+	}
+	rm -rf "$dir" && mkdir -p "$dir"
+	unzip -qq "$ipa" -d "$dir"
+	no_symlinks "$dir"
+	# ls -A counts hidden entries too, which the glob below doesn't
+	entries="$(ls -A "$dir/Payload" 2>/dev/null | wc -l | tr -d ' ' || true)"
+	apps=("$dir"/Payload/*.app)
+	[ "$entries" = 1 ] && [ ${#apps[@]} -eq 1 ] && [ -d "${apps[0]}" ] || {
+		echo "$ipa holds no single Payload/*.app" >&2
+		exit 1
+	}
+	app="${apps[0]}"
+	[ "$(plist_value "$app/Info.plist" CFBundleShortVersionString)" = "$version" ] || {
+		echo "$(basename "$app"): CFBundleShortVersionString isn't $version" >&2
+		exit 1
+	}
+	# the build number goes into the extensions too, so the app and its PlugIns stay equal
+	if [ -n "$build" ]; then
+		plutil -replace CFBundleVersion -string "$build" "$app/Info.plist"
+		for appex in "$app"/PlugIns/*.appex; do
+			[ -d "$appex" ] || continue
+			plutil -replace CFBundleVersion -string "$build" "$appex/Info.plist"
+		done
+	fi
+
+	IOS_SIGN_ONLY=1 IOS_KEYCHAIN="${IOS_KEYCHAIN:-}" IOS_SHARE_PROFILE="$IOS_SHARE_PROFILE" \
+		"$root/scripts/ios-bundle.sh" "$app" iphoneos "$IOS_DIST_IDENTITY" "$IOS_PROFILE"
+
+	out="$root/gui/build/bin/ios/manga-downloader-store-$version.ipa"
+	mkdir -p "$(dirname "$out")"
+	rm -f "$out"
+	(cd "$dir" && zip -qry "$out" Payload)
+	check "$out" "$version" "$build"
+	echo "$out"
+}
+
+# expiry_check <profile> <name>: prints the profile's ExpirationDate; an expired profile fails
+# the setup, an unreadable date only warns, and so does a date under 30 days away
+expiry_check() {
+	local plist exp exp_epoch="" now
+	plist="$(mktemp "$tmp/expiry.XXXXXX")"
+	security cms -D -i "$1" >"$plist" 2>/dev/null || {
+		echo "$2 isn't a readable provisioning profile" >&2
+		exit 1
+	}
+	exp="$(plist_value "$plist" ExpirationDate)"
+	echo "$2 expires $exp"
+	exp_epoch="$(date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$exp" +%s 2>/dev/null || true)"
+	if [ -z "$exp_epoch" ]; then
+		echo "::warning::could not read the expiry date of the $2"
+		return 0
+	fi
+	now="$(date +%s)"
+	if [ "$exp_epoch" -le "$now" ]; then
+		echo "::error::the $2 has expired, renew it" >&2
+		exit 1
+	fi
+	if [ $((exp_epoch - now)) -lt $((30 * 86400)) ]; then
+		echo "::warning::the $2 expires within 30 days, renew it"
+	fi
+}
+
+# ci_owned <path>: 0 for a file ci-setup writes straight under $RUNNER_TEMP, so cleanup never
+# deletes another path, not even one reached through ..
+ci_owned() {
+	case "$(basename "$1")" in
+	pal.keychain-db | pal-keychains.txt | pal-dist.p12 | pal-store.mobileprovision | pal-share.mobileprovision | AuthKey_*.p8) ;;
+	*) return 1 ;;
+	esac
+	[ "$(dirname "$1")" = "$RUNNER_TEMP" ]
+}
+
+# find_identities <keychain>: sets identities to the hash of each valid Apple Distribution
+# identity; the names stay out of the log
+find_identities() {
+	local out
+	out="$(security find-identity -v -p codesigning "$1" 2>/dev/null)" || {
+		echo "::error::security find-identity failed on the keychain" >&2
+		exit 1
+	}
+	identities="$(sed -n 's/^ *[0-9][0-9]*) \([0-9A-F]\{40\}\) "Apple Distribution.*/\1/p' <<<"$out")"
+}
+
+# ci-setup: CI only. Imports the Apple Distribution identity into a throwaway keychain, and
+# writes the keychain, profile and key paths to GITHUB_ENV for the re-sign and the upload
+ci_setup() {
+	set +x
+	: "${GITHUB_ENV:?ci-setup needs GITHUB_ENV}"
+	: "${RUNNER_TEMP:?ci-setup needs RUNNER_TEMP}"
+	local name missing="" pw key="" kc="$RUNNER_TEMP/pal.keychain-db" saved="$RUNNER_TEMP/pal-keychains.txt"
+	local p12="$RUNNER_TEMP/pal-dist.p12" store="$RUNNER_TEMP/pal-store.mobileprovision"
+	local share="$RUNNER_TEMP/pal-share.mobileprovision"
+	local keychains=() k ca n identities count
+	for name in IOS_DIST_CERT_P12 IOS_DIST_CERT_PASSWORD IOS_PROFILE_B64 IOS_SHARE_PROFILE_B64 ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID; do
+		[ -n "${!name:-}" ] || missing="$missing $name"
+	done
+	[ -z "$missing" ] || {
+		echo "::error::missing iOS signing secrets:$missing" >&2
+		exit 1
+	}
+	[[ "$ASC_KEY_ID" =~ ^[0-9A-Za-z]+$ ]] || {
+		echo "::error::ASC_KEY_ID has characters other than letters and digits" >&2
+		exit 1
+	}
+	key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+
+	umask 077
+	# the user's search list as it was, saved before anything changes it
+	security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//' >"$saved"
+	pw="$(openssl rand -base64 24)"
+	security create-keychain -p "$pw" "$kc"
+	# set before the rest, so ci-cleanup removes the keychain after a failure
+	echo "IOS_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+	security set-keychain-settings -lut 21600 "$kc"
+	security unlock-keychain -p "$pw" "$kc"
+	printf '%s' "$IOS_DIST_CERT_P12" | base64 --decode >"$p12"
+	security import "$p12" -k "$kc" -f pkcs12 -P "$IOS_DIST_CERT_PASSWORD" -T /usr/bin/codesign >/dev/null
+	rm -f "$p12"
+	security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pw" "$kc" >/dev/null
+
+	keychains=("$kc")
+	while IFS= read -r k; do
+		[ -z "$k" ] || keychains+=("$k")
+	done <"$saved"
+	security list-keychains -d user -s "${keychains[@]}"
+
+	find_identities "$kc"
+	if [ -z "$identities" ]; then
+		# a certificate whose chain Apple's intermediates don't complete isn't valid, so it's not listed
+		for n in G3 G6; do
+			ca="$tmp/AppleWWDRCA$n.cer"
+			curl -fsSL -o "$ca" "https://www.apple.com/certificateauthority/AppleWWDRCA$n.cer"
+			security import "$ca" -k "$kc" >/dev/null
+		done
+		find_identities "$kc"
+	fi
+	count="$(grep -c . <<<"$identities" || true)"
+	[ "$count" = 1 ] || {
+		echo "::error::expected exactly one Apple Distribution identity, found $count" >&2
+		exit 1
+	}
+
+	printf '%s' "$IOS_PROFILE_B64" | base64 --decode >"$store"
+	echo "IOS_PROFILE=$store" >> "$GITHUB_ENV"
+	printf '%s' "$IOS_SHARE_PROFILE_B64" | base64 --decode >"$share"
+	echo "IOS_SHARE_PROFILE=$share" >> "$GITHUB_ENV"
+	printf '%s\n' "$ASC_KEY_P8" >"$key"
+	echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+	expiry_check "$store" "store profile"
+	expiry_check "$share" "share profile"
+	echo "IOS_DIST_IDENTITY=$identities" >> "$GITHUB_ENV"
+}
+
+# ci-cleanup: CI only. Removes what ci-setup made, each step on its own so a half-finished setup
+# still gets cleaned; the search list goes back to the one ci-setup saved
+ci_cleanup() {
+	: "${GITHUB_ENV:?ci-cleanup needs GITHUB_ENV}"
+	: "${RUNNER_TEMP:?ci-cleanup needs RUNNER_TEMP}"
+	local saved="$RUNNER_TEMP/pal-keychains.txt" k f
+	local keychains=()
+	if [ -n "${IOS_KEYCHAIN:-}" ] && ci_owned "$IOS_KEYCHAIN"; then
+		security delete-keychain "$IOS_KEYCHAIN" >/dev/null 2>&1 || true
+	fi
+	if [ -f "$saved" ]; then
+		while IFS= read -r k; do
+			[ -z "$k" ] || keychains+=("$k")
+		done <"$saved"
+		if [ ${#keychains[@]} -gt 0 ]; then
+			security list-keychains -d user -s "${keychains[@]}" || true
+		fi
+		rm -f "$saved" || true
+	fi
+	for f in "${IOS_PROFILE:-}" "${IOS_SHARE_PROFILE:-}" "${ASC_KEY_PATH:-}" "$RUNNER_TEMP/pal-dist.p12"; do
+		if [ -n "$f" ] && ci_owned "$f"; then
+			rm -f "$f" || true
+		fi
+	done
+}
+
 case "${1:-}" in
 build)
 	shift
 	build "$@"
+	;;
+resign)
+	shift
+	resign "$@"
+	;;
+ci-setup)
+	ci_setup
+	;;
+ci-cleanup)
+	ci_cleanup
 	;;
 check)
 	shift

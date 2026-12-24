@@ -1,0 +1,2278 @@
+{
+  "GET /v1/appStoreVersions/{id}": {
+    "params": {
+      "fields[alternativeDistributionPackages]": {
+        "enum": [
+          "sourceFileChecksum",
+          "versions"
+        ],
+        "required": false
+      },
+      "fields[appClipDefaultExperiences]": {
+        "enum": [
+          "action",
+          "appClip",
+          "releaseWithAppStoreVersion",
+          "appClipDefaultExperienceLocalizations",
+          "appClipAppStoreReviewDetail"
+        ],
+        "required": false
+      },
+      "fields[appStoreReviewDetails]": {
+        "enum": [
+          "contactFirstName",
+          "contactLastName",
+          "contactPhone",
+          "contactEmail",
+          "demoAccountName",
+          "demoAccountPassword",
+          "demoAccountRequired",
+          "notes",
+          "appStoreVersion",
+          "appStoreReviewAttachments"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionExperiments]": {
+        "enum": [
+          "name",
+          "trafficProportion",
+          "state",
+          "reviewRequired",
+          "startDate",
+          "endDate",
+          "appStoreVersion",
+          "appStoreVersionExperimentTreatments",
+          "platform",
+          "app",
+          "latestControlVersion",
+          "controlVersions"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionLocalizations]": {
+        "enum": [
+          "description",
+          "locale",
+          "keywords",
+          "marketingUrl",
+          "promotionalText",
+          "supportUrl",
+          "whatsNew",
+          "appStoreVersion",
+          "appScreenshotSets",
+          "appPreviewSets",
+          "searchKeywords",
+          "placements"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionPhasedReleases]": {
+        "enum": [
+          "phasedReleaseState",
+          "startDate",
+          "totalPauseDuration",
+          "currentDayNumber"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionSubmissions]": {
+        "enum": [
+          "appStoreVersion"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersions]": {
+        "enum": [
+          "platform",
+          "versionString",
+          "appStoreState",
+          "appVersionState",
+          "copyright",
+          "reviewType",
+          "releaseType",
+          "earliestReleaseDate",
+          "usesIdfa",
+          "downloadable",
+          "createdDate",
+          "app",
+          "appStoreVersionLocalizations",
+          "build",
+          "appStoreVersionPhasedRelease",
+          "gameCenterAppVersion",
+          "routingAppCoverage",
+          "appStoreReviewDetail",
+          "appStoreVersionSubmission",
+          "appClipDefaultExperience",
+          "appStoreVersionExperiments",
+          "appStoreVersionExperimentsV2",
+          "customerReviews",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "fields[apps]": {
+        "enum": [
+          "accessibilityUrl",
+          "name",
+          "bundleId",
+          "sku",
+          "primaryLocale",
+          "isOrEverWasMadeForKids",
+          "subscriptionStatusUrl",
+          "subscriptionStatusUrlVersion",
+          "subscriptionStatusUrlForSandbox",
+          "subscriptionStatusUrlVersionForSandbox",
+          "contentRightsDeclaration",
+          "streamlinedPurchasingEnabled",
+          "groupPurchaseInvitationMode",
+          "accessibilityDeclarations",
+          "appEncryptionDeclarations",
+          "appStoreIcon",
+          "ciProduct",
+          "betaTesters",
+          "betaGroups",
+          "appStoreVersions",
+          "appTags",
+          "preReleaseVersions",
+          "betaAppLocalizations",
+          "builds",
+          "betaLicenseAgreement",
+          "betaAppReviewDetail",
+          "appInfos",
+          "appClips",
+          "appPricePoints",
+          "endUserLicenseAgreement",
+          "appPriceSchedule",
+          "appAvailabilityV2",
+          "inAppPurchases",
+          "subscriptionGroups",
+          "retentionMessages",
+          "gameCenterEnabledVersions",
+          "performanceOverviews",
+          "perfPowerMetrics",
+          "appCustomProductPages",
+          "inAppPurchasesV2",
+          "promotedPurchases",
+          "appEvents",
+          "reviewSubmissions",
+          "subscriptionGracePeriod",
+          "customerReviews",
+          "customerReviewSummarizations",
+          "gameCenterDetail",
+          "appStoreVersionExperimentsV2",
+          "alternativeDistributionKey",
+          "analyticsReportRequests",
+          "marketplaceSearchDetail",
+          "buildUploads",
+          "backgroundAssets",
+          "assetLibrary",
+          "betaFeedbackScreenshotSubmissions",
+          "betaFeedbackCrashSubmissions",
+          "searchKeywords",
+          "webhooks",
+          "androidToIosAppMappingDetails"
+        ],
+        "required": false
+      },
+      "fields[builds]": {
+        "enum": [
+          "version",
+          "uploadedDate",
+          "expirationDate",
+          "expired",
+          "minOsVersion",
+          "lsMinimumSystemVersion",
+          "computedMinMacOsVersion",
+          "computedMinVisionOsVersion",
+          "iconAssetToken",
+          "processingState",
+          "buildAudienceType",
+          "usesNonExemptEncryption",
+          "preReleaseVersion",
+          "individualTesters",
+          "betaGroups",
+          "betaBuildLocalizations",
+          "appEncryptionDeclaration",
+          "betaAppReviewSubmission",
+          "app",
+          "buildBetaDetail",
+          "appStoreVersion",
+          "icons",
+          "buildBundles",
+          "buildUpload",
+          "perfPowerMetrics",
+          "diagnosticSignatures"
+        ],
+        "required": false
+      },
+      "fields[gameCenterAppVersions]": {
+        "enum": [
+          "enabled",
+          "compatibilityVersions",
+          "appStoreVersion"
+        ],
+        "required": false
+      },
+      "fields[routingAppCoverages]": {
+        "enum": [
+          "fileSize",
+          "fileName",
+          "sourceFileChecksum",
+          "uploadOperations",
+          "assetDeliveryState",
+          "appStoreVersion"
+        ],
+        "required": false
+      },
+      "include": {
+        "enum": [
+          "app",
+          "appStoreVersionLocalizations",
+          "build",
+          "appStoreVersionPhasedRelease",
+          "gameCenterAppVersion",
+          "routingAppCoverage",
+          "appStoreReviewDetail",
+          "appStoreVersionSubmission",
+          "appClipDefaultExperience",
+          "appStoreVersionExperiments",
+          "appStoreVersionExperimentsV2",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "limit[appStoreVersionExperimentsV2]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appStoreVersionExperiments]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appStoreVersionLocalizations]": {
+        "enum": null,
+        "required": false
+      }
+    }
+  },
+  "GET /v1/appStoreVersions/{id}/alternativeDistributionPackage": {
+    "params": {
+      "fields[alternativeDistributionPackageVersions]": {
+        "enum": [
+          "url",
+          "urlExpirationDate",
+          "version",
+          "fileChecksum",
+          "state",
+          "variants",
+          "deltas",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "fields[alternativeDistributionPackages]": {
+        "enum": [
+          "sourceFileChecksum",
+          "versions"
+        ],
+        "required": false
+      },
+      "include": {
+        "enum": [
+          "versions"
+        ],
+        "required": false
+      },
+      "limit[versions]": {
+        "enum": null,
+        "required": false
+      }
+    }
+  },
+  "GET /v1/appStoreVersions/{id}/appStoreVersionLocalizations": {
+    "params": {
+      "fields[appAssetLibraryPlacements]": {
+        "enum": [
+          "mediaType",
+          "placementType",
+          "placementGroup",
+          "createdDate",
+          "lastModifiedDate",
+          "state",
+          "stateDetails",
+          "image",
+          "video",
+          "appEventLocalization",
+          "appStoreVersionLocalization",
+          "appCustomProductPageLocalization",
+          "appStoreVersionExperimentTreatmentLocalization",
+          "retentionMessageVersion"
+        ],
+        "required": false
+      },
+      "fields[appKeywords]": {
+        "enum": [],
+        "required": false
+      },
+      "fields[appPreviewSets]": {
+        "enum": [
+          "previewType",
+          "appStoreVersionLocalization",
+          "appCustomProductPageLocalization",
+          "appStoreVersionExperimentTreatmentLocalization",
+          "appPreviews"
+        ],
+        "required": false
+      },
+      "fields[appScreenshotSets]": {
+        "enum": [
+          "screenshotDisplayType",
+          "appStoreVersionLocalization",
+          "appCustomProductPageLocalization",
+          "appStoreVersionExperimentTreatmentLocalization",
+          "appScreenshots"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionLocalizations]": {
+        "enum": [
+          "description",
+          "locale",
+          "keywords",
+          "marketingUrl",
+          "promotionalText",
+          "supportUrl",
+          "whatsNew",
+          "appStoreVersion",
+          "appScreenshotSets",
+          "appPreviewSets",
+          "searchKeywords",
+          "placements"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersions]": {
+        "enum": [
+          "platform",
+          "versionString",
+          "appStoreState",
+          "appVersionState",
+          "copyright",
+          "reviewType",
+          "releaseType",
+          "earliestReleaseDate",
+          "usesIdfa",
+          "downloadable",
+          "createdDate",
+          "app",
+          "appStoreVersionLocalizations",
+          "build",
+          "appStoreVersionPhasedRelease",
+          "gameCenterAppVersion",
+          "routingAppCoverage",
+          "appStoreReviewDetail",
+          "appStoreVersionSubmission",
+          "appClipDefaultExperience",
+          "appStoreVersionExperiments",
+          "appStoreVersionExperimentsV2",
+          "customerReviews",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "filter[locale]": {
+        "enum": null,
+        "required": false
+      },
+      "include": {
+        "enum": [
+          "appStoreVersion",
+          "appScreenshotSets",
+          "appPreviewSets",
+          "searchKeywords",
+          "placements"
+        ],
+        "required": false
+      },
+      "limit": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appPreviewSets]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appScreenshotSets]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[placements]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[searchKeywords]": {
+        "enum": null,
+        "required": false
+      }
+    }
+  },
+  "GET /v1/apps": {
+    "params": {
+      "exists[gameCenterEnabledVersions]": {
+        "enum": null,
+        "required": false
+      },
+      "fields[androidToIosAppMappingDetails]": {
+        "enum": [
+          "packageName",
+          "appSigningKeyPublicCertificateSha256Fingerprints"
+        ],
+        "required": false
+      },
+      "fields[appClips]": {
+        "enum": [
+          "bundleId",
+          "app",
+          "appClipDefaultExperiences",
+          "appClipAdvancedExperiences"
+        ],
+        "required": false
+      },
+      "fields[appCustomProductPages]": {
+        "enum": [
+          "name",
+          "url",
+          "visible",
+          "app",
+          "appCustomProductPageVersions"
+        ],
+        "required": false
+      },
+      "fields[appEncryptionDeclarations]": {
+        "enum": [
+          "appDescription",
+          "createdDate",
+          "usesEncryption",
+          "exempt",
+          "containsProprietaryCryptography",
+          "containsThirdPartyCryptography",
+          "availableOnFrenchStore",
+          "platform",
+          "uploadedDate",
+          "documentUrl",
+          "documentName",
+          "documentType",
+          "appEncryptionDeclarationState",
+          "codeValue",
+          "app",
+          "builds",
+          "appEncryptionDeclarationDocument"
+        ],
+        "required": false
+      },
+      "fields[appEvents]": {
+        "enum": [
+          "referenceName",
+          "badge",
+          "eventState",
+          "deepLink",
+          "purchaseRequirement",
+          "primaryLocale",
+          "priority",
+          "purpose",
+          "territorySchedules",
+          "archivedTerritorySchedules",
+          "localizations"
+        ],
+        "required": false
+      },
+      "fields[appInfos]": {
+        "enum": [
+          "appStoreState",
+          "state",
+          "appStoreAgeRating",
+          "australiaAgeRating",
+          "brazilAgeRating",
+          "brazilAgeRatingV2",
+          "franceAgeRating",
+          "koreaAgeRating",
+          "app",
+          "ageRatingDeclaration",
+          "appInfoLocalizations",
+          "primaryCategory",
+          "primarySubcategoryOne",
+          "primarySubcategoryTwo",
+          "secondaryCategory",
+          "secondarySubcategoryOne",
+          "secondarySubcategoryTwo",
+          "territoryAgeRatings"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionExperiments]": {
+        "enum": [
+          "name",
+          "platform",
+          "trafficProportion",
+          "state",
+          "reviewRequired",
+          "startDate",
+          "endDate",
+          "app",
+          "latestControlVersion",
+          "controlVersions",
+          "appStoreVersionExperimentTreatments"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersions]": {
+        "enum": [
+          "platform",
+          "versionString",
+          "appStoreState",
+          "appVersionState",
+          "copyright",
+          "reviewType",
+          "releaseType",
+          "earliestReleaseDate",
+          "usesIdfa",
+          "downloadable",
+          "createdDate",
+          "app",
+          "appStoreVersionLocalizations",
+          "build",
+          "appStoreVersionPhasedRelease",
+          "gameCenterAppVersion",
+          "routingAppCoverage",
+          "appStoreReviewDetail",
+          "appStoreVersionSubmission",
+          "appClipDefaultExperience",
+          "appStoreVersionExperiments",
+          "appStoreVersionExperimentsV2",
+          "customerReviews",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "fields[apps]": {
+        "enum": [
+          "accessibilityUrl",
+          "name",
+          "bundleId",
+          "sku",
+          "primaryLocale",
+          "isOrEverWasMadeForKids",
+          "subscriptionStatusUrl",
+          "subscriptionStatusUrlVersion",
+          "subscriptionStatusUrlForSandbox",
+          "subscriptionStatusUrlVersionForSandbox",
+          "contentRightsDeclaration",
+          "streamlinedPurchasingEnabled",
+          "groupPurchaseInvitationMode",
+          "accessibilityDeclarations",
+          "appEncryptionDeclarations",
+          "appStoreIcon",
+          "ciProduct",
+          "betaTesters",
+          "betaGroups",
+          "appStoreVersions",
+          "appTags",
+          "preReleaseVersions",
+          "betaAppLocalizations",
+          "builds",
+          "betaLicenseAgreement",
+          "betaAppReviewDetail",
+          "appInfos",
+          "appClips",
+          "appPricePoints",
+          "endUserLicenseAgreement",
+          "appPriceSchedule",
+          "appAvailabilityV2",
+          "inAppPurchases",
+          "subscriptionGroups",
+          "retentionMessages",
+          "gameCenterEnabledVersions",
+          "performanceOverviews",
+          "perfPowerMetrics",
+          "appCustomProductPages",
+          "inAppPurchasesV2",
+          "promotedPurchases",
+          "appEvents",
+          "reviewSubmissions",
+          "subscriptionGracePeriod",
+          "customerReviews",
+          "customerReviewSummarizations",
+          "gameCenterDetail",
+          "appStoreVersionExperimentsV2",
+          "alternativeDistributionKey",
+          "analyticsReportRequests",
+          "marketplaceSearchDetail",
+          "buildUploads",
+          "backgroundAssets",
+          "assetLibrary",
+          "betaFeedbackScreenshotSubmissions",
+          "betaFeedbackCrashSubmissions",
+          "searchKeywords",
+          "webhooks",
+          "androidToIosAppMappingDetails"
+        ],
+        "required": false
+      },
+      "fields[betaAppLocalizations]": {
+        "enum": [
+          "feedbackEmail",
+          "marketingUrl",
+          "privacyPolicyUrl",
+          "tvOsPrivacyPolicy",
+          "description",
+          "locale",
+          "app"
+        ],
+        "required": false
+      },
+      "fields[betaAppReviewDetails]": {
+        "enum": [
+          "contactFirstName",
+          "contactLastName",
+          "contactPhone",
+          "contactEmail",
+          "demoAccountName",
+          "demoAccountPassword",
+          "demoAccountRequired",
+          "notes",
+          "app"
+        ],
+        "required": false
+      },
+      "fields[betaGroups]": {
+        "enum": [
+          "name",
+          "createdDate",
+          "isInternalGroup",
+          "hasAccessToAllBuilds",
+          "publicLinkEnabled",
+          "publicLinkId",
+          "publicLinkLimitEnabled",
+          "publicLinkLimit",
+          "publicLink",
+          "feedbackEnabled",
+          "iosBuildsAvailableForAppleSiliconMac",
+          "iosBuildsAvailableForAppleVision",
+          "app",
+          "builds",
+          "betaTesters",
+          "betaRecruitmentCriteria",
+          "betaRecruitmentCriterionCompatibleBuildCheck"
+        ],
+        "required": false
+      },
+      "fields[betaLicenseAgreements]": {
+        "enum": [
+          "agreementText",
+          "app"
+        ],
+        "required": false
+      },
+      "fields[buildIcons]": {
+        "enum": [
+          "iconAsset",
+          "iconType",
+          "masked",
+          "name"
+        ],
+        "required": false
+      },
+      "fields[builds]": {
+        "enum": [
+          "version",
+          "uploadedDate",
+          "expirationDate",
+          "expired",
+          "minOsVersion",
+          "lsMinimumSystemVersion",
+          "computedMinMacOsVersion",
+          "computedMinVisionOsVersion",
+          "iconAssetToken",
+          "processingState",
+          "buildAudienceType",
+          "usesNonExemptEncryption",
+          "preReleaseVersion",
+          "individualTesters",
+          "betaGroups",
+          "betaBuildLocalizations",
+          "appEncryptionDeclaration",
+          "betaAppReviewSubmission",
+          "app",
+          "buildBetaDetail",
+          "appStoreVersion",
+          "icons",
+          "buildBundles",
+          "buildUpload",
+          "perfPowerMetrics",
+          "diagnosticSignatures"
+        ],
+        "required": false
+      },
+      "fields[ciProducts]": {
+        "enum": [
+          "name",
+          "createdDate",
+          "productType",
+          "app",
+          "bundleId",
+          "workflows",
+          "primaryRepositories",
+          "additionalRepositories",
+          "buildRuns"
+        ],
+        "required": false
+      },
+      "fields[endUserLicenseAgreements]": {
+        "enum": [
+          "agreementText",
+          "app",
+          "territories"
+        ],
+        "required": false
+      },
+      "fields[gameCenterDetails]": {
+        "enum": [
+          "arcadeEnabled",
+          "challengeEnabled",
+          "app",
+          "gameCenterAppVersions",
+          "gameCenterGroup",
+          "gameCenterLeaderboards",
+          "gameCenterLeaderboardsV2",
+          "gameCenterLeaderboardSets",
+          "gameCenterLeaderboardSetsV2",
+          "gameCenterAchievements",
+          "gameCenterAchievementsV2",
+          "gameCenterActivities",
+          "gameCenterChallenges",
+          "defaultLeaderboard",
+          "defaultLeaderboardV2",
+          "defaultGroupLeaderboard",
+          "defaultGroupLeaderboardV2",
+          "achievementReleases",
+          "activityReleases",
+          "challengeReleases",
+          "leaderboardReleases",
+          "leaderboardSetReleases",
+          "blockedPlayers",
+          "challengesMinimumPlatformVersions"
+        ],
+        "required": false
+      },
+      "fields[gameCenterEnabledVersions]": {
+        "enum": [
+          "platform",
+          "versionString",
+          "iconAsset",
+          "compatibleVersions",
+          "app"
+        ],
+        "required": false
+      },
+      "fields[inAppPurchases]": {
+        "enum": [
+          "referenceName",
+          "productId",
+          "inAppPurchaseType",
+          "state",
+          "apps",
+          "name",
+          "reviewNote",
+          "familySharable",
+          "contentHosting",
+          "inAppPurchaseLocalizations",
+          "pricePoints",
+          "content",
+          "appStoreReviewScreenshot",
+          "promotedPurchase",
+          "iapPriceSchedule",
+          "inAppPurchaseAvailability",
+          "images",
+          "offerCodes",
+          "versions"
+        ],
+        "required": false
+      },
+      "fields[preReleaseVersions]": {
+        "enum": [
+          "version",
+          "platform",
+          "builds",
+          "app"
+        ],
+        "required": false
+      },
+      "fields[promotedPurchases]": {
+        "enum": [
+          "visibleForAllUsers",
+          "enabled",
+          "state",
+          "inAppPurchaseV2",
+          "subscription"
+        ],
+        "required": false
+      },
+      "fields[retentionMessages]": {
+        "enum": [
+          "referenceName",
+          "versions",
+          "subscriptions"
+        ],
+        "required": false
+      },
+      "fields[reviewSubmissions]": {
+        "enum": [
+          "platform",
+          "submittedDate",
+          "state",
+          "app",
+          "items",
+          "appStoreVersionForReview",
+          "submittedByActor",
+          "lastUpdatedByActor"
+        ],
+        "required": false
+      },
+      "fields[subscriptionGracePeriods]": {
+        "enum": [
+          "optIn",
+          "sandboxOptIn",
+          "duration",
+          "renewalType"
+        ],
+        "required": false
+      },
+      "fields[subscriptionGroups]": {
+        "enum": [
+          "referenceName",
+          "subscriptions",
+          "subscriptionGroupLocalizations",
+          "versions"
+        ],
+        "required": false
+      },
+      "filter[appStoreVersions.appStoreState]": {
+        "enum": [
+          "ACCEPTED",
+          "DEVELOPER_REMOVED_FROM_SALE",
+          "DEVELOPER_REJECTED",
+          "IN_REVIEW",
+          "INVALID_BINARY",
+          "METADATA_REJECTED",
+          "PENDING_APPLE_RELEASE",
+          "PENDING_CONTRACT",
+          "PENDING_DEVELOPER_RELEASE",
+          "PREPARE_FOR_SUBMISSION",
+          "PREORDER_READY_FOR_SALE",
+          "PROCESSING_FOR_APP_STORE",
+          "READY_FOR_REVIEW",
+          "READY_FOR_SALE",
+          "REJECTED",
+          "REMOVED_FROM_SALE",
+          "WAITING_FOR_EXPORT_COMPLIANCE",
+          "WAITING_FOR_REVIEW",
+          "REPLACED_WITH_NEW_VERSION",
+          "NOT_APPLICABLE"
+        ],
+        "required": false
+      },
+      "filter[appStoreVersions.appVersionState]": {
+        "enum": [
+          "ACCEPTED",
+          "DEVELOPER_REJECTED",
+          "IN_REVIEW",
+          "INVALID_BINARY",
+          "METADATA_REJECTED",
+          "PENDING_APPLE_RELEASE",
+          "PENDING_DEVELOPER_RELEASE",
+          "PREPARE_FOR_SUBMISSION",
+          "PROCESSING_FOR_DISTRIBUTION",
+          "READY_FOR_DISTRIBUTION",
+          "READY_FOR_REVIEW",
+          "REJECTED",
+          "REPLACED_WITH_NEW_VERSION",
+          "WAITING_FOR_EXPORT_COMPLIANCE",
+          "WAITING_FOR_REVIEW"
+        ],
+        "required": false
+      },
+      "filter[appStoreVersions.platform]": {
+        "enum": [
+          "IOS",
+          "MAC_OS",
+          "TV_OS",
+          "VISION_OS"
+        ],
+        "required": false
+      },
+      "filter[appStoreVersions]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[bundleId]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[id]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[name]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[reviewSubmissions.platform]": {
+        "enum": [
+          "IOS",
+          "MAC_OS",
+          "TV_OS",
+          "VISION_OS"
+        ],
+        "required": false
+      },
+      "filter[reviewSubmissions.state]": {
+        "enum": [
+          "READY_FOR_REVIEW",
+          "WAITING_FOR_REVIEW",
+          "IN_REVIEW",
+          "UNRESOLVED_ISSUES",
+          "CANCELING",
+          "COMPLETING",
+          "COMPLETE"
+        ],
+        "required": false
+      },
+      "filter[sku]": {
+        "enum": null,
+        "required": false
+      },
+      "include": {
+        "enum": [
+          "appEncryptionDeclarations",
+          "appStoreIcon",
+          "ciProduct",
+          "betaGroups",
+          "appStoreVersions",
+          "preReleaseVersions",
+          "betaAppLocalizations",
+          "builds",
+          "betaLicenseAgreement",
+          "betaAppReviewDetail",
+          "appInfos",
+          "appClips",
+          "endUserLicenseAgreement",
+          "inAppPurchases",
+          "subscriptionGroups",
+          "retentionMessages",
+          "gameCenterEnabledVersions",
+          "appCustomProductPages",
+          "inAppPurchasesV2",
+          "promotedPurchases",
+          "appEvents",
+          "reviewSubmissions",
+          "subscriptionGracePeriod",
+          "gameCenterDetail",
+          "appStoreVersionExperimentsV2",
+          "androidToIosAppMappingDetails"
+        ],
+        "required": false
+      },
+      "limit": {
+        "enum": null,
+        "required": false
+      },
+      "limit[androidToIosAppMappingDetails]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appClips]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appCustomProductPages]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appEncryptionDeclarations]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appEvents]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appInfos]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appStoreVersionExperimentsV2]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appStoreVersions]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[betaAppLocalizations]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[betaGroups]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[builds]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[gameCenterEnabledVersions]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[inAppPurchasesV2]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[inAppPurchases]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[preReleaseVersions]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[promotedPurchases]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[retentionMessages]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[reviewSubmissions]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[subscriptionGroups]": {
+        "enum": null,
+        "required": false
+      },
+      "sort": {
+        "enum": [
+          "name",
+          "-name",
+          "bundleId",
+          "-bundleId",
+          "sku",
+          "-sku"
+        ],
+        "required": false
+      }
+    }
+  },
+  "GET /v1/apps/{id}/appStoreVersions": {
+    "params": {
+      "fields[alternativeDistributionPackages]": {
+        "enum": [
+          "sourceFileChecksum",
+          "versions"
+        ],
+        "required": false
+      },
+      "fields[appClipDefaultExperiences]": {
+        "enum": [
+          "action",
+          "appClip",
+          "releaseWithAppStoreVersion",
+          "appClipDefaultExperienceLocalizations",
+          "appClipAppStoreReviewDetail"
+        ],
+        "required": false
+      },
+      "fields[appStoreReviewDetails]": {
+        "enum": [
+          "contactFirstName",
+          "contactLastName",
+          "contactPhone",
+          "contactEmail",
+          "demoAccountName",
+          "demoAccountPassword",
+          "demoAccountRequired",
+          "notes",
+          "appStoreVersion",
+          "appStoreReviewAttachments"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionExperiments]": {
+        "enum": [
+          "name",
+          "trafficProportion",
+          "state",
+          "reviewRequired",
+          "startDate",
+          "endDate",
+          "appStoreVersion",
+          "appStoreVersionExperimentTreatments",
+          "platform",
+          "app",
+          "latestControlVersion",
+          "controlVersions"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionLocalizations]": {
+        "enum": [
+          "description",
+          "locale",
+          "keywords",
+          "marketingUrl",
+          "promotionalText",
+          "supportUrl",
+          "whatsNew",
+          "appStoreVersion",
+          "appScreenshotSets",
+          "appPreviewSets",
+          "searchKeywords",
+          "placements"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionPhasedReleases]": {
+        "enum": [
+          "phasedReleaseState",
+          "startDate",
+          "totalPauseDuration",
+          "currentDayNumber"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionSubmissions]": {
+        "enum": [
+          "appStoreVersion"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersions]": {
+        "enum": [
+          "platform",
+          "versionString",
+          "appStoreState",
+          "appVersionState",
+          "copyright",
+          "reviewType",
+          "releaseType",
+          "earliestReleaseDate",
+          "usesIdfa",
+          "downloadable",
+          "createdDate",
+          "app",
+          "appStoreVersionLocalizations",
+          "build",
+          "appStoreVersionPhasedRelease",
+          "gameCenterAppVersion",
+          "routingAppCoverage",
+          "appStoreReviewDetail",
+          "appStoreVersionSubmission",
+          "appClipDefaultExperience",
+          "appStoreVersionExperiments",
+          "appStoreVersionExperimentsV2",
+          "customerReviews",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "fields[apps]": {
+        "enum": [
+          "accessibilityUrl",
+          "name",
+          "bundleId",
+          "sku",
+          "primaryLocale",
+          "isOrEverWasMadeForKids",
+          "subscriptionStatusUrl",
+          "subscriptionStatusUrlVersion",
+          "subscriptionStatusUrlForSandbox",
+          "subscriptionStatusUrlVersionForSandbox",
+          "contentRightsDeclaration",
+          "streamlinedPurchasingEnabled",
+          "groupPurchaseInvitationMode",
+          "accessibilityDeclarations",
+          "appEncryptionDeclarations",
+          "appStoreIcon",
+          "ciProduct",
+          "betaTesters",
+          "betaGroups",
+          "appStoreVersions",
+          "appTags",
+          "preReleaseVersions",
+          "betaAppLocalizations",
+          "builds",
+          "betaLicenseAgreement",
+          "betaAppReviewDetail",
+          "appInfos",
+          "appClips",
+          "appPricePoints",
+          "endUserLicenseAgreement",
+          "appPriceSchedule",
+          "appAvailabilityV2",
+          "inAppPurchases",
+          "subscriptionGroups",
+          "retentionMessages",
+          "gameCenterEnabledVersions",
+          "performanceOverviews",
+          "perfPowerMetrics",
+          "appCustomProductPages",
+          "inAppPurchasesV2",
+          "promotedPurchases",
+          "appEvents",
+          "reviewSubmissions",
+          "subscriptionGracePeriod",
+          "customerReviews",
+          "customerReviewSummarizations",
+          "gameCenterDetail",
+          "appStoreVersionExperimentsV2",
+          "alternativeDistributionKey",
+          "analyticsReportRequests",
+          "marketplaceSearchDetail",
+          "buildUploads",
+          "backgroundAssets",
+          "assetLibrary",
+          "betaFeedbackScreenshotSubmissions",
+          "betaFeedbackCrashSubmissions",
+          "searchKeywords",
+          "webhooks",
+          "androidToIosAppMappingDetails"
+        ],
+        "required": false
+      },
+      "fields[builds]": {
+        "enum": [
+          "version",
+          "uploadedDate",
+          "expirationDate",
+          "expired",
+          "minOsVersion",
+          "lsMinimumSystemVersion",
+          "computedMinMacOsVersion",
+          "computedMinVisionOsVersion",
+          "iconAssetToken",
+          "processingState",
+          "buildAudienceType",
+          "usesNonExemptEncryption",
+          "preReleaseVersion",
+          "individualTesters",
+          "betaGroups",
+          "betaBuildLocalizations",
+          "appEncryptionDeclaration",
+          "betaAppReviewSubmission",
+          "app",
+          "buildBetaDetail",
+          "appStoreVersion",
+          "icons",
+          "buildBundles",
+          "buildUpload",
+          "perfPowerMetrics",
+          "diagnosticSignatures"
+        ],
+        "required": false
+      },
+      "fields[gameCenterAppVersions]": {
+        "enum": [
+          "enabled",
+          "compatibilityVersions",
+          "appStoreVersion"
+        ],
+        "required": false
+      },
+      "fields[routingAppCoverages]": {
+        "enum": [
+          "fileSize",
+          "fileName",
+          "sourceFileChecksum",
+          "uploadOperations",
+          "assetDeliveryState",
+          "appStoreVersion"
+        ],
+        "required": false
+      },
+      "filter[appStoreState]": {
+        "enum": [
+          "ACCEPTED",
+          "DEVELOPER_REMOVED_FROM_SALE",
+          "DEVELOPER_REJECTED",
+          "IN_REVIEW",
+          "INVALID_BINARY",
+          "METADATA_REJECTED",
+          "PENDING_APPLE_RELEASE",
+          "PENDING_CONTRACT",
+          "PENDING_DEVELOPER_RELEASE",
+          "PREPARE_FOR_SUBMISSION",
+          "PREORDER_READY_FOR_SALE",
+          "PROCESSING_FOR_APP_STORE",
+          "READY_FOR_REVIEW",
+          "READY_FOR_SALE",
+          "REJECTED",
+          "REMOVED_FROM_SALE",
+          "WAITING_FOR_EXPORT_COMPLIANCE",
+          "WAITING_FOR_REVIEW",
+          "REPLACED_WITH_NEW_VERSION",
+          "NOT_APPLICABLE"
+        ],
+        "required": false
+      },
+      "filter[appVersionState]": {
+        "enum": [
+          "ACCEPTED",
+          "DEVELOPER_REJECTED",
+          "IN_REVIEW",
+          "INVALID_BINARY",
+          "METADATA_REJECTED",
+          "PENDING_APPLE_RELEASE",
+          "PENDING_DEVELOPER_RELEASE",
+          "PREPARE_FOR_SUBMISSION",
+          "PROCESSING_FOR_DISTRIBUTION",
+          "READY_FOR_DISTRIBUTION",
+          "READY_FOR_REVIEW",
+          "REJECTED",
+          "REPLACED_WITH_NEW_VERSION",
+          "WAITING_FOR_EXPORT_COMPLIANCE",
+          "WAITING_FOR_REVIEW"
+        ],
+        "required": false
+      },
+      "filter[id]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[platform]": {
+        "enum": [
+          "IOS",
+          "MAC_OS",
+          "TV_OS",
+          "VISION_OS"
+        ],
+        "required": false
+      },
+      "filter[versionString]": {
+        "enum": null,
+        "required": false
+      },
+      "include": {
+        "enum": [
+          "app",
+          "appStoreVersionLocalizations",
+          "build",
+          "appStoreVersionPhasedRelease",
+          "gameCenterAppVersion",
+          "routingAppCoverage",
+          "appStoreReviewDetail",
+          "appStoreVersionSubmission",
+          "appClipDefaultExperience",
+          "appStoreVersionExperiments",
+          "appStoreVersionExperimentsV2",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "limit": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appStoreVersionExperimentsV2]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appStoreVersionExperiments]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[appStoreVersionLocalizations]": {
+        "enum": null,
+        "required": false
+      }
+    }
+  },
+  "GET /v1/builds": {
+    "params": {
+      "exists[usesNonExemptEncryption]": {
+        "enum": null,
+        "required": false
+      },
+      "fields[appEncryptionDeclarations]": {
+        "enum": [
+          "appDescription",
+          "createdDate",
+          "usesEncryption",
+          "exempt",
+          "containsProprietaryCryptography",
+          "containsThirdPartyCryptography",
+          "availableOnFrenchStore",
+          "platform",
+          "uploadedDate",
+          "documentUrl",
+          "documentName",
+          "documentType",
+          "appEncryptionDeclarationState",
+          "codeValue",
+          "app",
+          "builds",
+          "appEncryptionDeclarationDocument"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersions]": {
+        "enum": [
+          "platform",
+          "versionString",
+          "appStoreState",
+          "appVersionState",
+          "copyright",
+          "reviewType",
+          "releaseType",
+          "earliestReleaseDate",
+          "usesIdfa",
+          "downloadable",
+          "createdDate",
+          "app",
+          "appStoreVersionLocalizations",
+          "build",
+          "appStoreVersionPhasedRelease",
+          "gameCenterAppVersion",
+          "routingAppCoverage",
+          "appStoreReviewDetail",
+          "appStoreVersionSubmission",
+          "appClipDefaultExperience",
+          "appStoreVersionExperiments",
+          "appStoreVersionExperimentsV2",
+          "customerReviews",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "fields[apps]": {
+        "enum": [
+          "accessibilityUrl",
+          "name",
+          "bundleId",
+          "sku",
+          "primaryLocale",
+          "isOrEverWasMadeForKids",
+          "subscriptionStatusUrl",
+          "subscriptionStatusUrlVersion",
+          "subscriptionStatusUrlForSandbox",
+          "subscriptionStatusUrlVersionForSandbox",
+          "contentRightsDeclaration",
+          "streamlinedPurchasingEnabled",
+          "groupPurchaseInvitationMode",
+          "accessibilityDeclarations",
+          "appEncryptionDeclarations",
+          "appStoreIcon",
+          "ciProduct",
+          "betaTesters",
+          "betaGroups",
+          "appStoreVersions",
+          "appTags",
+          "preReleaseVersions",
+          "betaAppLocalizations",
+          "builds",
+          "betaLicenseAgreement",
+          "betaAppReviewDetail",
+          "appInfos",
+          "appClips",
+          "appPricePoints",
+          "endUserLicenseAgreement",
+          "appPriceSchedule",
+          "appAvailabilityV2",
+          "inAppPurchases",
+          "subscriptionGroups",
+          "retentionMessages",
+          "gameCenterEnabledVersions",
+          "performanceOverviews",
+          "perfPowerMetrics",
+          "appCustomProductPages",
+          "inAppPurchasesV2",
+          "promotedPurchases",
+          "appEvents",
+          "reviewSubmissions",
+          "subscriptionGracePeriod",
+          "customerReviews",
+          "customerReviewSummarizations",
+          "gameCenterDetail",
+          "appStoreVersionExperimentsV2",
+          "alternativeDistributionKey",
+          "analyticsReportRequests",
+          "marketplaceSearchDetail",
+          "buildUploads",
+          "backgroundAssets",
+          "assetLibrary",
+          "betaFeedbackScreenshotSubmissions",
+          "betaFeedbackCrashSubmissions",
+          "searchKeywords",
+          "webhooks",
+          "androidToIosAppMappingDetails"
+        ],
+        "required": false
+      },
+      "fields[betaAppReviewSubmissions]": {
+        "enum": [
+          "betaReviewState",
+          "submittedDate",
+          "build"
+        ],
+        "required": false
+      },
+      "fields[betaBuildLocalizations]": {
+        "enum": [
+          "whatsNew",
+          "locale",
+          "build"
+        ],
+        "required": false
+      },
+      "fields[betaGroups]": {
+        "enum": [
+          "name",
+          "createdDate",
+          "isInternalGroup",
+          "hasAccessToAllBuilds",
+          "publicLinkEnabled",
+          "publicLinkId",
+          "publicLinkLimitEnabled",
+          "publicLinkLimit",
+          "publicLink",
+          "feedbackEnabled",
+          "iosBuildsAvailableForAppleSiliconMac",
+          "iosBuildsAvailableForAppleVision",
+          "app",
+          "builds",
+          "betaTesters",
+          "betaRecruitmentCriteria",
+          "betaRecruitmentCriterionCompatibleBuildCheck"
+        ],
+        "required": false
+      },
+      "fields[betaTesters]": {
+        "enum": [
+          "firstName",
+          "lastName",
+          "email",
+          "inviteType",
+          "state",
+          "appDevices",
+          "apps",
+          "betaGroups",
+          "builds"
+        ],
+        "required": false
+      },
+      "fields[buildBetaDetails]": {
+        "enum": [
+          "autoNotifyEnabled",
+          "internalBuildState",
+          "externalBuildState",
+          "build"
+        ],
+        "required": false
+      },
+      "fields[buildBundles]": {
+        "enum": [
+          "bundleId",
+          "bundleType",
+          "sdkBuild",
+          "platformBuild",
+          "fileName",
+          "hasSirikit",
+          "hasOnDemandResources",
+          "hasPrerenderedIcon",
+          "usesLocationServices",
+          "isIosBuildMacAppStoreCompatible",
+          "includesSymbols",
+          "dSYMUrl",
+          "supportedArchitectures",
+          "requiredCapabilities",
+          "deviceProtocols",
+          "locales",
+          "entitlements",
+          "baDownloadAllowance",
+          "baMaxInstallSize",
+          "minimumOsVersion",
+          "appClipDomainCacheStatus",
+          "appClipDomainDebugStatus",
+          "betaAppClipInvocations",
+          "buildBundleFileSizes"
+        ],
+        "required": false
+      },
+      "fields[buildIcons]": {
+        "enum": [
+          "iconAsset",
+          "iconType",
+          "masked",
+          "name"
+        ],
+        "required": false
+      },
+      "fields[buildUploads]": {
+        "enum": [
+          "cfBundleShortVersionString",
+          "cfBundleVersion",
+          "createdDate",
+          "state",
+          "platform",
+          "uploadedDate",
+          "build",
+          "assetFile",
+          "assetDescriptionFile",
+          "assetSpiFile",
+          "buildUploadFiles"
+        ],
+        "required": false
+      },
+      "fields[builds]": {
+        "enum": [
+          "version",
+          "uploadedDate",
+          "expirationDate",
+          "expired",
+          "minOsVersion",
+          "lsMinimumSystemVersion",
+          "computedMinMacOsVersion",
+          "computedMinVisionOsVersion",
+          "iconAssetToken",
+          "processingState",
+          "buildAudienceType",
+          "usesNonExemptEncryption",
+          "preReleaseVersion",
+          "individualTesters",
+          "betaGroups",
+          "betaBuildLocalizations",
+          "appEncryptionDeclaration",
+          "betaAppReviewSubmission",
+          "app",
+          "buildBetaDetail",
+          "appStoreVersion",
+          "icons",
+          "buildBundles",
+          "buildUpload",
+          "perfPowerMetrics",
+          "diagnosticSignatures"
+        ],
+        "required": false
+      },
+      "fields[preReleaseVersions]": {
+        "enum": [
+          "version",
+          "platform",
+          "builds",
+          "app"
+        ],
+        "required": false
+      },
+      "filter[appStoreVersion]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[app]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[betaAppReviewSubmission.betaReviewState]": {
+        "enum": [
+          "WAITING_FOR_REVIEW",
+          "IN_REVIEW",
+          "REJECTED",
+          "APPROVED"
+        ],
+        "required": false
+      },
+      "filter[betaGroups]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[buildAudienceType]": {
+        "enum": [
+          "INTERNAL_ONLY",
+          "APP_STORE_ELIGIBLE"
+        ],
+        "required": false
+      },
+      "filter[expired]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[id]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[preReleaseVersion.platform]": {
+        "enum": [
+          "IOS",
+          "MAC_OS",
+          "TV_OS",
+          "VISION_OS"
+        ],
+        "required": false
+      },
+      "filter[preReleaseVersion.version]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[preReleaseVersion]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[processingState]": {
+        "enum": [
+          "PROCESSING",
+          "FAILED",
+          "INVALID",
+          "VALID"
+        ],
+        "required": false
+      },
+      "filter[usesNonExemptEncryption]": {
+        "enum": null,
+        "required": false
+      },
+      "filter[version]": {
+        "enum": null,
+        "required": false
+      },
+      "include": {
+        "enum": [
+          "preReleaseVersion",
+          "individualTesters",
+          "betaGroups",
+          "betaBuildLocalizations",
+          "appEncryptionDeclaration",
+          "betaAppReviewSubmission",
+          "app",
+          "buildBetaDetail",
+          "appStoreVersion",
+          "icons",
+          "buildBundles",
+          "buildUpload"
+        ],
+        "required": false
+      },
+      "limit": {
+        "enum": null,
+        "required": false
+      },
+      "limit[betaBuildLocalizations]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[betaGroups]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[buildBundles]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[icons]": {
+        "enum": null,
+        "required": false
+      },
+      "limit[individualTesters]": {
+        "enum": null,
+        "required": false
+      },
+      "sort": {
+        "enum": [
+          "version",
+          "-version",
+          "uploadedDate",
+          "-uploadedDate",
+          "preReleaseVersion",
+          "-preReleaseVersion"
+        ],
+        "required": false
+      }
+    }
+  },
+  "GET /v1/reviewSubmissions": {
+    "params": {
+      "fields[actors]": {
+        "enum": [
+          "actorType",
+          "userFirstName",
+          "userLastName",
+          "userEmail",
+          "apiKeyId"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersions]": {
+        "enum": [
+          "platform",
+          "versionString",
+          "appStoreState",
+          "appVersionState",
+          "copyright",
+          "reviewType",
+          "releaseType",
+          "earliestReleaseDate",
+          "usesIdfa",
+          "downloadable",
+          "createdDate",
+          "app",
+          "appStoreVersionLocalizations",
+          "build",
+          "appStoreVersionPhasedRelease",
+          "gameCenterAppVersion",
+          "routingAppCoverage",
+          "appStoreReviewDetail",
+          "appStoreVersionSubmission",
+          "appClipDefaultExperience",
+          "appStoreVersionExperiments",
+          "appStoreVersionExperimentsV2",
+          "customerReviews",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "fields[apps]": {
+        "enum": [
+          "accessibilityUrl",
+          "name",
+          "bundleId",
+          "sku",
+          "primaryLocale",
+          "isOrEverWasMadeForKids",
+          "subscriptionStatusUrl",
+          "subscriptionStatusUrlVersion",
+          "subscriptionStatusUrlForSandbox",
+          "subscriptionStatusUrlVersionForSandbox",
+          "contentRightsDeclaration",
+          "streamlinedPurchasingEnabled",
+          "groupPurchaseInvitationMode",
+          "accessibilityDeclarations",
+          "appEncryptionDeclarations",
+          "appStoreIcon",
+          "ciProduct",
+          "betaTesters",
+          "betaGroups",
+          "appStoreVersions",
+          "appTags",
+          "preReleaseVersions",
+          "betaAppLocalizations",
+          "builds",
+          "betaLicenseAgreement",
+          "betaAppReviewDetail",
+          "appInfos",
+          "appClips",
+          "appPricePoints",
+          "endUserLicenseAgreement",
+          "appPriceSchedule",
+          "appAvailabilityV2",
+          "inAppPurchases",
+          "subscriptionGroups",
+          "retentionMessages",
+          "gameCenterEnabledVersions",
+          "performanceOverviews",
+          "perfPowerMetrics",
+          "appCustomProductPages",
+          "inAppPurchasesV2",
+          "promotedPurchases",
+          "appEvents",
+          "reviewSubmissions",
+          "subscriptionGracePeriod",
+          "customerReviews",
+          "customerReviewSummarizations",
+          "gameCenterDetail",
+          "appStoreVersionExperimentsV2",
+          "alternativeDistributionKey",
+          "analyticsReportRequests",
+          "marketplaceSearchDetail",
+          "buildUploads",
+          "backgroundAssets",
+          "assetLibrary",
+          "betaFeedbackScreenshotSubmissions",
+          "betaFeedbackCrashSubmissions",
+          "searchKeywords",
+          "webhooks",
+          "androidToIosAppMappingDetails"
+        ],
+        "required": false
+      },
+      "fields[reviewSubmissionItems]": {
+        "enum": [
+          "state",
+          "appStoreVersion",
+          "appCustomProductPageVersion",
+          "appStoreVersionExperiment",
+          "appStoreVersionExperimentV2",
+          "appEvent",
+          "appAssetLibraryImage",
+          "appAssetLibraryVideo",
+          "backgroundAssetVersion",
+          "gameCenterAchievementVersion",
+          "gameCenterActivityVersion",
+          "gameCenterChallengeVersion",
+          "gameCenterLeaderboardSetVersion",
+          "gameCenterLeaderboardVersion",
+          "inAppPurchaseVersion",
+          "subscriptionVersion",
+          "subscriptionGroupVersion",
+          "retentionMessageVersion"
+        ],
+        "required": false
+      },
+      "fields[reviewSubmissions]": {
+        "enum": [
+          "platform",
+          "submittedDate",
+          "state",
+          "app",
+          "items",
+          "appStoreVersionForReview",
+          "submittedByActor",
+          "lastUpdatedByActor"
+        ],
+        "required": false
+      },
+      "filter[app]": {
+        "enum": null,
+        "required": true
+      },
+      "filter[platform]": {
+        "enum": [
+          "IOS",
+          "MAC_OS",
+          "TV_OS",
+          "VISION_OS"
+        ],
+        "required": false
+      },
+      "filter[state]": {
+        "enum": [
+          "READY_FOR_REVIEW",
+          "WAITING_FOR_REVIEW",
+          "IN_REVIEW",
+          "UNRESOLVED_ISSUES",
+          "CANCELING",
+          "COMPLETING",
+          "COMPLETE"
+        ],
+        "required": false
+      },
+      "include": {
+        "enum": [
+          "app",
+          "items",
+          "appStoreVersionForReview",
+          "submittedByActor",
+          "lastUpdatedByActor"
+        ],
+        "required": false
+      },
+      "limit": {
+        "enum": null,
+        "required": false
+      },
+      "limit[items]": {
+        "enum": null,
+        "required": false
+      }
+    }
+  },
+  "GET /v1/reviewSubmissions/{id}/items": {
+    "params": {
+      "fields[appAssetLibraryImages]": {
+        "enum": [
+          "category",
+          "createdDate",
+          "lastModifiedDate",
+          "fileName",
+          "fileSize",
+          "imageAsset",
+          "referenceName",
+          "specId",
+          "state",
+          "stateDetails",
+          "uploadOperations",
+          "placements"
+        ],
+        "required": false
+      },
+      "fields[appAssetLibraryVideos]": {
+        "enum": [
+          "category",
+          "createdDate",
+          "lastModifiedDate",
+          "fileName",
+          "fileSize",
+          "previewFrameImage",
+          "previewFrameTimeCode",
+          "referenceName",
+          "specId",
+          "state",
+          "stateDetails",
+          "uploadOperations",
+          "videoAsset",
+          "placements"
+        ],
+        "required": false
+      },
+      "fields[appCustomProductPageVersions]": {
+        "enum": [
+          "version",
+          "state",
+          "deepLink",
+          "appCustomProductPage",
+          "appCustomProductPageLocalizations"
+        ],
+        "required": false
+      },
+      "fields[appEvents]": {
+        "enum": [
+          "referenceName",
+          "badge",
+          "eventState",
+          "deepLink",
+          "purchaseRequirement",
+          "primaryLocale",
+          "priority",
+          "purpose",
+          "territorySchedules",
+          "archivedTerritorySchedules",
+          "localizations"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersionExperiments]": {
+        "enum": [
+          "name",
+          "trafficProportion",
+          "state",
+          "reviewRequired",
+          "startDate",
+          "endDate",
+          "appStoreVersion",
+          "appStoreVersionExperimentTreatments",
+          "platform",
+          "app",
+          "latestControlVersion",
+          "controlVersions"
+        ],
+        "required": false
+      },
+      "fields[appStoreVersions]": {
+        "enum": [
+          "platform",
+          "versionString",
+          "appStoreState",
+          "appVersionState",
+          "copyright",
+          "reviewType",
+          "releaseType",
+          "earliestReleaseDate",
+          "usesIdfa",
+          "downloadable",
+          "createdDate",
+          "app",
+          "appStoreVersionLocalizations",
+          "build",
+          "appStoreVersionPhasedRelease",
+          "gameCenterAppVersion",
+          "routingAppCoverage",
+          "appStoreReviewDetail",
+          "appStoreVersionSubmission",
+          "appClipDefaultExperience",
+          "appStoreVersionExperiments",
+          "appStoreVersionExperimentsV2",
+          "customerReviews",
+          "alternativeDistributionPackage"
+        ],
+        "required": false
+      },
+      "fields[backgroundAssetVersions]": {
+        "enum": [
+          "createdDate",
+          "platforms",
+          "state",
+          "stateDetails",
+          "version",
+          "locale",
+          "backgroundAsset",
+          "internalBetaRelease",
+          "externalBetaRelease",
+          "appStoreRelease",
+          "assetFile",
+          "manifestFile",
+          "backgroundAssetUploadFiles"
+        ],
+        "required": false
+      },
+      "fields[gameCenterAchievementVersions]": {
+        "enum": [
+          "version",
+          "state",
+          "achievement",
+          "localizations"
+        ],
+        "required": false
+      },
+      "fields[gameCenterActivityVersions]": {
+        "enum": [
+          "version",
+          "state",
+          "fallbackUrl",
+          "activity",
+          "localizations",
+          "defaultImage",
+          "releases"
+        ],
+        "required": false
+      },
+      "fields[gameCenterChallengeVersions]": {
+        "enum": [
+          "version",
+          "state",
+          "challenge",
+          "localizations",
+          "releases",
+          "defaultImage"
+        ],
+        "required": false
+      },
+      "fields[gameCenterLeaderboardSetVersions]": {
+        "enum": [
+          "version",
+          "state",
+          "leaderboardSet",
+          "localizations"
+        ],
+        "required": false
+      },
+      "fields[gameCenterLeaderboardVersions]": {
+        "enum": [
+          "version",
+          "state",
+          "leaderboard",
+          "localizations"
+        ],
+        "required": false
+      },
+      "fields[inAppPurchaseVersions]": {
+        "enum": [
+          "version",
+          "state",
+          "inAppPurchase",
+          "image",
+          "images",
+          "localizations"
+        ],
+        "required": false
+      },
+      "fields[retentionMessageVersions]": {
+        "enum": [
+          "state",
+          "retentionMessage",
+          "localizations",
+          "placement"
+        ],
+        "required": false
+      },
+      "fields[reviewSubmissionItems]": {
+        "enum": [
+          "state",
+          "appStoreVersion",
+          "appCustomProductPageVersion",
+          "appStoreVersionExperiment",
+          "appStoreVersionExperimentV2",
+          "appEvent",
+          "appAssetLibraryImage",
+          "appAssetLibraryVideo",
+          "backgroundAssetVersion",
+          "gameCenterAchievementVersion",
+          "gameCenterActivityVersion",
+          "gameCenterChallengeVersion",
+          "gameCenterLeaderboardSetVersion",
+          "gameCenterLeaderboardVersion",
+          "inAppPurchaseVersion",
+          "subscriptionVersion",
+          "subscriptionGroupVersion",
+          "retentionMessageVersion"
+        ],
+        "required": false
+      },
+      "fields[subscriptionGroupVersions]": {
+        "enum": [
+          "version",
+          "state",
+          "subscriptionGroup",
+          "localizations"
+        ],
+        "required": false
+      },
+      "fields[subscriptionVersions]": {
+        "enum": [
+          "version",
+          "state",
+          "subscription",
+          "image",
+          "images",
+          "localizations"
+        ],
+        "required": false
+      },
+      "include": {
+        "enum": [
+          "appStoreVersion",
+          "appCustomProductPageVersion",
+          "appStoreVersionExperiment",
+          "appStoreVersionExperimentV2",
+          "appEvent",
+          "appAssetLibraryImage",
+          "appAssetLibraryVideo",
+          "backgroundAssetVersion",
+          "gameCenterAchievementVersion",
+          "gameCenterActivityVersion",
+          "gameCenterChallengeVersion",
+          "gameCenterLeaderboardSetVersion",
+          "gameCenterLeaderboardVersion",
+          "inAppPurchaseVersion",
+          "subscriptionVersion",
+          "subscriptionGroupVersion",
+          "retentionMessageVersion"
+        ],
+        "required": false
+      },
+      "limit": {
+        "enum": null,
+        "required": false
+      }
+    }
+  },
+  "PATCH /v1/appStoreVersionLocalizations/{id}": {
+    "params": {}
+  },
+  "PATCH /v1/appStoreVersions/{id}": {
+    "params": {}
+  },
+  "PATCH /v1/appStoreVersions/{id}/relationships/build": {
+    "params": {}
+  },
+  "PATCH /v1/reviewSubmissions/{id}": {
+    "params": {}
+  },
+  "POST /v1/appStoreVersions": {
+    "params": {}
+  },
+  "POST /v1/reviewSubmissionItems": {
+    "params": {}
+  },
+  "POST /v1/reviewSubmissions": {
+    "params": {}
+  }
+}

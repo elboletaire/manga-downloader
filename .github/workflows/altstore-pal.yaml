@@ -1,0 +1,223 @@
+name: AltStore PAL
+
+# Takes each release of the iOS app through Apple's Notarization for AltStore PAL. The release's
+# checklist issue says what is still to do. The secrets are in an environment only master can use.
+on:
+  workflow_run:
+    workflows: [Release mobile]
+    types: [completed]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "A release tag with an open checklist; empty for the newest"
+        required: false
+      build:
+        description: "A build number for a second upload of the same version, such as 30.0.2 for 30.0.1"
+        required: false
+      dry_run:
+        description: "Re-sign and check, and read App Store Connect, but write nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# one run at a time, so each plans from the checklist the run before it left
+concurrency:
+  group: altstore-pal
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    # a fork has no checklist issues, and its runs must not reach the environment's secrets
+    if: github.repository == 'elboletaire/manga-downloader'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # -force clears a hold, which edits the checklist issue
+      issues: write
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      issue: ${{ steps.plan.outputs.issue }}
+      upload: ${{ steps.plan.outputs.upload }}
+      reconcile: ${{ steps.plan.outputs.reconcile }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          check-latest: true
+      - name: Plan the run
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          [ -z "$TAG" ] || args+=(-tag "$TAG")
+          # a run by hand clears a hold; a dry run only plans as if it did
+          [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || args+=(-force)
+          [ "$DRY_RUN" != true ] || args+=(-dry-run)
+          go run ./tools/pal plan "${args[@]}"
+
+  upload:
+    name: Upload
+    needs: plan
+    # a build input uploads its number even when the checklist already has the upload box ticked
+    if: needs.plan.outputs.issue != '' && (needs.plan.outputs.upload == 'true' || inputs.build)
+    # the fixed label keeps the signing secrets off any self-hosted Mac
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    environment: altstore-pal
+    permissions:
+      contents: read
+      issues: write
+      attestations: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          check-latest: true
+      - name: Download the release's IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "manga-downloader-ios-$TAG.ipa" --dir "$RUNNER_TEMP/ipa"
+      # only an IPA that Release mobile built from the tag or master is signed: a file swapped on
+      # the release, or built from another branch, fails here
+      - name: Verify the IPA's attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          signer="^https://github\\.com/$GITHUB_REPOSITORY/\\.github/workflows/release-mobile\\.yaml"
+          gh attestation verify "$RUNNER_TEMP/ipa/manga-downloader-ios-$TAG.ipa" \
+            --repo "$GITHUB_REPOSITORY" --deny-self-hosted-runners \
+            --cert-identity-regex "$signer@refs/(tags/${TAG//./\\.}|heads/master)\$"
+      # the signing secrets reach this step only; a missing one fails here by name, and the hold follows
+      - name: Set up the signing identity and profiles
+        env:
+          IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROFILE }}
+          IOS_SHARE_PROFILE_B64: ${{ secrets.IOS_SHARE_PROFILE }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: scripts/ios-pal.sh ci-setup
+      # a build Apple already has is marked and the rest skipped, so a rerun never uploads it twice
+      - name: Look for the build at Apple
+        id: uploaded
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          BUILD: ${{ inputs.build }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(-tag "$TAG")
+          [ -z "$BUILD" ] || args+=(-build "$BUILD")
+          if [ "$DRY_RUN" = true ]; then args+=(-dry-run); else args+=(-mark); fi
+          go run ./tools/pal uploaded "${args[@]}"
+      # a requested build that Apple couldn't be asked about would otherwise be skipped in silence
+      - name: Stop when Apple can't say whether the build is there
+        if: steps.uploaded.outputs.exists == 'unknown' && inputs.build && !inputs.dry_run
+        env:
+          BUILD: ${{ inputs.build }}
+        run: |
+          echo "::error::Apple could not be asked whether build $BUILD is listed; run the job again"
+          exit 1
+      # a dry run re-signs even when the build is at Apple, so its checks still run
+      - name: Re-sign the IPA for the store
+        if: steps.uploaded.outputs.exists == 'false' || inputs.dry_run
+        env:
+          IPA: ${{ runner.temp }}/ipa/manga-downloader-ios-${{ needs.plan.outputs.tag }}.ipa
+          VERSION: ${{ needs.plan.outputs.version }}
+          BUILD: ${{ inputs.build }}
+        run: scripts/ios-pal.sh resign "$IPA" "$VERSION" "$BUILD"
+      - name: Upload to App Store Connect
+        id: upload
+        if: steps.uploaded.outputs.exists == 'false' && !inputs.dry_run
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: scripts/ios-pal.sh upload "gui/build/bin/ios/manga-downloader-store-$VERSION.ipa"
+      # Apple may take minutes to list the build, so the tick doesn't ask: the next run would upload it again
+      - name: Tick the upload box
+        if: steps.upload.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          args=(-tag "$TAG" -sent)
+          [ -z "$BUILD" ] || args+=(-build "$BUILD")
+          go run ./tools/pal uploaded "${args[@]}"
+      # the hourly runs stop until a dispatch clears the hold, so a broken upload isn't retried on a Mac every hour
+      - name: Hold the hourly runs
+        if: (failure() || cancelled()) && !inputs.dry_run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: go run ./tools/pal hold -tag "$TAG" -reason "the upload job failed ($RUN_URL)"
+      # runs after a failure too, so the keychain and the profiles never outlive the job
+      - name: Remove the signing files
+        if: always()
+        run: scripts/ios-pal.sh ci-cleanup
+
+  reconcile:
+    name: Reconcile
+    needs: [plan, upload]
+    # not after a failed upload: its hold stands, and a second pass would comment over it
+    if: ${{ !cancelled() && needs.plan.outputs.reconcile == 'true' && (needs.upload.result == 'success' || needs.upload.result == 'skipped' || inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: altstore-pal
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+          check-latest: true
+      # the key file is removed by the last step, even after a failure
+      - name: Write the App Store Connect key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" >"$RUNNER_TEMP/pal-asc.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/pal-asc.p8" >>"$GITHUB_ENV"
+      - name: Reconcile the release
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          PAL_AUTO_SUBMIT: ${{ vars.PAL_AUTO_SUBMIT }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(-tag "$TAG")
+          [ "$PAL_AUTO_SUBMIT" != true ] || args+=(-submit)
+          [ "$DRY_RUN" != true ] || args+=(-dry-run)
+          go run ./tools/pal reconcile "${args[@]}"
+      - name: Remove the App Store Connect key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/pal-asc.p8"

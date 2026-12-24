@@ -68,17 +68,20 @@ jobs:
           cat <<'EOF'
         ## AltStore PAL
 
-        Nothing in the release waits for these. The steps are in the [checklist](https://github.com/elboletaire/manga-downloader/blob/master/.agents/skills/altstore-pal/SKILL.md#checklist-b-each-release).
+        The `AltStore PAL` workflow does these by itself, and nothing in the release waits for them. What each step does, and how to do one by hand, is in the [checklist](https://github.com/elboletaire/manga-downloader/blob/master/.agents/skills/altstore-pal/SKILL.md#checklist-b-each-release). You only act when a comment here asks you to.
 
-        - [ ] Build and upload the store build from the tag
-        - [ ] Submit it for notarization in App Store Connect
-        - [ ] Once Apple accepts it, fetch the package and attach it to the release
-        - [ ] Run the Website workflow, or wait for the daily one
+        - [ ] Store build uploaded to App Store Connect <!-- pal:upload -->
+        - [ ] Submitted to Apple for notarization <!-- pal:submit -->
+        - [ ] Accepted by Apple, and its package attached to the release <!-- pal:attach -->
+        - [ ] Website deployed with the new version <!-- pal:website -->
+
+        Status: waiting for the upload <!-- pal:status -->
+        <!-- pal-state: {} -->
         EOF
         }
         body="$RUNNER_TEMP/checklist-body.md"
         {
-          echo "Opened automatically for $TAG. Close it by hand once the steps below are done."
+          echo "Opened automatically for $TAG. The AltStore PAL workflow closes it once every box below is ticked."
           echo
           altstore_pal
         } > "$body"
