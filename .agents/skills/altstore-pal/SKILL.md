@@ -1,3 +1,8 @@
+---
+name: altstore-pal
+description: Use when submitting the iOS app to Apple for AltStore PAL or working on it - the store-signed build and scripts/ios-pal.sh, App Store Connect and its record, notarization, a reviewer's question or rejection, attaching Apple's package (ADP) to a release, the PAL source (altstore-pal.json), or the App Store Connect screenshots.
+---
+
 # AltStore PAL
 
 [AltStore PAL](https://altstore.io) installs only builds Apple has notarized,
@@ -10,24 +15,25 @@ Classic or SideStore.
 A release is never held back for PAL. It is published as always, and PAL gets
 it when Apple accepts it.
 
-This folder has the steps and the images. The texts and answers typed into App
+This skill has the steps. The one-time setup (Checklist A) was done on 24
+December 2026. The texts and answers typed into App
 Store Connect are in two files the maintainer keeps outside the repository:
-`listing.md`, for the app record, and `review-notes.md`, for Apple's reviewer.
+`listing.md`, for the app record, and `review-notes.md`, for Apple's reviewer. Never commit them.
 
 | Path | What |
 |---|---|
-| `README.md` | This runbook: the one-time setup, the first submission, each release, a rejection. |
-| `screenshots/iphone/`, `screenshots/ipad/` | Four screenshots each. |
-| `../../scripts/ios-pal.sh` | Builds, checks and uploads the IPA, then fetches and attaches the ADP. |
+| `assets/altstore-pal/iphone/`, `assets/altstore-pal/ipad/` | Four screenshots each. |
+| `scripts/ios-pal.sh` | Builds, checks and uploads the IPA, then fetches and attaches the ADP. |
 
-Two rules for everything in this folder and everything typed into App Store
-Connect:
+Rules for this skill and everything typed into App Store Connect:
 
+- **The owner decides each submission.** Show them what is sent, and wait for
+  their go-ahead before uploading or submitting anything.
 - **Say what the app does.** The description and the review notes describe it
   completely and as it is. If a reviewer asks a question, answer it the same
   way. Never resubmit with a changed account of what the app does.
 - **Nothing personal in the repository.** No legal name, email, phone, device
-  ID, Developer ID, token, key or signing identity goes into a file here. They
+  ID, Developer ID, token, key or signing identity goes into a file of the repository. They
   stay in App Store Connect and in the shell's environment.
 
 The steps were read in Apple's and AltStore's documentation on 23 December
@@ -52,7 +58,7 @@ One sitting, about an hour, in this order: the developer portal first, then
 App Store Connect from top to bottom. Nothing here needs a build of the app.
 
 Have at hand: the Mac with its keychain, a phone number and an email for the
-reviewer to reach you, and this folder.
+reviewer to reach you, and the two text files.
 
 Three things can stop the sitting, and none loses what is done:
 
@@ -169,7 +175,7 @@ Apple ID
 4. **User Access**: Full Access. Click **Create**.
 
 **7. Fill the record.** The texts are in `listing.md`, the notes in
-`review-notes.md`, the images in `screenshots/`. Stay in the app and go down
+`review-notes.md`, the images in `assets/altstore-pal/`. Stay in the app and go down
 its sidebar:
 
 1. **App Information** (under **General**): copy the **Apple ID**, a number,
@@ -188,8 +194,8 @@ its sidebar:
    Started**, select "No, we do not collect data from this app", click
    **Save**, then **Publish** on the top right.
 5. The version the record starts with, under **iOS App**: drop the four files of
-   `screenshots/iphone/` on the "iPhone with Dynamic Island (medium display)"
-   row and the four of `screenshots/ipad/` on the iPad 13" row, and paste the
+   `assets/altstore-pal/iphone/` on the "iPhone with Dynamic Island (medium display)"
+   row and the four of `assets/altstore-pal/ipad/` on the iPad 13" row, and paste the
    description, the keywords, the support URL and the marketing URL. Leave the
    version number for the first submission.
 6. **App Review Information**, further down: untick **Sign-in required**; enter
@@ -303,7 +309,7 @@ Then:
    first, then add the file's `raw.githubusercontent.com` URL as a source in
    AltStore PAL (2.2 or later) and install.
 5. Download one chapter, and share a link from Safari to the app.
-6. Write down, in this file: how long the review took, any rejection text, the
+6. Write down, in this skill: how long the review took, any rejection text, the
    files the ADP really holds and its manifest's fields, whether a development
    build or a Classic install had to be deleted first, and whether PAL asked
    for anything the source lacked.
@@ -422,8 +428,8 @@ chapters, a download running, and the saved files.
 
 | Folder | Size | App Store Connect row |
 |---|---|---|
-| `screenshots/iphone/` | 1206 × 2622 | iPhone with Dynamic Island (medium display) |
-| `screenshots/ipad/` | 2048 × 2732 | iPad 13" |
+| `assets/altstore-pal/iphone/` | 1206 × 2622 | iPhone with Dynamic Island (medium display) |
+| `assets/altstore-pal/ipad/` | 2048 × 2732 | iPad 13" |
 
 Both sizes are in Apple's
 [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications),
