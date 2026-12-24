@@ -114,6 +114,8 @@ IOS_DEBUG ?=
 IOS_PROFILE ?=
 IOS_SHARE_PROFILE ?=
 IOS_KEYCHAIN ?=
+# IOS_BUILD sets the bundle's CFBundleVersion (GUI_VERSION when empty): a re-upload needs a higher one
+IOS_BUILD ?=
 # a profile path made absolute (~/ expanded, relative to the makefile) before any cd
 ios_abs = $(if $(filter ~/%,$(1)),$(HOME)/$(patsubst ~/%,%,$(1)),$(if $(filter /%,$(1)),$(1),$(if $(1),$(CURDIR)/$(1))))
 IOS_PROFILE_PATH = $(call ios_abs,$(IOS_PROFILE))
@@ -300,7 +302,7 @@ build/gui/ios: check/gui/ios build/gui/frontend
 	-o "$$appex/MangaDownloaderShare" build/ios/share/ShareViewController.m && \
 	cp build/ios/share/Info.plist "$$appex/" && \
 	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$appex/Info.plist" && \
-	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$appex/Info.plist" && \
+	plutil -replace CFBundleVersion -string "$(or $(IOS_BUILD),$(GUI_VERSION))" "$$appex/Info.plist" && \
 	cp -R build/ios/Assets.xcassets "$$tmp/" && \
 	cp build/ios/appicon.png build/ios/appicon-dark.png build/ios/appicon-tinted.png "$$tmp/Assets.xcassets/AppIcon.appiconset/" && \
 	mkdir -p "$$tmp/compiled" && \
@@ -311,7 +313,7 @@ build/gui/ios: check/gui/ios build/gui/frontend
 	cp -R "$$tmp/compiled/." "$$app/" && cp build/ios/Info.plist "$$app/" && \
 	/usr/libexec/PlistBuddy -c "Merge $$tmp/partial.plist" "$$app/Info.plist" && \
 	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$app/Info.plist" && \
-	plutil -replace CFBundleVersion -string "$(GUI_VERSION)" "$$app/Info.plist" && \
+	plutil -replace CFBundleVersion -string "$(or $(IOS_BUILD),$(GUI_VERSION))" "$$app/Info.plist" && \
 	IOS_KEYCHAIN="$(IOS_KEYCHAIN)" IOS_SHARE_PROFILE="$(IOS_SHARE_PROFILE_PATH)" "$(CURDIR)/scripts/ios-bundle.sh" "$$app" $(IOS_SDK) "$(CODESIGN_IDENTITY)" "$(IOS_PROFILE_PATH)" && \
 	codesign --verify --deep --strict "$$app"
 
