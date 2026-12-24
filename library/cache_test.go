@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/elboletaire/manga-downloader/core"
 )
 
 func TestCachePath(t *testing.T) {
@@ -420,5 +422,114 @@ func TestCacheWithoutTheUpdateCounts(t *testing.T) {
 	}
 	if version := LoadCache(path); version.newer {
 		t.Error("a file of this version reads as newer")
+	}
+}
+
+// Record keeps the source a series opened with, and keeps the one it has when a
+// run doesn't open the series
+func TestCacheRecordKeepsSource(t *testing.T) {
+	cache := LoadCache(filepath.Join(t.TempDir(), cacheName))
+	at := time.Unix(0, 0)
+	const url = "https://example.com/a"
+
+	cache.Record(url, "", core.SeriesResult{SiteTitle: "A", Title: "A", Source: "#aaa111", SourceScanlator: "Alpha Scans"}, at)
+	if e, _ := cache.Get(url, ""); e.Source != "#aaa111" || e.SourceScanlator != "Alpha Scans" {
+		t.Fatalf("Source = %q under %q, want #aaa111 under Alpha Scans", e.Source, e.SourceScanlator)
+	}
+
+	cache.Record(url, "", core.SeriesResult{SiteTitle: "A", Title: "A"}, at)
+	cache.Record(url, "", core.SeriesResult{Source: "#bbb222", SourceScanlator: "Beta Team"}, at)
+	if e, _ := cache.Get(url, ""); e.Source != "#aaa111" || e.SourceScanlator != "Alpha Scans" {
+		t.Errorf("Source = %q under %q after runs with none or unopened, want #aaa111 under Alpha Scans", e.Source, e.SourceScanlator)
+	}
+}
+
+// the source is omitted from the file when empty, and round-trips when set
+func TestCacheSourceIsOmittedWhenEmpty(t *testing.T) {
+	path := filepath.Join(t.TempDir(), cacheName)
+	cache := LoadCache(path)
+	cache.Set("https://example.com/plain", "", CacheEntry{Title: "Plain"})
+	cache.Set("https://example.com/kept", "", CacheEntry{Title: "Kept", Source: "#aaa111"})
+	if err := cache.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(data), `"source"`); n != 1 {
+		t.Errorf("the file has %d source keys, want 1 (the kept series only):\n%s", n, data)
+	}
+	if e, _ := LoadCache(path).Get("https://example.com/kept", ""); e.Source != "#aaa111" {
+		t.Errorf("Source round-trip = %q, want #aaa111", e.Source)
+	}
+}
+
+// a source another run wrote is kept, as a pin is, unless this run changed it
+func TestCacheSaveKeepsASourceSomeoneElseWrote(t *testing.T) {
+	path := filepath.Join(t.TempDir(), cacheName)
+	seed := LoadCache(path)
+	seed.Set("https://example.com/a", "", CacheEntry{Title: "A", Source: "#aaa111"})
+	if err := seed.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	run := LoadCache(path)
+	other := LoadCache(path)
+	other.Set("https://example.com/a", "", CacheEntry{Title: "A", Source: "#ccc333"})
+	if err := other.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	e, _ := run.Get("https://example.com/a", "")
+	e.Saved = 2
+	run.Set("https://example.com/a", "", e)
+	if err := run.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, _ := LoadCache(path).Get("https://example.com/a", ""); got.Source != "#ccc333" || got.Saved != 2 {
+		t.Errorf("entry = %+v, want the other run's source and this run's result", got)
+	}
+}
+
+// a source taken under another scanlator by another run is kept with that scanlator
+// a run that keeps the source under another scanlator saves that scanlator
+func TestCacheSaveUpdatesTheScanlatorOfAKeptSource(t *testing.T) {
+	path := filepath.Join(t.TempDir(), cacheName)
+	for _, scanlator := range []string{"", "Alpha Scans", "all", ""} {
+		run := LoadCache(path)
+		run.Set("https://example.com/a", "", CacheEntry{Title: "A", Source: "#aaa111", SourceScanlator: scanlator})
+		if err := run.Save(path); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := LoadCache(path).Get("https://example.com/a", ""); got.SourceScanlator != scanlator {
+			t.Errorf("saved scanlator %q, want %q", got.SourceScanlator, scanlator)
+		}
+	}
+}
+
+func TestCacheSaveKeepsASourceScanlatorWithItsSource(t *testing.T) {
+	path := filepath.Join(t.TempDir(), cacheName)
+	seed := LoadCache(path)
+	seed.Set("https://example.com/a", "", CacheEntry{Title: "A", Source: "#aaa111", SourceScanlator: "Alpha Scans"})
+	if err := seed.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	run := LoadCache(path)
+	other := LoadCache(path)
+	other.Set("https://example.com/a", "", CacheEntry{Title: "A", Source: "#ccc333"})
+	if err := other.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	e, _ := run.Get("https://example.com/a", "")
+	run.Set("https://example.com/a", "", e)
+	if err := run.Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, _ := LoadCache(path).Get("https://example.com/a", ""); got.Source != "#ccc333" || got.SourceScanlator != "" {
+		t.Errorf("entry = %+v, want the other run's source with its own (empty) scanlator", got)
 	}
 }

@@ -296,6 +296,7 @@ func (l *libraryState) planRun(ids []int) (libraryPlan, error) {
 		// the cache's pins name the files, as the CLI's run does
 		if c, ok := cache.Get(entry.URL, row.lang); ok {
 			entry.Title, entry.Folder = c.Title, c.Folder
+			entry.Source, entry.SourceScanlator = c.Source, c.SourceScanlator
 			rs.title = c.Title
 		}
 		p.entries = append(p.entries, entry)

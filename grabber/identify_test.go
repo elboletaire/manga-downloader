@@ -353,6 +353,15 @@ func TestIdentifySiteOrder(t *testing.T) {
 			want: (*Xcomic)(nil),
 		},
 		{
+			name:   "xcomic title page",
+			origin: "https://xcomic.me",
+			path:   "/title/doelw",
+			routes: map[string]string{
+				"/title/doelw": "xcomic_title.html",
+			},
+			want: (*XcomicTitle)(nil),
+		},
+		{
 			name:   "pizzareader series page",
 			origin: "https://lupiteam.net",
 			path:   "/comics/area-no-kishi",

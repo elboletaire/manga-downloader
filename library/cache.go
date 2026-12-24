@@ -73,6 +73,10 @@ type CacheEntry struct {
 	Locked    int     `json:"locked,omitempty"`
 	Latest    float64 `json:"latest,omitempty"`
 	LastSaved string  `json:"lastSaved,omitempty"`
+	// Source is the source a grabber.SourceKeeper's first update took, and
+	// SourceScanlator the --scanlator value it took it under
+	Source          string `json:"source,omitempty"`
+	SourceScanlator string `json:"sourceScanlator,omitempty"`
 	// Files is the files the last checked update found or saved, nil before one
 	// (a run that never checked keeps the previous one)
 	Files *int `json:"files,omitempty"`
@@ -182,6 +186,9 @@ func (c *Cache) Record(url, language string, res core.SeriesResult, at time.Time
 		}
 		e.Chapters = res.Chapters
 		e.Locked, e.Latest = res.Locked, res.Latest
+		if res.Source != "" {
+			e.Source, e.SourceScanlator = res.Source, res.SourceScanlator
+		}
 	}
 	// a run that never reached the existing-files check counted nothing, so both keep theirs
 	if res.Checked {
@@ -269,6 +276,12 @@ func (c *Cache) Save(path string) error {
 		if d, ok := disk.entries[k]; ok {
 			e.Title = pin(d.Title, e.Title, c.loaded[k].Title)
 			e.Folder = pin(d.Folder, e.Folder, c.loaded[k].Folder)
+			// a source and the scanlator it was taken under are pinned as one
+			l := c.loaded[k]
+			same := e.Source == l.Source && e.SourceScanlator == l.SourceScanlator
+			if d.Source != "" && (l.Source == "" || same) {
+				e.Source, e.SourceScanlator = d.Source, d.SourceScanlator
+			}
 		}
 		merged[k] = e
 	}

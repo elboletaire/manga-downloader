@@ -769,3 +769,20 @@ func TestUpdateLibraryRunsOnlyTheEntryChapters(t *testing.T) {
 		t.Errorf("summary = %+v, want the two chapters from 4 saved", dto.Summary)
 	}
 }
+
+// the plan carries the source the cache pinned, so the run keeps it as the CLI does
+func TestLibraryPlanPinsTheCachedSource(t *testing.T) {
+	a := newLibraryApp(t, "series:\n  - url: https://a.example/1\n    output-dir: /downloads\n")
+	seed := fmt.Sprintf(`{"version":1,"series":{"https://a.example/1":{%q:{"title":"One","siteTitle":"One","folder":"One","source":"#aaa111","sourceScanlator":"Alpha Scans"}}}}`, libraryLang(a.ctrl))
+	if err := os.WriteFile(library.CachePath(a.ctrl.lib.path), []byte(seed), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	plan, err := a.ctrl.lib.planRun(nil)
+	if err != nil || len(plan.entries) != 1 {
+		t.Fatalf("plan = %d entries, %v; want the series", len(plan.entries), err)
+	}
+	if got := plan.entries[0]; got.Source != "#aaa111" || got.SourceScanlator != "Alpha Scans" {
+		t.Errorf("planned source %q under %q, want #aaa111 under Alpha Scans", got.Source, got.SourceScanlator)
+	}
+}
