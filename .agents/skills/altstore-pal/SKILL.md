@@ -266,7 +266,10 @@ Keep these, outside the repository:
 
 ## The first submission
 
-The first version goes through the workflow of Checklist B like any other. It
+v30.0.1 was uploaded by hand and its checklist predates the workflow, which
+ignores it: go on from step 3, then follow "By hand" for its package.
+
+A first version can go through the workflow of Checklist B like any other. It
 needs Checklist A and "The workflow's setup" done, and `PAL_AUTO_SUBMIT`
 unset. Before submitting, check:
 
@@ -369,7 +372,10 @@ immutable releases must stay off for the repository, as they are.
   message"**: see "A rejection". The API carries no text from Apple, and a
   question asked during the review doesn't show in it at all: Apple emails
   it. The pass keeps watching, and picks up a version resubmitted by hand.
-- **"X.Y.Z waits for … in Apple's review"**: nothing to do.
+- **X.Y.Z waits for an older version**: that one is with Apple, which needs
+  nothing from you, or has an open message, which does: see "A rejection".
+- **Apple accepted X.Y.Z but there is no package**: after a day, check that
+  the marketplace is linked (Checklist A). The pass keeps looking.
 - **A hold**: see below.
 
 ### A hold
@@ -485,6 +491,9 @@ a secret, and an agent never reads the files it names.
 The secrets live in an environment, `altstore-pal`, that only `master` can
 use. The workflow's three triggers all run it from `master`, which takes only
 signed commits through pull requests, so a pull request never reaches them.
+Run every command even when the environment already exists: GitHub creates it,
+open to any branch and without secrets, when a release runs the workflow
+before this setup.
 
 ```sh
 gh api -X PUT repos/elboletaire/manga-downloader/environments/altstore-pal --input - <<'J'
