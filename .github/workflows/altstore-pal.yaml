@@ -53,6 +53,9 @@ jobs:
       reconcile: ${{ steps.plan.outputs.reconcile }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # the token can write to the repository, and no step needs git
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"
@@ -76,8 +79,9 @@ jobs:
   upload:
     name: Upload
     needs: plan
-    # a build input uploads its number even when the release already records an upload
-    if: needs.plan.outputs.tag != '' && !inputs.stop && (needs.plan.outputs.upload == 'true' || inputs.build)
+    # a build input uploads its number even when the release already records an upload; reconcile
+    # is false for a stopped, held or finished release
+    if: needs.plan.outputs.reconcile == 'true' && (needs.plan.outputs.upload == 'true' || inputs.build)
     # the fixed label keeps the signing secrets off any self-hosted Mac
     runs-on: macos-26-intel
     timeout-minutes: 30
@@ -89,6 +93,9 @@ jobs:
       attestations: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          # the token can write to the repository, and no step needs git
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"
@@ -200,6 +207,9 @@ jobs:
       actions: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          # the token can write to the repository, and no step needs git
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"

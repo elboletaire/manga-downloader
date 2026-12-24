@@ -350,7 +350,7 @@ export async function fetchPalManifests(
  * cut to MAX_NOTES, then the release page's link.
  */
 function releaseNotes(release: Release): string {
-  const body = (release.body ?? '').replace(/<!--[\s\S]*?-->/g, '').trim()
+  const body = (release.body ?? '').replace(/<!--[\s\S]*?-->\s*/g, '').trim()
   const notes = body.length > MAX_NOTES ? `${body.slice(0, MAX_NOTES).trimEnd()}…` : body
   return [notes, release.html_url].filter(Boolean).join('\n\n')
 }

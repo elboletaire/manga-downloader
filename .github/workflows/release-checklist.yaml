@@ -59,9 +59,9 @@ jobs:
         sections=()
         steps="$RUNNER_TEMP/checklist-steps.md"
         : > "$steps"
-        # the ${sections[@]+...} form expands to nothing for an empty list, which bash before 4.4 rejects under set -u
+        # a plain "${sections[@]}" fails on an empty list under set -u in bash before 4.4, as on macOS
         for section in ${sections[@]+"${sections[@]}"}; do
-          text=$("$section")
+          text=$(set -e; "$section")
           if [ -n "$text" ]; then printf '\n%s\n' "$text" >> "$steps"; fi
         done
         if [ ! -s "$steps" ]; then
