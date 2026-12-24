@@ -68,7 +68,7 @@ jobs:
           cat <<'EOF'
         ## AltStore PAL
 
-        Nothing in the release waits for these. The steps are in the [checklist](https://github.com/elboletaire/manga-downloader/blob/master/packaging/altstore-pal/README.md#checklist-b-each-release).
+        Nothing in the release waits for these. The steps are in the [checklist](https://github.com/elboletaire/manga-downloader/blob/master/.agents/skills/altstore-pal/SKILL.md#checklist-b-each-release).
 
         - [ ] Build and upload the store build from the tag
         - [ ] Submit it for notarization in App Store Connect
