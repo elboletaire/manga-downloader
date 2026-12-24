@@ -146,3 +146,16 @@ func TestWhatsNewLongFirstLine(t *testing.T) {
 		t.Errorf("WhatsNew of one long line = %d runes, ends %q", n, got[len(got)-40:])
 	}
 }
+
+// The pal-state line is never part of What's New, with or without a block.
+func TestWhatsNewLeavesOutTheStateLine(t *testing.T) {
+	const state = `<!-- pal-state: {"steps":["upload"]} -->`
+	for name, notes := range map[string]string{
+		"plain": "## Fixed\n\n- A fix.\n\n" + state,
+		"block": "<!-- whats-new\nA fix for everyone.\n-->\n\n## Fixed\n\n- A fix.\n\n" + state,
+	} {
+		if got := WhatsNew(notes); strings.Contains(got, "pal-state") {
+			t.Errorf("%s: WhatsNew kept the state line:\n%s", name, got)
+		}
+	}
+}

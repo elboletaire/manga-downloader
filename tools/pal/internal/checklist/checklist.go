@@ -43,6 +43,7 @@ type State struct {
 	Notified []string   `json:"notified,omitempty"` // keys of comments already posted
 	Sent     *Sent      `json:"sent,omitempty"`     // the build the last upload sent
 	Accepted *time.Time `json:"accepted,omitempty"` // when a pass first saw the version accepted
+	Steps    []string   `json:"steps,omitempty"`    // the steps finished: upload, attach, website
 }
 
 // Sent is the build number an upload sent, and when.
@@ -198,9 +199,9 @@ func mapCRLF(line string, f func(string) string) string {
 	return f(content) + line[len(content):]
 }
 
-// tagOf returns the release tag of a checklist title, or "" for any other title.
-func tagOf(title string) string {
-	if m := titleRe.FindStringSubmatch(title); m != nil {
+// tagOf returns the release tag of a title that re matches, or "" for any other.
+func tagOf(re *regexp.Regexp, title string) string {
+	if m := re.FindStringSubmatch(title); m != nil {
 		return m[1]
 	}
 	return ""

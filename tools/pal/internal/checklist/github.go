@@ -72,7 +72,7 @@ type apiIssue struct {
 // Pending returns the newest open checklist whose PAL section Parse accepts,
 // or nil. A body from the old wording is skipped, never edited.
 func (g *GitHub) Pending(ctx context.Context) (*Issue, error) {
-	issues, err := g.checklists(ctx, "open")
+	issues, err := g.checklists(ctx, "open", titleRe)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +91,7 @@ func (g *GitHub) Pending(ctx context.Context) (*Issue, error) {
 
 // ForTag returns the checklist of tag, open or closed, or nil when there is none.
 func (g *GitHub) ForTag(ctx context.Context, tag string) (*Issue, error) {
-	issues, err := g.checklists(ctx, "all")
+	issues, err := g.checklists(ctx, "all", titleRe)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +109,7 @@ func (g *GitHub) Issue(ctx context.Context, n int) (*Issue, error) {
 	if _, err := g.request(ctx, http.MethodGet, g.issueURL(n, ""), nil, &a); err != nil {
 		return nil, err
 	}
-	return &Issue{Number: a.Number, Tag: tagOf(a.Title), Body: a.Body, Open: a.State == "open"}, nil
+	return &Issue{Number: a.Number, Tag: tagOf(titleRe, a.Title), Body: a.Body, Open: a.State == "open"}, nil
 }
 
 // Edit applies edit to the body of issue n and saves it, but only when the
@@ -170,8 +170,8 @@ func (g *GitHub) Dispatch(ctx context.Context, workflow, ref string) error {
 	return err
 }
 
-// checklists lists the issues of state (open, closed or all) that are checklists.
-func (g *GitHub) checklists(ctx context.Context, state string) ([]Issue, error) {
+// checklists lists the issues of state (open, closed or all) whose titles title matches.
+func (g *GitHub) checklists(ctx context.Context, state string, title *regexp.Regexp) ([]Issue, error) {
 	var out []Issue
 	// the search index lags, so every issue is listed and filtered here
 	next := g.repoURL("/issues?state=" + state + "&per_page=100")
@@ -182,7 +182,7 @@ func (g *GitHub) checklists(ctx context.Context, state string) ([]Issue, error) 
 			return nil, err
 		}
 		for _, a := range page {
-			tag := tagOf(a.Title)
+			tag := tagOf(title, a.Title)
 			if tag == "" || a.PullRequest != nil || a.User.Login != Author {
 				continue
 			}
