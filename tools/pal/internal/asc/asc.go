@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -37,8 +38,8 @@ const (
 	versionFields          = "versionString,appVersionState,reviewType,releaseType,build"
 	localizationFields     = "locale,whatsNew"
 	buildFields            = "version,processingState,expired,uploadedDate"
-	submissionFields       = "state,items"
-	submissionItemFields   = "appStoreVersion"
+	pageLimit              = "200"
+	itemsPageLimit         = "50"
 )
 
 // allowed is every request the client may send. Ids are App Store Connect's
@@ -60,6 +61,7 @@ var allowed = []struct {
 	{http.MethodPost, regexp.MustCompile(`^/v1/reviewSubmissions$`)},
 	{http.MethodPost, regexp.MustCompile(`^/v1/reviewSubmissionItems$`)},
 	{http.MethodPatch, regexp.MustCompile(`^/v1/reviewSubmissions/[0-9A-Za-z-]+$`)},
+	{http.MethodGet, regexp.MustCompile(`^/v1/reviewSubmissions/[0-9A-Za-z-]+/items$`)},
 	{http.MethodGet, regexp.MustCompile(`^/v1/appStoreVersions/[0-9A-Za-z-]+/alternativeDistributionPackage$`)},
 }
 
@@ -72,6 +74,8 @@ var (
 	ErrNotNotarization = errors.New("asc: version is not a NOTARIZATION review")
 	// ErrNotSole refuses to submit a submission that holds anything but the one version.
 	ErrNotSole = errors.New("asc: submission holds other items")
+	// ErrPaged is returned for a list with more pages, so no caller acts on a partial list.
+	ErrPaged = errors.New("asc: reply has more pages than this client reads")
 )
 
 // Config configures a Client. KeyPath is a PKCS#8 P-256 .p8 file.
@@ -107,6 +111,12 @@ func (e *Error) Error() string {
 	}
 	return fmt.Sprintf("App Store Connect replied %d: %s", e.Status, strings.Join(e.Details, "; "))
 }
+
+// readError is a reply whose body broke off while it was read.
+type readError struct{ err error }
+
+func (e *readError) Error() string { return "asc: reading the reply: " + e.err.Error() }
+func (e *readError) Unwrap() error { return e.err }
 
 // Build is an uploaded build. Number is the build's version, not the app's.
 type Build struct {
@@ -151,9 +161,14 @@ func New(cfg Config) (*Client, error) {
 	if cfg.BaseURL == "" {
 		cfg.BaseURL = defaultBaseURL
 	}
-	if cfg.HTTP == nil {
-		cfg.HTTP = &http.Client{Timeout: 30 * time.Second}
+	// A redirect would resend the bearer token to another host, so a 3xx is
+	// returned as the reply. The caller's client is copied, not changed.
+	h := http.Client{Timeout: 30 * time.Second}
+	if cfg.HTTP != nil {
+		h = *cfg.HTTP
 	}
+	h.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	cfg.HTTP = &h
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
@@ -165,14 +180,15 @@ func New(cfg Config) (*Client, error) {
 }
 
 // IsTransient reports whether a failure is worth retrying on the next pass: a
-// 429, a 5xx, or a network error.
+// 429, a 5xx, a network error, or a reply cut off while it was read.
 func IsTransient(err error) bool {
 	var apiErr *Error
 	var urlErr *url.Error
+	var readErr *readError
 	if errors.As(err, &apiErr) {
 		return apiErr.Status == http.StatusTooManyRequests || apiErr.Status >= 500
 	}
-	return errors.As(err, &urlErr)
+	return errors.As(err, &urlErr) || errors.As(err, &readErr)
 }
 
 // IsForbidden reports a 401 or 403, which means the key's role is wrong or it
@@ -189,7 +205,7 @@ func (c *Client) AppID(ctx context.Context, bundleID string) (string, error) {
 			ID string `json:"id"`
 		} `json:"data"`
 	}
-	query := url.Values{"filter[bundleId]": {bundleID}, "fields[apps]": {"bundleId"}}
+	query := url.Values{"filter[bundleId]": {bundleID}, "fields[apps]": {"bundleId"}, "limit": {pageLimit}}
 	if err := c.do(ctx, http.MethodGet, "/v1/apps", query, nil, &reply); err != nil {
 		return "", err
 	}
@@ -218,6 +234,7 @@ func (c *Client) Builds(ctx context.Context, appID, version string) ([]Build, er
 		"filter[preReleaseVersion.platform]": {platformIOS},
 		"sort":                               {"-uploadedDate"},
 		"fields[builds]":                     {buildFields},
+		"limit":                              {pageLimit},
 	}
 	if err := c.do(ctx, http.MethodGet, "/v1/builds", query, nil, &reply); err != nil {
 		return nil, err
@@ -244,7 +261,13 @@ func (c *Client) Versions(ctx context.Context, appID string) ([]Version, error) 
 	var reply struct {
 		Data []appStoreVersion `json:"data"`
 	}
-	query := url.Values{"filter[platform]": {platformIOS}, "fields[appStoreVersions]": {versionFields}}
+	query := url.Values{
+		"filter[platform]":         {platformIOS},
+		"fields[appStoreVersions]": {versionFields},
+		"include":                  {"build"},
+		"fields[builds]":           {"version"},
+		"limit":                    {pageLimit},
+	}
 	if err := c.do(ctx, http.MethodGet, "/v1/apps/"+appID+"/appStoreVersions", query, nil, &reply); err != nil {
 		return nil, err
 	}
@@ -260,7 +283,11 @@ func (c *Client) Version(ctx context.Context, id string) (Version, error) {
 	var reply struct {
 		Data appStoreVersion `json:"data"`
 	}
-	query := url.Values{"fields[appStoreVersions]": {versionFields}}
+	query := url.Values{
+		"fields[appStoreVersions]": {versionFields},
+		"include":                  {"build"},
+		"fields[builds]":           {"version"},
+	}
 	if err := c.do(ctx, http.MethodGet, "/v1/appStoreVersions/"+id, query, nil, &reply); err != nil {
 		return Version{}, err
 	}
@@ -328,7 +355,7 @@ func (c *Client) Localizations(ctx context.Context, versionID string) ([]Localiz
 			} `json:"attributes"`
 		} `json:"data"`
 	}
-	query := url.Values{"fields[appStoreVersionLocalizations]": {localizationFields}}
+	query := url.Values{"fields[appStoreVersionLocalizations]": {localizationFields}, "limit": {pageLimit}}
 	path := "/v1/appStoreVersions/" + versionID + "/appStoreVersionLocalizations"
 	if err := c.do(ctx, http.MethodGet, path, query, nil, &reply); err != nil {
 		return nil, err
@@ -350,12 +377,43 @@ func (c *Client) SetWhatsNew(ctx context.Context, localizationID, text string) e
 	return c.do(ctx, http.MethodPatch, "/v1/appStoreVersionLocalizations/"+localizationID, nil, body, nil)
 }
 
-// Submissions returns the app's open review submissions.
+// Submissions returns the app's open review submissions, with their items read
+// one submission at a time.
 func (c *Client) Submissions(ctx context.Context, appID string) ([]Submission, error) {
-	return c.reviewSubmissions(ctx, url.Values{
-		"filter[app]":   {appID},
-		"filter[state]": {submissionStateFilter},
-	})
+	var reply struct {
+		Data []struct {
+			ID         string `json:"id"`
+			Attributes struct {
+				State string `json:"state"`
+			} `json:"attributes"`
+		} `json:"data"`
+	}
+	query := url.Values{
+		"filter[app]":               {appID},
+		"filter[state]":             {submissionStateFilter},
+		"fields[reviewSubmissions]": {"state"},
+		"limit":                     {pageLimit},
+	}
+	if err := c.do(ctx, http.MethodGet, "/v1/reviewSubmissions", query, nil, &reply); err != nil {
+		return nil, err
+	}
+	subs := make([]Submission, 0, len(reply.Data))
+	for _, d := range reply.Data {
+		refs, err := c.itemVersions(ctx, d.ID)
+		if err != nil {
+			return nil, err
+		}
+		s := Submission{ID: d.ID, State: d.Attributes.State}
+		for _, ref := range refs {
+			if ref == "" {
+				s.OtherItems++
+			} else {
+				s.VersionIDs = append(s.VersionIDs, ref)
+			}
+		}
+		subs = append(subs, s)
+	}
+	return subs, nil
 }
 
 // CreateSubmission opens an empty iOS review submission.
@@ -403,20 +461,11 @@ func (c *Client) Submit(ctx context.Context, submissionID, versionID string) err
 	if version.ReviewType != reviewTypeNotarization {
 		return ErrNotNotarization
 	}
-	subs, err := c.reviewSubmissions(ctx, url.Values{"filter[id]": {submissionID}})
+	refs, err := c.itemVersions(ctx, submissionID)
 	if err != nil {
 		return err
 	}
-	var found *Submission
-	for i := range subs {
-		if subs[i].ID == submissionID {
-			found = &subs[i]
-		}
-	}
-	if found == nil {
-		return fmt.Errorf("asc: submission %s not found", submissionID)
-	}
-	if len(found.VersionIDs) != 1 || found.VersionIDs[0] != versionID || found.OtherItems != 0 {
+	if len(refs) != 1 || refs[0] != versionID {
 		return ErrNotSole
 	}
 	body := map[string]any{"data": map[string]any{
@@ -428,7 +477,8 @@ func (c *Client) Submit(ctx context.Context, submissionID, versionID string) err
 }
 
 // PackageID returns the alternative distribution package id of a version. ok is
-// false while Apple hasn't generated one (a 404).
+// false while Apple hasn't generated one, a 404 with NOT_FOUND; a wrong version
+// id gets the same reply, so check the id first.
 func (c *Client) PackageID(ctx context.Context, versionID string) (id string, ok bool, err error) {
 	var reply struct {
 		Data *struct {
@@ -438,7 +488,7 @@ func (c *Client) PackageID(ctx context.Context, versionID string) (id string, ok
 	path := "/v1/appStoreVersions/" + versionID + "/alternativeDistributionPackage"
 	if err := c.do(ctx, http.MethodGet, path, nil, nil, &reply); err != nil {
 		var apiErr *Error
-		if errors.As(err, &apiErr) && apiErr.Status == http.StatusNotFound {
+		if errors.As(err, &apiErr) && apiErr.Status == http.StatusNotFound && slices.Contains(apiErr.Codes, "NOT_FOUND") {
 			return "", false, nil
 		}
 		return "", false, err
@@ -449,24 +499,11 @@ func (c *Client) PackageID(ctx context.Context, versionID string) (id string, ok
 	return reply.Data.ID, true, nil
 }
 
-// reviewSubmissions lists submissions with their items.
-func (c *Client) reviewSubmissions(ctx context.Context, filters url.Values) ([]Submission, error) {
+// itemVersions returns, for each item of a submission, the version it names,
+// or "" for an item that names none.
+func (c *Client) itemVersions(ctx context.Context, submissionID string) ([]string, error) {
 	var reply struct {
 		Data []struct {
-			ID         string `json:"id"`
-			Attributes struct {
-				State string `json:"state"`
-			} `json:"attributes"`
-			Relationships struct {
-				Items struct {
-					Data []struct {
-						ID string `json:"id"`
-					} `json:"data"`
-				} `json:"items"`
-			} `json:"relationships"`
-		} `json:"data"`
-		Included []struct {
-			ID            string `json:"id"`
 			Relationships struct {
 				AppStoreVersion struct {
 					Data *struct {
@@ -474,37 +511,26 @@ func (c *Client) reviewSubmissions(ctx context.Context, filters url.Values) ([]S
 					} `json:"data"`
 				} `json:"appStoreVersion"`
 			} `json:"relationships"`
-		} `json:"included"`
+		} `json:"data"`
 	}
-	query := url.Values{"include": {"items"}, "fields[reviewSubmissions]": {submissionFields}, "fields[reviewSubmissionItems]": {submissionItemFields}}
-	for k, v := range filters {
-		query[k] = v
+	query := url.Values{
+		"include":                       {"appStoreVersion"},
+		"fields[reviewSubmissionItems]": {"appStoreVersion"},
+		"fields[appStoreVersions]":      {"versionString"},
+		"limit":                         {itemsPageLimit},
 	}
-	if err := c.do(ctx, http.MethodGet, "/v1/reviewSubmissions", query, nil, &reply); err != nil {
+	if err := c.do(ctx, http.MethodGet, "/v1/reviewSubmissions/"+submissionID+"/items", query, nil, &reply); err != nil {
 		return nil, err
 	}
-	items := make(map[string]string, len(reply.Included))
-	for _, inc := range reply.Included {
-		if inc.Relationships.AppStoreVersion.Data != nil {
-			items[inc.ID] = inc.Relationships.AppStoreVersion.Data.ID
-		} else {
-			items[inc.ID] = ""
-		}
-	}
-	subs := make([]Submission, 0, len(reply.Data))
+	refs := make([]string, 0, len(reply.Data))
 	for _, d := range reply.Data {
-		s := Submission{ID: d.ID, State: d.Attributes.State}
-		for _, ref := range d.Relationships.Items.Data {
-			versionID, known := items[ref.ID]
-			if known && versionID != "" {
-				s.VersionIDs = append(s.VersionIDs, versionID)
-			} else {
-				s.OtherItems++
-			}
+		ref := ""
+		if d.Relationships.AppStoreVersion.Data != nil {
+			ref = d.Relationships.AppStoreVersion.Data.ID
 		}
-		subs = append(subs, s)
+		refs = append(refs, ref)
 	}
-	return subs, nil
+	return refs, nil
 }
 
 // appStoreVersion is the JSON:API resource of a version.
@@ -580,12 +606,24 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 	defer resp.Body.Close()
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return err
+		return &readError{err: err}
 	}
 	if resp.StatusCode/100 != 2 {
 		return newError(resp.StatusCode, data)
 	}
-	if out == nil || len(data) == 0 {
+	if len(data) == 0 {
+		return nil
+	}
+	var page struct {
+		Links struct {
+			Next string `json:"next"`
+		} `json:"links"`
+	}
+	// A reply that isn't JSON has no links; the decode below reports it.
+	if json.Unmarshal(data, &page) == nil && page.Links.Next != "" {
+		return ErrPaged
+	}
+	if out == nil {
 		return nil
 	}
 	return json.Unmarshal(data, out)
