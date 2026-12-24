@@ -41,7 +41,7 @@ and iOS, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[603 supported sites](#supported-sites)**, from big aggregators to small
+- **[604 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -413,7 +413,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 603 supported sites</b></summary>
+<summary><b>Show all 604 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -499,6 +499,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [comic.naver.com](https://comic.naver.com) | Naver Webtoon, Korean, free episodes only | 2026-12-15 |
 | [comicborder.com](https://comicborder.com) | Japanese, Comic Border (GigaViewer) | 2026-12-21 |
 | [comicride.jp](https://comicride.jp) | Japanese, Comic Ride (Comici) | 2026-12-21 |
+| [comik.to](https://comik.to) | multilingual, same site as xcomic.me | 2026-12-24 |
 | [comics.comici.jp](https://comics.comici.jp) | Japanese (Comici), portal | 2026-12-21 |
 | [comics.manga-bang.com](https://comics.manga-bang.com) | Japanese (Comici), locked chapters skipped | 2026-12-21 |
 | [comirela.com](https://comirela.com) | Japanese (Comici) | 2026-12-21 |
@@ -1002,7 +1003,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [ww8.read7deadlysins.com](https://ww8.read7deadlysins.com) | English | 2026-12-21 |
 | [ww9.readfairytail.com](https://ww9.readfairytail.com) | English | 2026-12-21 |
 | [www2.gachiakutas.com](https://www2.gachiakutas.com) | English, single series | 2026-12-15 |
-| [xcomic.me](https://xcomic.me) | multilingual, one source per language | 2026-12-15 |
+| [xcomic.me](https://xcomic.me) | multilingual, a title link takes its longest source in the language (--scanlator picks another) | 2026-12-24 |
 | [xn--l3c0azab5a2gta.com](https://www.xn--l3c0azab5a2gta.com) | Thai | 2026-12-21 |
 | [xsano-manga.com](https://www.xsano-manga.com) | Arabic | 2026-12-07 |
 | [yakshacomics.com](https://yakshacomics.com) | English | 2026-12-21 |

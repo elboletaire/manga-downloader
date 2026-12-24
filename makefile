@@ -512,6 +512,7 @@ grabber: \
 	grabber/comicwalker \
 	grabber/comicyours \
 	grabber/comiczenon \
+	grabber/comik \
 	grabber/comirela \
 	grabber/comix \
 	grabber/covendasbruxonas \
@@ -1403,6 +1404,11 @@ grabber/siikomik:
 grabber/xcomic:
 	go run . https://xcomic.me/source/m7jej8 150
 	go run . https://xcomic.me/chapter/blrd367
+	go run . https://xcomic.me/title/doelw 377
+
+grabber/comik:
+	go run . https://comik.to/title/doelw 377
+	go run . https://comik.to/chapter/oonmyyy
 
 # sites needing a real browser: not part of the `grabber` target since they
 # open a Chrome window and may require solving an interactive challenge
