@@ -313,15 +313,24 @@ func TestJWT(t *testing.T) {
 
 func TestSignatureRawPadding(t *testing.T) {
 	_, key := writeKey(t)
-	// Each half of the signature is a 32-byte field, and a half with a leading zero
-	// is the case padding exists for; 512 signatures make one likely.
-	for range 512 {
+	// Each half is a 32-byte field: sign until both have needed a leading zero.
+	var r, s bool
+	for range 20000 {
 		token, err := signJWT(key, "KEYID123", "issuer-1", fixedNow)
 		if err != nil {
 			t.Fatal(err)
 		}
 		verifyToken(t, token, &key.PublicKey)
+		sig, err := base64.RawURLEncoding.DecodeString(token[strings.LastIndex(token, ".")+1:])
+		if err != nil || len(sig) != 64 {
+			t.Fatalf("signature of %d bytes, %v", len(sig), err)
+		}
+		r, s = r || sig[0] == 0, s || sig[32] == 0
+		if r && s {
+			return
+		}
 	}
+	t.Fatal("no signature needed padding")
 }
 
 func TestTokenRenewal(t *testing.T) {

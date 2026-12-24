@@ -161,8 +161,8 @@ func New(cfg Config) (*Client, error) {
 	if cfg.BaseURL == "" {
 		cfg.BaseURL = defaultBaseURL
 	}
-	// A redirect would resend the bearer token to another host, so a 3xx is
-	// returned as the reply. The caller's client is copied, not changed.
+	// A 307 or 308 would resend the method, body and token to a path the allowlist
+	// never checked, so a 3xx is returned as the reply. The caller's client is copied.
 	h := http.Client{Timeout: 30 * time.Second}
 	if cfg.HTTP != nil {
 		h = *cfg.HTTP
