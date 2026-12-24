@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-24",
-  "takenAt": "2026-12-24T18:41:26.714Z",
+  "takenAt": "2026-12-24T19:39:30.371Z",
   "repo": {
     "stars": 1021,
     "forks": 94,
@@ -10,7 +10,7 @@
   },
   "docker": {
     "image": "elboletaire/manga-downloader",
-    "pulls": 65722
+    "pulls": 65725
   },
   "releases": [
     {
@@ -20,7 +20,7 @@
       "assets": [
         {
           "name": "manga-downloader-android-v30.0.1-arm64.apk",
-          "downloads": 97
+          "downloads": 101
         },
         {
           "name": "manga-downloader-android-v30.0.1-certificate.txt",
@@ -32,7 +32,7 @@
         },
         {
           "name": "manga-downloader-gui-v30.0.1-darwin-universal.dmg",
-          "downloads": 25
+          "downloads": 27
         },
         {
           "name": "manga-downloader-gui-v30.0.1-darwin-universal.zip",
@@ -48,23 +48,23 @@
         },
         {
           "name": "manga-downloader-gui-v30.0.1-SHA256SUMS.txt",
-          "downloads": 24
+          "downloads": 26
         },
         {
           "name": "manga-downloader-gui-v30.0.1-windows-amd64-installer.exe",
-          "downloads": 95
+          "downloads": 101
         },
         {
           "name": "manga-downloader-gui-v30.0.1-windows-amd64.zip",
-          "downloads": 27
+          "downloads": 28
         },
         {
           "name": "manga-downloader-gui-v30.0.1-windows-arm64-installer.exe",
-          "downloads": 6
+          "downloads": 7
         },
         {
           "name": "manga-downloader-gui-v30.0.1-windows-arm64.zip",
-          "downloads": 14
+          "downloads": 15
         },
         {
           "name": "manga-downloader-ios-v30.0.1.ipa",
