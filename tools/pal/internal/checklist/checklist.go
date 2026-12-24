@@ -1,6 +1,7 @@
 // Package checklist reads and edits the "Release vX.Y.Z: manual steps" issues
 // that release-checklist.yaml opens and the AltStore PAL workflow ticks. Only
-// the lines it owns change, so other sections of the body stay byte for byte.
+// the PAL section changes, and only its own lines, so the rest of the body
+// stays byte for byte.
 package checklist
 
 import (
@@ -13,13 +14,26 @@ import (
 // Author is the login of the bot that opens the checklists.
 const Author = "github-actions[bot]"
 
-const sectionHeading = "## AltStore PAL"
+// The boxes of the PAL section, by the name of their pal:<name> marker.
+const (
+	BoxUpload  = "upload"
+	BoxSubmit  = "submit"
+	BoxAttach  = "attach"
+	BoxWebsite = "website"
+)
+
+const (
+	sectionHeading = "## AltStore PAL"
+	statusMark     = "<!-- pal:status -->"
+)
 
 var (
-	titleRe    = regexp.MustCompile(`^Release (v[0-9]+\.[0-9]+\.[0-9]+): manual steps$`)
-	boxRe      = regexp.MustCompile(`^\s*- \[([ xX])\] .*<!-- pal:([a-z]+) -->`)
-	stateRe    = regexp.MustCompile(`^<!-- pal-state: (.*) -->$`)
-	statusMark = "<!-- pal:status -->"
+	boxNames = []string{BoxUpload, BoxSubmit, BoxAttach, BoxWebsite}
+	titleRe  = regexp.MustCompile(`^Release (v[0-9]+\.[0-9]+\.[0-9]+): manual steps$`)
+	boxRe    = regexp.MustCompile(`^\s*- \[([ xX])\] .*<!-- pal:([a-z]+) -->`)
+	stateRe  = regexp.MustCompile(`^<!-- pal-state: (.*) -->$`)
+	// the status and state lines are rewritten, so these sanitise the text
+	statusTextRepl = strings.NewReplacer("\r", " ", "\n", " ", "<!--", "", "-->", "")
 )
 
 // State is what the workflow keeps in the body's pal-state line.
@@ -36,30 +50,49 @@ type Issue struct {
 	Open   bool
 }
 
-// Parse returns the boxes by name (true when ticked) and the state. ok is false
-// without a valid pal-state line, which is how the old wording (no state) reads:
-// the caller must not edit such a body.
+// Parse reads the PAL section: its boxes by name (true when ticked) and its
+// state. ok is false unless each box, the status line and the state line
+// appear exactly once in it, so a body from the old wording is never edited.
 func Parse(body string) (boxes map[string]bool, st State, ok bool) {
 	boxes = map[string]bool{}
-	for _, line := range strings.Split(body, "\n") {
-		if m := boxRe.FindStringSubmatch(line); m != nil {
+	lines := strings.Split(body, "\n")
+	start, end, found := sectionRange(lines)
+	if !found {
+		return boxes, State{}, false
+	}
+	counts := map[string]int{}
+	statuses, states := 0, 0
+	stateRaw := ""
+	for _, line := range lines[start:end] {
+		content := strings.TrimSuffix(line, "\r")
+		if m := boxRe.FindStringSubmatch(content); m != nil {
 			boxes[m[2]] = m[1] != " "
-			continue
-		}
-		if m := stateRe.FindStringSubmatch(line); m != nil {
-			if json.Unmarshal([]byte(m[1]), &st) != nil {
-				return boxes, State{}, false
-			}
-			ok = true
+			counts[m[2]]++
+		} else if isStatus(content) {
+			statuses++
+		} else if m := stateRe.FindStringSubmatch(content); m != nil {
+			states++
+			stateRaw = m[1]
 		}
 	}
-	return boxes, st, ok
+	for _, name := range boxNames {
+		if counts[name] != 1 {
+			return boxes, State{}, false
+		}
+	}
+	if statuses != 1 || states != 1 || json.Unmarshal([]byte(stateRaw), &st) != nil {
+		return boxes, State{}, false
+	}
+	return boxes, st, true
 }
 
-// Tick ticks the box named by its pal:<box> marker, and returns body unchanged
-// when it is already ticked or missing.
+// Tick ticks the box named by its pal:<box> marker. It returns body unchanged
+// when the box is already ticked, missing, or Parse doesn't accept body.
 func Tick(body, box string) string {
-	return mapLines(body, func(line string) string {
+	if !accepted(body) {
+		return body
+	}
+	return mapSection(body, func(line string) string {
 		m := boxRe.FindStringSubmatch(line)
 		if m == nil || m[2] != box || m[1] != " " {
 			return line
@@ -68,21 +101,30 @@ func Tick(body, box string) string {
 	})
 }
 
-// SetStatus rewrites the "Status:" line, keeping its marker.
+// SetStatus rewrites the "Status:" line, keeping its marker. It leaves body
+// unchanged when Parse doesn't accept it.
 func SetStatus(body, text string) string {
-	return mapLines(body, func(line string) string {
-		if !strings.HasPrefix(line, "Status: ") || !strings.HasSuffix(line, statusMark) {
+	if !accepted(body) {
+		return body
+	}
+	text = statusTextRepl.Replace(text)
+	return mapSection(body, func(line string) string {
+		if !isStatus(line) {
 			return line
 		}
 		return "Status: " + text + " " + statusMark
 	})
 }
 
-// SetState rewrites the pal-state line. A body without one is returned unchanged.
+// SetState rewrites the pal-state line. It leaves body unchanged when Parse
+// doesn't accept it.
 func SetState(body string, st State) string {
+	if !accepted(body) {
+		return body
+	}
 	// State holds only strings and slices, so Marshal can't fail
 	raw, _ := json.Marshal(st)
-	return mapLines(body, func(line string) string {
+	return mapSection(body, func(line string) string {
 		if !stateRe.MatchString(line) {
 			return line
 		}
@@ -95,14 +137,56 @@ func AllTicked(body string) bool {
 	return !strings.Contains(body, "- [ ]")
 }
 
-// hasSection reports whether body has the PAL section's heading.
-func hasSection(body string) bool {
-	for _, line := range strings.Split(body, "\n") {
-		if strings.TrimRight(line, " \r") == sectionHeading {
-			return true
+func accepted(body string) bool {
+	_, _, ok := Parse(body)
+	return ok
+}
+
+func isStatus(content string) bool {
+	return strings.HasPrefix(content, "Status: ") && strings.HasSuffix(content, statusMark)
+}
+
+// sectionRange returns the lines [start, end) of the PAL section: from its
+// heading to the next "## " heading, or the end of the body.
+func sectionRange(lines []string) (start, end int, found bool) {
+	start = -1
+	for i, line := range lines {
+		if strings.TrimSuffix(line, "\r") == sectionHeading {
+			start = i
+			break
 		}
 	}
-	return false
+	if start < 0 {
+		return 0, 0, false
+	}
+	end = len(lines)
+	for j := start + 1; j < len(lines); j++ {
+		if strings.HasPrefix(lines[j], "## ") {
+			end = j
+			break
+		}
+	}
+	return start, end, true
+}
+
+// mapSection applies f to the lines of the PAL section only.
+func mapSection(body string, f func(string) string) string {
+	lines := strings.Split(body, "\n")
+	start, end, found := sectionRange(lines)
+	if !found {
+		return body
+	}
+	for i := start; i < end; i++ {
+		lines[i] = mapCRLF(lines[i], f)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// mapCRLF applies f to a line without its CR, and puts the CR back, so a body
+// that GitHub's web form returned with CRLF keeps its bytes.
+func mapCRLF(line string, f func(string) string) string {
+	content := strings.TrimSuffix(line, "\r")
+	return f(content) + line[len(content):]
 }
 
 // tagOf returns the release tag of a checklist title, or "" for any other title.
@@ -111,16 +195,6 @@ func tagOf(title string) string {
 		return m[1]
 	}
 	return ""
-}
-
-// mapLines applies f to every line. Split and Join on "\n" are exact inverses,
-// so the lines f leaves alone keep their bytes.
-func mapLines(body string, f func(string) string) string {
-	lines := strings.Split(body, "\n")
-	for i, line := range lines {
-		lines[i] = f(line)
-	}
-	return strings.Join(lines, "\n")
 }
 
 // parseVersion reads vX.Y.Z into its three numbers.

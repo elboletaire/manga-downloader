@@ -7,7 +7,7 @@ import (
 
 const palSection = `## AltStore PAL
 
-The ` + "`AltStore PAL`" + ` workflow does these by itself, and nothing in the release waits for them. You only act when a comment here asks you to.
+The ` + "`AltStore PAL`" + ` workflow does these by itself, and nothing in the release waits for them. What each step does, and how to do one by hand, is in the [checklist](https://example.com/SKILL.md#checklist-b-each-release). You only act when a comment here asks you to.
 
 - [ ] Store build uploaded to App Store Connect <!-- pal:upload -->
 - [ ] Submitted to Apple for notarization <!-- pal:submit -->
@@ -50,6 +50,33 @@ func TestParseSection(t *testing.T) {
 	}
 }
 
+func TestParseRefusesAnIncompleteSection(t *testing.T) {
+	cases := map[string]string{
+		"renamed heading":   strings.Replace(palSection, "## AltStore PAL", "## AltStore", 1),
+		"no status line":    strings.Replace(palSection, "<!-- pal:status -->", "", 1),
+		"two status lines":  palSection + "\nStatus: again <!-- pal:status -->",
+		"no state line":     strings.Replace(palSection, "<!-- pal-state: {} -->", "", 1),
+		"broken state":      strings.Replace(palSection, "{}", "{", 1),
+		"box twice":         palSection + "\n- [ ] Again <!-- pal:upload -->",
+		"box marker absent": strings.Replace(palSection, "<!-- pal:attach -->", "", 1),
+	}
+	for name, section := range cases {
+		if _, _, ok := Parse(wrap(section)); ok {
+			t.Errorf("%s: Parse ok = true, want false", name)
+		}
+	}
+}
+
+func TestEditsStayInsideTheSection(t *testing.T) {
+	// a box with the same marker outside the section must not be ticked
+	body := strings.Replace(wrap(palSection), "- [ ] Sign it", "- [ ] Sign it <!-- pal:upload -->", 1)
+	got := Tick(body, "upload")
+	want := strings.Replace(body, "- [ ] Store build", "- [x] Store build", 1)
+	if got != want {
+		t.Errorf("Tick changed a line outside the section:\n%s", got)
+	}
+}
+
 func TestTickChangesOnlyItsLine(t *testing.T) {
 	body := wrap(palSection)
 	got := Tick(body, "upload")
@@ -74,7 +101,7 @@ func TestAllTicked(t *testing.T) {
 	if AllTicked(body) {
 		t.Fatal("AllTicked = true with unticked boxes")
 	}
-	for _, box := range []string{"upload", "submit", "attach", "website"} {
+	for _, box := range []string{BoxUpload, BoxSubmit, BoxAttach, BoxWebsite} {
 		body = Tick(body, box)
 	}
 	// the "Sign it" box above the section is unticked too
@@ -100,6 +127,25 @@ func TestSetStatusKeepsTheRest(t *testing.T) {
 	}
 }
 
+func TestSetStatusSanitisesTheText(t *testing.T) {
+	got := SetStatus(wrap(palSection), "line one\nline <!-- two --> end")
+	var status string
+	for _, line := range strings.Split(got, "\n") {
+		if strings.HasPrefix(line, "Status: ") {
+			status = line
+		}
+	}
+	if strings.Count(status, "<!--") != 1 || strings.Count(status, "-->") != 1 {
+		t.Errorf("status line keeps comment markers in its text: %q", status)
+	}
+	if !strings.HasPrefix(status, "Status: line one line  two  end ") || !strings.HasSuffix(status, statusMark) {
+		t.Errorf("status line = %q", status)
+	}
+	if _, _, ok := Parse(got); !ok {
+		t.Error("the sanitised status made the section unparsable")
+	}
+}
+
 func TestSetStateRoundTrip(t *testing.T) {
 	body := wrap(palSection)
 	st := State{Hold: "rejected", Notified: []string{"rejected:1.2.3"}}
@@ -112,6 +158,28 @@ func TestSetStateRoundTrip(t *testing.T) {
 	_, back, ok := Parse(got)
 	if !ok || back.Hold != st.Hold || len(back.Notified) != 1 || back.Notified[0] != st.Notified[0] {
 		t.Errorf("Parse after SetState = %+v, %v", back, ok)
+	}
+}
+
+// Every edit of a CRLF body gives the CRLF body of the LF edit.
+func TestCRLFBodies(t *testing.T) {
+	lf := wrap(palSection)
+	crlf := strings.ReplaceAll(lf, "\n", "\r\n")
+	toCRLF := func(s string) string { return strings.ReplaceAll(s, "\n", "\r\n") }
+
+	boxes, _, ok := Parse(crlf)
+	if !ok || len(boxes) != 4 {
+		t.Fatalf("Parse of a CRLF body: ok = %v, boxes = %v", ok, boxes)
+	}
+	if got, want := Tick(crlf, BoxUpload), toCRLF(Tick(lf, BoxUpload)); got != want {
+		t.Errorf("Tick on CRLF:\n%q\nwant\n%q", got, want)
+	}
+	if got, want := SetStatus(crlf, "with Apple"), toCRLF(SetStatus(lf, "with Apple")); got != want {
+		t.Errorf("SetStatus on CRLF:\n%q\nwant\n%q", got, want)
+	}
+	st := State{Hold: "x"}
+	if got, want := SetState(crlf, st), toCRLF(SetState(lf, st)); got != want {
+		t.Errorf("SetState on CRLF:\n%q\nwant\n%q", got, want)
 	}
 }
 

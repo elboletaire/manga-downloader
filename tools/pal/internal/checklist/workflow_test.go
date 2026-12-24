@@ -8,19 +8,15 @@ import (
 )
 
 // The section release-checklist.yaml writes must be the one Parse reads, so
-// this test reads the workflow's heredoc and parses it.
+// these tests read the workflow's heredoc and parse it.
 func TestChecklistWorkflowWritesParsableSection(t *testing.T) {
-	raw, err := os.ReadFile("../../../../.github/workflows/release-checklist.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	section := heredoc(t, string(raw), "altstore_pal() {")
+	section := workflowSection(t)
 
 	boxes, st, ok := Parse(section)
 	if !ok {
 		t.Fatalf("Parse of the workflow's section: ok = false\n%s", section)
 	}
-	want := map[string]bool{"upload": false, "submit": false, "attach": false, "website": false}
+	want := map[string]bool{BoxUpload: false, BoxSubmit: false, BoxAttach: false, BoxWebsite: false}
 	if !maps.Equal(boxes, want) {
 		t.Errorf("boxes = %v, want four unticked boxes %v", boxes, want)
 	}
@@ -30,6 +26,36 @@ func TestChecklistWorkflowWritesParsableSection(t *testing.T) {
 	if !strings.Contains(section, "altstore-pal/SKILL.md") {
 		t.Error("the section lost its link to the skill")
 	}
+}
+
+// A change to the heading, the status line or a marker must fail the drift
+// check, which it does because Parse then refuses the section.
+func TestChecklistDriftIsCaught(t *testing.T) {
+	section := workflowSection(t)
+	changes := map[string]string{
+		"heading":       strings.Replace(section, sectionHeading, "## AltStore", 1),
+		"status line":   strings.Replace(section, "Status: ", "State: ", 1),
+		"status marker": strings.Replace(section, statusMark, "<!-- pal:state -->", 1),
+		"box marker":    strings.Replace(section, "<!-- pal:"+BoxAttach+" -->", "<!-- pal:attached -->", 1),
+	}
+	for name, changed := range changes {
+		if changed == section {
+			t.Fatalf("%s: the test changed nothing", name)
+		}
+		if _, _, ok := Parse(changed); ok {
+			t.Errorf("Parse accepts a section with a changed %s", name)
+		}
+	}
+}
+
+// workflowSection returns the PAL section that altstore_pal() writes.
+func workflowSection(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile("../../../../.github/workflows/release-checklist.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return heredoc(t, string(raw), "altstore_pal() {")
 }
 
 // heredoc returns the 'EOF' heredoc that follows the header line, with the

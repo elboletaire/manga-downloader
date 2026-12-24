@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strings"
 )
 
 // ErrDryRun is returned for every request a dry run refuses: all but GET.
@@ -37,8 +38,8 @@ type apiIssue struct {
 	} `json:"user"`
 }
 
-// Pending returns the newest open checklist that has the PAL section, or nil.
-// It doesn't check the pal-state line: the caller must, with Parse's ok.
+// Pending returns the newest open checklist whose PAL section Parse accepts,
+// or nil. A body from the old wording is skipped, never edited.
 func (g *GitHub) Pending(ctx context.Context) (*Issue, error) {
 	issues, err := g.checklists(ctx, "open")
 	if err != nil {
@@ -47,7 +48,7 @@ func (g *GitHub) Pending(ctx context.Context) (*Issue, error) {
 	var best *Issue
 	for i := range issues {
 		iss := issues[i]
-		if !iss.Open || !hasSection(iss.Body) {
+		if !iss.Open || !accepted(iss.Body) {
 			continue
 		}
 		if best == nil || newer(iss.Tag, best.Tag) {
@@ -71,9 +72,27 @@ func (g *GitHub) ForTag(ctx context.Context, tag string) (*Issue, error) {
 	return nil, nil
 }
 
-// SaveBody replaces the body of issue n.
-func (g *GitHub) SaveBody(ctx context.Context, n int, body string) error {
-	_, err := g.request(ctx, http.MethodPatch, g.issueURL(n, ""), map[string]string{"body": body}, nil)
+// Issue reads issue n afresh, so an edit starts from the body GitHub has now.
+func (g *GitHub) Issue(ctx context.Context, n int) (*Issue, error) {
+	var a apiIssue
+	if _, err := g.request(ctx, http.MethodGet, g.issueURL(n, ""), nil, &a); err != nil {
+		return nil, err
+	}
+	return &Issue{Number: a.Number, Tag: tagOf(a.Title), Body: a.Body, Open: a.State == "open"}, nil
+}
+
+// Edit applies edit to the body of issue n and saves it, but only when the
+// edit changes it.
+func (g *GitHub) Edit(ctx context.Context, n int, edit func(string) string) error {
+	iss, err := g.Issue(ctx, n)
+	if err != nil {
+		return err
+	}
+	body := edit(iss.Body)
+	if body == iss.Body {
+		return nil
+	}
+	_, err = g.request(ctx, http.MethodPatch, g.issueURL(n, ""), map[string]string{"body": body}, nil)
 	return err
 }
 
@@ -139,6 +158,10 @@ func (g *GitHub) checklists(ctx context.Context, state string) ([]Issue, error) 
 			out = append(out, Issue{Number: a.Number, Tag: tag, Body: a.Body, Open: a.State == "open"})
 		}
 		next = nextLink(header.Get("Link"))
+		// the token goes to the next page, so it never leaves the API
+		if next != "" && !strings.HasPrefix(next, g.BaseURL+"/") {
+			return nil, fmt.Errorf("GET issues: next page %s is outside the API", next)
+		}
 	}
 	return out, nil
 }
