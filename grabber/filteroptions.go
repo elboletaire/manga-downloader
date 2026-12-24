@@ -121,6 +121,16 @@ type Refilterable interface {
 	Refilterable()
 }
 
+// SourceKeeper is for sites that pick one of a title's sources themselves
+// (xcomic's title links). A library hands back the source its first update
+// took, so a later update never moves to another one on its own.
+type SourceKeeper interface {
+	// KeepSource names the source an earlier update took, before anything is fetched
+	KeepSource(source string)
+	// Source is the source the last listing came from, as a value --scanlator takes
+	Source() string
+}
+
 // uniqueValues drops the empty and repeated values, keeping the first
 // occurrence of each in its place
 func uniqueValues(values []string) []string {

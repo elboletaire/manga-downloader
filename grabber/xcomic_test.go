@@ -161,11 +161,13 @@ func TestXcomicSources(t *testing.T) {
 	}
 }
 
-// xcomicTitlePick picks the source of the title fixture under settings
-func xcomicTitlePick(t *testing.T, body string, settings Settings) (*xcomicSource, []xcomicSource, error) {
+// xcomicTitlePick picks the source of the title fixture under settings, a library
+// having kept the source kept when it's not empty
+func xcomicTitlePick(t *testing.T, body string, settings Settings, kept string) (xcomicChoice, error) {
 	t.Helper()
 	x := NewXcomicTitle(&Grabber{URL: "https://xcomic.me/title/doelw", Settings: &settings})
 	x.body = body
+	x.KeepSource(kept)
 
 	return x.pick()
 }
@@ -188,13 +190,13 @@ func TestXcomicTitlePick(t *testing.T) {
 		{"id", Settings{Language: "id"}, "fff666"},
 	}
 	for _, c := range cases {
-		picked, _, err := xcomicTitlePick(t, body, c.settings)
+		choice, err := xcomicTitlePick(t, body, c.settings, "")
 		if err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
 		}
-		if picked.token != c.wantToken {
-			t.Errorf("%s: picked %q, want %q", c.name, picked.token, c.wantToken)
+		if choice.source.token != c.wantToken {
+			t.Errorf("%s: picked %q, want %q", c.name, choice.source.token, c.wantToken)
 		}
 	}
 
@@ -211,7 +213,7 @@ func TestXcomicTitlePick(t *testing.T) {
 		{"group of another language", Settings{Language: "pt-br", Scanlator: "Beta Team"}, "scanlator", []string{"Gamma"}},
 	}
 	for _, c := range misses {
-		_, _, err := xcomicTitlePick(t, body, c.settings)
+		_, err := xcomicTitlePick(t, body, c.settings, "")
 		var unavailable *UnavailableFilterError
 		if !errors.As(err, &unavailable) {
 			t.Errorf("%s: error %v, want an UnavailableFilterError", c.name, err)
@@ -224,12 +226,12 @@ func TestXcomicTitlePick(t *testing.T) {
 
 	// a title without English takes its longest source in the language of that one
 	noEnglish := strings.ReplaceAll(body, `0,"en"`, `0,"de"`)
-	picked, _, err := xcomicTitlePick(t, noEnglish, Settings{})
+	choice, err := xcomicTitlePick(t, noEnglish, Settings{}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if picked.token != "eee555" {
-		t.Errorf("without English picked %q, want eee555", picked.token)
+	if choice.source.token != "eee555" {
+		t.Errorf("without English picked %q, want eee555", choice.source.token)
 	}
 }
 
@@ -288,14 +290,14 @@ func (f *xcomicFixtures) RoundTrip(req *nethttp.Request) (*nethttp.Response, err
 }
 
 // xcomicTitleFetch runs a title link through Test, FetchTitle and FetchChapters
-// against the recorded listing of source bbb222 (or ccc333) and the title fixture
-func xcomicTitleFetch(t *testing.T, scanlator string) (*XcomicTitle, Filterables, map[string]int) {
+// against the recorded listing of every source the tests pick, and the title fixture
+func xcomicTitleFetch(t *testing.T, settings Settings, kept string) (*XcomicTitle, Filterables, map[string]int) {
 	t.Helper()
 	const origin = "https://xcomic.me"
 	fixtures := &xcomicFixtures{t: t, bodies: map[string]string{
 		origin + "/title/doelw": xcomicTitleFixture(t),
 	}, hits: map[string]int{}}
-	for _, source := range []string{"bbb222", "ccc333"} {
+	for _, source := range []string{"aaa111", "bbb222", "ccc333"} {
 		for page := 1; page <= 3; page++ {
 			body, err := os.ReadFile(fmt.Sprintf("testdata/linked/xcomic/source_page%d.html", page))
 			if err != nil {
@@ -312,7 +314,8 @@ func xcomicTitleFetch(t *testing.T, scanlator string) (*XcomicTitle, Filterables
 	mhttp.SetRoundTripper(fixtures)
 	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
 
-	x := NewXcomicTitle(&Grabber{URL: origin + "/title/doelw", Settings: &Settings{Scanlator: scanlator}})
+	x := NewXcomicTitle(&Grabber{URL: origin + "/title/doelw", Settings: &settings})
+	x.KeepSource(kept)
 	if ok, err := x.Test(); !ok || err != nil {
 		t.Fatalf("Test() = %v, %v", ok, err)
 	}
@@ -328,7 +331,7 @@ func xcomicTitleFetch(t *testing.T, scanlator string) (*XcomicTitle, Filterables
 }
 
 func TestXcomicTitleFetch(t *testing.T) {
-	x, chapters, hits := xcomicTitleFetch(t, "")
+	x, chapters, hits := xcomicTitleFetch(t, Settings{}, "")
 	if n := hits["https://xcomic.me/title/doelw"]; n != 1 {
 		t.Errorf("the title page was requested %d times, want 1", n)
 	}
@@ -345,7 +348,7 @@ func TestXcomicTitleFetch(t *testing.T) {
 	}
 
 	// a source with no group lists its chapters without one
-	_, chapters, _ = xcomicTitleFetch(t, "#ccc333")
+	_, chapters, _ = xcomicTitleFetch(t, Settings{Scanlator: "#ccc333"}, "")
 	for _, c := range chapters {
 		if groups := GroupsOf(c); len(groups) != 0 {
 			t.Errorf("chapter %s groups = %v, want none", c.(*XcomicChapter).ID, groups)
@@ -354,7 +357,7 @@ func TestXcomicTitleFetch(t *testing.T) {
 }
 
 func TestXcomicTitleFetchChapter(t *testing.T) {
-	_, chapters, _ := xcomicTitleFetch(t, "")
+	_, chapters, _ := xcomicTitleFetch(t, Settings{}, "")
 	var listed Filterable
 	for _, c := range chapters {
 		if c.(*XcomicChapter).ID == "blrd367" {
@@ -565,3 +568,56 @@ func TestXcomicLinkRoundTrip(t *testing.T) {
 		{link: origin + "/source/m7jej8", wantID: ""},
 	})
 }
+
+// TestXcomicTitleKeepsSource picks with a kept source: it's taken again whatever
+// the other sources' lengths, and a missing one is an error unless a scanlator is set
+func TestXcomicTitleKeepsSource(t *testing.T) {
+	body := xcomicTitleFixture(t)
+	cases := []struct {
+		name     string
+		kept     string
+		settings Settings
+		want     string
+	}{
+		{"kept source over the longer one", "#aaa111", Settings{}, "aaa111"},
+		{"kept source in a group", "#ddd444", Settings{Scanlator: "Alpha Scans"}, "ddd444"},
+		{"kept source outside the scanlator", "#aaa111", Settings{Scanlator: "Beta Team"}, "bbb222"},
+		{"all moves on from a missing source", "#zzz999", Settings{Scanlator: "all"}, "bbb222"},
+		{"kept source in another language", "#eee555", Settings{}, "eee555"},
+	}
+	for _, c := range cases {
+		choice, err := xcomicTitlePick(t, body, c.settings, c.kept)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		if choice.source.token != c.want {
+			t.Errorf("%s: picked %q, want %q", c.name, choice.source.token, c.want)
+		}
+	}
+
+	// a kept source gone from the page, with no scanlator, names the options
+	_, err := xcomicTitlePick(t, body, Settings{}, "#zzz999")
+	if err == nil || !strings.Contains(err.Error(), "#zzz999") || !strings.Contains(err.Error(), "Beta Team") {
+		t.Errorf("missing kept source: error %v, want one naming #zzz999 and the options", err)
+	}
+}
+
+// TestXcomicTitleSourceAfterListing checks the source a listing took is what
+// Source reports, and that the kept one is listed again
+func TestXcomicTitleSourceAfterListing(t *testing.T) {
+	x, _, _ := xcomicTitleFetch(t, Settings{}, "")
+	if got := x.Source(); got != "#bbb222" {
+		t.Errorf("Source() = %q, want #bbb222", got)
+	}
+
+	x, _, _ = xcomicTitleFetch(t, Settings{}, "#aaa111")
+	if got := x.Source(); got != "#aaa111" {
+		t.Errorf("kept Source() = %q, want #aaa111", got)
+	}
+	if got := x.ScanlatorOptions().Current; got != "Alpha Scans" {
+		t.Errorf("kept Current = %q, want Alpha Scans", got)
+	}
+}
+
+var _ SourceKeeper = (*XcomicTitle)(nil)

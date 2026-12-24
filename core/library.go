@@ -33,6 +33,9 @@ type LibraryEntry struct {
 	// Folder is the series folder pinned at its first open, used when usable (see
 	// Series.Folder). Empty for none.
 	Folder string
+	// Source is the source pinned at the first update, for a grabber.SourceKeeper.
+	// Empty for none.
+	Source string
 	// Chapters limits the entry to these chapter numbers, nil for every chapter
 	Chapters []ranges.Range
 }
@@ -49,7 +52,9 @@ type SeriesPlan struct {
 // (the pin when there is one), SiteTitle the site's, Folder the folder in use.
 type SeriesResult struct {
 	URL, Title, SiteTitle, Dir, Folder string
-	Chapters                           int
+	// Source is the source the listing came from, for a grabber.SourceKeeper ("" for none)
+	Source   string
+	Chapters int
 	// Latest is the highest chapter number the listing has (0 for none), LastSaved
 	// the name of the newest file saved in this run ("" when it saved none)
 	Latest    float64
@@ -144,10 +149,17 @@ func UpdateSeries(ctx context.Context, e LibraryEntry, i, n int, ev LibraryEvent
 		return r
 	}
 	r.Warnings = errs
+	keeper, keeps := site.(grabber.SourceKeeper)
+	if keeps && e.Source != "" {
+		keeper.KeepSource(e.Source)
+	}
 	series, err := Open(site, &settings)
 	if err != nil {
 		r.Err = err
 		return r
+	}
+	if keeps {
+		r.Source = keeper.Source()
 	}
 	// a usable pinned title names the files and folder; the site's one is kept aside
 	series.folder = e.Folder

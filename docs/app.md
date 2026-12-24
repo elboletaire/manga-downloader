@@ -410,8 +410,9 @@ file exists.
   folder, its chapter count and the result of its last run. Each save merges what
   is on disk first, so the app and a command-line run can share it. Deleting it is
   safe, and the next update rebuilds it, but it forgets the names: a series the site
-  has since renamed then takes the new name and downloads into a new folder. The
-  [command line guide](cli.md#library) has the details.
+  has since renamed then takes the new name and downloads into a new folder. For a
+  title link of xcomic.me or comik.to it also keeps the source the first update took.
+  The [command line guide](cli.md#library) has the details.
 
 ## Mobile app (iOS and Android)
 

@@ -174,6 +174,11 @@ Deleting it is safe, but forgets those names: a series the site has renamed then
 takes the new name and downloads its chapters again, into a new folder. Editing
 an entry's URL forgets that series' name in the same way. The URL is compared as
 written, with its spaces trimmed, so another spelling of it is another series.
+
+A title link of xcomic.me or comik.to loads one of the title's sources, and the
+cache also keeps the source the first update took, so a later update stays on it
+even when another source grows longer. A `scanlator:` in the entry chooses among the
+title's sources, and when the kept one left the site the series fails until one is set.
 Changing the language, on the entry, in `defaults:` or with a typed `--language`,
 makes the series use that language's own kept name. The other language's name
 stays in the cache until its URL leaves the file.

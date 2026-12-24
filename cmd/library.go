@@ -212,7 +212,7 @@ func newLibraryReport(resolved []library.Resolved, cache *libraryCache) *library
 		entry := core.LibraryEntry{URL: res.Entry.URL, Settings: res.Settings, Chapters: res.Chapters}
 		if cache != nil {
 			if c, ok := cache.Get(entry.URL, res.Settings.Language); ok {
-				entry.Title, entry.Folder = c.Title, c.Folder
+				entry.Title, entry.Folder, entry.Source = c.Title, c.Folder, c.Source
 				r.rows[p].Title = c.Title
 			}
 		}

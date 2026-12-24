@@ -859,3 +859,65 @@ func TestUpdateSeriesRangeVolumePacksItsChaptersInRange(t *testing.T) {
 		t.Errorf("second run progress total = %d, want 0", second.total)
 	}
 }
+
+// keepingSite is a fake grabber.SourceKeeper: it records what KeepSource was
+// given before its title was fetched, and reports the source "#took" from Source
+type keepingSite struct {
+	libSite
+	kept, heard string
+	keeps       int
+}
+
+func (k *keepingSite) KeepSource(source string) {
+	k.kept = source
+	k.keeps++
+}
+
+func (k *keepingSite) Source() string { return "#took" }
+
+func (k *keepingSite) FetchTitle() (string, error) {
+	k.heard = k.kept
+	return k.libSite.FetchTitle()
+}
+
+// an entry's pinned source reaches the site before its title is fetched, and the
+// result carries the source the listing came from
+func TestUpdateSeriesKeepsSource(t *testing.T) {
+	saved := identify
+	t.Cleanup(func() { identify = saved })
+	site := &keepingSite{libSite: libSite{fakeSite: newFakeSite(t, fakeChapter{number: 1, pages: 1})}}
+	identify = func(url string, s *grabber.Settings) (grabber.Site, []error) {
+		s.Normalize()
+		site.SetSettings(s)
+		return site, nil
+	}
+
+	entry := libraryEntry("https://example.com/k", t.TempDir())
+	entry.Source = "#aaa111"
+	r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{})
+	if r.Err != nil {
+		t.Fatalf("Err = %v", r.Err)
+	}
+	if site.heard != "#aaa111" || r.Source != "#took" {
+		t.Errorf("heard %q, result source %q; want #aaa111 and #took", site.heard, r.Source)
+	}
+
+	// an entry with no pinned source makes no KeepSource call, and still reports the source
+	site.keeps, site.kept = 0, ""
+	r = UpdateSeries(context.Background(), libraryEntry("https://example.com/k", t.TempDir()), 0, 1, &libRecorder{})
+	if site.keeps != 0 || r.Source != "#took" {
+		t.Errorf("keeps %d, result source %q; want no call and #took", site.keeps, r.Source)
+	}
+}
+
+// a site that isn't a SourceKeeper reports no source, whatever the entry pins
+func TestUpdateSeriesWithoutSourceKeeper(t *testing.T) {
+	site := newFakeSite(t, fakeChapter{number: 1, pages: 1})
+	useSites(t, map[string]libSite{"https://example.com/plain": {fakeSite: site}})
+	entry := libraryEntry("https://example.com/plain", t.TempDir())
+	entry.Source = "#aaa111"
+
+	if r := UpdateSeries(context.Background(), entry, 0, 1, &libRecorder{}); r.Err != nil || r.Source != "" {
+		t.Errorf("Err %v, Source %q; want none and an empty source", r.Err, r.Source)
+	}
+}
