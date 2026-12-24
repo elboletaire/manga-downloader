@@ -371,11 +371,10 @@ func TestSentTicksUploadWithoutAppleAccess(t *testing.T) {
 	}
 }
 
-func TestSentWithMarkOrBuildIsUsageError(t *testing.T) {
+func TestSentWithMarkIsUsageError(t *testing.T) {
 	h := newHarness(t, false)
 	for _, args := range [][]string{
 		{"uploaded", "-tag", testTag, "-sent", "-mark"},
-		{"uploaded", "-tag", testTag, "-sent", "-build", "3"},
 	} {
 		if code, _, _ := runMain(h, args...); code != 2 {
 			t.Errorf("%q: exit = %d, want 2", args, code)

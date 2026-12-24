@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/elboletaire/manga-downloader/tools/pal/internal/asc"
 	"github.com/elboletaire/manga-downloader/tools/pal/internal/checklist"
@@ -24,7 +25,7 @@ const usage = `usage: pal <command> [flags]
 
   plan [-tag vX.Y.Z] [-force] [-dry-run]              what the workflow needs next (GitHub only)
   uploaded -tag vX.Y.Z [-build N] [-mark] [-dry-run]  whether App Store Connect has the build
-  uploaded -tag vX.Y.Z -sent [-dry-run]               the upload was sent; no App Store Connect call
+  uploaded -tag vX.Y.Z -sent [-build N] [-dry-run]    the upload was sent; no App Store Connect call
   hold -tag vX.Y.Z -reason TEXT [-dry-run]            hold the hourly passes, comment once
   reconcile -tag vX.Y.Z [-submit] [-dry-run]          one pass over the release
 `
@@ -37,7 +38,8 @@ type config struct {
 	githubURL      string // empty means api.github.com
 	ascURL         string // empty means App Store Connect's API
 	http           *http.Client
-	attach         FetchAttach // nil runs scripts/ios-pal.sh
+	attach         FetchAttach      // nil runs scripts/ios-pal.sh
+	now            func() time.Time // nil means time.Now
 }
 
 var tagRe = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
@@ -116,10 +118,9 @@ func emptyPlan() []kv {
 	return []kv{{"tag", ""}, {"version", ""}, {"issue", ""}, {"upload", "false"}, {"reconcile", "false"}}
 }
 
-// planOutputs says what the workflow runs next. A closed checklist, or one
-// without a readable PAL section, counts as no checklist. A hold makes both
-// booleans false until -force clears it, and -force also forgets the comment
-// of that hold, so the same failure comments again.
+// planOutputs says what the workflow runs next. A closed or unreadable
+// checklist counts as none. A hold makes both booleans false until -force
+// clears it, and forgets the hold's comment, so the failure comments again.
 func planOutputs(ctx context.Context, gh *checklist.GitHub, iss *checklist.Issue, force, dryRun bool) ([]kv, error) {
 	out := emptyPlan()
 	if iss == nil || !iss.Open {
@@ -169,26 +170,24 @@ func planOutputs(ctx context.Context, gh *checklist.GitHub, iss *checklist.Issue
 	return out, nil
 }
 
-// uploaded asks whether App Store Connect lists the build. A transient App
-// Store Connect error writes exists=unknown and exits 0, so the upload job
-// doesn't run again while the release waits. -sent marks the upload without
-// asking Apple.
+// uploaded asks whether App Store Connect lists the build. A transient error
+// writes exists=unknown and exits 0. -sent records the upload without asking.
 func uploaded(ctx context.Context, args []string, cfg config) int {
 	fs := flag.NewFlagSet("uploaded", flag.ContinueOnError)
 	fs.SetOutput(cfg.stderr)
 	tag := fs.String("tag", "", "release tag vX.Y.Z")
 	build := fs.String("build", "", "build number to look for (default: any build of the version)")
 	mark := fs.Bool("mark", false, "tick the upload box when the build exists")
-	sent := fs.Bool("sent", false, "tick the upload box: the upload was sent, Apple may not list it yet")
+	sent := fs.Bool("sent", false, "record the upload as sent, with -build when it has one")
 	dryRun := fs.Bool("dry-run", false, "send no write")
 	if err := fs.Parse(args); err != nil || !tagRe.MatchString(*tag) {
 		return badTag(cfg, *tag, err)
 	}
 	if *sent {
-		if *mark || *build != "" {
-			return badTag(cfg, *tag, errors.New("-sent takes neither -mark nor -build"))
+		if *mark {
+			return badTag(cfg, *tag, errors.New("-sent takes no -mark"))
 		}
-		return markSent(ctx, *tag, *dryRun, cfg)
+		return markSent(ctx, *tag, *build, *dryRun, cfg)
 	}
 	a, err := newASC(cfg, *dryRun)
 	if err != nil {
@@ -246,8 +245,12 @@ func buildExists(ctx context.Context, a *asc.Client, tag, build string) (bool, e
 	return false, nil
 }
 
-// markSent ticks the upload box and sets the wait status, without Apple.
-func markSent(ctx context.Context, tag string, dryRun bool, cfg config) int {
+// markSent ticks the upload box and records the build as sent, without Apple.
+// The build defaults to the version's number, which resign builds by default.
+func markSent(ctx context.Context, tag, build string, dryRun bool, cfg config) int {
+	if build == "" {
+		build = strings.TrimPrefix(tag, "v")
+	}
 	gh, err := newGitHub(cfg, dryRun)
 	if err != nil {
 		return fatal(cfg, err)
@@ -256,7 +259,8 @@ func markSent(ctx context.Context, tag string, dryRun bool, cfg config) int {
 	if err != nil {
 		return fatal(cfg, err)
 	}
-	o := outcome{ticks: []string{checklist.BoxUpload}, status: "uploaded, waiting for Apple to list it"}
+	o := outcome{ticks: []string{checklist.BoxUpload}, status: "uploaded, waiting for Apple to list it",
+		sent: &checklist.Sent{Build: build, At: clockOf(cfg)()}}
 	if err := save(ctx, gh, iss.Number, o, logTo(cfg.stderr)); err != nil {
 		return fatal(cfg, err)
 	}
@@ -282,7 +286,7 @@ func hold(ctx context.Context, args []string, cfg config) int {
 	}
 	text := fmt.Sprintf("the AltStore PAL pass is on hold: %s. The hourly passes stop until it is fixed; run AltStore PAL by hand to go on. See the [altstore-pal skill](%s).",
 		*reason, fmt.Sprintf(skillURL, cfg.getenv("GITHUB_REPOSITORY")))
-	o := outcome{alert: newAlert(ownerOf(cfg), "hold:"+*reason, text, true)}
+	o := outcome{status: "on hold, see the comment", alert: newAlert(ownerOf(cfg), "hold:"+*reason, text, true)}
 	if err := save(ctx, gh, iss.Number, o, logTo(cfg.stderr)); err != nil {
 		return fatal(cfg, err)
 	}
@@ -321,6 +325,7 @@ func reconcileCmd(ctx context.Context, args []string, cfg config) int {
 		log:     logTo(cfg.stderr),
 		tag:     *tag,
 		version: strings.TrimPrefix(*tag, "v"),
+		now:     clockOf(cfg),
 	}
 	return r.run(ctx, *submit)
 }
@@ -438,4 +443,12 @@ func badTag(cfg config, tag string, err error) int {
 func fatal(cfg config, err error) int {
 	fmt.Fprintln(cfg.stderr, "pal:", err)
 	return 1
+}
+
+// clockOf returns the command's clock, time.Now unless a test sets one.
+func clockOf(cfg config) func() time.Time {
+	if cfg.now == nil {
+		return time.Now
+	}
+	return cfg.now
 }

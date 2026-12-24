@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/elboletaire/manga-downloader/tools/pal/internal/asc"
 	"github.com/elboletaire/manga-downloader/tools/pal/internal/checklist"
@@ -20,6 +21,9 @@ const websiteWorkflow = "pages.yaml"
 
 // retryStatus is the status of a pass that ended on a transient error.
 const retryStatus = "waiting for Apple or GitHub, the next pass retries"
+
+// sentLimit is how long Apple may take to list a build after its upload.
+const sentLimit = 24 * time.Hour
 
 // Version (appVersionState) and submission states the pass reads.
 const (
@@ -72,16 +76,19 @@ type reconciler struct {
 	app     string
 	boxes   map[string]bool // the PAL boxes when the pass started
 	skipped bool            // a dry run refused a write the steps after read
+	now     func() time.Time
+	sent    *checklist.Sent // the build the last upload sent, when recorded
 }
 
 // outcome is what a pass records on the checklist: the boxes to tick, the
-// status line, one comment, and whether the release is published, which
-// closes the issue once no box is left. err is returned after the save.
+// status, one comment, a sent upload and whether the release is published.
+// err is returned after the save.
 type outcome struct {
 	status    string
 	ticks     []string
 	alert     *alert
 	published bool
+	sent      *checklist.Sent
 	err       error
 }
 
@@ -110,7 +117,9 @@ func (r *reconciler) run(ctx context.Context, submit bool) int {
 	if err != nil {
 		return r.failStart(err)
 	}
-	r.boxes, _, _ = checklist.Parse(iss.Body)
+	var st checklist.State
+	r.boxes, st, _ = checklist.Parse(iss.Body)
+	r.sent = st.Sent
 	o := r.pass(ctx, submit)
 	if o.status != "" {
 		r.log("%s: %s", r.version, o.status)
@@ -226,9 +235,13 @@ func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 	return r.prepareFrom(ctx, o, submit, snap)
 }
 
-// prepareFrom reads the newest build and checks it before any write, then
-// prepares the version with it.
+// prepareFrom reads the build to prepare and checks it before any write. A
+// recorded upload names its build, and only that build is used; without a
+// record, the newest build decides.
 func (r *reconciler) prepareFrom(ctx context.Context, o outcome, submit bool, snap snapshot) outcome {
+	if r.sent != nil && !supersedes(snap.builds, r.sent.Build) {
+		return r.prepareSent(ctx, o, submit, snap)
+	}
 	if len(snap.builds) == 0 {
 		if r.boxes[checklist.BoxUpload] {
 			o.status = "uploaded, waiting for Apple to list it"
@@ -240,10 +253,7 @@ func (r *reconciler) prepareFrom(ctx context.Context, o outcome, submit bool, sn
 	newest := snap.builds[0]
 	switch newest.ProcessingState {
 	case buildFailed, buildInvalid:
-		o.status = fmt.Sprintf("Apple could not process build %s, see the comment", newest.Number)
-		o.alert = newAlert(r.owner, fmt.Sprintf("build-invalid:%s:%s", r.version, newest.Number),
-			fmt.Sprintf("Apple could not process build %s of %s. Upload a new build with a higher number, then run AltStore PAL by hand; it holds until then. See the [altstore-pal skill](%s).", newest.Number, r.version, r.skill), true)
-		return o
+		return r.invalidBuild(o, newest)
 	case buildValid:
 	default:
 		o.status = "Apple is processing the build"
@@ -253,15 +263,90 @@ func (r *reconciler) prepareFrom(ctx context.Context, o outcome, submit bool, sn
 	if !ok {
 		o.status = "no usable build, see the comment"
 		o.alert = newAlert(r.owner, "build-invalid:"+r.version+":"+newest.Number,
-			fmt.Sprintf("Apple has no usable build of %s: the newest one has expired. Upload a new build, then run AltStore PAL by hand; it holds until then. See the [altstore-pal skill](%s).", r.version, r.skill), true)
+			fmt.Sprintf("Apple has no usable build of %s: the newest one has expired. Run the AltStore PAL workflow by hand with the release's `tag` and a higher `build` number. It holds until then. See the [altstore-pal skill](%s).", r.version, r.skill), true)
 		return o
 	}
+	return r.prepareBuild(ctx, o, submit, snap, build)
+}
+
+// prepareSent prepares the build the last upload sent, and no other. Waiting,
+// the day's limit and Apple's refusal are the only other outcomes.
+func (r *reconciler) prepareSent(ctx context.Context, o outcome, submit bool, snap snapshot) outcome {
+	sent := r.sent.Build
+	build, listed := findBuild(snap.builds, sent)
+	if !listed {
+		if r.now().Sub(r.sent.At) < sentLimit {
+			o.status = fmt.Sprintf("uploaded, waiting for Apple to list build %s", sent)
+			return o
+		}
+		o.status = fmt.Sprintf("Apple has not listed build %s in 24 hours, see the comment", sent)
+		o.alert = newAlert(r.owner, "upload-missing:"+sent,
+			fmt.Sprintf("Apple has not listed build %s of %s 24 hours after its upload. Check the upload job's log and the builds in [App Store Connect](https://appstoreconnect.apple.com). Run the AltStore PAL workflow by hand with the release's `tag` and `build` %s to send it again; it holds until then. See the [altstore-pal skill](%s).", sent, r.version, sent, r.skill), true)
+		return o
+	}
+	switch build.ProcessingState {
+	case buildFailed, buildInvalid:
+		return r.invalidBuild(o, build)
+	case buildValid:
+	default:
+		o.status = "Apple is processing the build"
+		return o
+	}
+	if build.Expired {
+		o.status = "no usable build, see the comment"
+		o.alert = newAlert(r.owner, "build-invalid:"+r.version+":"+build.Number,
+			fmt.Sprintf("Apple's build %s of %s has expired. Run the AltStore PAL workflow by hand with the release's `tag` and a higher `build` number. It holds until then. See the [altstore-pal skill](%s).", build.Number, r.version, r.skill), true)
+		return o
+	}
+	return r.prepareBuild(ctx, o, submit, snap, build)
+}
+
+// invalidBuild holds the pass on a build Apple refused. The hold stays until a
+// new build is uploaded and run by hand.
+func (r *reconciler) invalidBuild(o outcome, b asc.Build) outcome {
+	o.status = fmt.Sprintf("Apple could not process build %s, see the comment", b.Number)
+	o.alert = newAlert(r.owner, fmt.Sprintf("build-invalid:%s:%s", r.version, b.Number),
+		fmt.Sprintf("Apple could not process build %s of %s. Run the AltStore PAL workflow by hand with the release's `tag` and a higher `build` number. It holds until then. See the [altstore-pal skill](%s).", b.Number, r.version, r.skill), true)
+	return o
+}
+
+// prepareBuild reads the release notes and prepares the version with build.
+func (r *reconciler) prepareBuild(ctx context.Context, o outcome, submit bool, snap snapshot, build asc.Build) outcome {
 	notes, _, _, err := r.gh.Release(ctx, r.tag)
 	if err != nil {
 		return r.failGitHub(o, err, "release")
 	}
 	mine := findVersion(snap.versions, r.version)
 	return r.prepare(ctx, o, submit, checklist.WhatsNew(notes), snap, mine, build)
+}
+
+// findBuild returns the listed build numbered number.
+func findBuild(builds []asc.Build, number string) (asc.Build, bool) {
+	for _, b := range builds {
+		if sameNumber(b.Number, number) {
+			return b, true
+		}
+	}
+	return asc.Build{}, false
+}
+
+// sameNumber reports whether two build numbers are the same, part by part, so
+// 30.0.02 is 30.0.2.
+func sameNumber(a, b string) bool {
+	_, okA := numbers(a)
+	_, okB := numbers(b)
+	return okA && okB && !older(a, b) && !older(b, a)
+}
+
+// supersedes reports whether Apple lists a build numbered above sent: a later
+// upload by hand, which replaces the recorded one.
+func supersedes(builds []asc.Build, sent string) bool {
+	for _, b := range builds {
+		if older(sent, b.Number) {
+			return true
+		}
+	}
+	return false
 }
 
 // prepare makes the version exist, carry the build, What's New and the
@@ -518,11 +603,9 @@ func (r *reconciler) dryStop(o outcome) outcome {
 	return o
 }
 
-// save writes one pass to the checklist in a single edit: the boxes, the
-// status, and the alert's key and hold. The comment is posted only when its key
-// is new, after the edit that records the key, so a failed save posts nothing
-// and a failed comment is never posted again. It closes a published release
-// once no box is left.
+// save writes one pass to the checklist in one edit, keeping the status while
+// a hold is set. A new key is commented after the edit records it, so a failed
+// save posts nothing. A published release closes once no box is left.
 func save(ctx context.Context, gh *checklist.GitHub, n int, o outcome, log logger) error {
 	newKey, broken := false, false
 	var final string
@@ -533,11 +616,15 @@ func save(ctx context.Context, gh *checklist.GitHub, n int, o outcome, log logge
 			final = body
 			return body
 		}
+		held := st.Hold != ""
+		if o.sent != nil {
+			st.Sent = o.sent
+		}
 		b := body
 		for _, box := range o.ticks {
 			b = checklist.Tick(b, box)
 		}
-		if o.status != "" {
+		if o.status != "" && !held {
 			b = checklist.SetStatus(b, o.status)
 		}
 		if o.alert != nil {

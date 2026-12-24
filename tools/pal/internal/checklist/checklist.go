@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Author is the login of the bot that opens the checklists.
@@ -40,6 +41,13 @@ var (
 type State struct {
 	Hold     string   `json:"hold,omitempty"`     // why the hourly passes stopped
 	Notified []string `json:"notified,omitempty"` // keys of comments already posted
+	Sent     *Sent    `json:"sent,omitempty"`     // the build the last upload sent
+}
+
+// Sent is the build number an upload sent, and when.
+type Sent struct {
+	Build string    `json:"build"`
+	At    time.Time `json:"at"`
 }
 
 // Issue is a checklist issue, for the release Tag.

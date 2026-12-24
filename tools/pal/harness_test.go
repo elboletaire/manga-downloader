@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/elboletaire/manga-downloader/tools/pal/internal/asc"
 	"github.com/elboletaire/manga-downloader/tools/pal/internal/checklist"
@@ -26,6 +27,9 @@ const (
 	testRepo = "elboletaire/manga-downloader"
 	testTag  = "v30.0.1"
 )
+
+// testNow is the clock every test starts from; the harness moves it.
+var testNow = time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
 
 // palBody is a checklist as release-checklist.yaml writes it, with a section
 // of another workflow before and after the PAL section.
@@ -56,12 +60,13 @@ type harness struct {
 	out       bytes.Buffer
 	attached  []string // "adpID tag" of each attach call
 	attachErr error
+	now       time.Time
 	r         *reconciler
 }
 
 func newHarness(t *testing.T, dry bool) *harness {
 	t.Helper()
-	h := &harness{t: t}
+	h := &harness{t: t, now: testNow}
 	h.gh = &fakeGH{t: t, issue: fakeIssue{number: 1, title: "Release " + testTag + ": manual steps", body: palBody, state: "open"},
 		releaseBody: "## Notes\n- A fix."}
 	h.asc = &fakeASC{t: t, locs: map[string][]*fakeLoc{}, pkgs: map[string]string{}}
@@ -83,7 +88,7 @@ func newHarness(t *testing.T, dry bool) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.r = &reconciler{asc: client, gh: gh, attach: h.attachFn, dryRun: dry, owner: "elboletaire",
+	h.r = &reconciler{asc: client, gh: gh, attach: h.attachFn, dryRun: dry, owner: "elboletaire", now: h.clock,
 		skill: fmt.Sprintf(skillURL, testRepo), log: logTo(&h.out), tag: testTag, version: "30.0.1"}
 	return h
 }
@@ -105,8 +110,12 @@ func (h *harness) config(stdout, stderr io.Writer) config {
 		stderr:    stderr,
 		githubURL: h.ghURL,
 		ascURL:    h.ascURL,
+		now:       h.clock,
 	}
 }
+
+// clock is the harness time, which a test moves by setting now.
+func (h *harness) clock() time.Time { return h.now }
 
 // body is the checklist's current body.
 func (h *harness) body() string { return h.gh.issue.body }

@@ -18,23 +18,33 @@ var ErrDryRun = errors.New("dry run: the request writes, so it isn't sent")
 
 // Error is a reply that isn't 2xx, with the request it answers.
 type Error struct {
-	Status int
-	Method string
-	Target string
+	Status  int
+	Method  string
+	Target  string
+	Limited bool // a rate limit: Retry-After is set, or no requests are left
 }
 
 func (e *Error) Error() string {
 	return fmt.Sprintf("%s %s: HTTP %d", e.Method, e.Target, e.Status)
 }
 
-// IsTransient reports a 429, a 5xx or a network failure, which the next pass retries.
+// readError is a reply that broke off while it was read, or isn't JSON.
+type readError struct{ err error }
+
+func (e *readError) Error() string { return "reading the reply: " + e.err.Error() }
+func (e *readError) Unwrap() error { return e.err }
+
+// IsTransient reports a 429, a 5xx, a rate-limited 403, a network failure or a
+// broken reply, which the next pass retries.
 func IsTransient(err error) bool {
 	var apiErr *Error
 	var urlErr *url.Error
+	var readErr *readError
 	if errors.As(err, &apiErr) {
-		return apiErr.Status == http.StatusTooManyRequests || apiErr.Status >= 500
+		return apiErr.Status == http.StatusTooManyRequests || apiErr.Status >= 500 ||
+			(apiErr.Status == http.StatusForbidden && apiErr.Limited)
 	}
-	return errors.As(err, &urlErr)
+	return errors.As(err, &urlErr) || errors.As(err, &readErr)
 }
 
 var nextLinkRe = regexp.MustCompile(`<([^>]+)>;\s*rel="next"`)
@@ -231,11 +241,16 @@ func (g *GitHub) request(ctx context.Context, method, target string, in, out any
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
-		return nil, &Error{Status: resp.StatusCode, Method: method, Target: target}
+		limited := resp.Header.Get("Retry-After") != "" || resp.Header.Get("X-RateLimit-Remaining") == "0"
+		return nil, &Error{Status: resp.StatusCode, Method: method, Target: target, Limited: limited}
+	}
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, &readError{fmt.Errorf("%s %s: %w", method, target, err)}
 	}
 	if out != nil {
-		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
-			return nil, fmt.Errorf("%s %s: %w", method, target, err)
+		if err := json.Unmarshal(data, out); err != nil {
+			return nil, &readError{fmt.Errorf("%s %s: %w", method, target, err)}
 		}
 	}
 	return resp.Header, nil

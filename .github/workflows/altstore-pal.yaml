@@ -152,7 +152,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
-        run: go run ./tools/pal uploaded -tag "$TAG" -sent
+          BUILD: ${{ inputs.build }}
+        run: |
+          args=(-tag "$TAG" -sent)
+          [ -z "$BUILD" ] || args+=(-build "$BUILD")
+          go run ./tools/pal uploaded "${args[@]}"
       # the hourly runs stop until a dispatch clears the hold, so a broken upload isn't retried on a Mac every hour
       - name: Hold the hourly runs
         if: (failure() || cancelled()) && !inputs.dry_run
