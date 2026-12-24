@@ -12,10 +12,12 @@ import (
 // Author is the login of the bot that opens the issues.
 const Author = "github-actions[bot]"
 
-var stateRe = regexp.MustCompile(`^<!-- pal-state: (.*) -->$`)
+// stateRe matches a state line; spaces and tabs around it are allowed.
+var stateRe = regexp.MustCompile(`^[ \t]*<!-- pal-state: (.*) -->[ \t]*$`)
 
 // State is what the workflow keeps in the release's state line.
 type State struct {
+	Tag      string     `json:"tag,omitempty"`      // the release the line belongs to
 	Hold     string     `json:"hold,omitempty"`     // why the hourly passes stopped
 	Notified []string   `json:"notified,omitempty"` // keys of comments already posted
 	Sent     *Sent      `json:"sent,omitempty"`     // the build the last upload sent

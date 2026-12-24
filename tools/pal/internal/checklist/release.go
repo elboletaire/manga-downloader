@@ -65,8 +65,9 @@ func (g *GitHub) EditRelease(ctx context.Context, tag string, edit func(string) 
 	if body == rel.Body {
 		return nil
 	}
+	// legacy keeps an older release from becoming the latest one
 	target := g.repoURL(fmt.Sprintf("/releases/%d", rel.ID))
-	_, err := g.request(ctx, http.MethodPatch, target, map[string]string{"body": body}, nil)
+	_, err := g.request(ctx, http.MethodPatch, target, map[string]any{"body": body, "make_latest": "legacy"}, nil)
 	return err
 }
 

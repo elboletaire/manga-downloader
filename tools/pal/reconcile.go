@@ -125,7 +125,7 @@ func (r *reconciler) run(ctx context.Context, submit bool) int {
 	if err != nil {
 		return r.failStart(err)
 	}
-	st, ok := checklist.ReadState(body)
+	st, ok := checklist.ReadState(body, r.tag)
 	if !ok {
 		r.log("error: the pal-state line in %s's release notes can't be read", r.tag)
 		return 1
@@ -638,7 +638,7 @@ func save(ctx context.Context, gh *checklist.GitHub, tag string, o outcome, log 
 	var st checklist.State
 	newKey, broken := false, false
 	err := gh.EditRelease(ctx, tag, func(notes string) string {
-		cur, ok := checklist.ReadState(notes)
+		cur, ok := checklist.ReadState(notes, tag)
 		if !ok {
 			broken = true
 			return notes
@@ -665,7 +665,7 @@ func save(ctx context.Context, gh *checklist.GitHub, tag string, o outcome, log 
 				st.Hold = o.alert.key
 			}
 		}
-		return checklist.WriteState(notes, st)
+		return checklist.WriteState(notes, tag, st)
 	})
 	if refused(err) {
 		log("would: save the release state")

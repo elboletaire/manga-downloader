@@ -352,7 +352,7 @@ func TestSubmissionHoldingAnotherItemHolds(t *testing.T) {
 
 func TestUnreadableStateIsAnError(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.releaseBody = "Notes.\n<!-- pal-state: {} -->\n<!-- pal-state: {} -->\n"
+	h.gh.releaseBody = "Notes.\n<!-- pal-state: {\"tag\":\"v30.0.1\"} -->\n<!-- pal-state: {\"tag\":\"v30.0.1\"} -->\n"
 	if code := h.run(false); code != 1 {
 		t.Fatalf("exit = %d, want 1", code)
 	}

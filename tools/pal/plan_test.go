@@ -83,13 +83,13 @@ func TestPlanWithWebsiteDoneRunsNothing(t *testing.T) {
 func TestPlanWithUnreadableStateRunsNothingAndWritesNothing(t *testing.T) {
 	h := newHarness(t, false)
 	h.gh.assets = []string{"manga-downloader-ios-v30.0.1.ipa"}
-	h.gh.releaseBody = "Notes.\n<!-- pal-state: {} -->\n<!-- pal-state: {} -->\n"
+	h.gh.releaseBody = "Notes.\n<!-- pal-state: {\"tag\":\"v30.0.1\"} -->\n<!-- pal-state: {\"tag\":\"v30.0.1\"} -->\n"
 	code, out, errOut := runMain(h, "plan", "-tag", testTag, "-force")
 	if code != 0 || out != "tag=\nversion=\nupload=false\nreconcile=false\n" {
 		t.Errorf("exit %d, outputs %q", code, out)
 	}
-	if !strings.Contains(errOut, "can't be read, so nothing runs") {
-		t.Errorf("no warning: %q", errOut)
+	if !strings.Contains(errOut, "::warning::the pal-state line in v30.0.1's release notes can't be read") {
+		t.Errorf("no warning naming the release: %q", errOut)
 	}
 	if len(h.gh.writes) != 0 {
 		t.Errorf("writes = %q, want none", h.gh.writes)

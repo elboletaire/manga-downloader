@@ -34,46 +34,86 @@ func Title(tag string) string {
 	return "Release " + tag + ": AltStore PAL"
 }
 
-// ReadState returns the state in the release notes. ok is false when the
-// notes have more than one state line, or the line isn't JSON, so the caller
-// must not write over it.
-func ReadState(notes string) (State, bool) {
+// parseLine returns the state of a state line, and false for any other line.
+// A state line that isn't JSON is reported by ReadState, not here.
+func parseLine(line string) (State, bool) {
+	m := stateRe.FindStringSubmatch(strings.TrimSuffix(line, "\r"))
+	if m == nil {
+		return State{}, false
+	}
 	var st State
-	var raw []string
+	if json.Unmarshal([]byte(m[1]), &st) != nil {
+		return State{}, false
+	}
+	return st, true
+}
+
+// ReadState returns the state of the release tag in its notes. A line of
+// another release, copied in with the notes, is foreign and reads as nothing.
+// ok is false when a state line isn't JSON, or the notes have two lines of tag,
+// so the caller must not write over them.
+func ReadState(notes, tag string) (State, bool) {
+	var own []State
 	for _, line := range strings.Split(notes, "\n") {
-		if m := stateRe.FindStringSubmatch(strings.TrimSuffix(line, "\r")); m != nil {
-			raw = append(raw, m[1])
+		if !stateRe.MatchString(strings.TrimSuffix(line, "\r")) {
+			continue
+		}
+		st, ok := parseLine(line)
+		if !ok {
+			return State{}, false
+		}
+		if st.Tag == tag {
+			own = append(own, st)
 		}
 	}
-	switch len(raw) {
+	switch len(own) {
 	case 0:
-		return st, true
+		return State{}, true
 	case 1:
-		return st, json.Unmarshal([]byte(raw[0]), &st) == nil
+		return own[0], true
 	default:
 		return State{}, false
 	}
 }
 
-// WriteState returns notes with st as their state line. It replaces the line
-// in place, keeping its CR, or appends one. Notes that ReadState refuses come
-// back unchanged, and so do notes with no line for the empty state.
-func WriteState(notes string, st State) string {
-	if _, ok := ReadState(notes); !ok {
+// WriteState returns notes with st as the state line of tag. It replaces the
+// line of tag in place, keeping its CR; without one, the first foreign line
+// takes its place, and any other foreign line is dropped. With no line at all,
+// the empty state adds nothing and the rest is appended. Notes that ReadState
+// refuses come back unchanged.
+func WriteState(notes, tag string, st State) string {
+	if _, ok := ReadState(notes, tag); !ok {
 		return notes
 	}
+	zero := isZero(st)
+	st.Tag = tag
 	// State holds only strings, slices and times, so Marshal can't fail
 	raw, _ := json.Marshal(st)
 	line := "<!-- pal-state: " + string(raw) + " -->"
-	lines := strings.Split(notes, "\n")
-	for i, l := range lines {
-		if stateRe.MatchString(strings.TrimSuffix(l, "\r")) {
-			lines[i] = mapCRLF(l, func(string) string { return line })
-			return strings.Join(lines, "\n")
+	hasOwn := false
+	for _, l := range strings.Split(notes, "\n") {
+		if cur, ok := parseLine(l); ok && cur.Tag == tag {
+			hasOwn = true
 		}
 	}
+	var out []string
+	placed := false
+	for _, l := range strings.Split(notes, "\n") {
+		cur, ok := parseLine(l)
+		if !ok {
+			out = append(out, l)
+			continue
+		}
+		if cur.Tag == tag || (!hasOwn && !placed) {
+			out = append(out, mapCRLF(l, func(string) string { return line }))
+			placed = true
+		}
+	}
+	if placed {
+		return strings.Join(out, "\n")
+	}
 	switch {
-	case string(raw) == "{}":
+	case zero:
 		return notes
 	case notes == "":
 		return line
@@ -82,4 +122,11 @@ func WriteState(notes string, st State) string {
 	default:
 		return notes + "\n\n" + line
 	}
+}
+
+// isZero reports whether st, without its tag, writes as "{}".
+func isZero(st State) bool {
+	st.Tag = ""
+	raw, _ := json.Marshal(st)
+	return string(raw) == "{}"
 }

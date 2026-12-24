@@ -92,7 +92,8 @@ func plan(ctx context.Context, args []string, cfg config) int {
 	}
 	out, err := planFor(ctx, gh, cfg, *tag, *force, *stop, *dryRun)
 	if err != nil {
-		if !checklist.IsTransient(err) {
+		var hard hardError
+		if errors.As(err, &hard) || !checklist.IsTransient(err) {
 			return fatal(cfg, err)
 		}
 		fmt.Fprintln(cfg.stderr, "pal: warning:", err, "; the next run retries")
@@ -124,7 +125,7 @@ func planFor(ctx context.Context, gh *checklist.GitHub, cfg config, tag string, 
 			return emptyPlan(), nil
 		}
 		if err := closeReplaced(ctx, gh, newest, log); err != nil {
-			return nil, err
+			return nil, hardError{err}
 		}
 		tag, body, assets = newest, notes, files
 	} else {
@@ -137,20 +138,23 @@ func planFor(ctx context.Context, gh *checklist.GitHub, cfg config, tag string, 
 		}
 		body, assets = notes, files
 	}
-	st, ok := checklist.ReadState(body)
+	st, ok := checklist.ReadState(body, tag)
 	if !ok {
-		fmt.Fprintf(cfg.stderr, "pal: warning: the pal-state line in %s's release notes can't be read, so nothing runs\n", tag)
+		fmt.Fprintf(cfg.stderr, "::warning::the pal-state line in %s's release notes can't be read, so nothing runs\n", tag)
 		return emptyPlan(), nil
 	}
 	if stop {
 		if !dryRun {
 			err := gh.EditRelease(ctx, tag, func(notes string) string {
-				cur, ok := checklist.ReadState(notes)
+				cur, ok := checklist.ReadState(notes, tag)
 				if !ok {
 					return notes
 				}
+				// the hold being replaced forgets its comment, as a resume would
+				hold := cur.Hold
+				cur.Notified = slices.DeleteFunc(cur.Notified, func(k string) bool { return k == hold })
 				cur.Hold = "stopped"
-				return checklist.WriteState(notes, cur)
+				return checklist.WriteState(notes, tag, cur)
 			})
 			if err != nil {
 				return nil, err
@@ -162,13 +166,13 @@ func planFor(ctx context.Context, gh *checklist.GitHub, cfg config, tag string, 
 		hold := st.Hold
 		if !dryRun {
 			err := gh.EditRelease(ctx, tag, func(notes string) string {
-				cur, ok := checklist.ReadState(notes)
+				cur, ok := checklist.ReadState(notes, tag)
 				if !ok {
 					return notes
 				}
 				cur.Notified = slices.DeleteFunc(cur.Notified, func(k string) bool { return k == hold })
 				cur.Hold = ""
-				return checklist.WriteState(notes, cur)
+				return checklist.WriteState(notes, tag, cur)
 			})
 			if err != nil {
 				return nil, err
@@ -182,6 +186,13 @@ func planFor(ctx context.Context, gh *checklist.GitHub, cfg config, tag string, 
 	upload := !st.Done(checklist.StepUpload) && slices.Contains(assets, "manga-downloader-ios-"+tag+".ipa")
 	return []kv{{"tag", tag}, {"version", strings.TrimPrefix(tag, "v")}, {"upload", fmt.Sprint(upload)}, {"reconcile", "true"}}, nil
 }
+
+// hardError is a failure that fails the plan even when it is transient: the
+// plan doesn't go on without the closing it asked for.
+type hardError struct{ err error }
+
+func (e hardError) Error() string { return e.err.Error() }
+func (e hardError) Unwrap() error { return e.err }
 
 // closeReplaced closes the PAL issues of the releases older than newest. A
 // refused write is logged as what the dry run would have done.

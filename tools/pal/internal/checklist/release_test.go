@@ -82,8 +82,8 @@ func TestEditReleasePatchesOnlyTheBody(t *testing.T) {
 	if last.Method != http.MethodPatch || last.Path != testRepoPath+"/releases/42" {
 		t.Fatalf("changed release sent %s %s, want PATCH /releases/42", last.Method, last.Path)
 	}
-	if len(last.Body) != 1 || last.Body["body"] != "new" {
-		t.Errorf("PATCH body = %v, want only the new body", last.Body)
+	if len(last.Body) != 2 || last.Body["body"] != "new" || last.Body["make_latest"] != "legacy" {
+		t.Errorf("PATCH body = %v, want the new body and make_latest legacy", last.Body)
 	}
 }
 
@@ -243,5 +243,37 @@ func TestPALWritesRefuseADryRun(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Notify comments on the open issue of the tag, never reopens a closed one
+// while an open one exists.
+func TestNotifyPrefersTheOpenIssue(t *testing.T) {
+	g, calls := fakeGitHub(t, palIssues([]map[string]any{
+		issue(5, "Release v30.0.1: AltStore PAL", bot, "closed", "", false),
+		issue(2, "Release v30.0.1: AltStore PAL", bot, "open", "", false),
+	}))
+
+	if err := g.Notify(context.Background(), "v30.0.1", "elboletaire", "again"); err != nil {
+		t.Fatal(err)
+	}
+	want := []call{
+		{Method: "GET"},
+		{Method: "POST", Path: testRepoPath + "/issues/2/comments", Body: map[string]any{"body": "again"}},
+	}
+	checkCalls(t, *calls, want)
+}
+
+// A pull request titled like a PAL issue is not one.
+func TestPullRequestsAreNotPALIssues(t *testing.T) {
+	g, calls := fakeGitHub(t, palIssues([]map[string]any{
+		issue(3, "Release v30.0.1: AltStore PAL", bot, "open", "", true),
+	}))
+
+	if err := g.Notify(context.Background(), "v30.0.1", "elboletaire", "x"); err != nil {
+		t.Fatal(err)
+	}
+	if (*calls)[1].Method != http.MethodPost || (*calls)[1].Path != testRepoPath+"/issues" {
+		t.Errorf("a pull request was taken for the issue: %+v", *calls)
 	}
 }

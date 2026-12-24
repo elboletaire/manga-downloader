@@ -109,7 +109,7 @@ func (h *harness) body() string { return h.gh.releaseBody }
 // state is the state line of the release, as the next command reads it.
 func (h *harness) state() checklist.State {
 	h.t.Helper()
-	st, ok := checklist.ReadState(h.gh.releaseBody)
+	st, ok := checklist.ReadState(h.gh.releaseBody, testTag)
 	if !ok {
 		h.t.Fatalf("the state line can't be read:\n%s", h.gh.releaseBody)
 	}
@@ -118,7 +118,7 @@ func (h *harness) state() checklist.State {
 
 // setState writes st as the state line of the release.
 func (h *harness) setState(st checklist.State) {
-	h.gh.releaseBody = checklist.WriteState(h.gh.releaseBody, st)
+	h.gh.releaseBody = checklist.WriteState(h.gh.releaseBody, testTag, st)
 }
 
 // expectStatus fails unless the last status the pass logged reads text.
@@ -216,6 +216,7 @@ type fakeGH struct {
 	failPatch      bool // a release PATCH answers 500
 	failComment    bool // a comment or an issue POST answers 500
 	listStatus     int  // the release and issue listings answer this status when not 0
+	issuesStatus   int  // the issue listing alone answers this status when not 0
 	releaseStatus  int  // a release read answers this status when not 0
 	dispatchStatus int  // the workflow dispatch answers this status when not 0
 	reads          []string
@@ -328,6 +329,10 @@ func (g *fakeGH) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusOK)
 	case r.Method == http.MethodGet && path == "/issues":
+		if g.issuesStatus != 0 {
+			rawJSON(w, g.issuesStatus, map[string]string{"message": "down"})
+			return
+		}
 		if g.listStatus != 0 {
 			rawJSON(w, g.listStatus, map[string]string{"message": "down"})
 			return
