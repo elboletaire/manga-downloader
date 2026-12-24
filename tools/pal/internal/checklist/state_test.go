@@ -115,7 +115,7 @@ func TestTitleIsTheAltStorePALIssue(t *testing.T) {
 	if !palTitleRe.MatchString(Title("v30.0.1")) {
 		t.Error("palTitleRe refuses its own title")
 	}
-	for _, title := range []string{"Release v30.0.1: manual steps", "Release v30.0.1: AltStore PAL (old)"} {
+	for _, title := range []string{"Release v30.0.1: an old title", "Release v30.0.1: AltStore PAL (old)"} {
 		if palTitleRe.MatchString(title) {
 			t.Errorf("palTitleRe accepts %q", title)
 		}

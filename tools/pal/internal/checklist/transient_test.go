@@ -34,7 +34,7 @@ func TestGitHubRateLimitIsTransient(t *testing.T) {
 				}
 				w.WriteHeader(http.StatusForbidden)
 			})
-			_, err := g.Issue(context.Background(), 1)
+			_, _, _, err := g.Release(context.Background(), "v30.0.1")
 			if got := IsTransient(err); got != tc.transient {
 				t.Errorf("IsTransient(%v) = %v, want %v", err, got, tc.transient)
 			}
@@ -55,7 +55,7 @@ func TestGitHubCutOffReplyIsTransient(t *testing.T) {
 	for name, handler := range cases {
 		t.Run(name, func(t *testing.T) {
 			g := gitHubAt(t, handler)
-			_, err := g.Issue(context.Background(), 1)
+			_, _, _, err := g.Release(context.Background(), "v30.0.1")
 			if !IsTransient(err) {
 				t.Errorf("IsTransient(%v) = false, want true", err)
 			}
@@ -66,7 +66,7 @@ func TestGitHubCutOffReplyIsTransient(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 			w.Write([]byte("<html>"))
 		})
-		_, err := g.Issue(context.Background(), 1)
+		_, _, _, err := g.Release(context.Background(), "v30.0.1")
 		if err == nil || IsTransient(err) {
 			t.Errorf("err = %v, want a non-transient error", err)
 		}

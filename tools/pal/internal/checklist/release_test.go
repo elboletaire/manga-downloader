@@ -100,7 +100,7 @@ func palIssues(list []map[string]any) http.HandlerFunc {
 
 func TestNotifyOpensTheIssueWhenNoneExists(t *testing.T) {
 	list := []map[string]any{
-		issue(1, "Release v30.0.1: manual steps", bot, "open", "steps", false),  // the old checklist
+		issue(1, "Release v30.0.1: an old title", bot, "open", "steps", false),  // another title
 		issue(2, "Release v30.0.1: AltStore PAL", "someone", "open", "", false), // another author
 	}
 	g, calls := fakeGitHub(t, palIssues(list))
@@ -175,7 +175,7 @@ func TestCloseOpenClosesOnlyMatchingPALIssues(t *testing.T) {
 		issue(1, "Release v30.0.1: AltStore PAL", bot, "open", "", false),
 		issue(2, "Release v30.0.2: AltStore PAL", bot, "open", "", false),
 		issue(3, "Release v30.0.1: AltStore PAL", "someone", "open", "", false),
-		issue(4, "Release v30.0.1: manual steps", bot, "open", "", false),
+		issue(4, "Release v30.0.1: an old title", bot, "open", "", false),
 	}))
 
 	err := g.CloseOpen(context.Background(), "Replaced", func(tag string) bool { return tag == "v30.0.1" })

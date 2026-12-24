@@ -23,12 +23,16 @@ import (
 
 const usage = `usage: pal <command> [flags]
 
-  plan [-tag vX.Y.Z] [-force] [-dry-run]              what the workflow needs next (GitHub only)
+  plan [-tag vX.Y.Z] [-force] [-stop] [-dry-run]      what the workflow needs next (GitHub only)
   uploaded -tag vX.Y.Z [-build N] [-mark] [-dry-run]  whether App Store Connect has the build
   uploaded -tag vX.Y.Z -sent [-build N] [-dry-run]    the upload was sent; no App Store Connect call
   hold -tag vX.Y.Z -reason TEXT [-dry-run]            hold the hourly passes, comment once
   reconcile -tag vX.Y.Z [-submit] [-dry-run]          one pass over the release
 `
+
+// lastManual is the last release finished by hand: runs that name no tag take
+// only newer ones.
+const lastManual = "v30.0.1"
 
 // config is what a command runs with. main fills it from the environment; the
 // tests point the URLs at httptest servers.
@@ -40,6 +44,7 @@ type config struct {
 	http           *http.Client
 	attach         FetchAttach      // nil runs scripts/ios-pal.sh
 	now            func() time.Time // nil means time.Now
+	after          string           // the floor a run without a tag plans above; "" means lastManual
 }
 
 var tagRe = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
@@ -74,9 +79,10 @@ func run(ctx context.Context, args []string, cfg config) int {
 func plan(ctx context.Context, args []string, cfg config) int {
 	fs := flag.NewFlagSet("plan", flag.ContinueOnError)
 	fs.SetOutput(cfg.stderr)
-	tag := fs.String("tag", "", "release tag vX.Y.Z (default: the newest open checklist)")
+	tag := fs.String("tag", "", "release tag vX.Y.Z (default: the newest release after "+lastManual+")")
 	force := fs.Bool("force", false, "clear the hold")
-	dryRun := fs.Bool("dry-run", false, "with -force, report as if the hold were cleared, and edit nothing")
+	stop := fs.Bool("stop", false, "hold the release until the next run by hand; wins over -force")
+	dryRun := fs.Bool("dry-run", false, "edit nothing; report as if -force or -stop had edited the release")
 	if err := fs.Parse(args); err != nil || (*tag != "" && !tagRe.MatchString(*tag)) {
 		return badTag(cfg, *tag, err)
 	}
@@ -84,7 +90,7 @@ func plan(ctx context.Context, args []string, cfg config) int {
 	if err != nil {
 		return fatal(cfg, err)
 	}
-	out, err := planFor(ctx, gh, *tag, *force, *dryRun)
+	out, err := planFor(ctx, gh, cfg, *tag, *force, *stop, *dryRun)
 	if err != nil {
 		if !checklist.IsTransient(err) {
 			return fatal(cfg, err)
@@ -98,48 +104,71 @@ func plan(ctx context.Context, args []string, cfg config) int {
 	return 0
 }
 
-// planFor finds the checklist, by tag or the newest open one, and plans it.
-func planFor(ctx context.Context, gh *checklist.GitHub, tag string, force, dryRun bool) ([]kv, error) {
-	var iss *checklist.Issue
-	var err error
+// planFor finds the release to plan: the one named by tag, or else the newest
+// release after the floor, which closes the PAL issues of the older ones. It
+// then plans the release from its state line.
+func planFor(ctx context.Context, gh *checklist.GitHub, cfg config, tag string, force, stop, dryRun bool) ([]kv, error) {
+	log := logTo(cfg.stderr)
+	var body string
+	var assets []string
 	if tag == "" {
-		iss, err = gh.Pending(ctx)
+		after := cfg.after
+		if after == "" {
+			after = lastManual
+		}
+		newest, notes, files, err := gh.Newest(ctx, after)
+		if err != nil {
+			return nil, err
+		}
+		if newest == "" {
+			return emptyPlan(), nil
+		}
+		if err := closeReplaced(ctx, gh, newest, log); err != nil {
+			return nil, err
+		}
+		tag, body, assets = newest, notes, files
 	} else {
-		iss, err = gh.ForTag(ctx, tag)
+		notes, files, prerelease, err := gh.Release(ctx, tag)
+		if err != nil {
+			return nil, err
+		}
+		if prerelease {
+			return emptyPlan(), nil
+		}
+		body, assets = notes, files
 	}
-	if err != nil {
-		return nil, err
-	}
-	return planOutputs(ctx, gh, iss, force, dryRun)
-}
-
-// emptyPlan is what plan writes when there is nothing to do.
-func emptyPlan() []kv {
-	return []kv{{"tag", ""}, {"version", ""}, {"issue", ""}, {"upload", "false"}, {"reconcile", "false"}}
-}
-
-// planOutputs says what the workflow runs next. A closed or unreadable
-// checklist counts as none. A hold makes both booleans false until -force
-// clears it, and forgets the hold's comment, so the failure comments again.
-func planOutputs(ctx context.Context, gh *checklist.GitHub, iss *checklist.Issue, force, dryRun bool) ([]kv, error) {
-	out := emptyPlan()
-	if iss == nil || !iss.Open {
-		return out, nil
-	}
-	boxes, st, ok := checklist.Parse(iss.Body)
+	st, ok := checklist.ReadState(body)
 	if !ok {
-		return out, nil
+		fmt.Fprintf(cfg.stderr, "pal: warning: the pal-state line in %s's release notes can't be read, so nothing runs\n", tag)
+		return emptyPlan(), nil
+	}
+	if stop {
+		if !dryRun {
+			err := gh.EditRelease(ctx, tag, func(notes string) string {
+				cur, ok := checklist.ReadState(notes)
+				if !ok {
+					return notes
+				}
+				cur.Hold = "stopped"
+				return checklist.WriteState(notes, cur)
+			})
+			if err != nil {
+				return nil, err
+			}
+		}
+		return nothingFor(tag), nil
 	}
 	if st.Hold != "" && force {
+		hold := st.Hold
 		if !dryRun {
-			err := gh.Edit(ctx, iss.Number, func(body string) string {
-				_, st, ok := checklist.Parse(body)
+			err := gh.EditRelease(ctx, tag, func(notes string) string {
+				cur, ok := checklist.ReadState(notes)
 				if !ok {
-					return body
+					return notes
 				}
-				st.Notified = slices.DeleteFunc(st.Notified, func(k string) bool { return k == st.Hold })
-				st.Hold = ""
-				return checklist.SetState(body, st)
+				cur.Notified = slices.DeleteFunc(cur.Notified, func(k string) bool { return k == hold })
+				cur.Hold = ""
+				return checklist.WriteState(notes, cur)
 			})
 			if err != nil {
 				return nil, err
@@ -147,27 +176,36 @@ func planOutputs(ctx context.Context, gh *checklist.GitHub, iss *checklist.Issue
 		}
 		st.Hold = ""
 	}
-	out[0].value = iss.Tag
-	out[1].value = strings.TrimPrefix(iss.Tag, "v")
-	out[2].value = fmt.Sprint(iss.Number)
-	if st.Hold != "" {
-		return out, nil
+	if st.Hold != "" || st.Done(checklist.StepWebsite) {
+		return nothingFor(tag), nil
 	}
-	upload := false
-	if !boxes[checklist.BoxUpload] {
-		_, assets, _, err := gh.Release(ctx, iss.Tag)
-		if err != nil {
-			return nil, err
-		}
-		upload = slices.Contains(assets, "manga-downloader-ios-"+iss.Tag+".ipa")
+	upload := !st.Done(checklist.StepUpload) && slices.Contains(assets, "manga-downloader-ios-"+tag+".ipa")
+	return []kv{{"tag", tag}, {"version", strings.TrimPrefix(tag, "v")}, {"upload", fmt.Sprint(upload)}, {"reconcile", "true"}}, nil
+}
+
+// closeReplaced closes the PAL issues of the releases older than newest. A
+// refused write is logged as what the dry run would have done.
+func closeReplaced(ctx context.Context, gh *checklist.GitHub, newest string, log logger) error {
+	comment := "Replaced by " + newest + ": AltStore PAL can skip versions."
+	err := gh.CloseOpen(ctx, comment, func(tag string) bool {
+		return older(strings.TrimPrefix(tag, "v"), strings.TrimPrefix(newest, "v"))
+	})
+	if refused(err) {
+		log("would: close the AltStore PAL issues of older releases")
+		return nil
 	}
-	pending := false
-	for _, box := range []string{checklist.BoxUpload, checklist.BoxSubmit, checklist.BoxAttach, checklist.BoxWebsite} {
-		pending = pending || !boxes[box]
-	}
-	out[3].value = fmt.Sprint(upload)
-	out[4].value = fmt.Sprint(pending)
-	return out, nil
+	return err
+}
+
+// emptyPlan is what plan writes when there is nothing to do.
+func emptyPlan() []kv {
+	return []kv{{"tag", ""}, {"version", ""}, {"upload", "false"}, {"reconcile", "false"}}
+}
+
+// nothingFor is the plan of a release that runs no step now: its tag and
+// version, and both booleans false.
+func nothingFor(tag string) []kv {
+	return []kv{{"tag", tag}, {"version", strings.TrimPrefix(tag, "v")}, {"upload", "false"}, {"reconcile", "false"}}
 }
 
 // uploaded asks whether App Store Connect lists the build. A transient error
@@ -177,7 +215,7 @@ func uploaded(ctx context.Context, args []string, cfg config) int {
 	fs.SetOutput(cfg.stderr)
 	tag := fs.String("tag", "", "release tag vX.Y.Z")
 	build := fs.String("build", "", "build number to look for (default: any build of the version)")
-	mark := fs.Bool("mark", false, "tick the upload box when the build exists")
+	mark := fs.Bool("mark", false, "record the upload when the build exists")
 	sent := fs.Bool("sent", false, "record the upload as sent, with -build when it has one")
 	dryRun := fs.Bool("dry-run", false, "send no write")
 	if err := fs.Parse(args); err != nil || !tagRe.MatchString(*tag) {
@@ -215,12 +253,8 @@ func uploaded(ctx context.Context, args []string, cfg config) int {
 	if err != nil {
 		return fatal(cfg, err)
 	}
-	iss, err := loadChecklist(ctx, gh, *tag)
-	if err != nil {
-		return fatal(cfg, err)
-	}
-	o := outcome{ticks: []string{checklist.BoxUpload}, status: "uploaded, Apple is processing the build"}
-	if err := save(ctx, gh, iss.Number, o, logTo(cfg.stderr)); err != nil {
+	o := outcome{steps: []string{checklist.StepUpload}}
+	if _, err := save(ctx, gh, *tag, o, logTo(cfg.stderr)); err != nil {
 		return fatal(cfg, err)
 	}
 	return 0
@@ -245,7 +279,7 @@ func buildExists(ctx context.Context, a *asc.Client, tag, build string) (bool, e
 	return false, nil
 }
 
-// markSent ticks the upload box and records the build as sent, without Apple.
+// markSent records the upload and the build as sent, without asking Apple.
 // The build defaults to the version's number, which resign builds by default.
 func markSent(ctx context.Context, tag, build string, dryRun bool, cfg config) int {
 	if build == "" {
@@ -255,13 +289,8 @@ func markSent(ctx context.Context, tag, build string, dryRun bool, cfg config) i
 	if err != nil {
 		return fatal(cfg, err)
 	}
-	iss, err := loadChecklist(ctx, gh, tag)
-	if err != nil {
-		return fatal(cfg, err)
-	}
-	o := outcome{ticks: []string{checklist.BoxUpload}, status: "uploaded, waiting for Apple to list it",
-		sent: &checklist.Sent{Build: build, At: clockOf(cfg)()}}
-	if err := save(ctx, gh, iss.Number, o, logTo(cfg.stderr)); err != nil {
+	o := outcome{steps: []string{checklist.StepUpload}, sent: &checklist.Sent{Build: build, At: clockOf(cfg)()}}
+	if _, err := save(ctx, gh, tag, o, logTo(cfg.stderr)); err != nil {
 		return fatal(cfg, err)
 	}
 	return 0
@@ -280,14 +309,10 @@ func hold(ctx context.Context, args []string, cfg config) int {
 	if err != nil {
 		return fatal(cfg, err)
 	}
-	iss, err := loadChecklist(ctx, gh, *tag)
-	if err != nil {
-		return fatal(cfg, err)
-	}
 	text := fmt.Sprintf("the AltStore PAL pass is on hold: %s. The hourly passes stop until it is fixed; run AltStore PAL by hand to go on. See the [altstore-pal skill](%s).",
 		*reason, fmt.Sprintf(skillURL, cfg.getenv("GITHUB_REPOSITORY")))
-	o := outcome{status: "on hold, see the comment", alert: newAlert(ownerOf(cfg), "hold:"+*reason, text, true)}
-	if err := save(ctx, gh, iss.Number, o, logTo(cfg.stderr)); err != nil {
+	o := outcome{alert: newAlert(ownerOf(cfg), "hold:"+*reason, text, true)}
+	if _, err := save(ctx, gh, *tag, o, logTo(cfg.stderr)); err != nil {
 		return fatal(cfg, err)
 	}
 	return 0

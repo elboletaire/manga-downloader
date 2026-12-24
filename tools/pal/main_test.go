@@ -23,22 +23,22 @@ func TestPlanPrintsWhatTheWorkflowNeeds(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit = %d", code)
 	}
-	want := "tag=v30.0.1\nversion=30.0.1\nissue=1\nupload=true\nreconcile=true\n"
+	want := "tag=v30.0.1\nversion=30.0.1\nupload=true\nreconcile=true\n"
 	if out != want {
 		t.Errorf("outputs:\n%s\nwant:\n%s", out, want)
 	}
 }
 
-func TestPlanWithoutIssueOrAssetSaysNothing(t *testing.T) {
+func TestPlanWithNothingNewerSaysNothing(t *testing.T) {
 	h := newHarness(t, false)
-	h.gh.issue.state = "closed"
+	h.after = testTag
 	code, out, _ := runMain(h, "plan")
 	if code != 0 {
 		t.Fatalf("exit = %d", code)
 	}
-	want := "tag=\nversion=\nissue=\nupload=false\nreconcile=false\n"
+	want := "tag=\nversion=\nupload=false\nreconcile=false\n"
 	if out != want {
-		t.Errorf("no issue:\n%s\nwant:\n%s", out, want)
+		t.Errorf("nothing newer:\n%s\nwant:\n%s", out, want)
 	}
 
 	h = newHarness(t, false)
@@ -50,13 +50,13 @@ func TestPlanWithoutIssueOrAssetSaysNothing(t *testing.T) {
 func TestPlanHoldStopsUntilForce(t *testing.T) {
 	h := newHarness(t, false)
 	h.gh.assets = []string{"manga-downloader-ios-v30.0.1.ipa"}
-	h.gh.issue.body = checklist.SetState(palBody, checklist.State{Hold: "error:attach"})
+	h.setState(checklist.State{Hold: "error:attach"})
 
 	_, out, _ := runMain(h, "plan")
-	if !strings.Contains(out, "issue=1\nupload=false\nreconcile=false\n") {
+	if !strings.Contains(out, "tag=v30.0.1\nversion=30.0.1\nupload=false\nreconcile=false\n") {
 		t.Errorf("held: outputs\n%s", out)
 	}
-	if _, st, _ := checklist.Parse(h.body()); st.Hold == "" {
+	if h.state().Hold == "" {
 		t.Fatal("a plan without -force cleared the hold")
 	}
 
@@ -64,8 +64,8 @@ func TestPlanHoldStopsUntilForce(t *testing.T) {
 	if !strings.Contains(out, "upload=true\nreconcile=true\n") {
 		t.Errorf("forced: outputs\n%s", out)
 	}
-	if _, st, _ := checklist.Parse(h.body()); st.Hold != "" {
-		t.Errorf("-force kept the hold %q", st.Hold)
+	if h.state().Hold != "" {
+		t.Errorf("-force kept the hold %q", h.state().Hold)
 	}
 }
 
@@ -76,8 +76,7 @@ func TestUploadedMarksTheBox(t *testing.T) {
 	if code != 0 || out != "exists=true\n" {
 		t.Fatalf("exit %d, outputs %q", code, out)
 	}
-	h.expectTicks(checklist.BoxUpload)
-	h.expectStatus("uploaded, Apple is processing the build")
+	h.expectTicks(checklist.StepUpload)
 
 	h = newHarness(t, false)
 	h.asc.builds = []fakeBuild{validBuild}
@@ -107,8 +106,8 @@ func TestHoldCommentsOnce(t *testing.T) {
 		}
 	}
 	h.expectComments(1, "on hold: upload failed")
-	if _, st, _ := checklist.Parse(h.body()); st.Hold != "hold:upload failed" {
-		t.Errorf("hold = %q", st.Hold)
+	if h.state().Hold != "hold:upload failed" {
+		t.Errorf("hold = %q", h.state().Hold)
 	}
 }
 

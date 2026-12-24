@@ -74,7 +74,7 @@ func (g *GitHub) EditRelease(ctx context.Context, tag string, edit func(string) 
 // closed, or opens one with text, and comments text on it. An open issue only
 // gets the comment.
 func (g *GitHub) Notify(ctx context.Context, tag, owner, text string) error {
-	issues, err := g.checklists(ctx, "all", palTitleRe)
+	issues, err := g.checklists(ctx, "all")
 	if err != nil {
 		return err
 	}
@@ -106,7 +106,7 @@ func (g *GitHub) Notify(ctx context.Context, tag, owner, text string) error {
 // CloseOpen closes the open PAL issues whose tag match accepts, posting
 // comment first when it isn't empty.
 func (g *GitHub) CloseOpen(ctx context.Context, comment string, match func(tag string) bool) error {
-	issues, err := g.checklists(ctx, "open", palTitleRe)
+	issues, err := g.checklists(ctx, "open")
 	if err != nil {
 		return err
 	}

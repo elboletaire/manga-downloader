@@ -79,7 +79,7 @@ type reconciler struct {
 	tag     string
 	version string
 	app     string
-	boxes   map[string]bool // the PAL boxes when the pass started
+	steps   map[string]bool // the steps the release had finished when the pass started
 	skipped bool            // a dry run refused a write the steps after read
 	now     func() time.Time
 	sent    *checklist.Sent // the build the last upload sent, when recorded
@@ -87,29 +87,28 @@ type reconciler struct {
 	acceptedSince *time.Time
 }
 
-// outcome is what a pass records on the checklist: the boxes to tick, the
-// status, one comment, a sent upload and whether the release is published.
-// err is returned after the save.
+// outcome is what a pass records in the release's state: the steps it
+// finished, the status it logs, one comment, a sent upload. err is returned
+// after the save.
 type outcome struct {
 	status     string
-	ticks      []string
+	steps      []string
 	alert      *alert
-	published  bool
 	sent       *checklist.Sent
 	acceptedAt *time.Time
 	forget     func(key string) bool // drops the matching keys from Notified
 	err        error
 }
 
-// alert is a comment, posted once per key. hold also stops the hourly passes
-// until a manual run clears it.
+// alert is a message to the owner, sent once per key. hold also stops the
+// hourly passes until a manual run clears it.
 type alert struct {
-	key, text string
-	hold      bool
+	owner, key, text string
+	hold             bool
 }
 
 func newAlert(owner, key, text string, hold bool) *alert {
-	return &alert{key: key, text: "@" + owner + ": " + text, hold: hold}
+	return &alert{owner: owner, key: key, text: "@" + owner + ": " + text, hold: hold}
 }
 
 // snapshot is what the pass read from App Store Connect before it wrote.
@@ -122,21 +121,39 @@ type snapshot struct {
 // run makes one pass over the release. It returns 0 when the pass finished,
 // waited, or hit a transient error the next pass retries, and 1 otherwise.
 func (r *reconciler) run(ctx context.Context, submit bool) int {
-	iss, err := loadChecklist(ctx, r.gh, r.tag)
+	body, _, _, err := r.gh.Release(ctx, r.tag)
 	if err != nil {
 		return r.failStart(err)
 	}
-	var st checklist.State
-	r.boxes, st, _ = checklist.Parse(iss.Body)
+	st, ok := checklist.ReadState(body)
+	if !ok {
+		r.log("error: the pal-state line in %s's release notes can't be read", r.tag)
+		return 1
+	}
+	r.steps = map[string]bool{}
+	for _, step := range st.Steps {
+		r.steps[step] = true
+	}
 	r.sent = st.Sent
 	r.acceptedSince = st.Accepted
 	o := r.pass(ctx, submit)
 	if o.status != "" {
 		r.log("%s: %s", r.version, o.status)
 	}
-	if err := save(ctx, r.gh, iss.Number, o, r.log); err != nil {
-		r.log("error: saving the checklist: %v", err)
+	state, err := save(ctx, r.gh, r.tag, o, r.log)
+	if err != nil {
+		r.log("error: saving the release state: %v", err)
 		return 1
+	}
+	// nothing is asked of the owner any more, so an issue of this release closes
+	if o.alert == nil && o.err == nil && state.Hold == "" {
+		err := r.gh.CloseOpen(ctx, "", func(tag string) bool { return tag == r.tag })
+		if refused(err) {
+			r.log("would: close the issue")
+		} else if err != nil {
+			r.log("error: closing the issue: %v", err)
+			return 1
+		}
 	}
 	if o.err == nil {
 		return 0
@@ -165,24 +182,6 @@ func transient(err error) bool {
 	return asc.IsTransient(err) || checklist.IsTransient(err)
 }
 
-// loadChecklist returns the open checklist of tag, carrying its PAL section.
-func loadChecklist(ctx context.Context, gh *checklist.GitHub, tag string) (*checklist.Issue, error) {
-	iss, err := gh.ForTag(ctx, tag)
-	if err != nil {
-		return nil, err
-	}
-	if iss == nil {
-		return nil, fmt.Errorf("no checklist issue for %s", tag)
-	}
-	if !iss.Open {
-		return nil, fmt.Errorf("issue %d is closed", iss.Number)
-	}
-	if _, _, ok := checklist.Parse(iss.Body); !ok {
-		return nil, fmt.Errorf("issue %d has no readable AltStore PAL section", iss.Number)
-	}
-	return iss, nil
-}
-
 // pass decides the next step from Apple's states. Versions, submissions and
 // the package decide first; builds only set the upload box and are consulted
 // when a version has to be prepared.
@@ -204,7 +203,7 @@ func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 		return r.fail(o, err, "builds")
 	}
 	if len(snap.builds) > 0 {
-		o.ticks = append(o.ticks, checklist.BoxUpload)
+		o.steps = append(o.steps, checklist.StepUpload)
 	}
 	if mine := findVersion(snap.versions, r.version); mine != nil {
 		if inState(snap.subs, mine.ID, stUnresolved) {
@@ -219,7 +218,6 @@ func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 		}
 		switch mine.State {
 		case stWaiting, stInReview:
-			o.ticks = append(o.ticks, checklist.BoxSubmit)
 			o.status = "with Apple"
 			o.forget = exactKey("rejected:" + r.version)
 			return o
@@ -241,8 +239,10 @@ func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 	}
 	if blocker := r.blocker(snap.versions, snap.subs); blocker != nil {
 		o.status = fmt.Sprintf("waiting for %s with Apple or an open message", blocker.VersionString)
-		o.alert = newAlert(r.owner, "blocked-by:"+blocker.VersionString,
-			fmt.Sprintf("%s waits for %s, which is with Apple or has an open message, so nothing is prepared for it yet. The pass picks it up after that.", r.version, blocker.VersionString), false)
+		if inState(snap.subs, blocker.ID, stUnresolved) {
+			o.alert = newAlert(r.owner, "blocked-by:"+blocker.VersionString,
+				fmt.Sprintf("%s waits for %s, which has an open message to answer in [App Store Connect](https://appstoreconnect.apple.com) (the [altstore-pal skill](%s#a-rejection) has the steps). The pass picks it up after that.", r.version, blocker.VersionString, r.skill), false)
+		}
 		return o
 	}
 	o.forget = keyPrefix("blocked-by:")
@@ -257,7 +257,7 @@ func (r *reconciler) prepareFrom(ctx context.Context, o outcome, submit bool, sn
 		return r.prepareSent(ctx, o, submit, snap)
 	}
 	if len(snap.builds) == 0 {
-		if r.boxes[checklist.BoxUpload] {
+		if r.steps[checklist.StepUpload] {
 			o.status = "uploaded, waiting for Apple to list it"
 		} else {
 			o.status = "waiting for the upload"
@@ -490,17 +490,15 @@ func (r *reconciler) submitVersion(ctx context.Context, o outcome, versionID str
 	if err != nil && !r.dry("submit "+r.version+" to review", err) {
 		return r.fail(o, err, "submit")
 	}
-	o.ticks = append(o.ticks, checklist.BoxSubmit)
 	o.status = "submitted to Apple, waiting for its review"
 	return o
 }
 
 // publish handles an accepted version whose package exists. It attaches the
-// package once, then dispatches the website while its box is open. Ticks are
-// saved even when a later step fails, so a retry skips what is done.
+// package once, then dispatches the website. Steps are saved even when a later
+// step fails, so a retry skips what is done.
 func (r *reconciler) publish(ctx context.Context, o outcome, pkg string) outcome {
-	o.ticks = append(o.ticks, checklist.BoxSubmit)
-	if !r.boxes[checklist.BoxAttach] {
+	if !r.steps[checklist.StepAttach] {
 		if r.dryRun {
 			r.log("would: fetch package %s and attach it to %s", pkg, r.tag)
 		} else if err := r.attach(ctx, pkg, r.tag); err != nil {
@@ -508,15 +506,14 @@ func (r *reconciler) publish(ctx context.Context, o outcome, pkg string) outcome
 				fmt.Sprintf("%s was accepted, but its package could not be fetched and attached to the release. The workflow log has the script's output. The pass holds; run AltStore PAL by hand once it is fixed. See the [altstore-pal skill](%s).", r.version, r.skill))
 		}
 	}
-	o.ticks = append(o.ticks, checklist.BoxAttach)
-	if !r.boxes[checklist.BoxWebsite] {
+	o.steps = append(o.steps, checklist.StepAttach)
+	if !r.steps[checklist.StepWebsite] {
 		err := r.gh.Dispatch(ctx, websiteWorkflow, "master")
 		if err != nil && !r.dry("dispatch "+websiteWorkflow+" on master", err) {
 			return r.failGitHub(o, err, "website")
 		}
-		o.ticks = append(o.ticks, checklist.BoxWebsite)
+		o.steps = append(o.steps, checklist.StepWebsite)
 	}
-	o.published = true
 	o.status = "published, the website is deploying"
 	return o
 }
@@ -634,35 +631,30 @@ func (r *reconciler) dryStop(o outcome) outcome {
 	return o
 }
 
-// save writes one pass to the checklist in one edit, keeping the status while
-// a hold is set. A new key is commented after the edit records it, so a failed
-// save posts nothing. A published release closes once no box is left.
-func save(ctx context.Context, gh *checklist.GitHub, n int, o outcome, log logger) error {
+// save records one pass in the release's state line, in one edit. A new key is
+// sent to the owner only after the edit records it, so a failed save tells
+// nobody. It returns the state it wrote, or would have written.
+func save(ctx context.Context, gh *checklist.GitHub, tag string, o outcome, log logger) (checklist.State, error) {
+	var st checklist.State
 	newKey, broken := false, false
-	var final string
-	err := gh.Edit(ctx, n, func(body string) string {
-		_, st, ok := checklist.Parse(body)
+	err := gh.EditRelease(ctx, tag, func(notes string) string {
+		cur, ok := checklist.ReadState(notes)
 		if !ok {
 			broken = true
-			final = body
-			return body
+			return notes
 		}
-		held := st.Hold != ""
+		st = cur
 		if o.sent != nil {
 			st.Sent = o.sent
 		}
-		b := body
-		for _, box := range o.ticks {
-			b = checklist.Tick(b, box)
+		for _, step := range o.steps {
+			st.Finish(step)
 		}
 		if o.forget != nil {
 			st.Notified = slices.DeleteFunc(st.Notified, o.forget)
 		}
 		if o.acceptedAt != nil && st.Accepted == nil {
 			st.Accepted = o.acceptedAt
-		}
-		if o.status != "" && !held {
-			b = checklist.SetStatus(b, o.status)
 		}
 		if o.alert != nil {
 			if !slices.Contains(st.Notified, o.alert.key) {
@@ -673,34 +665,25 @@ func save(ctx context.Context, gh *checklist.GitHub, n int, o outcome, log logge
 				st.Hold = o.alert.key
 			}
 		}
-		final = checklist.SetState(b, st)
-		return final
+		return checklist.WriteState(notes, st)
 	})
 	if refused(err) {
-		log("would: save the checklist")
+		log("would: save the release state")
 	} else if err != nil {
-		return err
+		return st, err
 	}
 	if broken {
-		return errors.New("the AltStore PAL section can't be read any more, so nothing was saved")
+		return st, errors.New("the pal-state line can't be read any more, so nothing was saved")
 	}
 	if newKey {
-		err := gh.Comment(ctx, n, o.alert.text)
+		err := gh.Notify(ctx, tag, o.alert.owner, o.alert.text)
 		if refused(err) {
 			log("would: comment %s", o.alert.key)
 		} else if err != nil {
-			return err
+			return st, err
 		}
 	}
-	if o.published && checklist.AllTicked(final) {
-		err := gh.Close(ctx, n, "")
-		if refused(err) {
-			log("would: close the checklist")
-		} else if err != nil {
-			return err
-		}
-	}
-	return nil
+	return st, nil
 }
 
 // exactKey returns a filter for the one comment key.
