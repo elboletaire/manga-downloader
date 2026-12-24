@@ -196,15 +196,19 @@ func errorReply(w http.ResponseWriter, status int, code, detail string) {
 
 // fakeGH is the checklist repository: one issue, a release and the calls made.
 type fakeGH struct {
-	t           *testing.T
-	issue       fakeIssue
-	assets      []string
-	releaseBody string
-	comments    []string
-	dispatched  []string
-	writes      []string
-	failPatch   bool
-	failComment bool
+	t              *testing.T
+	issue          fakeIssue
+	assets         []string
+	releaseBody    string
+	comments       []string
+	dispatched     []string
+	writes         []string
+	failPatch      bool
+	failComment    bool
+	listStatus     int // when not 0, the issue listing answers this status
+	releaseStatus  int // when not 0, the release read answers this status
+	dispatchStatus int // when not 0, the workflow dispatch answers this status
+	reads          []string
 }
 
 type fakeIssue struct {
@@ -223,12 +227,19 @@ func (g *fakeGH) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var body map[string]any
 	raw, _ := io.ReadAll(r.Body)
 	_ = json.Unmarshal(raw, &body)
+	if r.Method == http.MethodGet {
+		g.reads = append(g.reads, r.URL.Path)
+	}
 	issuePath := fmt.Sprintf("/repos/%s/issues/%d", testRepo, g.issue.number)
 	if r.Method != http.MethodGet {
 		g.writes = append(g.writes, r.Method+" "+r.URL.Path)
 	}
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/repos/"+testRepo+"/issues":
+		if g.listStatus != 0 {
+			rawJSON(w, g.listStatus, map[string]string{"message": "down"})
+			return
+		}
 		var list []map[string]any
 		if r.URL.Query().Get("state") == "all" || g.issue.state == "open" {
 			list = append(list, g.issueJSON())
@@ -257,12 +268,20 @@ func (g *fakeGH) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.comments = append(g.comments, text)
 		rawJSON(w, 201, map[string]any{"id": len(g.comments)})
 	case r.Method == http.MethodGet && r.URL.Path == "/repos/"+testRepo+"/releases/tags/"+testTag:
+		if g.releaseStatus != 0 {
+			http.Error(w, "down", g.releaseStatus)
+			return
+		}
 		var assets []map[string]string
 		for _, a := range g.assets {
 			assets = append(assets, map[string]string{"name": a})
 		}
 		rawJSON(w, 200, map[string]any{"body": g.releaseBody, "assets": assets, "prerelease": false})
 	case r.Method == http.MethodPost && r.URL.Path == "/repos/"+testRepo+"/actions/workflows/pages.yaml/dispatches":
+		if g.dispatchStatus != 0 {
+			http.Error(w, "down", g.dispatchStatus)
+			return
+		}
 		ref, _ := body["ref"].(string)
 		g.dispatched = append(g.dispatched, ref)
 		w.WriteHeader(http.StatusNoContent)
@@ -282,10 +301,11 @@ type fakeASC struct {
 	subs           []*fakeSub
 	locs           map[string][]*fakeLoc
 	pkgs           map[string]string
-	whatsNewStatus int  // a What's New write answers this status when not 0
-	keepReview     bool // a version write keeps APP_STORE, as a bug would
-	forbid         bool // the app lookup answers 403
-	limit          bool // the app lookup answers 429
+	whatsNewStatus int                // a What's New write answers this status when not 0
+	keepReview     bool               // a version write keeps APP_STORE, as a bug would
+	skewRead       func(*fakeVersion) // alters the version a read returns, to test the readback
+	forbid         bool               // the app lookup answers 403
+	limit          bool               // the app lookup answers 429
 	writes         []ascCall
 	gets           []ascCall
 	ids            int
@@ -407,7 +427,11 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			errorReply(w, 404, "NOT_FOUND", "no version")
 			return
 		}
-		reply(w, 200, versionJSON(v))
+		out := *v
+		if f.skewRead != nil {
+			f.skewRead(&out)
+		}
+		reply(w, 200, versionJSON(&out))
 	case m == http.MethodPost && r.URL.Path == "/v1/appStoreVersions":
 		a := attrsOf(body)
 		v := &fakeVersion{id: f.newID("v"), vs: a["versionString"].(string), state: "PREPARE_FOR_SUBMISSION",

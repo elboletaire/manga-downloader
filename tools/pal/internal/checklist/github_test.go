@@ -271,3 +271,21 @@ func TestHTTPErrorIsReported(t *testing.T) {
 		t.Fatal("Comment on 403: no error")
 	}
 }
+
+func TestIsTransientClassifiesGitHubReplies(t *testing.T) {
+	for _, status := range []int{http.StatusTooManyRequests, http.StatusBadGateway} {
+		g, _ := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) })
+		err := g.Comment(context.Background(), 1, "x")
+		if !IsTransient(err) {
+			t.Errorf("status %d: IsTransient = false, want true (%v)", status, err)
+		}
+	}
+	g, _ := fakeGitHub(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusForbidden) })
+	if err := g.Comment(context.Background(), 1, "x"); IsTransient(err) {
+		t.Errorf("403: IsTransient = true, want false")
+	}
+	dead := &GitHub{BaseURL: "http://127.0.0.1:1", Repo: "o/r", HTTP: http.DefaultClient}
+	if err := dead.Comment(context.Background(), 1, "x"); !IsTransient(err) {
+		t.Errorf("network failure: IsTransient = false, want true (%v)", err)
+	}
+}

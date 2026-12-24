@@ -1,5 +1,5 @@
-// Command pal moves one release through the AltStore PAL steps (the altstore-pal
-// skill). The AltStore PAL workflow runs it with its environment's secrets.
+// Command pal moves one release through the AltStore PAL steps (the
+// altstore-pal skill). The AltStore PAL workflow runs it with its secrets.
 package main
 
 import (
@@ -22,8 +22,9 @@ import (
 
 const usage = `usage: pal <command> [flags]
 
-  plan [-tag vX.Y.Z] [-force]                         what the workflow needs next (GitHub only)
+  plan [-tag vX.Y.Z] [-force] [-dry-run]              what the workflow needs next (GitHub only)
   uploaded -tag vX.Y.Z [-build N] [-mark] [-dry-run]  whether App Store Connect has the build
+  uploaded -tag vX.Y.Z -sent [-dry-run]               the upload was sent; no App Store Connect call
   hold -tag vX.Y.Z -reason TEXT [-dry-run]            hold the hourly passes, comment once
   reconcile -tag vX.Y.Z [-submit] [-dry-run]          one pass over the release
 `
@@ -73,25 +74,21 @@ func plan(ctx context.Context, args []string, cfg config) int {
 	fs.SetOutput(cfg.stderr)
 	tag := fs.String("tag", "", "release tag vX.Y.Z (default: the newest open checklist)")
 	force := fs.Bool("force", false, "clear the hold")
+	dryRun := fs.Bool("dry-run", false, "with -force, report as if the hold were cleared, and edit nothing")
 	if err := fs.Parse(args); err != nil || (*tag != "" && !tagRe.MatchString(*tag)) {
 		return badTag(cfg, *tag, err)
 	}
-	gh, err := newGitHub(cfg, false)
+	gh, err := newGitHub(cfg, *dryRun)
 	if err != nil {
 		return fatal(cfg, err)
 	}
-	var iss *checklist.Issue
-	if *tag == "" {
-		iss, err = gh.Pending(ctx)
-	} else {
-		iss, err = gh.ForTag(ctx, *tag)
-	}
+	out, err := planFor(ctx, gh, *tag, *force, *dryRun)
 	if err != nil {
-		return fatal(cfg, err)
-	}
-	out, err := planOutputs(ctx, gh, iss, *force)
-	if err != nil {
-		return fatal(cfg, err)
+		if !checklist.IsTransient(err) {
+			return fatal(cfg, err)
+		}
+		fmt.Fprintln(cfg.stderr, "pal: warning:", err, "; the next run retries")
+		out = emptyPlan()
 	}
 	if err := writeOutputs(cfg, out); err != nil {
 		return fatal(cfg, err)
@@ -99,12 +96,33 @@ func plan(ctx context.Context, args []string, cfg config) int {
 	return 0
 }
 
-// planOutputs says what the workflow runs next. A hold makes both booleans
-// false until -force clears it. An issue without a readable PAL section counts
-// as no issue.
-func planOutputs(ctx context.Context, gh *checklist.GitHub, iss *checklist.Issue, force bool) ([]kv, error) {
-	out := []kv{{"tag", ""}, {"version", ""}, {"issue", ""}, {"upload", "false"}, {"reconcile", "false"}}
-	if iss == nil {
+// planFor finds the checklist, by tag or the newest open one, and plans it.
+func planFor(ctx context.Context, gh *checklist.GitHub, tag string, force, dryRun bool) ([]kv, error) {
+	var iss *checklist.Issue
+	var err error
+	if tag == "" {
+		iss, err = gh.Pending(ctx)
+	} else {
+		iss, err = gh.ForTag(ctx, tag)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return planOutputs(ctx, gh, iss, force, dryRun)
+}
+
+// emptyPlan is what plan writes when there is nothing to do.
+func emptyPlan() []kv {
+	return []kv{{"tag", ""}, {"version", ""}, {"issue", ""}, {"upload", "false"}, {"reconcile", "false"}}
+}
+
+// planOutputs says what the workflow runs next. A closed checklist, or one
+// without a readable PAL section, counts as no checklist. A hold makes both
+// booleans false until -force clears it, and -force also forgets the comment
+// of that hold, so the same failure comments again.
+func planOutputs(ctx context.Context, gh *checklist.GitHub, iss *checklist.Issue, force, dryRun bool) ([]kv, error) {
+	out := emptyPlan()
+	if iss == nil || !iss.Open {
 		return out, nil
 	}
 	boxes, st, ok := checklist.Parse(iss.Body)
@@ -112,16 +130,19 @@ func planOutputs(ctx context.Context, gh *checklist.GitHub, iss *checklist.Issue
 		return out, nil
 	}
 	if st.Hold != "" && force {
-		err := gh.Edit(ctx, iss.Number, func(body string) string {
-			_, st, ok := checklist.Parse(body)
-			if !ok {
-				return body
+		if !dryRun {
+			err := gh.Edit(ctx, iss.Number, func(body string) string {
+				_, st, ok := checklist.Parse(body)
+				if !ok {
+					return body
+				}
+				st.Notified = slices.DeleteFunc(st.Notified, func(k string) bool { return k == st.Hold })
+				st.Hold = ""
+				return checklist.SetState(body, st)
+			})
+			if err != nil {
+				return nil, err
 			}
-			st.Hold = ""
-			return checklist.SetState(body, st)
-		})
-		if err != nil {
-			return nil, err
 		}
 		st.Hold = ""
 	}
@@ -148,50 +169,95 @@ func planOutputs(ctx context.Context, gh *checklist.GitHub, iss *checklist.Issue
 	return out, nil
 }
 
+// uploaded asks whether App Store Connect lists the build. A transient App
+// Store Connect error writes exists=unknown and exits 0, so the upload job
+// doesn't run again while the release waits. -sent marks the upload without
+// asking Apple.
 func uploaded(ctx context.Context, args []string, cfg config) int {
 	fs := flag.NewFlagSet("uploaded", flag.ContinueOnError)
 	fs.SetOutput(cfg.stderr)
 	tag := fs.String("tag", "", "release tag vX.Y.Z")
 	build := fs.String("build", "", "build number to look for (default: any build of the version)")
 	mark := fs.Bool("mark", false, "tick the upload box when the build exists")
+	sent := fs.Bool("sent", false, "tick the upload box: the upload was sent, Apple may not list it yet")
 	dryRun := fs.Bool("dry-run", false, "send no write")
 	if err := fs.Parse(args); err != nil || !tagRe.MatchString(*tag) {
 		return badTag(cfg, *tag, err)
+	}
+	if *sent {
+		if *mark || *build != "" {
+			return badTag(cfg, *tag, errors.New("-sent takes neither -mark nor -build"))
+		}
+		return markSent(ctx, *tag, *dryRun, cfg)
 	}
 	a, err := newASC(cfg, *dryRun)
 	if err != nil {
 		return fatal(cfg, err)
 	}
+	exists, err := buildExists(ctx, a, *tag, *build)
+	if err != nil {
+		if !asc.IsTransient(err) {
+			return fatal(cfg, err)
+		}
+		fmt.Fprintln(cfg.stderr, "pal: warning:", err, "; the next run retries")
+		if err := writeOutputs(cfg, []kv{{"exists", "unknown"}}); err != nil {
+			return fatal(cfg, err)
+		}
+		return 0
+	}
+	// exists is written before the marking, so a failed mark still tells the job.
+	if err := writeOutputs(cfg, []kv{{"exists", fmt.Sprint(exists)}}); err != nil {
+		return fatal(cfg, err)
+	}
+	if !*mark || !exists {
+		return 0
+	}
+	gh, err := newGitHub(cfg, *dryRun)
+	if err != nil {
+		return fatal(cfg, err)
+	}
+	iss, err := loadChecklist(ctx, gh, *tag)
+	if err != nil {
+		return fatal(cfg, err)
+	}
+	o := outcome{ticks: []string{checklist.BoxUpload}, status: "uploaded, Apple is processing the build"}
+	if err := save(ctx, gh, iss.Number, o, logTo(cfg.stderr)); err != nil {
+		return fatal(cfg, err)
+	}
+	return 0
+}
+
+// buildExists reports whether App Store Connect lists a build of the version,
+// with the build number when one is given.
+func buildExists(ctx context.Context, a *asc.Client, tag, build string) (bool, error) {
 	appID, err := a.AppID(ctx, bundleID)
 	if err != nil {
-		return fatal(cfg, err)
+		return false, err
 	}
-	builds, err := a.Builds(ctx, appID, strings.TrimPrefix(*tag, "v"))
+	builds, err := a.Builds(ctx, appID, strings.TrimPrefix(tag, "v"))
+	if err != nil {
+		return false, err
+	}
+	for _, b := range builds {
+		if build == "" || b.Number == build {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// markSent ticks the upload box and sets the wait status, without Apple.
+func markSent(ctx context.Context, tag string, dryRun bool, cfg config) int {
+	gh, err := newGitHub(cfg, dryRun)
 	if err != nil {
 		return fatal(cfg, err)
 	}
-	exists := false
-	for _, b := range builds {
-		if *build == "" || b.Number == *build {
-			exists = true
-			break
-		}
+	iss, err := loadChecklist(ctx, gh, tag)
+	if err != nil {
+		return fatal(cfg, err)
 	}
-	if *mark && exists {
-		gh, err := newGitHub(cfg, *dryRun)
-		if err != nil {
-			return fatal(cfg, err)
-		}
-		iss, err := loadChecklist(ctx, gh, *tag)
-		if err != nil {
-			return fatal(cfg, err)
-		}
-		o := outcome{ticks: []string{checklist.BoxUpload}, status: "uploaded, Apple is processing the build"}
-		if err := save(ctx, gh, iss.Number, o, logTo(cfg.stderr)); err != nil {
-			return fatal(cfg, err)
-		}
-	}
-	if err := writeOutputs(cfg, []kv{{"exists", fmt.Sprint(exists)}}); err != nil {
+	o := outcome{ticks: []string{checklist.BoxUpload}, status: "uploaded, waiting for Apple to list it"}
+	if err := save(ctx, gh, iss.Number, o, logTo(cfg.stderr)); err != nil {
 		return fatal(cfg, err)
 	}
 	return 0
@@ -214,8 +280,9 @@ func hold(ctx context.Context, args []string, cfg config) int {
 	if err != nil {
 		return fatal(cfg, err)
 	}
-	o := outcome{alert: newAlert(ownerOf(cfg), "hold:"+*reason,
-		fmt.Sprintf("the AltStore PAL pass is on hold: %s. The hourly passes stop until it is fixed; run AltStore PAL by hand to go on.", *reason), true)}
+	text := fmt.Sprintf("the AltStore PAL pass is on hold: %s. The hourly passes stop until it is fixed; run AltStore PAL by hand to go on. See the [altstore-pal skill](%s).",
+		*reason, fmt.Sprintf(skillURL, cfg.getenv("GITHUB_REPOSITORY")))
+	o := outcome{alert: newAlert(ownerOf(cfg), "hold:"+*reason, text, true)}
 	if err := save(ctx, gh, iss.Number, o, logTo(cfg.stderr)); err != nil {
 		return fatal(cfg, err)
 	}
@@ -270,25 +337,35 @@ func newGitHub(cfg config, dryRun bool) (*checklist.GitHub, error) {
 	return &checklist.GitHub{BaseURL: url, Repo: repo, Token: token, DryRun: dryRun, HTTP: cfg.http}, nil
 }
 
+// newASC builds the App Store Connect client. Its own errors name the key
+// file, which the logs don't print, so the reason is replaced.
 func newASC(cfg config, dryRun bool) (*asc.Client, error) {
-	return asc.New(asc.Config{
+	keyID, issuer, keyPath := cfg.getenv("ASC_KEY_ID"), cfg.getenv("ASC_ISSUER_ID"), cfg.getenv("ASC_KEY_PATH")
+	if keyID == "" || issuer == "" || keyPath == "" {
+		return nil, errors.New("ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH are required")
+	}
+	client, err := asc.New(asc.Config{
 		BaseURL:  cfg.ascURL,
-		KeyID:    cfg.getenv("ASC_KEY_ID"),
-		IssuerID: cfg.getenv("ASC_ISSUER_ID"),
-		KeyPath:  cfg.getenv("ASC_KEY_PATH"),
+		KeyID:    keyID,
+		IssuerID: issuer,
+		KeyPath:  keyPath,
 		DryRun:   dryRun,
 		HTTP:     cfg.http,
 	})
+	if err != nil {
+		return nil, errors.New("loading the App Store Connect key failed")
+	}
+	return client, nil
 }
 
-// ownerOf is the part of GITHUB_REPOSITORY before the slash, the one @-mentioned.
+// ownerOf is the part of GITHUB_REPOSITORY before the slash.
 func ownerOf(cfg config) string {
 	owner, _, _ := strings.Cut(cfg.getenv("GITHUB_REPOSITORY"), "/")
 	return owner
 }
 
-// writeOutputs appends key=value lines to $GITHUB_OUTPUT, or prints them when it
-// isn't set.
+// writeOutputs appends key=value lines to $GITHUB_OUTPUT, or prints them when
+// it isn't set.
 func writeOutputs(cfg config, out []kv) error {
 	var b strings.Builder
 	for _, o := range out {
@@ -310,8 +387,9 @@ func writeOutputs(cfg config, out []kv) error {
 	return err
 }
 
-// scriptAttach fetches the package through scripts/ios-pal.sh and attaches it to
-// the release, as a person would by hand. The script runs from the repository root.
+// scriptAttach fetches the package through scripts/ios-pal.sh and attaches it
+// to the release, as a person would by hand. The script runs from the
+// repository root.
 func scriptAttach(cfg config, repo string) FetchAttach {
 	return func(ctx context.Context, adpID, tag string) error {
 		dir, err := os.MkdirTemp("", "pal-adp-")

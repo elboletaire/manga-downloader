@@ -16,6 +16,27 @@ import (
 // ErrDryRun is returned for every request a dry run refuses: all but GET.
 var ErrDryRun = errors.New("dry run: the request writes, so it isn't sent")
 
+// Error is a reply that isn't 2xx, with the request it answers.
+type Error struct {
+	Status int
+	Method string
+	Target string
+}
+
+func (e *Error) Error() string {
+	return fmt.Sprintf("%s %s: HTTP %d", e.Method, e.Target, e.Status)
+}
+
+// IsTransient reports a 429, a 5xx or a network failure, which the next pass retries.
+func IsTransient(err error) bool {
+	var apiErr *Error
+	var urlErr *url.Error
+	if errors.As(err, &apiErr) {
+		return apiErr.Status == http.StatusTooManyRequests || apiErr.Status >= 500
+	}
+	return errors.As(err, &urlErr)
+}
+
 var nextLinkRe = regexp.MustCompile(`<([^>]+)>;\s*rel="next"`)
 
 // GitHub talks to the REST API of one repository. Token is sent, never printed.
@@ -210,7 +231,7 @@ func (g *GitHub) request(ctx context.Context, method, target string, in, out any
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
-		return nil, fmt.Errorf("%s %s: %s", method, target, resp.Status)
+		return nil, &Error{Status: resp.StatusCode, Method: method, Target: target}
 	}
 	if out != nil {
 		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {

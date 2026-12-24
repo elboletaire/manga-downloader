@@ -18,7 +18,10 @@ const bundleID = "com.github.elboletaire.mangadownloader"
 // websiteWorkflow is dispatched on master once the package is attached.
 const websiteWorkflow = "pages.yaml"
 
-// Version states (appVersionState) and submission states that the pass reads.
+// retryStatus is the status of a pass that ended on a transient error.
+const retryStatus = "waiting for Apple or GitHub, the next pass retries"
+
+// Version (appVersionState) and submission states the pass reads.
 const (
 	stPrepare                   = "PREPARE_FOR_SUBMISSION"
 	stReadyForReview            = "READY_FOR_REVIEW"
@@ -35,7 +38,7 @@ const (
 	stPendingDeveloperRelease   = "PENDING_DEVELOPER_RELEASE"
 )
 
-// Build processing states, and the review settings every version the pass touches gets.
+// Build processing states, and the review settings every version gets.
 const (
 	buildValid         = "VALID"
 	buildFailed        = "FAILED"
@@ -44,34 +47,36 @@ const (
 	releaseManual      = "MANUAL"
 )
 
-// skillURL is the altstore-pal skill, linked from the comments.
+// skillURL is the altstore-pal skill, linked from comments; %s is the repo.
 const skillURL = "https://github.com/%s/blob/master/.agents/skills/altstore-pal/SKILL.md"
 
-// FetchAttach fetches the alternative distribution package adpID and attaches it to the release of tag.
+// FetchAttach fetches the alternative distribution package adpID and attaches
+// it to the release of tag.
 type FetchAttach func(ctx context.Context, adpID, tag string) error
 
 // logger writes one line per decision.
 type logger func(format string, args ...any)
 
-// reconciler is one pass over a release. It reads App Store Connect, moves the release one step, and returns what the
-// checklist has to record.
+// reconciler is one pass over a release. It reads App Store Connect, moves
+// the release one step, and returns what the checklist has to record.
 type reconciler struct {
 	asc     *asc.Client
 	gh      *checklist.GitHub
 	attach  FetchAttach
 	dryRun  bool
 	owner   string // mentioned in comments
-	skill   string // the altstore-pal skill's URL, for comments
+	skill   string // the altstore-pal skill, linked from comments
 	log     logger
 	tag     string
 	version string
 	app     string
-	boxes   map[string]bool // the PAL boxes as the checklist had them when the pass started
-	skipped bool            // a dry run refused a write, so the steps that read it back are skipped
+	boxes   map[string]bool // the PAL boxes when the pass started
+	skipped bool            // a dry run refused a write the steps after read
 }
 
-// outcome is what a pass records on the checklist: the boxes to tick, the status line, one comment, and whether the
-// release is published, which closes the issue once no box is left. err is returned after the record is saved.
+// outcome is what a pass records on the checklist: the boxes to tick, the
+// status line, one comment, and whether the release is published, which
+// closes the issue once no box is left. err is returned after the save.
 type outcome struct {
 	status    string
 	ticks     []string
@@ -80,7 +85,8 @@ type outcome struct {
 	err       error
 }
 
-// alert is a comment, posted once per key. hold also stops the hourly passes until a manual run clears it.
+// alert is a comment, posted once per key. hold also stops the hourly passes
+// until a manual run clears it.
 type alert struct {
 	key, text string
 	hold      bool
@@ -90,20 +96,19 @@ func newAlert(owner, key, text string, hold bool) *alert {
 	return &alert{key: key, text: "@" + owner + ": " + text, hold: hold}
 }
 
-// snapshot is what the pass read from App Store Connect before it wrote anything.
+// snapshot is what the pass read from App Store Connect before it wrote.
 type snapshot struct {
 	builds   []asc.Build
 	versions []asc.Version
 	subs     []asc.Submission
 }
 
-// run makes one pass over the release. It returns 0 when the pass finished, waited, or hit a transient error the next
-// pass retries, and 1 when it couldn't handle something.
+// run makes one pass over the release. It returns 0 when the pass finished,
+// waited, or hit a transient error the next pass retries, and 1 otherwise.
 func (r *reconciler) run(ctx context.Context, submit bool) int {
 	iss, err := loadChecklist(ctx, r.gh, r.tag)
 	if err != nil {
-		r.log("error: %v", err)
-		return 1
+		return r.failStart(err)
 	}
 	r.boxes, _, _ = checklist.Parse(iss.Body)
 	o := r.pass(ctx, submit)
@@ -117,7 +122,7 @@ func (r *reconciler) run(ctx context.Context, submit bool) int {
 	if o.err == nil {
 		return 0
 	}
-	if asc.IsTransient(o.err) {
+	if transient(o.err) {
 		r.log("warning: %v; the next pass retries", o.err)
 		return 0
 	}
@@ -125,7 +130,23 @@ func (r *reconciler) run(ctx context.Context, submit bool) int {
 	return 1
 }
 
-// loadChecklist returns the checklist of tag, which must exist and carry its PAL section.
+// failStart ends a pass that couldn't load the checklist: a transient GitHub
+// error is a retry, anything else is an error.
+func (r *reconciler) failStart(err error) int {
+	if checklist.IsTransient(err) {
+		r.log("warning: %v; the next pass retries", err)
+		return 0
+	}
+	r.log("error: %v", err)
+	return 1
+}
+
+// transient reports whether a retry of App Store Connect or GitHub may fix err.
+func transient(err error) bool {
+	return asc.IsTransient(err) || checklist.IsTransient(err)
+}
+
+// loadChecklist returns the open checklist of tag, carrying its PAL section.
 func loadChecklist(ctx context.Context, gh *checklist.GitHub, tag string) (*checklist.Issue, error) {
 	iss, err := gh.ForTag(ctx, tag)
 	if err != nil {
@@ -134,14 +155,18 @@ func loadChecklist(ctx context.Context, gh *checklist.GitHub, tag string) (*chec
 	if iss == nil {
 		return nil, fmt.Errorf("no checklist issue for %s", tag)
 	}
+	if !iss.Open {
+		return nil, fmt.Errorf("issue %d is closed", iss.Number)
+	}
 	if _, _, ok := checklist.Parse(iss.Body); !ok {
 		return nil, fmt.Errorf("issue %d has no readable AltStore PAL section", iss.Number)
 	}
 	return iss, nil
 }
 
-// pass decides what the release needs next and does its App Store Connect steps. Each step reads Apple's state, never
-// the boxes, so a step done by hand between two passes is taken as it is.
+// pass decides the next step from Apple's states. Versions, submissions and
+// the package decide first; builds only set the upload box and are consulted
+// when a version has to be prepared.
 func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 	var o outcome
 	app, err := r.asc.AppID(ctx, bundleID)
@@ -149,34 +174,20 @@ func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 		return r.fail(o, err, "app")
 	}
 	r.app = app
-	var snap snapshot
-	if snap.builds, err = r.asc.Builds(ctx, app, r.version); err != nil {
-		return r.fail(o, err, "builds")
-	}
-	if len(snap.builds) == 0 {
-		o.status = "waiting for the upload"
-		return o
-	}
-	newest := snap.builds[0]
-	switch newest.ProcessingState {
-	case buildFailed, buildInvalid:
-		o.status = fmt.Sprintf("Apple could not process build %s, see the comment", newest.Number)
-		o.alert = newAlert(r.owner, fmt.Sprintf("build-invalid:%s:%s", r.version, newest.Number),
-			fmt.Sprintf("Apple could not process build %s of %s. Upload a new build with a higher number, then run AltStore PAL by hand; it holds until then.", newest.Number, r.version), true)
-		return o
-	case buildValid:
-	default:
-		o.status = "Apple is processing the build"
-		return o
-	}
+	snap := snapshot{}
 	if snap.versions, err = r.asc.Versions(ctx, app); err != nil {
 		return r.fail(o, err, "versions")
 	}
 	if snap.subs, err = r.asc.Submissions(ctx, app); err != nil {
 		return r.fail(o, err, "submissions")
 	}
-	mine := findVersion(snap.versions, r.version)
-	if mine != nil {
+	if snap.builds, err = r.asc.Builds(ctx, app, r.version); err != nil {
+		return r.fail(o, err, "builds")
+	}
+	if len(snap.builds) > 0 {
+		o.ticks = append(o.ticks, checklist.BoxUpload)
+	}
+	if mine := findVersion(snap.versions, r.version); mine != nil {
 		if inState(snap.subs, mine.ID, stUnresolved) {
 			return r.rejected(o)
 		}
@@ -203,7 +214,7 @@ func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 		case stPrepare, stReadyForReview:
 		default:
 			return r.halt(o, fmt.Errorf("version %s is in a state this pass doesn't handle", r.version), "error:state",
-				fmt.Sprintf("App Store Connect shows a state for %s that this pass doesn't handle. The pass holds: look at the version in [App Store Connect](https://appstoreconnect.apple.com), then run AltStore PAL by hand.", r.version))
+				fmt.Sprintf("App Store Connect shows a state for %s that this pass doesn't handle. The pass holds: look at the version in [App Store Connect](https://appstoreconnect.apple.com), then run AltStore PAL by hand. See the [altstore-pal skill](%s).", r.version, r.skill))
 		}
 	}
 	if blocker := r.blocker(snap.versions, snap.subs); blocker != nil {
@@ -212,17 +223,51 @@ func (r *reconciler) pass(ctx context.Context, submit bool) outcome {
 			fmt.Sprintf("%s waits for %s in Apple's review, so nothing is prepared for it yet. The pass picks it up after that review.", r.version, blocker.VersionString), false)
 		return o
 	}
-	notes, _, _, err := r.gh.Release(ctx, r.tag)
-	if err != nil {
-		o.err = err
-		return o
-	}
-	return r.prepare(ctx, o, submit, checklist.WhatsNew(notes), snap, mine)
+	return r.prepareFrom(ctx, o, submit, snap)
 }
 
-// prepare makes the version of the release exist, carry the newest usable build, What's New and the notarization
-// settings, and reads it back before anything says it is ready or sends it to review.
-func (r *reconciler) prepare(ctx context.Context, o outcome, submit bool, whatsNew string, snap snapshot, mine *asc.Version) outcome {
+// prepareFrom reads the newest build and checks it before any write, then
+// prepares the version with it.
+func (r *reconciler) prepareFrom(ctx context.Context, o outcome, submit bool, snap snapshot) outcome {
+	if len(snap.builds) == 0 {
+		if r.boxes[checklist.BoxUpload] {
+			o.status = "uploaded, waiting for Apple to list it"
+		} else {
+			o.status = "waiting for the upload"
+		}
+		return o
+	}
+	newest := snap.builds[0]
+	switch newest.ProcessingState {
+	case buildFailed, buildInvalid:
+		o.status = fmt.Sprintf("Apple could not process build %s, see the comment", newest.Number)
+		o.alert = newAlert(r.owner, fmt.Sprintf("build-invalid:%s:%s", r.version, newest.Number),
+			fmt.Sprintf("Apple could not process build %s of %s. Upload a new build with a higher number, then run AltStore PAL by hand; it holds until then. See the [altstore-pal skill](%s).", newest.Number, r.version, r.skill), true)
+		return o
+	case buildValid:
+	default:
+		o.status = "Apple is processing the build"
+		return o
+	}
+	build, ok := usableBuild(snap.builds)
+	if !ok {
+		o.status = "no usable build, see the comment"
+		o.alert = newAlert(r.owner, "build-invalid:"+r.version+":"+newest.Number,
+			fmt.Sprintf("Apple has no usable build of %s: the newest one has expired. Upload a new build, then run AltStore PAL by hand; it holds until then. See the [altstore-pal skill](%s).", r.version, r.skill), true)
+		return o
+	}
+	notes, _, _, err := r.gh.Release(ctx, r.tag)
+	if err != nil {
+		return r.failGitHub(o, err, "release")
+	}
+	mine := findVersion(snap.versions, r.version)
+	return r.prepare(ctx, o, submit, checklist.WhatsNew(notes), snap, mine, build)
+}
+
+// prepare makes the version exist, carry the build, What's New and the
+// notarization settings, and reads it back before anything says it is ready
+// or sends it to review.
+func (r *reconciler) prepare(ctx context.Context, o outcome, submit bool, whatsNew string, snap snapshot, mine *asc.Version, build asc.Build) outcome {
 	target := mine
 	if target == nil {
 		if old := r.renamable(snap.versions, snap.subs); old != nil {
@@ -251,13 +296,6 @@ func (r *reconciler) prepare(ctx context.Context, o outcome, submit bool, whatsN
 			return r.fail(o, err, "prepare")
 		}
 	}
-	build, ok := usableBuild(snap.builds)
-	if !ok {
-		o.status = "no usable build, see the comment"
-		o.alert = newAlert(r.owner, "build-invalid:"+r.version+":"+snap.builds[0].Number,
-			fmt.Sprintf("Apple has no usable build of %s: the newest one has expired or is not valid. Upload a new build, then run AltStore PAL by hand; it holds until then.", r.version), true)
-		return o
-	}
 	if target.BuildID != build.ID {
 		err := r.asc.SetBuild(ctx, target.ID, build.ID)
 		if err != nil && !r.dry("attach build "+build.Number+" to "+r.version, err) {
@@ -274,9 +312,10 @@ func (r *reconciler) prepare(ctx context.Context, o outcome, submit bool, whatsN
 	if err != nil {
 		return r.fail(o, err, "readback")
 	}
-	if read.VersionString != r.version || read.BuildID != build.ID || read.ReviewType != reviewNotarization || read.ReleaseType != releaseManual {
+	if read.VersionString != r.version || read.BuildID != build.ID ||
+		read.ReviewType != reviewNotarization || read.ReleaseType != releaseManual {
 		return r.halt(o, fmt.Errorf("%s did not read back as prepared", r.version), "error:readback",
-			fmt.Sprintf("%s did not read back from App Store Connect as prepared (version, build, notarization and manual release). The pass holds; check the version there, then run AltStore PAL by hand.", r.version))
+			fmt.Sprintf("%s did not read back from App Store Connect as prepared (version, build, notarization and manual release). The pass holds; check the version there, then run AltStore PAL by hand. See the [altstore-pal skill](%s).", r.version, r.skill))
 	}
 	if !submit {
 		o.status = "ready in App Store Connect, waiting for the submission"
@@ -287,8 +326,8 @@ func (r *reconciler) prepare(ctx context.Context, o outcome, submit bool, whatsN
 	return r.submitVersion(ctx, o, target.ID, snap.subs)
 }
 
-// setWhatsNew sets the text on every localization of a version. Apple refuses What's New on an app's first version,
-// with a 409 or a 422, and the text is then left out.
+// setWhatsNew sets the text on every localization of a version. Apple refuses
+// What's New on an app's first version (409 or 422), which skips it.
 func (r *reconciler) setWhatsNew(ctx context.Context, versionID, text string) error {
 	locs, err := r.asc.Localizations(ctx, versionID)
 	if err != nil {
@@ -313,15 +352,16 @@ func (r *reconciler) setWhatsNew(ctx context.Context, versionID, text string) er
 	return nil
 }
 
-// submitVersion sends the version to review. It reuses an open submission that is still ready and holds nothing else,
-// and creates one otherwise. An open submission holding another item holds the pass instead.
+// submitVersion sends the version to review. It reuses an open submission that
+// is ready and holds nothing else, or creates one. Any other open item holds
+// the pass.
 func (r *reconciler) submitVersion(ctx context.Context, o outcome, versionID string, subs []asc.Submission) outcome {
 	var open *asc.Submission
 	for i := range subs {
 		if holdsOther(subs[i], versionID) {
 			o.status = "held, see the comment"
 			o.alert = newAlert(r.owner, "error:submission",
-				fmt.Sprintf("An open review submission in [App Store Connect](https://appstoreconnect.apple.com) holds an item other than %s, so %s isn't sent to review. Finish or remove that submission there, then run AltStore PAL by hand; it holds until then.", r.version, r.version), true)
+				fmt.Sprintf("An open review submission in [App Store Connect](https://appstoreconnect.apple.com) holds an item other than %s, so %s isn't sent to review. Finish or remove that submission there, then run AltStore PAL by hand; it holds until then. See the [altstore-pal skill](%s).", r.version, r.version, r.skill), true)
 			return o
 		}
 		if open == nil && subs[i].State == stReadyForReview {
@@ -340,7 +380,10 @@ func (r *reconciler) submitVersion(ctx context.Context, o outcome, versionID str
 	}
 	if !slices.Contains(open.VersionIDs, versionID) {
 		err := r.asc.AddVersion(ctx, open.ID, versionID)
-		if err != nil && !r.dry("add "+r.version+" to the review submission", err) {
+		if r.dry("add "+r.version+" to the review submission", err) {
+			return r.dryStop(o)
+		}
+		if err != nil {
 			return r.fail(o, err, "submit")
 		}
 	}
@@ -353,22 +396,24 @@ func (r *reconciler) submitVersion(ctx context.Context, o outcome, versionID str
 	return o
 }
 
-// publish handles an accepted version whose package exists: it attaches the package to the release, then dispatches
-// the website. The website is dispatched only while its box is open, and the box is the record of that dispatch.
+// publish handles an accepted version whose package exists. It attaches the
+// package once, then dispatches the website while its box is open. Ticks are
+// saved even when a later step fails, so a retry skips what is done.
 func (r *reconciler) publish(ctx context.Context, o outcome, pkg string) outcome {
 	o.ticks = append(o.ticks, checklist.BoxSubmit)
-	if r.dryRun {
-		r.log("would: fetch package %s and attach it to %s", pkg, r.tag)
-	} else if err := r.attach(ctx, pkg, r.tag); err != nil {
-		return r.halt(o, err, "error:attach",
-			fmt.Sprintf("%s was accepted, but its package could not be fetched and attached to the release. The workflow log has the script's output. The pass holds; run AltStore PAL by hand once it is fixed.", r.version))
+	if !r.boxes[checklist.BoxAttach] {
+		if r.dryRun {
+			r.log("would: fetch package %s and attach it to %s", pkg, r.tag)
+		} else if err := r.attach(ctx, pkg, r.tag); err != nil {
+			return r.halt(o, err, "error:attach",
+				fmt.Sprintf("%s was accepted, but its package could not be fetched and attached to the release. The workflow log has the script's output. The pass holds; run AltStore PAL by hand once it is fixed. See the [altstore-pal skill](%s).", r.version, r.skill))
+		}
 	}
 	o.ticks = append(o.ticks, checklist.BoxAttach)
 	if !r.boxes[checklist.BoxWebsite] {
 		err := r.gh.Dispatch(ctx, websiteWorkflow, "master")
 		if err != nil && !r.dry("dispatch "+websiteWorkflow+" on master", err) {
-			o.err = err
-			return o
+			return r.failGitHub(o, err, "website")
 		}
 		o.ticks = append(o.ticks, checklist.BoxWebsite)
 	}
@@ -377,8 +422,8 @@ func (r *reconciler) publish(ctx context.Context, o outcome, pkg string) outcome
 	return o
 }
 
-// rejected is a version Apple turned down, or whose submission has an open message. The API has no text of Apple's, so
-// the pass only waits for a resubmission.
+// rejected is a version Apple turned down, or one whose submission has an open
+// message. The API carries no Apple text, so the pass only waits.
 func (r *reconciler) rejected(o outcome) outcome {
 	o.status = "rejected by Apple, answer it in App Store Connect"
 	o.alert = newAlert(r.owner, "rejected:"+r.version,
@@ -386,8 +431,8 @@ func (r *reconciler) rejected(o outcome) outcome {
 	return o
 }
 
-// blocker returns the older version that this one waits for: one in review, or one with a submission that has an
-// open message. Apple's states decide, not the boxes.
+// blocker returns the older version this one waits for: one in review, or one
+// with an open message. Apple's states decide, not the boxes.
 func (r *reconciler) blocker(versions []asc.Version, subs []asc.Submission) *asc.Version {
 	for i := range versions {
 		v := &versions[i]
@@ -401,8 +446,9 @@ func (r *reconciler) blocker(versions []asc.Version, subs []asc.Submission) *asc
 	return nil
 }
 
-// renamable returns the newest older version that is still editable and in no submission. The pass gives it this
-// version's number rather than creating one, and never to a lower number.
+// renamable returns the newest older version that is still editable and in
+// no submission. The pass gives it this number instead of creating a version,
+// which never lowers a number.
 func (r *reconciler) renamable(versions []asc.Version, subs []asc.Submission) *asc.Version {
 	var best *asc.Version
 	for i := range versions {
@@ -417,23 +463,37 @@ func (r *reconciler) renamable(versions []asc.Version, subs []asc.Submission) *a
 	return best
 }
 
-// fail records an App Store Connect error. A transient one only ends the pass, to be retried; a 401 or 403 needs the
-// key's role fixed; anything else holds the pass.
+// fail records an App Store Connect error. A transient one only ends the pass;
+// a 401 or 403 needs the key's role fixed; anything else holds the pass.
 func (r *reconciler) fail(o outcome, err error, step string) outcome {
 	switch {
 	case asc.IsTransient(err):
 		o.err = err
+		o.status = retryStatus
 		return o
 	case asc.IsForbidden(err):
 		return r.halt(o, err, "forbidden",
 			fmt.Sprintf("App Store Connect refused the key: %s. Its role must be App Manager or Admin, and it must not be revoked. The pass holds; run AltStore PAL by hand once it is fixed. See the [altstore-pal skill](%s).", describe(err), r.skill))
 	default:
 		return r.halt(o, err, "error:"+step,
-			fmt.Sprintf("%s stopped at the %s step: %s. The pass holds; run AltStore PAL by hand once it is fixed.", r.version, step, describe(err)))
+			fmt.Sprintf("%s stopped at the %s step: %s. The pass holds; run AltStore PAL by hand once it is fixed. See the [altstore-pal skill](%s).", r.version, step, describe(err), r.skill))
 	}
 }
 
-// halt records a step the pass can't do: the error is returned, the status says so, and one comment holds the pass.
+// failGitHub records a GitHub error. A transient one only ends the pass;
+// anything else holds it, with a comment naming the step.
+func (r *reconciler) failGitHub(o outcome, err error, step string) outcome {
+	if checklist.IsTransient(err) {
+		o.err = err
+		o.status = retryStatus
+		return o
+	}
+	return r.halt(o, err, "error:"+step,
+		fmt.Sprintf("%s stopped at the %s step, because GitHub refused the request. The pass holds; run AltStore PAL by hand once it is fixed. See the [altstore-pal skill](%s).", r.version, step, r.skill))
+}
+
+// halt records a step the pass can't do: the error is returned, the status
+// says so, and one comment holds the pass.
 func (r *reconciler) halt(o outcome, err error, key, text string) outcome {
 	o.err = err
 	o.status = "stopped, see the comment"
@@ -441,8 +501,8 @@ func (r *reconciler) halt(o outcome, err error, key, text string) outcome {
 	return o
 }
 
-// dry reports whether err is a write the dry run refused. The pass logs it and goes on, and the steps that would read
-// it back are skipped.
+// dry reports whether err is a write the dry run refused. The pass logs it and
+// goes on; the steps that would read it back are skipped.
 func (r *reconciler) dry(what string, err error) bool {
 	if !refused(err) {
 		return false
@@ -452,15 +512,17 @@ func (r *reconciler) dry(what string, err error) bool {
 	return true
 }
 
-// dryStop ends a dry-run pass at a write whose result the steps after it would read back.
+// dryStop ends a dry-run pass at a write whose result the next steps read back.
 func (r *reconciler) dryStop(o outcome) outcome {
 	r.log("dry run: stopped here, the steps after this one would read back what was refused")
 	return o
 }
 
-// save writes one pass to the checklist in a single edit: the boxes, the status and the alert's key and hold. The
-// alert's comment is posted only when its key is new, and after the edit that records the key, so a failed save posts
-// nothing and a failed comment is never posted again. Once the release is published and no box is left, it closes.
+// save writes one pass to the checklist in a single edit: the boxes, the
+// status, and the alert's key and hold. The comment is posted only when its key
+// is new, after the edit that records the key, so a failed save posts nothing
+// and a failed comment is never posted again. It closes a published release
+// once no box is left.
 func save(ctx context.Context, gh *checklist.GitHub, n int, o outcome, log logger) error {
 	newKey, broken := false, false
 	var final string
@@ -522,13 +584,14 @@ func refused(err error) bool {
 	return errors.Is(err, asc.ErrDryRun) || errors.Is(err, checklist.ErrDryRun)
 }
 
-// refusedWhatsNew reports Apple's refusal of What's New on an app's first version.
+// refusedWhatsNew reports Apple refusing What's New on a first version.
 func refusedWhatsNew(err error) bool {
 	var apiErr *asc.Error
 	return errors.As(err, &apiErr) && (apiErr.Status == 409 || apiErr.Status == 422)
 }
 
-// describe says what failed, for a comment: Apple's error codes and details, never the reply itself.
+// describe says what failed, for a comment: Apple's error codes and details,
+// never the reply itself.
 func describe(err error) string {
 	var apiErr *asc.Error
 	switch {
@@ -560,7 +623,8 @@ func findVersion(versions []asc.Version, versionString string) *asc.Version {
 	return nil
 }
 
-// usableBuild returns the newest build that is valid and not expired. builds come newest first.
+// usableBuild returns the newest build that is valid and not expired. builds
+// come newest first.
 func usableBuild(builds []asc.Build) (asc.Build, bool) {
 	for _, b := range builds {
 		if b.ProcessingState == buildValid && !b.Expired {
@@ -570,7 +634,7 @@ func usableBuild(builds []asc.Build) (asc.Build, bool) {
 	return asc.Build{}, false
 }
 
-// editable reports whether a version can still be changed, and is not with Apple.
+// editable reports whether a version is still with the owner, not with Apple.
 func editable(state string) bool {
 	switch state {
 	case stPrepare, stReadyForReview, stDeveloperRejected, stRejected, stMetadataRejected, stInvalidBinary:
@@ -579,7 +643,7 @@ func editable(state string) bool {
 	return false
 }
 
-// holdsOther reports whether a submission holds an item that is not versionID.
+// holdsOther reports whether a submission holds an item that isn't versionID.
 func holdsOther(s asc.Submission, versionID string) bool {
 	if s.OtherItems > 0 {
 		return true
@@ -612,7 +676,8 @@ func inAnySubmission(subs []asc.Submission, versionID string) bool {
 	return false
 }
 
-// older reports whether version string a is lower than b, comparing the numbers between the dots.
+// older reports whether version string a is lower than b, comparing the
+// numbers between the dots.
 func older(a, b string) bool {
 	x, okA := numbers(a)
 	y, okB := numbers(b)

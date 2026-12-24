@@ -111,7 +111,7 @@ func TestPrepareWithSubmitSendsTheSubmissionInOrder(t *testing.T) {
 	if strings.Join(order, "\n") != strings.Join(want, "\n") {
 		t.Errorf("writes:\n%s\nwant:\n%s", strings.Join(order, "\n"), strings.Join(want, "\n"))
 	}
-	h.expectTicks(checklist.BoxSubmit)
+	h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit)
 	h.expectStatus("submitted to Apple, waiting for its review")
 }
 
@@ -267,7 +267,7 @@ func TestAttachFailureTicksSubmitOnlyAndCommentsOnce(t *testing.T) {
 			t.Fatalf("exit = %d, want 1", code)
 		}
 	}
-	h.expectTicks(checklist.BoxSubmit)
+	h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit)
 	h.expectComments(1, "could not be fetched and attached")
 	if len(h.gh.dispatched) != 0 {
 		t.Error("the website was dispatched after a failed attach")
@@ -350,7 +350,7 @@ func TestOpenEmptySubmissionIsReused(t *testing.T) {
 	if n := len(h.asc.writesTo("PATCH", "/v1/reviewSubmissions/s-0")); n != 1 {
 		t.Errorf("submit writes to s-0 = %d, want 1", n)
 	}
-	h.expectTicks(checklist.BoxSubmit)
+	h.expectTicks(checklist.BoxUpload, checklist.BoxSubmit)
 }
 
 func TestSubmissionHoldingAnotherItemHolds(t *testing.T) {
