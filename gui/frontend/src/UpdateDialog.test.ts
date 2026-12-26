@@ -80,7 +80,7 @@ describe('UpdateDialog phone layout', () => {
     const html = renderToStaticMarkup(
       createElement(UpdateDialog, { ...props, install: 'apk', download: '', onDownload: () => undefined }),
     );
-    expect(html).toContain('This release has no APK');
+    expect(html).toContain('The new version has no APK');
     expect(html).not.toContain('Download the APK');
     expect(html).not.toContain('Download APK');
   });
@@ -94,7 +94,7 @@ describe('UpdateDialog phone layout', () => {
           createElement(UpdateDialog, { ...props, install: 'sideload', download: '', onDownload: () => undefined }),
         ),
       );
-    expect(render('es')).toContain('Actualízala desde AltStore o SideStore, según con cuál la instalaste.');
-    expect(render('ca')).toContain('Actualitza-la des d&#x27;AltStore o SideStore, segons amb quina la vas instal·lar.');
+    expect(render('es')).toContain('Actualízala desde AltStore o SideStore, la que usaste para instalarla.');
+    expect(render('ca')).toContain('Actualitza-la des d&#x27;AltStore o SideStore, la que vas fer servir per instal·lar-la.');
   });
 });

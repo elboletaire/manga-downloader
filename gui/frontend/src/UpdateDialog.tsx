@@ -94,20 +94,20 @@ export function UpdateDialog(props: Props) {
     </button>
   );
   const notesButton = (
-    <button type="button" className="btn ghost" onClick={onReleaseNotes} disabled={busy}>
+    <button type="button" className={primaryAction ? 'btn ghost' : 'btn'} onClick={onReleaseNotes} disabled={busy}>
       {t('update.releaseNotes')}
     </button>
   );
   const primaryButton =
-    props.install === undefined ? (
+    !primaryAction ? null : props.install === undefined ? (
       <button type="button" className="btn primary" ref={focus} onClick={run} disabled={busy}>
         {busy ? t('update.downloading') : t('update.now')}
       </button>
-    ) : props.install === 'apk' && props.download !== '' ? (
+    ) : (
       <button type="button" className="btn primary" ref={focus} onClick={props.onDownload}>
         {t('update.download')}
       </button>
-    ) : null;
+    );
 
   return (
     <div

@@ -4139,7 +4139,15 @@ a.version:hover {
   }
 }
 
+/* in one row the primary goes last, as in the other dialogs */
+@media (min-width: 500px) {
+  .app.mobile .update-dialog-actions .btn.primary {
+    order: 1;
+  }
+}
+
 .app.mobile .update-dialog p {
+  line-break: strict;
   text-wrap: pretty;
 }
 
