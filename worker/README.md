@@ -2,13 +2,13 @@
 
 Two Cloudflare Workers share this folder: `manga-downloader-updates`, the update check, which most of this file is about, and `manga-downloader-lang`, the website's [language redirect](#language-redirect-manga-downloader-lang).
 
-`manga-downloader-updates` answers the desktop app's and the CLI's update check. It serves GitHub's
+`manga-downloader-updates` answers the update check of the apps (desktop, and iOS and Android from version 31) and of the CLI. It serves GitHub's
 `releases/latest` JSON unchanged (macOS apps older than the pinned stepping stone get that release instead, see
 below), caches it for five minutes, and counts checks without keeping who made them.
 
 ## Endpoint
 
-`GET /v1/latest`, with the check's fields as request headers: `X-MD-Client` (`gui` or `cli`), `X-MD-Version`, `X-MD-OS` (GOOS), `X-MD-Arch` (GOARCH), and `X-MD-Lang` and `X-MD-Syslang` when there are any. A field the client has nothing for isn't sent.
+`GET /v1/latest`, with the check's fields as request headers: `X-MD-Client` (`gui` or `cli`), `X-MD-Version`, `X-MD-OS` (GOOS, so `ios` and `android` for the mobile apps), `X-MD-Arch` (GOARCH), and `X-MD-Lang` and `X-MD-Syslang` when there are any. A field the client has nothing for isn't sent.
 
 Clients up to 23.0.1 sent the same fields as query params (`?client=…&version=…&os=…&arch=…&lang=…&syslang=…`). The Worker still reads them when a header is missing, and a header wins when both are there.
 
@@ -102,6 +102,8 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/an
 ```
 
 `uniques` is distinct salted hashes per day. The hash stays the same all month, so a user counts once per day in this query, and once per month when grouped by month (`substring(blob5, 1, 7)`).
+
+The phones' counts are rougher, as a hash is an address, not a device. A carrier puts many phones behind one address, which counts them as one. A phone that moves between Wi-Fi and mobile data, or gets a new IPv6 prefix, counts several times in a month, less so in a day. A phone and a computer on the same Wi-Fi share a hash: the total counts them once, and the split by `os` shows both. Nothing fixes this without a device ID, which the project doesn't keep.
 
 ## Language redirect (`manga-downloader-lang`)
 
