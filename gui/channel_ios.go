@@ -16,7 +16,8 @@ static char *bundleString(const char *key) {
     @autoreleasepool {
         id value = [[NSBundle mainBundle] objectForInfoDictionaryKey:[NSString stringWithUTF8String:key]];
         if (![value isKindOfClass:[NSString class]]) return NULL;
-        return strdup([value UTF8String]);
+        const char *utf8 = [value UTF8String];
+        return utf8 ? strdup(utf8) : NULL;
     }
 }
 */
