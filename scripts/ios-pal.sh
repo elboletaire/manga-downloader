@@ -175,6 +175,9 @@ check() {
 	[ -z "$version" ] || [ "$app_version" = "$version" ] ||
 		bad "$appname: CFBundleShortVersionString is $app_version, not $version"
 	[ -z "$build" ] || [ "$app_build" = "$build" ] || bad "$appname: CFBundleVersion is $app_build, not $build"
+	# the marker build and resign set: AltStore PAL's copy is told apart from the release IPA by it
+	[ "$(plist_value "$app/Info.plist" MDDistribution)" = pal ] ||
+		bad "$appname: MDDistribution isn't pal: not a build or resign of the store IPA"
 
 	sdk="$(plist_value "$app/Info.plist" DTSDKName)"
 	major="${sdk#iphoneos}"
@@ -215,7 +218,7 @@ build() {
 
 	cd "$root"
 	make package/gui/ios CODESIGN_IDENTITY="$IOS_DIST_IDENTITY" IOS_PROFILE="$IOS_PROFILE" \
-		IOS_SHARE_PROFILE="$IOS_SHARE_PROFILE" PRODUCT_VERSION="$version" IOS_BUILD="$build"
+		IOS_SHARE_PROFILE="$IOS_SHARE_PROFILE" PRODUCT_VERSION="$version" IOS_BUILD="$build" IOS_DISTRIBUTION=pal
 	store="gui/build/bin/ios/manga-downloader-store-$version.ipa"
 	cp gui/build/bin/ios/manga-downloader.ipa "$store"
 	check "$store" "$version" "$build"
@@ -544,6 +547,8 @@ resign() {
 		done
 	fi
 
+	# the marker goes in before the signing, so the store IPA's seal covers it
+	plutil -replace MDDistribution -string pal "$app/Info.plist"
 	IOS_SIGN_ONLY=1 IOS_KEYCHAIN="${IOS_KEYCHAIN:-}" IOS_SHARE_PROFILE="$IOS_SHARE_PROFILE" \
 		"$root/scripts/ios-bundle.sh" "$app" iphoneos "$IOS_DIST_IDENTITY" "$IOS_PROFILE"
 
