@@ -8,7 +8,8 @@
   "how": {
     "apk": "APKをダウンロードして開くと、このバージョンに上書きインストールできます。Obtainiumを使えば自動で行えます。",
     "sideload": "インストールに使ったAltStoreまたはSideStoreでアップデートしてください。",
-    "pal": "AltStore PALでアップデートしてください。"
+    "pal": "AltStore PALでアップデートしてください。",
+    "apkless": "このリリースにはAPKがありません。リリースノートを開くと、Android版のアップデートを確認できます。"
   },
   "download": "APKをダウンロード"
 }

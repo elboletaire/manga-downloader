@@ -2,7 +2,7 @@ import { createElement, type MouseEvent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider } from './i18n/react';
-import { logShown, LogDrawer, logText, StatusBar, updateClick } from './LogPanel';
+import { logShown, LogDrawer, logText, phoneDialogOpen, StatusBar, updateClick } from './LogPanel';
 import { KOFI_URL } from './links';
 import type { LogLine, Update } from './types';
 
@@ -247,5 +247,17 @@ describe('the log the window shows', () => {
   it('leaves Clear out of the Library log, which has nothing to empty it', () => {
     expect(drawer(LIBRARY)).not.toContain('title="Clear the log"');
     expect(drawer(SERIES, () => undefined)).toContain('title="Clear the log"');
+  });
+});
+
+describe('phoneDialogOpen', () => {
+  const phone: Update = { latest: 'v31.0.0', url: 'https://example.com/latest', oneClick: false, install: 'sideload', download: '' };
+  const desktop: Update = { ...phone, oneClick: true, install: '' };
+
+  it('is open only for a phone install whose dialog is open', () => {
+    expect(phoneDialogOpen(phone, true)).toBe(true);
+    expect(phoneDialogOpen(phone, false)).toBe(false);
+    expect(phoneDialogOpen(desktop, true)).toBe(false);
+    expect(phoneDialogOpen(null, true)).toBe(false);
   });
 });

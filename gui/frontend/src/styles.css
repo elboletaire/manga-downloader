@@ -4117,8 +4117,30 @@ a.version:hover {
   margin: -14px -4px -14px -12px;
 }
 
-.app.mobile .browser-alert-actions {
-  flex-wrap: wrap;
+/* phones: the update dialog's buttons share one row when they fit (text wraps inside a button),
+   and stack full width, primary first, on a narrow screen; the other dialogs keep theirs */
+.app.mobile .update-dialog-actions {
+  flex-wrap: nowrap;
+}
+
+.app.mobile .update-dialog-actions .btn {
+  min-width: 0;
+  white-space: normal;
+}
+
+@media (max-width: 499px) {
+  .app.mobile .update-dialog-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .app.mobile .update-dialog-actions .btn {
+    width: 100%;
+  }
+}
+
+.app.mobile .update-dialog p {
+  text-wrap: pretty;
 }
 
 .app.mobile .settings-about a {

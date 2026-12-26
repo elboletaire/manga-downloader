@@ -14,6 +14,7 @@ import {
   XIcon,
 } from "./icons";
 import { KOFI_URL, linkClick } from "./links";
+import { useBackClosesSheet } from "./sheetHistory";
 import { UpdateDialog } from "./UpdateDialog";
 import { useCopy } from "./useCopy";
 import type { Section } from "./ViewSwitch";
@@ -37,6 +38,11 @@ interface BarProps {
   onOpenURL: (url: string) => void;
   /** Installs the update (update.oneClick); rejects when it can't, the backend having logged why */
   onUpdate: () => Promise<void>;
+}
+
+/** The update dialog a phone shows, which says how its install updates (the desktop one-click has its own) */
+export function phoneDialogOpen(update: Update | null, open: boolean): boolean {
+  return update !== null && update.install !== '' && open;
 }
 
 // the update's link: a one-click update, or a phone's install (which says how it
@@ -68,6 +74,8 @@ export function StatusBar({
 }: BarProps) {
   const { t } = useI18n();
   const [updateOpen, setUpdateOpen] = useState(update?.prompt === true);
+  // on a phone the dialog takes a history entry, so Android's Back closes it (sheetHistory.ts)
+  useBackClosesSheet(phoneDialogOpen(update, updateOpen), () => setUpdateOpen(false));
 
   const openLink = (url: string) => linkClick(url, onOpenURL);
 

@@ -28,7 +28,7 @@
 // (&epub is &format=epub), &prompt (with update) makes the update one-click
 // and opens its prompt on load (a phone's update is never one-click: it says how
 // the install updates, the release's APK on android, AltStore or SideStore on ios,
-// AltStore PAL with &pal), &shot
+// AltStore PAL with &pal, and an Android release with no APK attached with &noapk), &shot
 // uses production release versions and a macOS output path (for screenshots),
 // &nohistory empties the URL box's history, which otherwise lists ten past series,
 // &brokenhistory makes it unreadable,
@@ -217,6 +217,8 @@ export interface MockSetup {
   prompt: boolean;
   /** With the update scenario on an iPhone: the update comes from AltStore PAL (&pal) */
   pal: boolean;
+  /** With the update scenario on Android: the release has no APK attached (&noapk) */
+  noApk: boolean;
   /** The simpleStart pref: an empty window opens on the simple view (off with &nosimple) */
   simpleStart: boolean;
   /** The startOnLibrary pref: a fresh launch opens on the Library (on with &startlibrary) */
@@ -369,6 +371,7 @@ export function mockSetupFrom(search: string): MockSetup {
     format: formatFrom(search),
     prompt: params.has('prompt'),
     pal: params.has('pal'),
+    noApk: params.has('noapk'),
     simpleStart: !params.has('nosimple'),
     startOnLibrary: params.has('startlibrary'),
     uiLanguage: uiLanguageFrom(search),
@@ -560,6 +563,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     format,
     prompt,
     pal,
+    noApk,
     simpleStart,
     startOnLibrary,
     uiLanguage,
@@ -585,6 +589,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     format: null,
     prompt: false,
     pal: false,
+    noApk: false,
     simpleStart: true,
     startOnLibrary: false,
     uiLanguage: 'en' as LangPref,
@@ -802,7 +807,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
             oneClick: platform === 'desktop' && (!shot || prompt),
             install: platform === 'desktop' ? '' : phoneInstall(),
             download:
-              platform === 'android'
+              platform === 'android' && !noApk
                 ? `${REPO}/releases/download/${UPDATE_VERSION_DEV}/manga-downloader-android-${UPDATE_VERSION_DEV}-arm64.apk`
                 : '',
             ...(prompt && { prompt: true }),

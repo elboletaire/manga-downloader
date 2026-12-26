@@ -35,11 +35,16 @@ interface Phone extends Common {
 
 type Props = OneClick | Phone;
 
+/** Whether the dialog has a primary button: a desktop install, or an APK to download */
+export function hasPrimaryAction(install: Update['install'] | undefined, download: string): boolean {
+  return install === undefined || (install === 'apk' && download !== '');
+}
+
 // the keys are written out, as the key check reads each t() call's literal
-function howText(install: PhoneInstall, t: T): string {
+function howText(install: PhoneInstall, download: string, t: T): string {
   switch (install) {
     case 'apk':
-      return t('update.how.apk');
+      return download === '' ? t('update.how.apkless') : t('update.how.apk');
     case 'sideload':
       return t('update.how.sideload');
     case 'pal':
@@ -52,10 +57,14 @@ export function UpdateDialog(props: Props) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const primary = useRef<HTMLButtonElement>(null);
+  // the first action takes the focus: the primary, or Later when there is none
+  const focus = useRef<HTMLButtonElement>(null);
+  const phone = props.install !== undefined;
+  const download = props.install === undefined ? '' : props.download;
+  const primaryAction = hasPrimaryAction(props.install, download);
 
   useEffect(() => {
-    primary.current?.focus();
+    focus.current?.focus();
   }, []);
 
   const close = () => {
@@ -73,6 +82,33 @@ export function UpdateDialog(props: Props) {
     });
   };
 
+  const laterButton = (
+    <button
+      type="button"
+      className="btn ghost"
+      onClick={close}
+      disabled={busy}
+      ref={primaryAction ? undefined : focus}
+    >
+      {error !== '' ? t('common.close') : t('update.later')}
+    </button>
+  );
+  const notesButton = (
+    <button type="button" className="btn ghost" onClick={onReleaseNotes} disabled={busy}>
+      {t('update.releaseNotes')}
+    </button>
+  );
+  const primaryButton =
+    props.install === undefined ? (
+      <button type="button" className="btn primary" ref={focus} onClick={run} disabled={busy}>
+        {busy ? t('update.downloading') : t('update.now')}
+      </button>
+    ) : props.install === 'apk' && props.download !== '' ? (
+      <button type="button" className="btn primary" ref={focus} onClick={props.onDownload}>
+        {t('update.download')}
+      </button>
+    ) : null;
+
   return (
     <div
       className="browser-alert-backdrop"
@@ -83,7 +119,7 @@ export function UpdateDialog(props: Props) {
       }}
     >
       <section
-        className="browser-alert"
+        className="browser-alert update-dialog"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="update-dialog-title"
@@ -98,28 +134,27 @@ export function UpdateDialog(props: Props) {
           <AlertIcon size={18} /> {t('update.title')}
         </h2>
         <p id="update-dialog-text">{t('update.body', { brand: 'Manga Downloader', latest, current })}</p>
-        {props.install !== undefined && <p>{howText(props.install, t)}</p>}
+        {props.install !== undefined && <p>{howText(props.install, props.download, t)}</p>}
         {error !== '' && (
           <p className="update-error" role="alert">
             {error}
           </p>
         )}
-        <div className="browser-alert-actions">
-          <button type="button" className="btn ghost" onClick={close} disabled={busy}>
-            {error !== '' ? t('common.close') : t('update.later')}
-          </button>
-          <button type="button" className="btn ghost" onClick={onReleaseNotes} disabled={busy}>
-            {t('update.releaseNotes')}
-          </button>
-          {props.install === undefined ? (
-            <button type="button" className="btn primary" ref={primary} onClick={run} disabled={busy}>
-              {busy ? t('update.downloading') : t('update.now')}
-            </button>
-          ) : props.install === 'apk' && props.download !== '' ? (
-            <button type="button" className="btn primary" ref={primary} onClick={props.onDownload}>
-              {t('update.download')}
-            </button>
-          ) : null}
+        <div className="browser-alert-actions update-dialog-actions">
+          {/* a phone lays its buttons out top to bottom when narrow, so the reading order is primary first */}
+          {phone ? (
+            <>
+              {primaryButton}
+              {notesButton}
+              {laterButton}
+            </>
+          ) : (
+            <>
+              {laterButton}
+              {notesButton}
+              {primaryButton}
+            </>
+          )}
         </div>
       </section>
     </div>

@@ -8,7 +8,8 @@
   "how": {
     "apk": "Download the APK and open it to install it over this version. Obtainium can do it for you.",
     "sideload": "Update it in AltStore or SideStore, whichever you installed it with.",
-    "pal": "Update it in AltStore PAL."
+    "pal": "Update it in AltStore PAL.",
+    "apkless": "This release has no APK. Open the release notes to find the update for Android."
   },
   "download": "Download APK"
 }

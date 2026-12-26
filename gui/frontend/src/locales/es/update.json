@@ -7,8 +7,9 @@
   "downloading": "Descargando…",
   "how": {
     "apk": "Descarga el APK y ábrelo para instalarlo sobre esta versión. Obtainium puede hacerlo por ti.",
-    "sideload": "Actualízala en AltStore o SideStore, la que usaste para instalarla.",
-    "pal": "Actualízala en AltStore PAL."
+    "sideload": "Actualízala desde AltStore o SideStore, según con cuál la instalaste.",
+    "pal": "Actualízala en AltStore PAL.",
+    "apkless": "Esta versión no tiene APK. Abre las notas de la versión para encontrar la actualización de Android."
   },
   "download": "Descargar APK"
 }
