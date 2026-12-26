@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/elboletaire/manga-downloader/http"
@@ -24,6 +25,13 @@ type Toonkotsu struct {
 
 // toonkotsuImageHost serves the pages of a release, by its id
 const toonkotsuImageHost = "https://img.toonkotsu.com"
+
+// toonkotsuDomain is the site's domain: its pages and images share one Cloudflare challenge
+const toonkotsuDomain = "toonkotsu.com"
+
+// toonkotsuCleared is set once a visible window cleared the challenge in this
+// process. Its clearance can expire, so chapters then check their first page.
+var toonkotsuCleared atomic.Bool
 
 // NewToonkotsu returns a new Toonkotsu grabber
 func NewToonkotsu(g *Grabber) *Toonkotsu {
@@ -60,7 +68,15 @@ func (t *Toonkotsu) Test() (bool, error) {
 	}
 	body, finalURL, err := t.identifyPageFinal(t.URL)
 	if err != nil {
-		return false, nil
+		// the challenge is the site's own answer: a challenged link is recognised
+		// here, and the browser clears it only when the series is fetched
+		if !toonkotsuChallenged(err) || !hostMatchesDomain(t.URL, toonkotsuDomain) {
+			return false, nil
+		}
+		if m := toonkotsuReaderRe.FindStringSubmatch(u.Path); m != nil {
+			t.URL = u.Scheme + "://" + u.Host + "/manga/" + m[1]
+		}
+		return true, nil
 	}
 	stream, err := nextFlightStream(body)
 	if err != nil {
@@ -155,6 +171,20 @@ func (t *Toonkotsu) FetchChapter(f Filterable) (*Chapter, error) {
 			URL:    fmt.Sprintf("%s/api/page/%s/data/%d", toonkotsuImageHost, tc.ID, i),
 		})
 	}
+	// the clearance can lapse between chapters, so the first page is checked before the rest
+	if toonkotsuCleared.Load() && len(chapter.Pages) > 0 {
+		first := chapter.Pages[0].URL
+		err := withClearance(first, func() error {
+			body, _, err := http.GetFinal(http.RequestParams{URL: first, DisableRetry: true})
+			if err != nil {
+				return err
+			}
+			return body.Close()
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
 
 	return chapter, nil
 }
@@ -165,7 +195,12 @@ func (t *Toonkotsu) fetchSeries() (*toonkotsuSeries, error) {
 		return t.series, nil
 	}
 
-	body, err := http.GetText(http.RequestParams{URL: t.URL, Referer: t.BaseUrl() + "/"})
+	var body string
+	err := withClearance(t.URL, func() error {
+		var err error
+		body, err = http.GetText(http.RequestParams{URL: t.URL, Referer: t.BaseUrl() + "/"})
+		return err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("toonkotsu %s: %w", t.URL, err)
 	}
@@ -254,4 +289,27 @@ func (s *toonkotsuSeries) toonkotsuChapter(r toonkotsuRelease, volume int) (*Too
 	c.SetGroups(groups...)
 
 	return c, nil
+}
+
+// toonkotsuChallenged reports whether err is the Cloudflare challenge the site answers plain HTTP with
+func toonkotsuChallenged(err error) bool {
+	var se *http.StatusError
+	return errors.As(err, &se) && se.Code == 403 && se.Challenge
+}
+
+// withClearance runs get over plain HTTP. A challenge clears the site once in a
+// visible window and runs get again, so a clearance that lapsed is renewed; a
+// challenge after that is an error, not another window.
+func withClearance(rawURL string, get func() error) error {
+	err := get()
+	if !toonkotsuChallenged(err) {
+		return err
+	}
+	// a visible window at once: headless never passes this challenge
+	browserRequireVisible(toonkotsuDomain)
+	if _, err := browserGetHTML(rawURL, "main", 0); err != nil {
+		return err
+	}
+	toonkotsuCleared.Store(true)
+	return get()
 }

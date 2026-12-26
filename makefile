@@ -1196,7 +1196,8 @@ grabber/weebcentral:
 	go run . https://weebcentral.com/series/01J76XYDXH7KT6AABVG3JAT3ZP/Shangri-La-Frontier 274
 
 # plain HTTP; the Next.js series page lists every release, and the old /title/ link
-# redirects to the series
+# redirects to the series. Cloudflare's challenge clears in a visible window, once
+# per process (toonkotsu.go)
 grabber/toonkotsu:
 	go run . https://toonkotsu.com/manga/wzgnh5s5k 37
 	go run . https://toonkotsu.com/title/vuymw7-momogusa-san-ga-monogusa-sugiru 38
@@ -2808,6 +2809,8 @@ SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legio
 SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga shadowceviri yokaiteam
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics mangadot
+# Cloudflare challenge, cleared in a visible window: the runners have no display
+SMOKE_EXCLUDE += toonkotsu
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)
