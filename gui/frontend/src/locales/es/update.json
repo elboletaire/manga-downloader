@@ -4,5 +4,11 @@
   "later": "Más tarde",
   "releaseNotes": "Notas de la versión",
   "now": "Actualizar ahora",
-  "downloading": "Descargando…"
+  "downloading": "Descargando…",
+  "how": {
+    "apk": "Descarga el APK y ábrelo para instalarlo sobre esta versión. Obtainium puede hacerlo por ti.",
+    "sideload": "Actualízala en AltStore o SideStore, la que usaste para instalarla.",
+    "pal": "Actualízala en AltStore PAL."
+  },
+  "download": "Descargar APK"
 }

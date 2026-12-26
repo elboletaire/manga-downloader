@@ -53,8 +53,6 @@ export function SettingsDialog({
   const devBuild = state.releaseURL === '';
   // a phone has no start view to choose: the simple view and the Library are left out
   const mobile = isMobile(state);
-  // the backend never checks for updates on a phone (gui/update.go), so there's nothing to switch
-  const checksUpdates = !mobile;
 
   useEffect(() => {
     const el = dialog.current;
@@ -137,18 +135,16 @@ export function SettingsDialog({
             </section>
           )}
 
-          {checksUpdates && (
-            <section className="opt-group">
-              <h3>{t('settings.updates.heading')}</h3>
-              <Switch
-                label={t('settings.updates.check')}
-                description={devBuild ? t('settings.updates.devHint') : t('settings.updates.hint')}
-                checked={!devBuild && state.prefs.checkUpdates}
-                disabled={devBuild}
-                onChange={onCheckUpdates}
-              />
-            </section>
-          )}
+          <section className="opt-group">
+            <h3>{t('settings.updates.heading')}</h3>
+            <Switch
+              label={t('settings.updates.check')}
+              description={devBuild ? t('settings.updates.devHint') : t('settings.updates.hint')}
+              checked={!devBuild && state.prefs.checkUpdates}
+              disabled={devBuild}
+              onChange={onCheckUpdates}
+            />
+          </section>
 
         </div>
 

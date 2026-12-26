@@ -4108,6 +4108,19 @@ a.version:hover {
   margin: -13px -9px -13px -7px;
 }
 
+.app.mobile .update-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -14px -4px -14px -12px;
+}
+
+.app.mobile .browser-alert-actions {
+  flex-wrap: wrap;
+}
+
 .app.mobile .settings-about a {
   display: inline-flex;
   align-items: center;

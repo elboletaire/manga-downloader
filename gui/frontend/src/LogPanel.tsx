@@ -39,7 +39,8 @@ interface BarProps {
   onUpdate: () => Promise<void>;
 }
 
-// the update's link: a one-click update opens its dialog, any other opens the release
+// the update's link: a one-click update, or a phone's install (which says how it
+// updates), opens its dialog; any other opens the release
 export function updateClick(
   update: Update,
   openDialog: () => void,
@@ -47,7 +48,7 @@ export function updateClick(
 ) {
   return (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    if (update.oneClick) {
+    if (update.oneClick || update.install !== '') {
       openDialog();
     } else {
       openURL(update.url);
@@ -201,6 +202,20 @@ export function StatusBar({
           latest={update.latest}
           current={version}
           onUpdate={onUpdate}
+          onReleaseNotes={() => onOpenURL(update.url)}
+          onClose={() => setUpdateOpen(false)}
+        />
+      )}
+      {update && update.install !== '' && updateOpen && (
+        <UpdateDialog
+          latest={update.latest}
+          current={version}
+          install={update.install}
+          download={update.download}
+          onDownload={() => {
+            onOpenURL(update.download);
+            setUpdateOpen(false);
+          }}
           onReleaseNotes={() => onOpenURL(update.url)}
           onClose={() => setUpdateOpen(false)}
         />
