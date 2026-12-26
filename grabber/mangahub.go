@@ -414,10 +414,15 @@ func (m *MangaHub) query(key, q string, out any) error {
 	if err != nil {
 		return err
 	}
+	origin, err := m.endpoint("", "")
+	if err != nil {
+		return err
+	}
 
 	body, err := http.GetText(http.RequestParams{
 		URL:     endpoint,
 		Accept:  "application/json",
+		Origin:  origin, // Cloudflare answers 403 to a call without it
 		Headers: map[string]string{"x-mhub-access": key},
 	})
 	if err != nil {

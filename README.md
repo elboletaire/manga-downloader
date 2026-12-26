@@ -420,7 +420,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | --- | --- | --- |
 | [02.ngomik.cc](https://02.ngomik.cc) | Indonesian | 2026-12-21 |
 | [108read.com](https://www.108read.com) | Thai | 2026-12-15 |
-| [1manga.co](https://1manga.co) | 1Manga, English | 2026-12-15 |
+| [1manga.co](https://1manga.co) | 1Manga, English | 2026-12-26 |
 | [1punchman.com](https://1punchman.com) | English, single series | 2026-12-15 |
 | [3asq.online](https://3asq.online) | Arabic, former 3asq.org | 2026-12-15 |
 | [4porncomic.com](https://4porncomic.com) | English, mostly NSFW | 2026-12-15 |
@@ -713,8 +713,8 @@ environment variables and the [library](docs/cli.md#library), with its
 | [mangago.me](https://www.mangago.me) | English | 2026-12-10 |
 | [mangahere.cc](https://www.mangahere.cc) | MangaHere | 2026-12-15 |
 | [mangahere.onl](https://mangahere.onl) | MangaHere, English | 2026-12-15 |
-| [mangahub.io](https://mangahub.io) |  | 2026-12-15 |
-| [mangahub.us](https://mangahub.us) | English | 2026-12-15 |
+| [mangahub.io](https://mangahub.io) |  | 2026-12-26 |
+| [mangahub.us](https://mangahub.us) | English | 2026-12-26 |
 | [mangaisekaithai.net](https://www.mangaisekaithai.net) | Thai | 2026-12-15 |
 | [mangak.io](https://mangak.io) | MangaK, former mangabuddy.com | 2026-12-15 |
 | [mangakakalot.fun](https://mangakakalot.fun) | MangaKakalot, English | 2026-12-15 |
