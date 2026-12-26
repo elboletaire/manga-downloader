@@ -1,7 +1,7 @@
 // Copyright (C) 2023-2026 Òscar Casajuana Alonso
 
 // Package update asks for the latest release, through the update Worker and
-// GitHub's API when the Worker can't answer, for the CLI and the desktop app.
+// GitHub's API when the Worker can't answer, for the CLI and the apps.
 package update
 
 import (
@@ -48,7 +48,7 @@ type Check struct {
 	Client string
 	// Version is the running build's version, with or without the "v" tag prefix
 	Version string
-	// Lang is the desktop app's UI language, "" when the caller sends none
+	// Lang is the app's UI language, "" when the caller sends none
 	Lang string
 	// SystemLang is the system's locale, normalized (see NormalizeLocale), "" when the caller doesn't send one
 	SystemLang string
