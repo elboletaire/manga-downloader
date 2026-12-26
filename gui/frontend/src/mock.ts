@@ -26,7 +26,9 @@
 // first few ticks fetching its page list (frozen, the newest rows are still
 // fetching), &format=cbz|cbr|raw|epub|pdf starts the output in that format
 // (&epub is &format=epub), &prompt (with update) makes the update one-click
-// and opens its prompt on load, &shot
+// and opens its prompt on load (a phone's update is never one-click: it says how
+// the install updates, the release's APK on android, AltStore or SideStore on ios,
+// AltStore PAL with &pal), &shot
 // uses production release versions and a macOS output path (for screenshots),
 // &nohistory empties the URL box's history, which otherwise lists ten past series,
 // &brokenhistory makes it unreadable,
@@ -213,6 +215,8 @@ export interface MockSetup {
   format: Options['format'] | null;
   /** With the update scenario: one-click update, its prompt open on load */
   prompt: boolean;
+  /** With the update scenario on an iPhone: the update comes from AltStore PAL (&pal) */
+  pal: boolean;
   /** The simpleStart pref: an empty window opens on the simple view (off with &nosimple) */
   simpleStart: boolean;
   /** The startOnLibrary pref: a fresh launch opens on the Library (on with &startlibrary) */
@@ -364,6 +368,7 @@ export function mockSetupFrom(search: string): MockSetup {
     epub: params.has('epub'),
     format: formatFrom(search),
     prompt: params.has('prompt'),
+    pal: params.has('pal'),
     simpleStart: !params.has('nosimple'),
     startOnLibrary: params.has('startlibrary'),
     uiLanguage: uiLanguageFrom(search),
@@ -554,6 +559,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     epub,
     format,
     prompt,
+    pal,
     simpleStart,
     startOnLibrary,
     uiLanguage,
@@ -578,6 +584,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     epub: false,
     format: null,
     prompt: false,
+    pal: false,
     simpleStart: true,
     startOnLibrary: false,
     uiLanguage: 'en' as LangPref,
@@ -750,6 +757,9 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   };
 
   const releaseVersion = shot ? RELEASE_VERSION_SHOT : RELEASE_VERSION_DEV;
+  // a phone says how its install updates (LogPanel's dialog); the APK is the release's, as the backend picks it
+  const phoneInstall = (): Exclude<Update['install'], ''> =>
+    platform === 'android' ? 'apk' : pal ? 'pal' : 'sideload';
   // update stands for a release build, and so does every scenario with &shot,
   // which reports a release version: the status bar links it to its release
   const isReleaseBuild = (sc: Scenario) => sc === 'update';
@@ -789,9 +799,12 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         ? {
             latest: shot ? UPDATE_VERSION_SHOT : UPDATE_VERSION_DEV,
             url: `${REPO}/releases/latest`,
-            oneClick: !shot || prompt,
-            install: '',
-            download: '',
+            oneClick: platform === 'desktop' && (!shot || prompt),
+            install: platform === 'desktop' ? '' : phoneInstall(),
+            download:
+              platform === 'android'
+                ? `${REPO}/releases/download/${UPDATE_VERSION_DEV}/manga-downloader-android-${UPDATE_VERSION_DEV}-arm64.apk`
+                : '',
             ...(prompt && { prompt: true }),
           }
         : null,

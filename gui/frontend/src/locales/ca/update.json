@@ -4,5 +4,11 @@
   "later": "Més tard",
   "releaseNotes": "Notes de la versió",
   "now": "Actualitza ara",
-  "downloading": "Descarregant…"
+  "downloading": "Descarregant…",
+  "how": {
+    "apk": "Descarrega l'APK i obre'l per instal·lar-lo sobre aquesta versió. Obtainium ho pot fer per tu.",
+    "sideload": "Actualitza-la a AltStore o SideStore, la que vas fer servir per instal·lar-la.",
+    "pal": "Actualitza-la a AltStore PAL."
+  },
+  "download": "Descarrega l'APK"
 }

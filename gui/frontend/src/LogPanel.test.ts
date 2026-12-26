@@ -101,6 +101,17 @@ describe('updateClick', () => {
     expect(opened).toEqual([]);
   });
 
+  it('opens the dialog for a phone install, which is never one-click', () => {
+    for (const install of ['apk', 'sideload', 'pal'] as const) {
+      const dialog: string[] = [];
+      const opened: string[] = [];
+      const update: Update = { latest: 'v31.0.0', url: 'https://example.com/latest', oneClick: false, install, download: '' };
+      updateClick(update, () => dialog.push('dialog'), (url) => opened.push(url))(event);
+      expect(dialog, install).toEqual(['dialog']);
+      expect(opened, install).toEqual([]);
+    }
+  });
+
   it('opens update.url when the update is not one-click', () => {
     const dialog: string[] = [];
     const opened: string[] = [];
@@ -143,6 +154,13 @@ describe('StatusBar update prompt', () => {
     const html = bar({ update: { ...update, prompt: true } });
     expect(html).toContain('update-dialog-title');
     expect(html).toContain('v1.18.0');
+  });
+
+  it('opens the phone dialog on load, without Update now', () => {
+    const html = bar({ update: { ...update, oneClick: false, install: 'sideload', prompt: true } });
+    expect(html).toContain('update-dialog-title');
+    expect(html).toContain('Update it in AltStore or SideStore, whichever you installed it with.');
+    expect(html).not.toContain('Update now');
   });
 });
 
