@@ -116,12 +116,14 @@ func TestMobileProbeNeverStarts(t *testing.T) {
 	}
 }
 
-func TestMobileUpdateCheckNeverRuns(t *testing.T) {
-	prefs := PrefsDTO{CheckUpdates: true}
+func TestMobileUpdateCheckRunsWhenOn(t *testing.T) {
 	for _, goos := range []string{"android", "ios"} {
 		forceHost(t, goos)
-		if shouldCheckUpdates("v1.2.3", prefs) {
-			t.Errorf("the update check runs on %s", goos)
+		if !shouldCheckUpdates("v1.2.3", PrefsDTO{CheckUpdates: true}) {
+			t.Errorf("the update check doesn't run on %s", goos)
+		}
+		if shouldCheckUpdates("v1.2.3", PrefsDTO{}) {
+			t.Errorf("the update check runs on %s with the pref off", goos)
 		}
 	}
 }

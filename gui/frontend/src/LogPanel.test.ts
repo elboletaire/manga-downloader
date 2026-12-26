@@ -40,7 +40,7 @@ describe('StatusBar version', () => {
 
   it('flags a newer release in yellow, before the version', () => {
     const html = bar({
-      update: { latest: 'v1.13.0', url: 'https://github.com/elboletaire/manga-downloader/releases/latest', oneClick: false },
+      update: { latest: 'v1.13.0', url: 'https://github.com/elboletaire/manga-downloader/releases/latest', oneClick: false, install: '', download: '' },
     });
     expect(html).toContain('class="update-badge warning"');
     expect(html).toContain('aria-label="Update available: v1.13.0"');
@@ -74,7 +74,7 @@ describe('StatusBar version with an update', () => {
   const LATEST = 'https://github.com/elboletaire/manga-downloader/releases/latest';
 
   it('titles the version like the update badge and links it to the update', () => {
-    const html = bar({ update: { latest: 'v1.13.0', url: LATEST, oneClick: false } });
+    const html = bar({ update: { latest: 'v1.13.0', url: LATEST, oneClick: false, install: '', download: '' } });
     expect(html).toContain(`<a class="version" href="${LATEST}" title="Update available: v1.13.0">v1.12.0</a>`);
   });
 
@@ -84,7 +84,7 @@ describe('StatusBar version with an update', () => {
   });
 
   it('makes a dev build clickable when an update is pending', () => {
-    const html = bar({ releaseURL: '', update: { latest: 'v1.13.0', url: LATEST, oneClick: false } });
+    const html = bar({ releaseURL: '', update: { latest: 'v1.13.0', url: LATEST, oneClick: false, install: '', download: '' } });
     expect(html).toContain(`<a class="version" href="${LATEST}"`);
   });
 });
@@ -95,7 +95,7 @@ describe('updateClick', () => {
   it('opens the update dialog for a one-click update, not the page', () => {
     const dialog: string[] = [];
     const opened: string[] = [];
-    const update = { latest: 'v1.18.0', url: 'https://example.com/latest', oneClick: true };
+    const update: Update = { latest: 'v1.18.0', url: 'https://example.com/latest', oneClick: true, install: '', download: '' };
     updateClick(update, () => dialog.push('dialog'), (url) => opened.push(url))(event);
     expect(dialog).toEqual(['dialog']);
     expect(opened).toEqual([]);
@@ -104,7 +104,7 @@ describe('updateClick', () => {
   it('opens update.url when the update is not one-click', () => {
     const dialog: string[] = [];
     const opened: string[] = [];
-    const update = { latest: 'v1.13.0', url: 'https://example.com/latest', oneClick: false };
+    const update: Update = { latest: 'v1.13.0', url: 'https://example.com/latest', oneClick: false, install: '', download: '' };
     updateClick(update, () => dialog.push('dialog'), (url) => opened.push(url))(event);
     expect(dialog).toEqual([]);
     expect(opened).toEqual(['https://example.com/latest']);
@@ -136,7 +136,7 @@ describe('StatusBar last-line title', () => {
 });
 
 describe('StatusBar update prompt', () => {
-  const update: Update = { latest: 'v1.18.0', url: 'https://example.com/latest', oneClick: true };
+  const update: Update = { latest: 'v1.18.0', url: 'https://example.com/latest', oneClick: true, install: '', download: '' };
 
   it('opens the dialog on load only when the update asks for it', () => {
     expect(bar({ update })).not.toContain('update-dialog-title');

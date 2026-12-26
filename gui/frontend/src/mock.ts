@@ -790,6 +790,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
             latest: shot ? UPDATE_VERSION_SHOT : UPDATE_VERSION_DEV,
             url: `${REPO}/releases/latest`,
             oneClick: !shot || prompt,
+            install: '',
+            download: '',
             ...(prompt && { prompt: true }),
           }
         : null,
@@ -1681,6 +1683,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       prefs.checkUpdates = on;
       push();
     },
+    // the mock makes no update check, so there is nothing to recheck
+    async resumed() {},
     async setSimpleStart(on) {
       prefs.simpleStart = on && !prefs.startOnLibrary;
       push();
