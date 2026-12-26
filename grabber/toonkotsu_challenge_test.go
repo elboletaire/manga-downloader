@@ -74,10 +74,9 @@ type toonkotsuFake struct {
 	visibleCalls int
 }
 
-// installToonkotsu puts the zone behind toonkotsu.com and replaces the browser: a
-// clearance harvests harvest (the zone's current required when empty), or fails with
-// err. A browser page must render main, as the real one waits for it, so an image
-// never loads. Each test uses its own required value, so no cookie leaks between them.
+// installToonkotsu puts the zone behind toonkotsu.com and replaces the browser: a clearance
+// harvests harvest (required when empty) or fails with err, and an image never loads, as it
+// has no main. Each test uses its own required value, so no cookie leaks between them.
 func installToonkotsu(t *testing.T, required, harvest string, err error) *toonkotsuFake {
 	t.Helper()
 
@@ -225,7 +224,7 @@ func TestToonkotsuRenewsByAge(t *testing.T) {
 		t.Errorf("a young clearance was checked %d times", n)
 	}
 
-	// old and still valid: one plain check, which restarts the clock
+	// old and still valid: every chapter checks, as a passing check doesn't extend the clearance
 	fake.clock = fake.clock.Add(toonkotsuRenewAfter + time.Minute)
 	if _, err := tk.FetchChapter(chap); err != nil {
 		t.Fatalf("FetchChapter after 21 minutes: %v", err)
@@ -233,19 +232,13 @@ func TestToonkotsuRenewsByAge(t *testing.T) {
 	if n := fake.zone.hits[toonkotsuSeriesPath]; n != 1 {
 		t.Errorf("an old clearance was checked %d times, want 1", n)
 	}
-	if _, err := tk.FetchChapter(chap); err != nil {
-		t.Fatalf("FetchChapter again: %v", err)
-	}
-	if n := fake.zone.hits[toonkotsuSeriesPath]; n != 1 {
-		t.Errorf("the next chapter checked again (%d requests), want 1 per %v", n, toonkotsuRenewAfter)
-	}
 	if fake.browserCalls != 1 {
 		t.Errorf("%d clearances while the first one held, want 1", fake.browserCalls)
 	}
 
-	// the zone moved on: the check is challenged, and the series page clears it
+	// it expires minutes after a check that passed: the next chapter clears it through the series page
 	fake.zone.required = "clear-new"
-	fake.clock = fake.clock.Add(toonkotsuRenewAfter + time.Minute)
+	fake.clock = fake.clock.Add(10 * time.Minute)
 	if _, err := tk.FetchChapter(chap); err != nil {
 		t.Fatalf("FetchChapter after expiry: %v", err)
 	}
@@ -254,6 +247,28 @@ func TestToonkotsuRenewsByAge(t *testing.T) {
 	}
 	if got := fake.browserURLs[1]; got != "https://toonkotsu.com"+toonkotsuSeriesPath {
 		t.Errorf("renewed through %q, want the series page", got)
+	}
+}
+
+// TestToonkotsuChallengeStartsAfterTheLoad clears a site that began to challenge
+// after a series was loaded without one, as the app keeps a listing for hours
+func TestToonkotsuChallengeStartsAfterTheLoad(t *testing.T) {
+	fake := installToonkotsu(t, "", "clear-late", nil)
+	tk := NewToonkotsu(&Grabber{URL: "https://toonkotsu.com" + toonkotsuSeriesPath})
+	if _, err := tk.FetchTitle(); err != nil {
+		t.Fatalf("FetchTitle: %v", err)
+	}
+	if fake.browserCalls != 0 {
+		t.Fatalf("the load opened %d windows, want none", fake.browserCalls)
+	}
+
+	fake.zone.required = "clear-late"
+	fake.clock = fake.clock.Add(toonkotsuRenewAfter + time.Minute)
+	if _, err := tk.FetchChapter(&ToonkotsuChapter{Chapter{ID: "wzgnh5s5k~x~usgmbaimj3qf~ch0038", PagesCount: 2}}); err != nil {
+		t.Fatalf("FetchChapter: %v", err)
+	}
+	if fake.browserCalls != 1 {
+		t.Errorf("%d clearances, want 1", fake.browserCalls)
 	}
 }
 

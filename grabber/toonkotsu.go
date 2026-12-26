@@ -39,11 +39,11 @@ const toonkotsuRenewAfter = 20 * time.Minute
 var toonkotsuNow = time.Now
 
 // errToonkotsuBlocked is returned once a window cleared the challenge but plain HTTP still gets it
-var errToonkotsuBlocked = errors.New("toonkotsu still challenges plain HTTP after a browser cleared it: a new load of the series tries again")
+var errToonkotsuBlocked = errors.New("Cloudflare still refuses the downloads after the browser passed its check: load the series again to retry")
 
 // toonkotsuSession is what the process knows of the clearance: whether a window
-// cleared it, when it was last obtained or seen to hold, and whether clearing it
-// didn't help, which fails the requests after it at once
+// cleared it, when that was (or the last unchallenged load), and whether clearing
+// it didn't help, which fails the requests after it at once
 var toonkotsuSession struct {
 	mu      sync.Mutex
 	cleared bool
@@ -211,6 +211,7 @@ func (t *Toonkotsu) fetchSeries() (*toonkotsuSeries, error) {
 	if err != nil {
 		return nil, err
 	}
+	noteUnchallenged()
 	stream, err := nextFlightStream(body)
 	if err != nil {
 		return nil, err
@@ -339,7 +340,7 @@ func clearToonkotsu(rawURL string, plain func() error) error {
 		toonkotsuSession.mu.Lock()
 		toonkotsuSession.blocked = true
 		toonkotsuSession.mu.Unlock()
-		return fmt.Errorf("%w: %w", errToonkotsuBlocked, err)
+		return errToonkotsuBlocked
 	}
 	toonkotsuSession.mu.Lock()
 	toonkotsuSession.cleared = true
@@ -353,7 +354,7 @@ func clearToonkotsu(rawURL string, plain func() error) error {
 func (t *Toonkotsu) checkClearance() error {
 	toonkotsuSession.mu.Lock()
 	blocked := toonkotsuSession.blocked
-	due := toonkotsuSession.cleared && toonkotsuNow().Sub(toonkotsuSession.checked) > toonkotsuRenewAfter
+	due := !toonkotsuSession.checked.IsZero() && toonkotsuNow().Sub(toonkotsuSession.checked) > toonkotsuRenewAfter
 	toonkotsuSession.mu.Unlock()
 	if blocked {
 		return errToonkotsuBlocked
@@ -371,10 +372,18 @@ func (t *Toonkotsu) checkClearance() error {
 		})
 	}
 	// any other error is left to the downloader, which reports what matters
-	toonkotsuSession.mu.Lock()
-	toonkotsuSession.checked = toonkotsuNow()
-	toonkotsuSession.mu.Unlock()
+	noteUnchallenged()
 	return nil
+}
+
+// noteUnchallenged restarts the clock of a site that asked for no clearance. A cleared
+// one keeps its time, as a request doesn't extend the clearance.
+func noteUnchallenged() {
+	toonkotsuSession.mu.Lock()
+	defer toonkotsuSession.mu.Unlock()
+	if !toonkotsuSession.cleared {
+		toonkotsuSession.checked = toonkotsuNow()
+	}
 }
 
 // seriesPage reads the series page. A link that redirects to a reader (an old /title/
