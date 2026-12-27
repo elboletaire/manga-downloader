@@ -1439,7 +1439,6 @@ grabber/browser: \
 	grabber/ravenscans \
 	grabber/readcomicsonline \
 	grabber/setsuscans \
-	grabber/sushiscan \
 	grabber/teamshadowi \
 	grabber/templetoons \
 	grabber/toongod \
@@ -1496,9 +1495,6 @@ grabber/dragontea:
 
 grabber/kappabeast:
 	go run . --browser-visible https://kappabeast.com/series/tekkarian 2
-
-grabber/sushiscan:
-	go run . --browser-visible https://sushiscan.net/catalogue/mushoku-tensei/ 17
 
 # manganelo family (Manganelo grabber): the chapters list comes from the
 # /api/manga/{slug}/chapters JSON API — the series page DOM only renders the
@@ -1857,6 +1853,7 @@ grabber/html: \
 	grabber/slowmanga \
 	grabber/speedmanga \
 	grabber/springtoons \
+	grabber/sushiscan \
 	grabber/sxfmanga \
 	grabber/tanukimanga \
 	grabber/tcbscans \
@@ -2757,6 +2754,11 @@ grabber/sakamotodays:
 
 grabber/scythescans:
 	go run . https://scythescans.com/manga/the-ancient-sovereign-of-eternity/ 150
+
+# the second run is a chapter link
+grabber/sushiscan:
+	go run . https://sushiscan.net/catalogue/mushoku-tensei/ 17
+	go run . https://sushiscan.net/berserk-chapitre-383/
 
 grabber/sxfmanga:
 	go run . https://www.sxfmanga.net/ 140

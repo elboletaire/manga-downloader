@@ -168,33 +168,6 @@ var browserSelectors = []BrowserSiteSelector{
 		ImageWait:       `img[alt^="Page"]`,
 		SeriesPathDepth: 2,
 	},
-	// sushiscan.net (french): mangastream/themesia theme behind a
-	// cloudflare challenge, usually needs --browser-visible. All the reader
-	// pages come from the embedded ts_reader javascript call.
-	// Chapter URLs use the format /{slug}-volume-N/ (one path segment,
-	// different tree from series /catalogue/{slug}/), so SeriesPathDepth
-	// can't reconstruct the series URL; the reader's .allc div carries
-	// a direct link back to the series page instead.
-	//
-	// drakecomic.org (Drake Scans) used to share this entry too, but the
-	// site moved wholesale to a plain-HTTP Next.js RSC platform on
-	// drakecomic.net (see rsccomic.go) — #chapterlist et al no longer
-	// exist there.
-	{
-		SiteSelector: SiteSelector{
-			Title:        "h1.entry-title",
-			Rows:         "#chapterlist li",
-			Chapter:      ".chapternum",
-			ChapterTitle: ".chapternum",
-			Link:         "a",
-			Image:        "#readerarea img",
-			SeriesLink:   ".allc a",
-		},
-		Domains:         []string{"sushiscan.net"},
-		ChaptersWait:    "#chapterlist li",
-		ImageWait:       "#readerarea img",
-		SeriesPathDepth: 2,
-	},
 	// vermanhwa.com: Madara behind cloudflare, usually visible-only. The reader
 	// mixes banner images in with the pages' class, so id^="image-" keeps only the real pages.
 	{

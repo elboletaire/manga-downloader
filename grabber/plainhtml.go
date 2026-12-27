@@ -332,9 +332,8 @@ var plainHTMLSelectors = []SiteSelector{
 		Image:        "#readerarea img",
 		Locked:       ".plus-badge",
 	},
-	// mangastream/themesia WordPress themes reachable over plain HTTP
-	// (same markup as the cloudflare-gated sushiscan.net in
-	// plainhtmlbrowser.go): lagoonscans.com, rokaricomics.com and
+	// mangastream/themesia WordPress themes reachable over plain HTTP:
+	// sushiscan.net, lagoonscans.com, rokaricomics.com and
 	// violetscans.org (witchscans.com moved to
 	// witchtoons.net on a different platform; see the RSC comic
 	// grabber). Reader pages embed all pages in a ts_reader.run(...)
