@@ -231,6 +231,12 @@ func TestGetPlainHTMLImageURL(t *testing.T) {
 			want:     []string{"https://a.co/1.jpg", "https://a.co/2.jpg"},
 		},
 		{
+			name:     "ts_reader file names holding brackets",
+			selector: "#readerarea img",
+			html:     `<html><body><script>ts_reader.run({"sources":[{"source":"Server 1","images":["https:\/\/a.co\/[Team]01.webp","https:\/\/a.co\/02].webp"]}]});</script></body></html>`,
+			want:     []string{"https://a.co/[Team]01.webp", "https://a.co/02].webp"},
+		},
+		{
 			name:     "templetoons.com double-escaped RSC pages array",
 			selector: "img",
 			html:     `<html><body><script>self.__next_f.push([1,"...{\"pages\":[\"https://media.templetoons.com/1.jpg\",\"https://media.templetoons.com/2.jpg\"]}..."])</script></body></html>`,
