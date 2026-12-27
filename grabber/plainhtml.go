@@ -2276,7 +2276,8 @@ func getPlainHTMLImageURL(selector string, doc *goquery.Document) []string {
 
 	// mangastream/themesia based readers (e.g. sushiscan) embed all the pages
 	// of the chapter in a ts_reader javascript call
-	re = regexp.MustCompile(`(?s)ts_reader\.run\(.*?"images":\s*\[(.*?)\]`)
+	// the array is matched string by string, as a file name can hold a "]"
+	re = regexp.MustCompile(`(?s)ts_reader\.run\(.*?"images":\s*\[((?:\s*"(?:[^"\\]|\\.)*"\s*,?)*)\s*\]`)
 	matches = re.FindStringSubmatch(html)
 	if len(matches) > 1 {
 		urls := regexp.MustCompile(`"([^"]+)"`).FindAllStringSubmatch(matches[1], -1)
