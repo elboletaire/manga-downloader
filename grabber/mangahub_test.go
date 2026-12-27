@@ -52,8 +52,8 @@ func mangahubSite(t *testing.T) *httptest.Server {
 		case r.URL.Path == "/assets/client.other.js":
 			fmt.Fprint(w, `x={domain:"other.example",sitename:"Other",dataSourceKey:"zz99"}`)
 		case r.URL.Path == "/graphql":
-			if r.Header.Get("x-mhub-access") != mangahubTestKey {
-				http.Error(w, "missing or wrong key", http.StatusForbidden)
+			if r.Header.Get("x-mhub-access") != mangahubTestKey || r.Header.Get("Origin") != srv.URL {
+				http.Error(w, "missing or wrong key or origin", http.StatusForbidden)
 				return
 			}
 			warmed = true
