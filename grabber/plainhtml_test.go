@@ -2040,3 +2040,22 @@ func TestPageTitleZonatmo(t *testing.T) {
 		}
 	}
 }
+
+func TestCanonicalOrigin(t *testing.T) {
+	const listed = "https://sushiscan.net/berserk-chapitre-383/"
+	cases := []struct{ page, row, want string }{
+		{"http://www.sushiscan.net/catalogue/x/", listed, "https://sushiscan.net/catalogue/x/"},
+		{"https://www.sushiscan.net/catalogue/x/", listed, "https://sushiscan.net/catalogue/x/"},
+		{"http://sushiscan.net/catalogue/x/?a=1", listed, "https://sushiscan.net/catalogue/x/?a=1"},
+		{"https://example.com/catalogue/x/", listed, "https://example.com/catalogue/x/"},
+		{"https://sushiscan.net/catalogue/x/", "http://www.sushiscan.net/a/", "https://sushiscan.net/catalogue/x/"},
+		{"https://sushiscan.net/catalogue/x/", "/berserk-chapitre-383/", "https://sushiscan.net/catalogue/x/"},
+		{"https://sushiscan.net/catalogue/x/", "", "https://sushiscan.net/catalogue/x/"},
+		{"0", "https:", "0"},
+	}
+	for _, c := range cases {
+		if got := canonicalOrigin(c.page, c.row); got != c.want {
+			t.Errorf("canonicalOrigin(%q, %q) = %q, want %q", c.page, c.row, got, c.want)
+		}
+	}
+}

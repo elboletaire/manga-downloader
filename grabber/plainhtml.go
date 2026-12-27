@@ -972,6 +972,9 @@ func (m *PlainHTML) Test() (bool, error) {
 			readable = true
 		}
 	})
+	if readable {
+		m.adoptListingOrigin()
+	}
 
 	return readable, nil
 }
@@ -2012,6 +2015,26 @@ func stripSeriesTitle(title, series string) string {
 		return title
 	}
 	return sanitizeTitle(strings.TrimLeft(string(t[len(s):]), " \t-–—:|·,"))
+}
+
+// adoptListingOrigin moves m.URL to the origin the listing links its chapters
+// on, which the pages' Referer is built from: some image hosts refuse a www.
+// or http one
+func (m *PlainHTML) adoptListingOrigin() {
+	m.URL = canonicalOrigin(m.URL, m.rowUploads(m.rows.First())[0].href)
+}
+
+// canonicalOrigin returns pageURL on the origin of rowHref, when that is an
+// https URL of the same host, a leading www. aside
+func canonicalOrigin(pageURL, rowHref string) string {
+	page, perr := url.Parse(pageURL)
+	row, rerr := url.Parse(rowHref)
+	if perr != nil || rerr != nil || row.Scheme != "https" || row.Host == "" ||
+		strings.TrimPrefix(page.Host, "www.") != strings.TrimPrefix(row.Host, "www.") {
+		return pageURL
+	}
+	page.Scheme, page.Host = row.Scheme, row.Host
+	return page.String()
 }
 
 // resolveURL turns a possibly-relative href into an absolute URL, resolved
