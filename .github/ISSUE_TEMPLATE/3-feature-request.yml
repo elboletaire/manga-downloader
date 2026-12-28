@@ -29,8 +29,9 @@ body:
       label: Which program is this for?
       options:
         - Desktop app
+        - Mobile app (iOS or Android)
         - Command line
-        - Both
+        - More than one
     validations:
       required: true
   - type: textarea
