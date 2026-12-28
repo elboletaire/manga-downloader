@@ -2323,7 +2323,7 @@ grabber/kitsunedawn:
 grabber/komikmu:
 	go run . https://komikmu.top/komik/komikus-fasik/ 6
 grabber/komiku:
-	go run . https://komiku.org/manga/albus-changes-the-world/ 103
+	go run . https://komiku.to/manga/albus-changes-the-world 103
 grabber/komikzona:
 	go run . https://komikzona.my.id/manga/absolute-duo/ 21
 
