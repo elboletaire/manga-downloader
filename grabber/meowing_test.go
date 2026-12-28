@@ -3,7 +3,14 @@
 package grabber
 
 import (
+	"io"
+	"net/http"
+	"os"
+	"strings"
 	"testing"
+	"time"
+
+	mhttp "github.com/elboletaire/manga-downloader/http"
 )
 
 // meowingRoutes serves the Luna Toons fixtures: the series page, a free reader,
@@ -249,5 +256,52 @@ func TestMeowingResolveOldChapterURL(t *testing.T) {
 	}
 	if n := hits.count("/chapter/658278000f7-6582a084677"); n != 1 {
 		t.Errorf("old chapter path fetched %d times, want 1", n)
+	}
+}
+
+// challengedTransport answers every request with a 403 until cleared
+type challengedTransport struct {
+	next    http.RoundTripper
+	cleared bool
+}
+
+func (c *challengedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if !c.cleared {
+		return &http.Response{StatusCode: 403, Body: io.NopCloser(strings.NewReader("Just a moment...")), Header: http.Header{}, Request: req}, nil
+	}
+	return c.next.RoundTrip(req)
+}
+
+// TestMeowingClearsChallenge opens the browser once, on the series page, when
+// lunatoons.net answers plain HTTP with its challenge
+func TestMeowingClearsChallenge(t *testing.T) {
+	const series = "https://lunatoons.net/rita-the-oracles-chosen"
+	body, err := os.ReadFile("testdata/linked/meowing/series.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	transport := &challengedTransport{next: &countingRoundTripper{body: string(body)}}
+	mhttp.SetRoundTripper(transport)
+	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
+
+	getHTML := browserGetHTML
+	t.Cleanup(func() { browserGetHTML = getHTML })
+	var rendered []string
+	browserGetHTML = func(rawURL, _ string, _ time.Duration) (string, error) {
+		rendered = append(rendered, rawURL)
+		transport.cleared = true
+		return "", nil
+	}
+
+	m := NewMeowing(&Grabber{URL: series})
+	title, err := m.FetchTitle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "Rita, the Oracle’s Chosen"; title != want {
+		t.Errorf("FetchTitle() = %q, want %q", title, want)
+	}
+	if len(rendered) != 1 || rendered[0] != series {
+		t.Errorf("rendered %q, want only %q", rendered, series)
 	}
 }

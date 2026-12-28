@@ -98,6 +98,9 @@ type globalcomixCDN struct {
 	ReleaseKey  string   `json:"release_key"`
 	URLTemplate string   `json:"url_template"`
 	Ranges      [][2]int `json:"ranges"`
+	// PageKeys names each page in its URL by its order, for the pages the
+	// viewer may read; an answer without them uses the order itself
+	PageKeys map[string]string `json:"page_keys"`
 }
 
 // LinkedID returns the release key of a reader link (/read/{key}), "" for any
@@ -440,17 +443,25 @@ func globalcomixPages(gchap *GlobalcomixChapter, pageCount int, cdn *globalcomix
 		if !globalcomixReadable(order, cdn.Ranges) {
 			continue
 		}
+		page := strconv.Itoa(order)
+		if len(cdn.PageKeys) > 0 {
+			key := cdn.PageKeys[page]
+			if key == "" {
+				return nil, fmt.Errorf("the reader returned no key for page %d", order)
+			}
+			page = url.PathEscape(key)
+		}
 		pageURL := strings.NewReplacer(
 			"{base_url}", base,
 			"{release_key}", url.PathEscape(cdn.ReleaseKey),
-			"{order}", strconv.Itoa(order),
+			"{order}", page,
 			"{quality}", "desktop",
 		).Replace(cdn.URLTemplate)
-		page := Page{Number: int64(order), URL: pageURL}
+		p := Page{Number: int64(order), URL: pageURL}
 		if cookie != "" {
-			page.Headers = map[string]string{"Cookie": globalcomixAuthCookie + "=" + cookie}
+			p.Headers = map[string]string{"Cookie": globalcomixAuthCookie + "=" + cookie}
 		}
-		chapter.Pages = append(chapter.Pages, page)
+		chapter.Pages = append(chapter.Pages, p)
 	}
 	chapter.PagesCount = int64(len(chapter.Pages))
 

@@ -322,6 +322,7 @@ func registeredSites(g *Grabber, plainHTML *PlainHTML) []Site {
 		NewXcomic(g),
 		NewXcomicTitle(g),
 		NewMagustoon(g),
+		NewKomiku(g),
 		plainHTML,
 		NewTcb(g),
 		NewJestful(g),

@@ -34,14 +34,19 @@ var tanstackDomains = []string{
 // the only shapes the markup is fetched for
 var tanstackSeriesURLRe = regexp.MustCompile(`^/series/[^/]+(/chapter-[^/]+)?/?$`)
 
+// tanstackPageImage selects a reader's page images: tagged with
+// data-reader-page-image on some deployments, only wrapped in the strip's
+// figures on others (vortexscans, nyxscans)
+const tanstackPageImage = "img[data-reader-page-image], .comic-images-wrapper figure.image-container img"
+
 // TanstackComic is the shared implementation for the TanStack Start comic
 // platform (en-hijala.com, hivetoons.org, vortexscans.org, azorafly.com and
 // its clones). Their series pages only server-render the ~20 most recent
 // chapters as DOM rows (the rest sits behind a client-side "Load more"), but
 // the FULL chapter list ships in the page's seroval stream: an
 // `initialChapters:$R[n]=[...]` literal followed by `,totalChapterCount:N`.
-// Reader pages are fully server rendered too: page images sit in plain
-// <img data-reader-page-image> tags, no browser needed. Recently released
+// Reader pages are fully server rendered too: page images are plain <img> tags
+// (tanstackPageImage), no browser needed. Recently released
 // chapters can be paywalled (coins/early access); those render zero reader
 // images. hivetoons.org answers plain HTTP with a Cloudflare managed challenge
 // (403) until a browser has passed it, so getPage renders the page once to
@@ -71,16 +76,21 @@ func isChallenge(err error) bool {
 	return errors.As(err, &se) && se.Code == 403
 }
 
-// getPage returns the body of rawURL over plain HTTP. Only a challenge on a
-// host declared with RequireVisible starts a browser, to warm the clearance;
-// its HTML is discarded, since TanStack strips the stream scripts the grabber
-// reads from the rendered DOM.
+// getPage returns the body of rawURL over plain HTTP, clearing a challenge first
+// (see getChallengedPage)
 func (t *TanstackComic) getPage(rawURL, referer, wait string) (string, error) {
+	return getChallengedPage(rawURL, referer, rawURL, wait)
+}
+
+// getChallengedPage returns the body of rawURL over plain HTTP. Only a challenge
+// on a host declared with RequireVisible starts a browser, which renders warmURL
+// until wait shows; the rendered DOM is discarded, as it can lack the scripts.
+func getChallengedPage(rawURL, referer, warmURL, wait string) (string, error) {
 	body, err := http.GetText(http.RequestParams{URL: rawURL, Referer: referer})
 	if err == nil || !isChallenge(err) || !browser.NeedsVisible(rawURL) {
 		return body, err
 	}
-	if _, berr := browser.GetHTML(rawURL, wait, 0); berr != nil {
+	if _, berr := browserGetHTML(warmURL, wait, 0); berr != nil {
 		// keep berr so browser.ErrNeedsPerson still reaches the callers
 		return "", fmt.Errorf("%w (plain HTTP: %w)", berr, err)
 	}
@@ -118,7 +128,7 @@ func (t *TanstackComic) Test() (bool, error) {
 		return false, nil
 	}
 	series := strings.Contains(page, "initialChapters:$R[") && strings.Contains(page, "totalChapterCount")
-	reader := strings.Contains(page, "data-reader-page-image") && strings.Contains(page, "$_TSR")
+	reader := (strings.Contains(page, "data-reader-page-image") || strings.Contains(page, "comic-images-wrapper")) && strings.Contains(page, "$_TSR")
 	return series || reader, nil
 }
 
@@ -228,7 +238,7 @@ func (t *TanstackComic) FetchChapter(f Filterable) (*Chapter, error) {
 		return nil, err
 	}
 
-	body, err := t.getPage(uri, t.URL, "img[data-reader-page-image]")
+	body, err := t.getPage(uri, t.URL, tanstackPageImage)
 	if err != nil {
 		return nil, err
 	}
@@ -247,7 +257,7 @@ func (t *TanstackComic) FetchChapter(f Filterable) (*Chapter, error) {
 		Locked:   tchap.Locked,
 	}
 
-	doc.Find("img[data-reader-page-image]").Each(func(i int, s *goquery.Selection) {
+	doc.Find(tanstackPageImage).Each(func(i int, s *goquery.Selection) {
 		src := strings.TrimSpace(s.AttrOr("src", ""))
 		if src == "" {
 			return

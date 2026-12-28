@@ -847,7 +847,7 @@ grabber/mangafire:
 	go run . --skip-pages 21--1 https://mangafire.to/title/l33-narutoo/volume/4wygq
 
 grabber/fanfox:
-	go run . https://fanfox.net/manga/battle_through_the_heavens/ 520
+	go run . https://fanfox.net/manga/ao_ashi_1/ 100
 
 grabber/fansubscat:
 	go run . https://manga.fansubs.cat/jojo-s-bizarre-adventure-part-1-phantom-blood/jojo-s-en-catala 2
@@ -1115,6 +1115,7 @@ grabber/gtothegreatsite:
 grabber/hniscantrad:
 	go run . https://hni-scantrad.net/comics/buyuden 120
 
+# uses a real (visible) browser: the cloudflare challenge never passes headless
 grabber/lunatoons:
 	go run . https://lunatoons.net/rita-the-oracles-chosen 1
 
@@ -1892,7 +1893,7 @@ grabber/html: \
 grabber/allporncomiccom:
 	go run . https://allporncomic.com/porncomic/a-day-in-the-life-of-marge-the-simpsons-blargsnarf/ 1
 grabber/hirayareads:
-	go run . https://hirayareads.com/series/the-villainess-who-looks-like-a-little-girl-is-in-the-arms-of-the-ice-crown-prince-whos-occasionally-adorable/ 1
+	go run . https://hirayareads.com/series/drive-my-heart/ 1
 
 grabber/kensscan:
 	go run . https://kensscan.com/manga/maou-no-musume-wa-ikigitanai/ 5
@@ -2265,6 +2266,7 @@ grabber/108read:
 	go run . https://www.108read.com/manga/driver-in-the-new-city/ 25
 grabber/akazascans:
 	go run . https://akazascans.org/manga/shadow-slave/ 6
+# uses a real (visible) browser: the cloudflare challenge never passes headless
 grabber/amangaplanet:
 	go run . https://www.amangaplanet.com.tr/manga/dunyada-kotu-leydi-yoktur/ 15
 grabber/archiviumbar:
@@ -2292,7 +2294,7 @@ grabber/doujindistrict:
 grabber/erisscans:
 	go run . https://erisscans.com/series/65e09cfaf12/ 2
 grabber/flashmanga:
-	go run . https://www.flash-manga.net/manga/all-football-talents-are-mine/ 53
+	go run . https://www.flash-manga.net/manga/solo-leveling/ 100
 # uses a real (visible) browser: the cloudflare challenge never passes headless
 grabber/gaiatoon:
 	go run . --browser-visible https://gaiatoon.com/manga/i-will-become-the-villains-poison-taster/ 40
@@ -2323,7 +2325,7 @@ grabber/kitsunedawn:
 grabber/komikmu:
 	go run . https://komikmu.top/komik/komikus-fasik/ 6
 grabber/komiku:
-	go run . https://komiku.org/manga/albus-changes-the-world/ 103
+	go run . https://komiku.to/manga/albus-changes-the-world 103
 grabber/komikzona:
 	go run . https://komikzona.my.id/manga/absolute-duo/ 21
 
@@ -2385,7 +2387,7 @@ grabber/sasangeyou:
 grabber/shijiescans:
 	go run . https://shijiescans.com/seri/solo-leveling/ 100
 grabber/singmanga:
-	go run . https://www.sing-manga.com/manga/your-throne/ 129
+	go run . https://www.sing-manga.com/manga/a-dragonslayers-peerless-regression/ 60
 grabber/slowmanga:
 	go run . https://www.slowmanga.net/manga/death-speed/ 20
 grabber/speedmanga:
@@ -2810,7 +2812,7 @@ SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlat
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics mangadot
 # Cloudflare challenge, cleared in a visible window: the runners have no display
-SMOKE_EXCLUDE += toonkotsu
+SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)

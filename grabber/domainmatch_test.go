@@ -206,7 +206,7 @@ func TestIdentifySiteDomainMatched(t *testing.T) {
 		{"comicwalker", "https://comic-walker.com/detail/KC_000061_S", (*ComicWalker)(nil)},
 		{"mangalib", "https://mangalib.me/ru/manga/206--one-piece", (*Mangalib)(nil)},
 		{"mangahere", "https://www.mangahere.cc/manga/kengan_omega/", (*Mangahere)(nil)},
-		{"fanfox", "https://fanfox.net/manga/battle_through_the_heavens/", (*Fanfox)(nil)},
+		{"fanfox", "https://fanfox.net/manga/ao_ashi_1/", (*Fanfox)(nil)},
 		{"mangatown", "https://www.mangatown.com/manga/koi_wa_amaagari_no_you_ni/", (*Mangatown)(nil)},
 	}
 

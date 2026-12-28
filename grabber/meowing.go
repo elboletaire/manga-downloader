@@ -11,8 +11,13 @@ import (
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/elboletaire/manga-downloader/http"
+	"github.com/elboletaire/manga-downloader/browser"
 )
+
+func init() {
+	// its Cloudflare challenge (Dec 2026) never passes headless
+	browser.RequireVisible("lunatoons.net")
+}
 
 // meowingSites lists the newer Meowing theme's hosts (Luna Toons, Genz Toon). Add
 // a domain here plus makefile and README to support a new site.
@@ -110,6 +115,13 @@ func (m *Meowing) moveURL() error {
 	return nil
 }
 
+// getPage returns the body of rawURL over plain HTTP. A challenge is cleared
+// through m.URL, the series or the pasted reader, since the chapter list's
+// fragment is JSON and renders nothing to wait for.
+func (m *Meowing) getPage(rawURL, referer string) (string, error) {
+	return getChallengedPage(rawURL, referer, m.URL, "#chapters-list, #strip-reader")
+}
+
 // meowingData is the JSON block of a page: its series' slug and title
 type meowingData struct {
 	SeriesSlug  string `json:"seriesSlug"`
@@ -140,7 +152,7 @@ func (m *Meowing) resolveSeriesURL() error {
 	}
 
 	// an old chapter path redirects to the reader, whose JSON block names the series
-	body, err := http.GetText(http.RequestParams{URL: m.URL, Referer: m.BaseUrl() + "/"})
+	body, err := m.getPage(m.URL, m.BaseUrl()+"/")
 	if err != nil {
 		return fmt.Errorf("meowing reader %s: %w", m.URL, err)
 	}
@@ -163,7 +175,7 @@ func (m *Meowing) fetchSeries() error {
 		return err
 	}
 
-	body, err := http.GetText(http.RequestParams{URL: m.URL, Referer: m.BaseUrl() + "/"})
+	body, err := m.getPage(m.URL, m.BaseUrl()+"/")
 	if err != nil {
 		return fmt.Errorf("meowing series %s: %w", m.URL, err)
 	}
@@ -223,10 +235,7 @@ func (m *Meowing) FetchChapters() (Filterables, []error) {
 		"series_uid":     {m.series.uid},
 		"series_slug":    {m.series.slug},
 	}
-	body, err := http.GetText(http.RequestParams{
-		URL:     m.BaseUrl() + "/?" + query.Encode(),
-		Referer: m.URL,
-	})
+	body, err := m.getPage(m.BaseUrl()+"/?"+query.Encode(), m.URL)
 	if err != nil {
 		return nil, []error{fmt.Errorf("meowing chapters %s: %w", m.URL, err)}
 	}
@@ -310,10 +319,7 @@ func (m *Meowing) LinkedID() string {
 func (m *Meowing) FetchChapter(f Filterable) (*Chapter, error) {
 	mchap := f.(*MeowingChapter)
 
-	body, err := http.GetText(http.RequestParams{
-		URL:     mchap.URL,
-		Referer: m.URL,
-	})
+	body, err := m.getPage(mchap.URL, m.URL)
 	if err != nil {
 		return nil, err
 	}

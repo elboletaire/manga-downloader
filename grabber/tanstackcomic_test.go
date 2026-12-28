@@ -326,6 +326,7 @@ func TestTanstackMarkupIdentified(t *testing.T) {
 	}{
 		{"series page", "/series/eleceed", "tanstack_series.html"},
 		{"reader page", "/series/eleceed/chapter-1", "tanstack_chapter.html"},
+		{"reader page without tagged images", "/series/archmage-curriculum/chapter-20", "tanstack_figure_chapter.html"},
 	}
 
 	for _, c := range cases {
@@ -338,6 +339,32 @@ func TestTanstackMarkupIdentified(t *testing.T) {
 			}
 			if got := counter.count(c.path); got != 1 {
 				t.Errorf("GET %s = %d, want 1", c.path, got)
+			}
+		})
+	}
+}
+
+// both reader markups give the strip's pages and nothing else on the page
+func TestTanstackReaderPages(t *testing.T) {
+	cases := []struct {
+		fixture string
+		pages   int
+		first   string
+	}{
+		{"tanstack_chapter.html", 3, "https://storage.hivetoon.com/public/upload/series/eleceed/9988070cde19d7de/image_1_x.webp"},
+		{"tanstack_figure_chapter.html", 2, "https://storage.vortexscans.org//upload/series/archmage-curriculum/ZJZAAeFo8S/01.webp"},
+	}
+	for _, c := range cases {
+		t.Run(c.fixture, func(t *testing.T) {
+			base, _ := newFixtureServer(t, "https://vortexscans.org", map[string]string{"/series/x/chapter-20": c.fixture})
+			g := NewTanstackComic(&Grabber{URL: base + "/series/x", Settings: &Settings{}})
+
+			chapter, err := g.FetchChapter(&TanstackChapter{Chapter{Number: 20}, "chapter-20"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(chapter.Pages) != c.pages || chapter.Pages[0].URL != c.first {
+				t.Errorf("got %d pages, the first %q; want %d and %q", len(chapter.Pages), chapter.Pages[0].URL, c.pages, c.first)
 			}
 		})
 	}

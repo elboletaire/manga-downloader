@@ -280,12 +280,40 @@ var plainHTMLSelectors = []SiteSelector{
 		VolumeScope:  "dd",
 	},
 	// manhuaplus.top: NetTruyen theme, not Madara like manhuaplus.com below;
-	// the series page lists every chapter and readers ship their images in HTML.
+	// the series page lists every chapter, and the reader ships placeholders
+	// that an AJAX endpoint fills (Dec 2026).
 	{
-		Title:      "h1.title-detail",
-		Rows:       "#nt_listchapter .chapter a",
-		Image:      "#image_container .page-chapter img",
-		SeriesLink: `a.home.backward[href*="/manga/"]`,
+		Title:        "h1.title-detail",
+		Rows:         "#nt_listchapter .chapter a",
+		Image:        "#image_container .page-chapter img",
+		SeriesLink:   `a.home.backward[href*="/manga/"]`,
+		PageListPath: "/ajax/image/list/chap/{id}",
+		PageListIDRe: `CHAPTER_ID = (\d+)`,
+	},
+	// hentai-origines.com (French): Madara's reader under a theme of its own,
+	// whose rows are div.ori-chl-row with each chapter linked twice.
+	{
+		Title:             "h1.ori-sr-title",
+		Rows:              ".ori-chl-row",
+		Link:              "a.ori-chl-corps",
+		Chapter:           ".ori-chl-nom-long",
+		ChapterTitle:      ".ori-chl-nom-long",
+		ChapterTitleStrip: `^Chapitre\s*\d+(\.\d+)?$`,
+		Image:             ".reading-content img.wp-manga-chapter-img",
+		SeriesLink:        "a.ori-lec-retour",
+	},
+	// mangaxhentai.com (Arabic): the row's text has no chapter word the parser
+	// knows, so the number comes from the link. The child selector on Image
+	// leaves each page's <noscript> copy out.
+	{
+		Title:             "h1.tt__t",
+		Rows:              "ol[data-chapter-list] a.chr[href]",
+		Chapter:           ".chr__n",
+		ChapterTitle:      ".chr__l",
+		ChapterTitleStrip: `^الفصل\s*\d+(\.\d+)?$`,
+		NumberRe:          `/chapter-(\d+)(?:[.-](\d+))?/?$`,
+		Image:             "[data-pages] figure.pg > img",
+		SeriesLink:        "h1.rd-top__h a",
 	},
 	// dandadanmanga, gutsberserk and sxfmanga (English, single series): the full
 	// list is a grid of cards in li.m-chapter, each linking to its reader. The
@@ -656,17 +684,6 @@ var plainHTMLSelectors = []SiteSelector{
 		SeriesLink:       `#chapnav a[href*="/manga/"]`,
 		FollowSeriesLink: true,
 	},
-	// komiku.org (Indonesian): the series page lists every chapter in
-	// #Daftar_Chapter, one row per chapter with no pagination. The reader's
-	// promo and ad <img>s carry no klazy class, so Image takes only the page
-	// images, and the reader links back to the series via /manga/.
-	{
-		Title:      `#Judul h1 span[itemprop="name"]`,
-		Rows:       "#Daftar_Chapter td.judulseries a",
-		Chapter:    `span[itemprop="name"]`,
-		Image:      "#Baca_Komik img.klazy",
-		SeriesLink: `a[href*="/manga/"]`,
-	},
 	// mangacatalog network (readonepiece, readsnk, ...): grid rows of
 	// a.font-bold links, and reader pages as img.js-page
 	{
@@ -849,8 +866,8 @@ type SiteSelector struct {
 	VolumeHeader string
 	VolumeScope  string
 	// PageListPath, when set, POSTs to this path ({id} from PageListIDRe's first
-	// capture on the reader) and reads the pages from its JSON html's a.readImg
-	// links, in data-index order (PlainHTML only, not PlainHTMLBrowser).
+	// capture on the reader) and reads the pages from its JSON html (see
+	// pageListURLs; PlainHTML only, not PlainHTMLBrowser).
 	PageListPath string
 	PageListIDRe string
 	// NoReferer downloads the pages without the site's Referer, for image hosts
@@ -2056,8 +2073,9 @@ func (m PlainHTML) readerImages(doc *goquery.Document, pageURL string) ([]string
 	return pageListURLs(body)
 }
 
-// pageListURLs reads the pages out of a PageListPath answer: the readImg
-// links of its html, ordered by their row's data-index
+// pageListURLs reads the pages out of a PageListPath answer, in data-index
+// order: its html's readImg links (manhuaplus.org) or, without any, its page
+// images (manhuaplus.top)
 func pageListURLs(body string) ([]string, error) {
 	var answer struct {
 		Status bool   `json:"status"`
@@ -2089,6 +2107,15 @@ func pageListURLs(body string) ([]string, error) {
 		}
 		links = append(links, pageLink{index, s.AttrOr("href", "")})
 	})
+	if len(links) == 0 {
+		frag.Find(".page-chapter img").Each(func(i int, s *goquery.Selection) {
+			index, err := strconv.Atoi(s.AttrOr("data-index", ""))
+			if err != nil {
+				index = i
+			}
+			links = append(links, pageLink{index, s.AttrOr("data-src", s.AttrOr("src", ""))})
+		})
+	}
 	sort.SliceStable(links, func(i, j int) bool { return links[i].index < links[j].index })
 	urls := make([]string, 0, len(links))
 	for _, l := range links {
