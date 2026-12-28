@@ -84,8 +84,7 @@ func (t *TanstackComic) getPage(rawURL, referer, wait string) (string, error) {
 
 // getChallengedPage returns the body of rawURL over plain HTTP. Only a challenge
 // on a host declared with RequireVisible starts a browser, which renders warmURL
-// until wait shows, to warm the clearance; its HTML is discarded, since the
-// scripts the grabbers read may be gone from the rendered DOM (TanStack's are).
+// until wait shows; the rendered DOM is discarded, as it can lack the scripts.
 func getChallengedPage(rawURL, referer, warmURL, wait string) (string, error) {
 	body, err := http.GetText(http.RequestParams{URL: rawURL, Referer: referer})
 	if err == nil || !isChallenge(err) || !browser.NeedsVisible(rawURL) {
