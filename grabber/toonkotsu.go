@@ -6,12 +6,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/http"
 )
 
@@ -24,6 +28,28 @@ type Toonkotsu struct {
 
 // toonkotsuImageHost serves the pages of a release, by its id
 const toonkotsuImageHost = "https://img.toonkotsu.com"
+
+// toonkotsuDomain is the site's domain: its pages and images share one Cloudflare challenge
+const toonkotsuDomain = "toonkotsu.com"
+
+// toonkotsuRenewAfter is how old the clearance may get before a chapter checks it again
+const toonkotsuRenewAfter = 20 * time.Minute
+
+// toonkotsuNow is the clock the clearance is aged by, a var for the tests
+var toonkotsuNow = time.Now
+
+// errToonkotsuBlocked is returned once a window cleared the challenge but plain HTTP still gets it
+var errToonkotsuBlocked = errors.New("Cloudflare still refuses the downloads after the browser passed its check: load the series again to retry")
+
+// toonkotsuSession is what the process knows of the clearance: whether a window
+// cleared it, when that was (or the last unchallenged load), and whether clearing
+// it didn't help, which fails the requests after it at once
+var toonkotsuSession struct {
+	mu      sync.Mutex
+	cleared bool
+	blocked bool
+	checked time.Time
+}
 
 // NewToonkotsu returns a new Toonkotsu grabber
 func NewToonkotsu(g *Grabber) *Toonkotsu {
@@ -60,7 +86,15 @@ func (t *Toonkotsu) Test() (bool, error) {
 	}
 	body, finalURL, err := t.identifyPageFinal(t.URL)
 	if err != nil {
-		return false, nil
+		// the challenge is the site's own answer: a challenged link is recognised
+		// here, and the browser clears it only when the series is fetched
+		if !toonkotsuChallenged(err) || !hostMatchesDomain(t.URL, toonkotsuDomain) {
+			return false, nil
+		}
+		if series := toonkotsuSeriesOf(t.URL); series != "" {
+			t.URL = series
+		}
+		return true, nil
 	}
 	stream, err := nextFlightStream(body)
 	if err != nil {
@@ -155,6 +189,9 @@ func (t *Toonkotsu) FetchChapter(f Filterable) (*Chapter, error) {
 			URL:    fmt.Sprintf("%s/api/page/%s/data/%d", toonkotsuImageHost, tc.ID, i),
 		})
 	}
+	if err := t.checkClearance(); err != nil {
+		return nil, err
+	}
 
 	return chapter, nil
 }
@@ -165,10 +202,16 @@ func (t *Toonkotsu) fetchSeries() (*toonkotsuSeries, error) {
 		return t.series, nil
 	}
 
-	body, err := http.GetText(http.RequestParams{URL: t.URL, Referer: t.BaseUrl() + "/"})
+	// a new load tries the site again, whatever an earlier one found
+	toonkotsuSession.mu.Lock()
+	toonkotsuSession.blocked = false
+	toonkotsuSession.mu.Unlock()
+
+	body, err := t.seriesPage()
 	if err != nil {
-		return nil, fmt.Errorf("toonkotsu %s: %w", t.URL, err)
+		return nil, err
 	}
+	noteUnchallenged()
 	stream, err := nextFlightStream(body)
 	if err != nil {
 		return nil, err
@@ -254,4 +297,138 @@ func (s *toonkotsuSeries) toonkotsuChapter(r toonkotsuRelease, volume int) (*Too
 	c.SetGroups(groups...)
 
 	return c, nil
+}
+
+// toonkotsuChallenged reports whether err is the Cloudflare challenge the site answers plain HTTP with
+func toonkotsuChallenged(err error) bool {
+	var se *http.StatusError
+	return errors.As(err, &se) && se.Code == 403 && se.Challenge
+}
+
+// withClearance runs get over plain HTTP. A challenge clears the site in a visible
+// window and runs get again, so a clearance that lapsed is renewed; a challenge after that is an error.
+func withClearance(rawURL string, get func() error) error {
+	err := get()
+	if !toonkotsuChallenged(err) {
+		return err
+	}
+	if err := clearToonkotsu(rawURL, get); err != nil {
+		return err
+	}
+	return get()
+}
+
+// clearToonkotsu opens a visible window on rawURL, a page that renders main, then
+// checks plain HTTP through plain. A check still challenged blocks the site for the
+// process; a window that may not open (NoWindow) fails before one starts.
+func clearToonkotsu(rawURL string, plain func() error) error {
+	toonkotsuSession.mu.Lock()
+	blocked := toonkotsuSession.blocked
+	toonkotsuSession.mu.Unlock()
+	if blocked {
+		return errToonkotsuBlocked
+	}
+	if browser.NoWindow() {
+		return fmt.Errorf("%s: %w", toonkotsuDomain, browser.ErrNeedsPerson)
+	}
+	// a visible window at once: headless never passes this challenge
+	browserRequireVisible(toonkotsuDomain)
+	if _, err := browserGetHTML(rawURL, "main", 0); err != nil {
+		return err
+	}
+	if err := plain(); toonkotsuChallenged(err) {
+		toonkotsuSession.mu.Lock()
+		toonkotsuSession.blocked = true
+		toonkotsuSession.mu.Unlock()
+		return errToonkotsuBlocked
+	}
+	toonkotsuSession.mu.Lock()
+	toonkotsuSession.cleared = true
+	toonkotsuSession.checked = toonkotsuNow()
+	toonkotsuSession.mu.Unlock()
+	return nil
+}
+
+// checkClearance checks the clearance once it's older than toonkotsuRenewAfter, through
+// the series page: unlike an image, that page renders main, so a challenge clears on it
+func (t *Toonkotsu) checkClearance() error {
+	toonkotsuSession.mu.Lock()
+	blocked := toonkotsuSession.blocked
+	due := !toonkotsuSession.checked.IsZero() && toonkotsuNow().Sub(toonkotsuSession.checked) > toonkotsuRenewAfter
+	toonkotsuSession.mu.Unlock()
+	if blocked {
+		return errToonkotsuBlocked
+	}
+	if !due {
+		return nil
+	}
+
+	referer := t.BaseUrl() + "/"
+	_, _, err := toonkotsuGet(t.URL, referer)
+	if toonkotsuChallenged(err) {
+		return clearToonkotsu(t.URL, func() error {
+			_, _, err := toonkotsuGet(t.URL, referer)
+			return err
+		})
+	}
+	// any other error is left to the downloader, which reports what matters
+	noteUnchallenged()
+	return nil
+}
+
+// noteUnchallenged restarts the clock of a site that asked for no clearance. A cleared
+// one keeps its time, as a request doesn't extend the clearance.
+func noteUnchallenged() {
+	toonkotsuSession.mu.Lock()
+	defer toonkotsuSession.mu.Unlock()
+	if !toonkotsuSession.cleared {
+		toonkotsuSession.checked = toonkotsuNow()
+	}
+}
+
+// seriesPage reads the series page. A link that redirects to a reader (an old /title/
+// link) is read as the series the reader belongs to, as Test() does for an unchallenged one.
+func (t *Toonkotsu) seriesPage() (string, error) {
+	var body, finalURL string
+	fetch := func(rawURL string) error {
+		return withClearance(rawURL, func() error {
+			var err error
+			body, finalURL, err = toonkotsuGet(rawURL, t.BaseUrl()+"/")
+			return err
+		})
+	}
+	if err := fetch(t.URL); err != nil {
+		return "", fmt.Errorf("toonkotsu %s: %w", t.URL, err)
+	}
+	if series := toonkotsuSeriesOf(finalURL); series != "" {
+		t.URL = series
+		if err := fetch(series); err != nil {
+			return "", fmt.Errorf("toonkotsu %s: %w", series, err)
+		}
+	}
+	return body, nil
+}
+
+// toonkotsuGet reads rawURL over plain HTTP, and returns its body with the URL it was served from
+func toonkotsuGet(rawURL, referer string) (string, string, error) {
+	body, finalURL, err := http.GetFinal(http.RequestParams{URL: rawURL, Referer: referer})
+	if err != nil {
+		return "", "", err
+	}
+	defer body.Close()
+	text, err := io.ReadAll(body)
+	return string(text), finalURL, err
+}
+
+// toonkotsuSeriesOf returns the series URL of a reader URL, "" for any other
+func toonkotsuSeriesOf(rawURL string) string {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return ""
+	}
+	m := toonkotsuReaderRe.FindStringSubmatch(u.Path)
+	if m == nil {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host + "/manga/" + m[1]
 }

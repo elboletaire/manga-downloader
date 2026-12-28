@@ -75,6 +75,8 @@ type StatusError struct {
 	// RetryAfter is the capped Retry-After delay, zero when the server sent none
 	// (retry loops that can wait it out, like downloader.FetchFile, honour it)
 	RetryAfter time.Duration
+	// Challenge is set when the answer is Cloudflare's challenge (cf-mitigated: challenge)
+	Challenge bool
 }
 
 func (e *StatusError) Error() string {
@@ -421,7 +423,7 @@ func doRequest(t string, params Params) (body io.ReadCloser, header http.Header,
 		resp.Body.Close()
 
 		ra := ParseRetryAfter(resp.Header.Get("Retry-After"))
-		return nil, nil, "", ra, isRetryableStatus(resp.StatusCode), &StatusError{Code: resp.StatusCode, RetryAfter: ra}
+		return nil, nil, "", ra, isRetryableStatus(resp.StatusCode), &StatusError{Code: resp.StatusCode, RetryAfter: ra, Challenge: resp.Header.Get("Cf-Mitigated") == "challenge"}
 	}
 
 	return resp.Body, resp.Header, resp.Request.URL.String(), 0, false, nil
