@@ -396,6 +396,14 @@ describe("macOS stepping stone", () => {
     expect(await check("", { ...darwinGui("28.0.0"), "X-MD-Client": "web" })).toBe(LATEST);
   });
 
+  it("serves the latest to phones, and counts them by their OS", async () => {
+    for (const os of ["ios", "android"]) {
+      points.length = 0;
+      expect(await check("", { ...darwinGui("28.0.0"), "X-MD-OS": os })).toBe(LATEST);
+      expect(points[0].blobs?.slice(0, 4)).toEqual(["gui", "28.0.0", os, "arm64"]);
+    }
+  });
+
   it("serves the latest when the version doesn't parse", async () => {
     expect(await check("", darwinGui("dev"))).toBe(LATEST);
     expect(await check("", darwinGui("28.0.0-5-gabc"))).toBe(LATEST);

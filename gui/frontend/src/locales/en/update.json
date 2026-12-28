@@ -4,5 +4,12 @@
   "later": "Later",
   "releaseNotes": "Release notes",
   "now": "Update now",
-  "downloading": "Downloading…"
+  "downloading": "Downloading…",
+  "how": {
+    "apk": "Download the APK and open it to install it over this version. Obtainium can do it for you.",
+    "sideload": "Update it in AltStore or SideStore, whichever you installed it with.",
+    "pal": "Update it in AltStore PAL.",
+    "apkless": "The new version has no APK for this phone yet. The release notes may say why."
+  },
+  "download": "Download APK"
 }

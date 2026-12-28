@@ -14,6 +14,7 @@ import {
   XIcon,
 } from "./icons";
 import { KOFI_URL, linkClick } from "./links";
+import { useBackClosesSheet } from "./sheetHistory";
 import { UpdateDialog } from "./UpdateDialog";
 import { useCopy } from "./useCopy";
 import type { Section } from "./ViewSwitch";
@@ -39,7 +40,13 @@ interface BarProps {
   onUpdate: () => Promise<void>;
 }
 
-// the update's link: a one-click update opens its dialog, any other opens the release
+/** The update dialog a phone shows, which says how its install updates (the desktop one-click has its own) */
+export function phoneDialogOpen(update: Update | null, open: boolean): boolean {
+  return update !== null && update.install !== '' && open;
+}
+
+// the update's link: a one-click update, or a phone's install (which says how it
+// updates), opens its dialog; any other opens the release
 export function updateClick(
   update: Update,
   openDialog: () => void,
@@ -47,7 +54,7 @@ export function updateClick(
 ) {
   return (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    if (update.oneClick) {
+    if (update.oneClick || update.install !== '') {
       openDialog();
     } else {
       openURL(update.url);
@@ -67,6 +74,8 @@ export function StatusBar({
 }: BarProps) {
   const { t } = useI18n();
   const [updateOpen, setUpdateOpen] = useState(update?.prompt === true);
+  // on a phone the dialog takes a history entry, so Android's Back closes it (sheetHistory.ts)
+  useBackClosesSheet(phoneDialogOpen(update, updateOpen), () => setUpdateOpen(false));
 
   const openLink = (url: string) => linkClick(url, onOpenURL);
 
@@ -201,6 +210,20 @@ export function StatusBar({
           latest={update.latest}
           current={version}
           onUpdate={onUpdate}
+          onReleaseNotes={() => onOpenURL(update.url)}
+          onClose={() => setUpdateOpen(false)}
+        />
+      )}
+      {update && update.install !== '' && updateOpen && (
+        <UpdateDialog
+          latest={update.latest}
+          current={version}
+          install={update.install}
+          download={update.download}
+          onDownload={() => {
+            onOpenURL(update.download);
+            setUpdateOpen(false);
+          }}
           onReleaseNotes={() => onOpenURL(update.url)}
           onClose={() => setUpdateOpen(false)}
         />

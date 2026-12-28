@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Fecha de entrada en vigor: 23 de diciembre de 2026
+Fecha de entrada en vigor: 28 de diciembre de 2026
 
 Esta política cubre las apps de manga downloader: la herramienta de línea de comandos (CLI),
 la app de escritorio para Windows, macOS y Linux, y las apps para iOS y Android. La web
@@ -11,7 +11,7 @@ mangadownloader.cat tiene su propia sección.
 - Las apps no tienen cuentas, anuncios ni informes de errores, y no comunican al proyecto lo que cargas o descargas.
 - Las apps piden las páginas directamente a los sitios que cargas. El proyecto no se interpone.
 - Tus ajustes y tus descargas se quedan en tu dispositivo.
-- La app de escritorio y la CLI buscan nuevas versiones, y esas comprobaciones se cuentan para saber cuánta gente usa cada versión. Puedes desactivar la comprobación. Las apps móviles nunca lo hacen, así que no tienen ninguna analítica.
+- La app de escritorio, la CLI y, desde la versión 30.0.2, las apps móviles buscan nuevas versiones, y esas comprobaciones se cuentan para saber cuánta gente usa cada versión. Puedes desactivar la comprobación. Las apps móviles anteriores a la versión 30.0.2 nunca lo hacen.
 - La web usa analíticas sin cookies. Su sección dice qué registra.
 
 ## Responsable
@@ -49,14 +49,17 @@ siguientes ejecuciones lo reutilizan.
 ## Comprobación de actualizaciones
 
 La app de escritorio comprueba si hay una versión nueva al arrancar, y de nuevo cuando vuelves
-a activar la comprobación. La CLI solo lo hace cuando ejecutas `version` o `--version`. Las
-versiones de desarrollo nunca lo hacen.
+a activar la comprobación. Desde la versión 30.0.2, las apps de iOS y Android hacen lo mismo, y una
+vez más cuando vuelves a la app y ha pasado más de un día desde la última comprobación. La CLI
+solo lo hace cuando ejecutas `version` o `--version`. Las versiones de desarrollo nunca lo
+hacen, y las apps móviles anteriores a la versión 30.0.2 no comprueban nada ni envían peticiones al
+servidor de actualizaciones.
 
 La comprobación envía una petición al servidor de actualizaciones, `releases.mangadownloader.cat`,
 que funciona sobre Cloudflare. Contiene:
 
-- el cliente (app de escritorio o CLI) y su versión;
-- tu sistema operativo y la arquitectura de tu procesador;
+- el cliente (app o CLI) y su versión;
+- tu sistema operativo (Windows, macOS, Linux, iOS o Android) y la arquitectura de tu procesador;
 - el ajuste de idioma de la app (English, Español, Català, 日本語 o sistema) y, cuando sigue el del sistema, la configuración regional de tu sistema, como `fr-FR`. La CLI envía la configuración regional del sistema cuando la conoce;
 - tu dirección IP, que el servidor recibe como la recibe cualquier servidor web.
 
@@ -90,15 +93,16 @@ Los detalles completos del servidor están en su [README](https://github.com/elb
 
 Para desactivar la comprobación:
 
-- **App de escritorio:** abre Ajustes, ve a Actualizaciones y desactiva *Buscar actualizaciones al abrir la app*. Viene activada por defecto.
+- **Apps de escritorio y móviles:** abre Ajustes, ve a Actualizaciones y desactiva *Buscar actualizaciones al abrir la app*. Viene activada por defecto.
 - **CLI:** define la variable de entorno `MANGA_DOWNLOADER_NO_UPDATE_CHECK=1`.
 
 Cuando decides instalar una actualización desde la app de escritorio, se descarga desde GitHub el
 paquete de la versión y su archivo de sumas de comprobación. No se descarga nada sin esa decisión.
 
-Las apps móviles no comprueban actualizaciones ni envían peticiones al servidor de actualizaciones.
-Instalas un APK más nuevo desde la página de versiones (o dejas que lo haga
-Obtainium), o actualizas la app de iOS con AltStore o SideStore.
+Las apps móviles nunca descargan ni instalan una actualización por su cuenta. En Android, el
+aviso enlaza al APK de la versión, que abres para instalarlo (Obtainium también puede hacerlo).
+En iPhone y iPad te dice que la actualices en AltStore o SideStore. Una copia instalada desde
+AltStore PAL solo recibe el aviso de una versión cuando AltStore PAL ya la tiene.
 
 ## Web
 
@@ -115,8 +119,10 @@ La web mangadownloader.cat es independiente de las apps:
 ## Base jurídica y transferencias
 
 Los recuentos de la comprobación de actualizaciones y las analíticas de la web se basan en el
-interés legítimo del proyecto en saber cuánta gente usa cada versión y cómo se usa la web
-(artículo 6.1.f del RGPD).
+interés legítimo del proyecto en saber cuánta gente usa cada versión, en qué sistemas, y cómo
+se usa la web (artículo 6.1.f del RGPD). Esto vale para todas las apps que hacen la
+comprobación. Viene activada por defecto, y al desactivarla se detienen tanto la comprobación
+como sus recuentos.
 
 Cloudflare y GitHub pueden tratar los datos descritos aquí en Estados Unidos y en otros
 países. Ambos están certificados en el Marco de Privacidad de Datos UE-EE. UU. y recurren

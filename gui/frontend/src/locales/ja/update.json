@@ -4,5 +4,12 @@
   "later": "後で",
   "releaseNotes": "リリースノート",
   "now": "今すぐアップデート",
-  "downloading": "ダウンロード中…"
+  "downloading": "ダウンロード中…",
+  "how": {
+    "apk": "APKをダウンロードして開くと、このバージョンに上書きインストールできます。Obtainiumを使えば自動で行えます。",
+    "sideload": "インストールに使ったAltStoreまたはSideStoreでアップデートしてください。",
+    "pal": "AltStore PALでアップデートしてください。",
+    "apkless": "新しいバージョンには、この端末用のAPKがまだありません。リリースノートに理由が書かれている場合があります。"
+  },
+  "download": "APKをダウンロード"
 }

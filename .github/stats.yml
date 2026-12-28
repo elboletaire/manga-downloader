@@ -37,7 +37,7 @@ cloudflare:
   label: Update checks
   day: blob5
   primary: { client: gui }                      # the CLI only checks on --version, so it isn't usage
-  note: The CLI only checks on --version, so CLI checks aren't usage; users are approximate daily counts.
+  note: The CLI only checks on --version, so CLI checks aren't usage; users are approximate daily counts. The phone apps are counted from version 30.0.2, and mobile networks make their counts rougher (carrier NAT undercounts, a phone changing network counts twice).
   dimensions:
     client:  { column: blob1, label: App vs CLI, values: { gui: App, cli: CLI } }
     version: { column: blob2, label: Version, kind: semver, released: true }   # drops test builds of unreleased versions

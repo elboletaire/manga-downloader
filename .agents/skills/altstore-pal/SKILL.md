@@ -188,9 +188,15 @@ its sidebar:
 4. **App Privacy**
    ([Manage app privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy)):
    next to **Privacy Policy** click **Edit**, enter
-   `https://mangadownloader.cat/en/privacy/`, click **Save**. Then click **Get
-   Started**, select "No, we do not collect data from this app", click
-   **Save**, then **Publish** on the top right.
+   `https://mangadownloader.cat/en/privacy/`, click **Save**. Then the data
+   answer. For an app that makes the update check it is: "Yes, we collect data
+   from this app", **Usage Data** > **Product Interaction**, used for
+   **Analytics**, not linked to the user's identity, not used for tracking;
+   then **Publish** on the top right *(unverified: the labels of these
+   screens)*. As of 26 December 2026 the published answer is still "No, we do
+   not collect data from this app", which was true up to 30.0.1, whose app
+   makes no check. It has to change before the first release with the check is
+   published: see "Before the first release with the update check".
 5. The version the record starts with, under **iOS App**: drop the four files of
    `assets/altstore-pal/iphone/` on the "iPhone with Dynamic Island (medium display)"
    row and the four of `assets/altstore-pal/ipad/` on the iPad 13" row, and paste the
@@ -283,12 +289,42 @@ it, so when Apple accepts it, finish with "By hand", steps 3 to 5.
 Only then does the wording that says PAL can't install the app change, in the
 README, `docs/app.md` and the website.
 
+## Before the first release with the update check
+
+Up to 30.0.1 the iOS app doesn't make the update check, and App Privacy says
+"data not collected". A later release's app makes the check when `shouldCheckUpdates`
+(`gui/update.go`), at the release's tag, no longer ends in `!isMobile()`:
+30.0.2 as planned. The check is on by default, in AltStore PAL's copy too,
+and each one is counted (the privacy policy says how). Apple calls that
+collecting data, so the old answer is untrue for that release.
+
+`PAL_AUTO_SUBMIT` sends a published release to Apple by itself, within the
+hour, with whatever App Privacy says then. So before that release is
+published:
+
+1. **Tell the owner**, without being asked, that App Privacy must change
+   first, and to what (Checklist A, step 7.4). Only the owner can change it.
+2. The owner also adds the check and its Settings switch to `review-notes.md`
+   and to the release's What's New: Apple wants new features named in the
+   notes.
+3. **Wait for the owner to confirm** that the new answer is published in App
+   Store Connect. Until then don't publish the release, and don't help to: no
+   `gh release create`, no draft made public.
+
+The answer covers the whole app, not one version, 30.0.1 included if it is
+still with Apple. The release doesn't wait for that review: releases never wait
+for Apple, and the workflow keeps the newer version behind the older one.
+
+Once the answer is published, write the date here.
+
 ## Checklist B: each release
 
 Publish the release as always. That is all: the `AltStore PAL` workflow
 (`.github/workflows/altstore-pal.yaml`) does the rest, and nothing in the
 release waits for it or fails because of it. With `PAL_AUTO_SUBMIT` on and
-nothing going wrong, it opens no issue and notifies nobody.
+nothing going wrong, it opens no issue and notifies nobody. The one exception
+is the first release with the update check: see the section above before
+publishing it.
 
 The workflow runs from `master` when `Release mobile` ends, every hour, and by
 hand. A run takes the newest published release after v30.0.1 (never a draft
@@ -538,15 +574,22 @@ It reads its secrets from the environment and never prints a key.
 
 | Command | What it does |
 |---|---|
-| `build <version> [build]` | Runs `make package/gui/ios` with the store identity and profiles, copies the IPA to `gui/build/bin/ios/manga-downloader-store-<version>.ipa`, and runs `check` on it. Needs `IOS_DIST_IDENTITY`, `IOS_PROFILE` and `IOS_SHARE_PROFILE`. `[build]` is the build number, the version when left out. |
-| `resign <ipa> <version> [build]` | Makes the same store IPA from the release's ad-hoc one without building: it refuses an archive with a symbolic link, more than one app or another version, sets `[build]` in the app and its extensions when given, signs with the variables of `build` (and `IOS_KEYCHAIN` when set) and runs `check`. |
-| `check <ipa> [version] [build]` | Checks the IPA without the network and prints one line per problem: the signature, the signing certificate (Apple Distribution), the entitlements and the embedded profile of the app and of the Share extension, the version and build in both, the SDK, the icons, the privacy manifest and the architecture. |
+| `build <version> [build]` | Runs `make package/gui/ios` with the store identity and profiles and `IOS_DISTRIBUTION=pal`, which sets `MDDistribution` to `pal` in the app's `Info.plist` before it is signed, copies the IPA to `gui/build/bin/ios/manga-downloader-store-<version>.ipa`, and runs `check` on it. Needs `IOS_DIST_IDENTITY`, `IOS_PROFILE` and `IOS_SHARE_PROFILE`. `[build]` is the build number, the version when left out. |
+| `resign <ipa> <version> [build]` | Makes the same store IPA from the release's ad-hoc one without building: it refuses an archive with a symbolic link, more than one app or another version, sets `[build]` in the app and its extensions when given, sets `MDDistribution` to `pal` in the app's `Info.plist`, signs with the variables of `build` (and `IOS_KEYCHAIN` when set) and runs `check`. |
+| `check <ipa> [version] [build]` | Checks the IPA without the network and prints one line per problem: the signature, the signing certificate (Apple Distribution), the entitlements and the embedded profile of the app and of the Share extension, the version and build in both, the app's `MDDistribution` (`pal`), the SDK, the icons, the privacy manifest and the architecture. |
 | `upload <ipa>` | Runs `xcrun altool --validate-app`, then `--upload-app`. Needs `ASC_KEY_ID` and `ASC_ISSUER_ID`, and `ASC_KEY_PATH` when the key isn't in `~/.appstoreconnect/private_keys/`. |
 | `fetch <adp-id> <dir>` | Asks AltStore to process the package, waits for its download link (it asks every 30 seconds, for 20 minutes at most), and unpacks it into the empty `<dir>`. A package that fails a check leaves `<dir>` as it was, so the same command can be run again. Prints the manifest's `bundleId`, `shortVersionString`, `bundleVersion` and `appleItemId`, and fails when the package isn't this app's. |
 | `fetch --zip <file> <dir>` | The same checks on a package already downloaded. |
 | `attach <tag> <dir> [--repo owner/name]` | Uploads `manifest.json`, `signature` and every `.ipa` of `<dir>` to the release, under their own names. Fails when the tag isn't `v` plus the manifest's version, and never replaces an asset that is already there. |
 | `ci-setup` | CI only. Imports the certificate into a throwaway keychain, writes the profiles and the key under `$RUNNER_TEMP`, and puts their paths in `$GITHUB_ENV` for `resign` and `upload`. A missing secret is named, never printed. |
 | `ci-cleanup` | CI only. Deletes what `ci-setup` made and restores the keychain search list, also after a setup that failed half way. |
+
+`MDDistribution` is how the app knows it is AltStore PAL's copy; the release
+IPA, which AltStore Classic and SideStore install, has no such key. A marked
+copy's update check reports a release only once Apple's package is attached to
+it, so a PAL user is never told of a version PAL can't install yet (the gui
+skill, "Update check on phones"). A store IPA without the marker would tell
+them too early, which is why `check` refuses it.
 
 The package's files must reach the release byte for byte: AltStore refuses a
 package whose files changed, a reformatted `manifest.json` included
@@ -621,6 +664,13 @@ hand. Check these on the first runs, and write what happened here:
   skips a refusal), and whether naming other platforms in it matters to the
   reviewer: the `whats-new` block is the way around it.
 - AltStore's API: its page documents neither its `status` values nor a limit.
+- That App Store Connect's upload checks take an IPA whose `Info.plist` has
+  the `MDDistribution` key. Custom keys are common, but no build with it was
+  uploaded as of 26 December 2026.
+- How the reviewer takes an update check that is on by default and counted
+  without asking (guideline 5.1.1(ii) allows legitimate interest under the
+  GDPR). If they object, the release is unaffected and PAL stays on the last
+  accepted version; what to change is the owner's decision.
 
 ## A rejection
 
@@ -633,8 +683,10 @@ A rejection of one version is routine and touches nothing else in the account.
    to App Review**. Answer what was asked, as it is. If the question is about
    what the app reads, the answer is in `review-notes.md`.
 2. If the app needs a fix, the workflow can't carry it: it only re-signs the
-   release's IPA. Fix it, then build the same version by hand with a higher
-   build number and upload it ("By hand", step 1):
+   release's IPA. Fix it on a branch off the release's tag, never
+   `master`, whose app may do things that release's App Privacy answer and
+   notes don't say, then build the same version by hand with a higher build number and
+   upload it ("By hand", step 1):
 
    ```sh
    scripts/ios-pal.sh build X.Y.Z X.Y.<Z+1>

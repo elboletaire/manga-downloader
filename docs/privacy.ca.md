@@ -1,6 +1,6 @@
 # Política de privacitat
 
-Data d'entrada en vigor: 23 de desembre de 2026
+Data d'entrada en vigor: 28 de desembre de 2026
 
 Aquesta política cobreix les apps de manga downloader: l'eina de línia d'ordres (CLI),
 l'app d'escriptori per a Windows, macOS i Linux, i les apps per a iOS i Android. El web
@@ -11,7 +11,7 @@ mangadownloader.cat té la seva pròpia secció.
 - Les apps no tenen comptes, anuncis ni informes d'errors, i no comuniquen al projecte què carregues o descarregues.
 - Les apps demanen les pàgines directament als llocs que carregues. El projecte no s'interposa.
 - La teva configuració i les teves descàrregues es queden al teu dispositiu.
-- L'app d'escriptori i la CLI busquen versions noves, i aquestes comprovacions es compten per saber quanta gent fa servir cada versió. Pots desactivar la comprovació. Les apps mòbils no ho fan mai, així que no tenen cap analítica.
+- L'app d'escriptori, la CLI i, des de la versió 30.0.2, les apps mòbils busquen versions noves, i aquestes comprovacions es compten per saber quanta gent fa servir cada versió. Pots desactivar la comprovació. Les apps mòbils anteriors a la versió 30.0.2 no ho fan mai.
 - El web fa servir analítiques sense cookies. La seva secció diu què registra.
 
 ## Responsable
@@ -49,14 +49,16 @@ següents el reutilitzen.
 ## Comprovació d'actualitzacions
 
 L'app d'escriptori comprova si hi ha una versió nova en arrencar, i de nou quan tornes a activar
-la comprovació. La CLI només ho fa quan executes `version` o `--version`. Les versions de
-desenvolupament no comproven mai.
+la comprovació. Des de la versió 30.0.2, les apps d'iOS i Android fan el mateix, i un cop més quan
+tornes a l'app i fa més d'un dia de l'última comprovació. La CLI només ho fa quan executes
+`version` o `--version`. Les versions de desenvolupament no comproven mai, i les apps mòbils
+anteriors a la versió 30.0.2 no comproven res ni envien cap petició al servidor d'actualitzacions.
 
 La comprovació envia una petició al servidor d'actualitzacions, `releases.mangadownloader.cat`,
 que funciona sobre Cloudflare. Conté:
 
-- el client (app d'escriptori o CLI) i la seva versió;
-- el teu sistema operatiu i l'arquitectura del processador;
+- el client (app o CLI) i la seva versió;
+- el teu sistema operatiu (Windows, macOS, Linux, iOS o Android) i l'arquitectura del processador;
 - l'idioma configurat a l'app (English, Español, Català, 日本語 o sistema) i, quan segueix el del sistema, la configuració regional del sistema, com `fr-FR`. La CLI envia la configuració regional del sistema quan la coneix;
 - la teva adreça IP, que el servidor rep com la rep qualsevol servidor web.
 
@@ -90,16 +92,17 @@ Els detalls complets del servidor són al seu [README](https://github.com/elbole
 
 Per desactivar la comprovació:
 
-- **App d'escriptori:** obre Configuració, ves a Actualitzacions i desactiva *Cerca actualitzacions en obrir l'app*. Ve activada per defecte.
+- **Apps d'escriptori i mòbils:** obre Configuració, ves a Actualitzacions i desactiva *Cerca actualitzacions en obrir l'app*. Ve activada per defecte.
 - **CLI:** defineix la variable d'entorn `MANGA_DOWNLOADER_NO_UPDATE_CHECK=1`.
 
 Quan decideixes instal·lar una actualització des de l'app d'escriptori, es descarrega de GitHub
 el paquet de la versió i el seu fitxer de sumes de verificació. No es descarrega res sense
 aquesta decisió.
 
-Les apps mòbils no comproven actualitzacions ni envien peticions al servidor d'actualitzacions.
-Instal·les un APK més nou des de la pàgina de versions (o amb Obtainium), o
-actualitzes l'app d'iOS amb AltStore o SideStore.
+Les apps mòbils no descarreguen ni instal·len mai cap actualització pel seu compte. A Android,
+l'avís enllaça a l'APK de la versió, que obres per instal·lar-lo (Obtainium també ho pot fer).
+A l'iPhone i a l'iPad et diu que l'actualitzis a AltStore o SideStore. Una còpia instal·lada
+des d'AltStore PAL només rep l'avís d'una versió quan AltStore PAL ja la té.
 
 ## Web
 
@@ -116,8 +119,10 @@ El web mangadownloader.cat és independent de les apps:
 ## Base jurídica i transferències
 
 Els recomptes de la comprovació d'actualitzacions i les analítiques del web es basen en
-l'interès legítim del projecte a saber quanta gent fa servir cada versió i com es fa servir el
-web (article 6.1.f de l'RGPD).
+l'interès legítim del projecte a saber quanta gent fa servir cada versió, en quins sistemes, i
+com es fa servir el web (article 6.1.f de l'RGPD). Això val per a totes les apps que fan la
+comprovació. Ve activada per defecte, i en desactivar-la s'aturen tant la comprovació com els
+seus recomptes.
 
 Cloudflare i GitHub poden tractar les dades descrites aquí als Estats Units i en altres
 països. Tots dos estan certificats en el Marc de Privacitat de Dades UE-EUA i, a més, recorren
