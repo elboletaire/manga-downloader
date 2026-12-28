@@ -26,21 +26,16 @@ const (
 	// splitStripMax is the tallest page, over its width, a joined chapter may
 	// have: a taller one is a webtoon strip, not a page
 	splitStripMax = 2
+	// splitSliverMax is the tallest sliver, over its width in percent: too short
+	// to be a page, so in a cut chapter it belongs to the page above it
+	splitSliverMax = 20
 )
 
 // splitPairs returns the index of each pair's first page, scanning left to right
 // with no page in two pairs, or nil when the chapter isn't cut. A page with a
 // zero size can't pair.
 func splitPairs(sizes []image.Point) []int {
-	var firsts []int
-	for i := 0; i+1 < len(sizes); {
-		if isSplitPair(sizes[i], sizes[i+1]) {
-			firsts = append(firsts, i)
-			i += 2
-			continue
-		}
-		i++
-	}
+	firsts := scanPairs(sizes, isSplitPair)
 	if len(firsts) < splitMinPairs || 3*len(firsts) < len(sizes) {
 		return nil
 	}
@@ -49,7 +44,30 @@ func splitPairs(sizes []image.Point) []int {
 			return nil
 		}
 	}
+	// slivers don't count as evidence, they only join a chapter known to be cut
+	return scanPairs(sizes, func(top, bottom image.Point) bool {
+		return isSplitPair(top, bottom) || isSliverPair(top, bottom)
+	})
+}
+
+// scanPairs returns the index of the first page of each pair that match accepts,
+// left to right, with no page in two pairs
+func scanPairs(sizes []image.Point, match func(top, bottom image.Point) bool) []int {
+	var firsts []int
+	for i := 0; i+1 < len(sizes); i++ {
+		if match(sizes[i], sizes[i+1]) {
+			firsts = append(firsts, i)
+			i++
+		}
+	}
 	return firsts
+}
+
+// isSliverPair reports whether bottom is a sliver cut from top, whatever their
+// proportions: a double page is wider than isSplitPair allows
+func isSliverPair(top, bottom image.Point) bool {
+	return top.X > 0 && top.X == bottom.X && bottom.Y > 0 &&
+		100*bottom.Y <= splitSliverMax*bottom.X && 100*top.Y > splitSliverMax*top.X
 }
 
 // isSplitPair reports whether top and bottom are the two halves of one page: the
