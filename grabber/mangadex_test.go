@@ -96,6 +96,7 @@ func TestPagePacerSites(t *testing.T) {
 		"mangadex":  NewMangadex(&Grabber{Settings: &Settings{}}),
 		"mangaball": NewMangaball(&Grabber{}),
 		"manganelo": NewManganelo(&Grabber{}),
+		"toonkotsu": NewToonkotsu(&Grabber{}),
 	} {
 		if _, ok := site.(PagePacer); !ok {
 			t.Errorf("%s doesn't implement PagePacer", name)
