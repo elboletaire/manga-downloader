@@ -47,6 +47,7 @@ func PackSingle(outputdir, title string, s grabber.Site, chapter *DownloadedChap
 	}
 	always, whenSmaller := pageFormats(format, s.GetConvertImages(), s.GetCompress())
 	files := namePages(chapter.Files, always, whenSmaller, s.GetJPEGQuality(), format)
+	reportJoined(progress, len(chapter.Files)-len(files))
 	f := chapterFile(title, s.GetFilenameTemplate(), chapter.Chapter)
 	return pack(outputdir, format, f.template, releaseName(chapter.Chapter), f.parts, files, info, progress)
 }
@@ -57,6 +58,7 @@ func PackSingle(outputdir, title string, s grabber.Site, chapter *DownloadedChap
 func PackBundle(outputdir, title string, s grabber.Site, chapters []*DownloadedChapter, rng string, progress func(page, progress int)) (string, error) {
 	format := s.GetFormat()
 	files, labels := chapterFolders(chapters, format, s)
+	reportJoined(progress, downloadedPages(chapters)-len(files))
 	var info BookInfo
 	if format == FormatEPUB || format == FormatPDF {
 		info = BookInfo{
@@ -77,6 +79,7 @@ func PackBundle(outputdir, title string, s grabber.Site, chapters []*DownloadedC
 func PackVolume(outputdir, title string, s grabber.Site, volume int, rng string, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
 	format := s.GetFormat()
 	files, labels := chapterFolders(chapters, format, s)
+	reportJoined(progress, downloadedPages(chapters)-len(files))
 	var info BookInfo
 	if format == FormatEPUB || format == FormatPDF {
 		info = BookInfo{
@@ -97,6 +100,7 @@ func PackVolume(outputdir, title string, s grabber.Site, volume int, rng string,
 func PackParts(outputdir, title string, s grabber.Site, chapters []*DownloadedChapter, progress func(page, progress int)) (string, error) {
 	format := s.GetFormat()
 	files, labels := chapterFolders(chapters, format, s)
+	reportJoined(progress, downloadedPages(chapters)-len(files))
 	number := formatChapterNumber(chapters[0].GetNumber())
 	var info BookInfo
 	if format == FormatEPUB || format == FormatPDF {
@@ -392,49 +396,76 @@ func titleBeyondNumber(title string, number float64) string {
 }
 
 // namePages names a chapter's pages (000.jpg, 001.png, ...) from their sniffed
-// bytes, rasterizing SVG only when always has it and transcoding the rest
-// (pageFormats). An EPUB leaves out the pages it can't show, and ArchiveEPUB
-// warns about them.
+// bytes, joining pairs of pages cut in two (joinStarts), rasterizing SVG only
+// when always has it and transcoding the rest (pageFormats). An EPUB leaves out
+// the pages it can't show, and ArchiveEPUB warns about them.
 func namePages(pages []*downloader.File, always, whenSmaller grabber.ConvertFormats, quality int, format string) []File {
-	named := make([]File, len(pages))
-	for i, page := range pages {
-		data, ext := page.Data, extFromContent(page.Data)
+	joins := map[int]bool{}
+	for _, i := range joinStarts(pages, always) {
+		joins[i] = true
+	}
 
-		if ext == grabber.ConvertSVG {
-			if always.Has(grabber.ConvertSVG) {
-				if raster, err := rasterizeSVG(data, quality); err != nil {
-					// the original stays, as for a failed conversion below: the page is
-					// reported, not lost with the chapter
-					notice.Warn("- warning: page %03d: converting svg to jpeg: %s (keeping the original)", i, err)
-				} else {
-					data, ext = raster, "jpg"
-				}
+	named := make([]File, 0, len(pages))
+	joined := 0
+	for i := 0; i < len(pages); i++ {
+		if joins[i] {
+			data, err := joinPair(pages[i].Data, pages[i+1].Data, quality)
+			if err == nil {
+				named = append(named, File{Name: fmt.Sprintf("%03d.jpg", len(named)), Data: data})
+				joined++
+				i++
+				continue
 			}
-		} else if always.Has(ext) || whenSmaller.Has(ext) {
-			converted, err := convertToJPEG(data, quality)
-			switch {
-			case err != nil:
-				// keep both the original bytes and the original extension:
-				// aborting would lose the whole chapter (the whole bundle, when
-				// bundling) over a single bad page, and naming undecodable
-				// bytes .jpg would only make the failure more confusing
-				_, shown := epubMediaTypes[ext]
-				if format != FormatEPUB || shown {
-					notice.Warn("- warning: page %03d: converting %s to jpeg: %s (keeping the original)", i, ext, err)
-				}
-			case !always.Has(ext) && len(converted) >= len(data):
-				// a JPEG that isn't smaller would only cost quality, so the original stays
-			default:
-				data, ext = converted, "jpg"
-			}
+			// both halves then take the normal path, as if they weren't cut
+			notice.Warn("- warning: page %03d: joining it with the next one: %s (keeping both)", i, err)
 		}
-
-		named[i] = File{
-			Name: fmt.Sprintf("%03d.%s", i, ext),
+		data, ext := convertPage(i, pages[i].Data, always, whenSmaller, quality, format)
+		named = append(named, File{
+			Name: fmt.Sprintf("%03d.%s", len(named), ext),
 			Data: data,
-		}
+		})
+	}
+	if joined > 0 {
+		notice.Info("- joined %d pages that came cut in two", joined)
 	}
 	return named
+}
+
+// convertPage returns the bytes and extension a page is packed with, converted
+// as pageFormats asks, or kept as served. page is its index in the chapter, for
+// the warnings.
+func convertPage(page int, data []byte, always, whenSmaller grabber.ConvertFormats, quality int, format string) ([]byte, string) {
+	ext := extFromContent(data)
+
+	if ext == grabber.ConvertSVG {
+		if always.Has(grabber.ConvertSVG) {
+			if raster, err := rasterizeSVG(data, quality); err != nil {
+				// the original stays, as for a failed conversion below: the page is
+				// reported, not lost with the chapter
+				notice.Warn("- warning: page %03d: converting svg to jpeg: %s (keeping the original)", page, err)
+			} else {
+				return raster, "jpg"
+			}
+		}
+	} else if always.Has(ext) || whenSmaller.Has(ext) {
+		converted, err := convertToJPEG(data, quality)
+		switch {
+		case err != nil:
+			// keep both the original bytes and the original extension:
+			// aborting would lose the whole chapter (the whole bundle, when
+			// bundling) over a single bad page, and naming undecodable
+			// bytes .jpg would only make the failure more confusing
+			_, shown := epubMediaTypes[ext]
+			if format != FormatEPUB || shown {
+				notice.Warn("- warning: page %03d: converting %s to jpeg: %s (keeping the original)", page, ext, err)
+			}
+		case !always.Has(ext) && len(converted) >= len(data):
+			// a JPEG that isn't smaller would only cost quality, so the original stays
+		default:
+			return converted, "jpg"
+		}
+	}
+	return data, ext
 }
 
 // maxPackAttempts caps the names pack tries for one file, so a name that
