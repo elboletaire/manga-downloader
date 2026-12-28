@@ -169,6 +169,25 @@ func TestSplitPairs(t *testing.T) {
 			sizes: slices.Concat(slices.Repeat(sized(1000, 1420), 3), sized(1000, 300)),
 		},
 		{
+			name:  "a double page and its sliver in a cut chapter",
+			sizes: slices.Concat(cut(2, 1114, 1500, 100), cut(1, 1200, 806, 54), cut(2, 1114, 1500, 100)),
+			want:  pairStarts(0, 5),
+		},
+		{
+			name:  "slivers alone don't make a chapter cut",
+			sizes: slices.Concat(cut(2, 1114, 1500, 100), cut(4, 1200, 806, 54)),
+		},
+		{
+			name:  "two slivers in a row join only one",
+			sizes: slices.Concat(cut(3, 1114, 1500, 100), sized(1114, 100)),
+			want:  pairStarts(0, 3),
+		},
+		{
+			name:  "a short page over the sliver limit stays apart",
+			sizes: slices.Concat(cut(3, 1000, 1000, 400), sized(1000, 700), sized(1000, 201)),
+			want:  pairStarts(0, 3),
+		},
+		{
 			name:  "unreadable pages never pair",
 			sizes: slices.Repeat([]image.Point{{}, {}}, 4),
 		},
