@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective date: 26 December 2026
+Effective date: 28 December 2026
 
 This policy covers the manga downloader apps: the command line tool (CLI), the
 desktop app for Windows, macOS and Linux, and the iOS and Android apps. The website at
@@ -11,7 +11,7 @@ mangadownloader.cat is covered in its own section.
 - The apps have no accounts, no ads and no crash reports, and they don't tell the project what you load or download.
 - The apps request pages directly from the sites you load. The project doesn't sit in between.
 - Your settings and downloads stay on your device.
-- The desktop app, the CLI and, from version 31, the mobile apps check for new releases, and those checks are counted to know how many people use each version. You can turn the check off. Mobile apps before version 31 never check.
+- The desktop app, the CLI and, from version 30.0.2, the mobile apps check for new releases, and those checks are counted to know how many people use each version. You can turn the check off. Mobile apps before version 30.0.2 never check.
 - The website uses cookieless analytics. Its section says what it records.
 
 ## Who is responsible
@@ -49,10 +49,10 @@ user config folder, where later runs reuse it.
 ## Update check
 
 The desktop app checks for a newer release when it starts, and again when you turn the
-check back on. From version 31 the iOS and Android apps do the same, and once more when
+check back on. From version 30.0.2 the iOS and Android apps do the same, and once more when
 you return to an app whose last check is over a day old. The CLI checks only when you
 run `version` or `--version`. Development builds never check, and mobile apps before
-version 31 make no check and no request to the update server.
+version 30.0.2 make no check and no request to the update server.
 
 The check sends a request to the update server, `releases.mangadownloader.cat`, which
 runs on Cloudflare. It contains:

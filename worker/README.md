@@ -2,7 +2,7 @@
 
 Two Cloudflare Workers share this folder: `manga-downloader-updates`, the update check, which most of this file is about, and `manga-downloader-lang`, the website's [language redirect](#language-redirect-manga-downloader-lang).
 
-`manga-downloader-updates` answers the update check of the apps (desktop, and iOS and Android from version 31) and of the CLI. It serves GitHub's
+`manga-downloader-updates` answers the update check of the apps (desktop, and iOS and Android from version 30.0.2) and of the CLI. It serves GitHub's
 `releases/latest` JSON unchanged (macOS apps older than the pinned stepping stone get that release instead, see
 below), caches it for five minutes, and counts checks without keeping who made them.
 

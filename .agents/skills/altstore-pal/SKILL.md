@@ -294,7 +294,7 @@ README, `docs/app.md` and the website.
 Up to 30.0.1 the iOS app doesn't make the update check, and App Privacy says
 "data not collected". A later release's app makes the check when `shouldCheckUpdates`
 (`gui/update.go`), at the release's tag, no longer ends in `!isMobile()`:
-version 31 as planned. The check is on by default, in AltStore PAL's copy too,
+30.0.2 as planned. The check is on by default, in AltStore PAL's copy too,
 and each one is counted (the privacy policy says how). Apple calls that
 collecting data, so the old answer is untrue for that release.
 
@@ -311,13 +311,9 @@ published:
    Store Connect. Until then don't publish the release, and don't help to: no
    `gh release create`, no draft made public.
 
-The answer covers the whole app, not one version, so it changes only after
-Apple has accepted 30.0.1. If 30.0.1 is still with Apple when the release is
-ready, raise that too: the owner decides what waits.
-
-Until that release is out, a 30.0.x build or release comes from the `v30.0.1`
-tag (a branch off it for a fix), never from `master`, whose app may already
-make the check.
+The answer covers the whole app, not one version, 30.0.1 included if it is
+still with Apple. The release doesn't wait for that review: releases never wait
+for Apple, and the workflow keeps the newer version behind the older one.
 
 Once the answer is published, write the date here.
 
@@ -687,9 +683,9 @@ A rejection of one version is routine and touches nothing else in the account.
    to App Review**. Answer what was asked, as it is. If the question is about
    what the app reads, the answer is in `review-notes.md`.
 2. If the app needs a fix, the workflow can't carry it: it only re-signs the
-   release's IPA. Fix it on a branch off the release's tag (`v30.0.1` for a
-   30.0.x fix, never `master`: see "Before the first release with the update
-   check"), then build the same version by hand with a higher build number and
+   release's IPA. Fix it on a branch off the release's tag, never
+   `master`, whose app may do things that release's App Privacy answer and
+   notes don't say, then build the same version by hand with a higher build number and
    upload it ("By hand", step 1):
 
    ```sh

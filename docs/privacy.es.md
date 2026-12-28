@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Fecha de entrada en vigor: 26 de diciembre de 2026
+Fecha de entrada en vigor: 28 de diciembre de 2026
 
 Esta política cubre las apps de manga downloader: la herramienta de línea de comandos (CLI),
 la app de escritorio para Windows, macOS y Linux, y las apps para iOS y Android. La web
@@ -11,7 +11,7 @@ mangadownloader.cat tiene su propia sección.
 - Las apps no tienen cuentas, anuncios ni informes de errores, y no comunican al proyecto lo que cargas o descargas.
 - Las apps piden las páginas directamente a los sitios que cargas. El proyecto no se interpone.
 - Tus ajustes y tus descargas se quedan en tu dispositivo.
-- La app de escritorio, la CLI y, desde la versión 31, las apps móviles buscan nuevas versiones, y esas comprobaciones se cuentan para saber cuánta gente usa cada versión. Puedes desactivar la comprobación. Las apps móviles anteriores a la versión 31 nunca lo hacen.
+- La app de escritorio, la CLI y, desde la versión 30.0.2, las apps móviles buscan nuevas versiones, y esas comprobaciones se cuentan para saber cuánta gente usa cada versión. Puedes desactivar la comprobación. Las apps móviles anteriores a la versión 30.0.2 nunca lo hacen.
 - La web usa analíticas sin cookies. Su sección dice qué registra.
 
 ## Responsable
@@ -49,10 +49,10 @@ siguientes ejecuciones lo reutilizan.
 ## Comprobación de actualizaciones
 
 La app de escritorio comprueba si hay una versión nueva al arrancar, y de nuevo cuando vuelves
-a activar la comprobación. Desde la versión 31, las apps de iOS y Android hacen lo mismo, y una
+a activar la comprobación. Desde la versión 30.0.2, las apps de iOS y Android hacen lo mismo, y una
 vez más cuando vuelves a la app y ha pasado más de un día desde la última comprobación. La CLI
 solo lo hace cuando ejecutas `version` o `--version`. Las versiones de desarrollo nunca lo
-hacen, y las apps móviles anteriores a la versión 31 no comprueban nada ni envían peticiones al
+hacen, y las apps móviles anteriores a la versión 30.0.2 no comprueban nada ni envían peticiones al
 servidor de actualizaciones.
 
 La comprobación envía una petición al servidor de actualizaciones, `releases.mangadownloader.cat`,

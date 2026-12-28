@@ -1,6 +1,6 @@
 # Política de privacitat
 
-Data d'entrada en vigor: 26 de desembre de 2026
+Data d'entrada en vigor: 28 de desembre de 2026
 
 Aquesta política cobreix les apps de manga downloader: l'eina de línia d'ordres (CLI),
 l'app d'escriptori per a Windows, macOS i Linux, i les apps per a iOS i Android. El web
@@ -11,7 +11,7 @@ mangadownloader.cat té la seva pròpia secció.
 - Les apps no tenen comptes, anuncis ni informes d'errors, i no comuniquen al projecte què carregues o descarregues.
 - Les apps demanen les pàgines directament als llocs que carregues. El projecte no s'interposa.
 - La teva configuració i les teves descàrregues es queden al teu dispositiu.
-- L'app d'escriptori, la CLI i, des de la versió 31, les apps mòbils busquen versions noves, i aquestes comprovacions es compten per saber quanta gent fa servir cada versió. Pots desactivar la comprovació. Les apps mòbils anteriors a la versió 31 no ho fan mai.
+- L'app d'escriptori, la CLI i, des de la versió 30.0.2, les apps mòbils busquen versions noves, i aquestes comprovacions es compten per saber quanta gent fa servir cada versió. Pots desactivar la comprovació. Les apps mòbils anteriors a la versió 30.0.2 no ho fan mai.
 - El web fa servir analítiques sense cookies. La seva secció diu què registra.
 
 ## Responsable
@@ -49,10 +49,10 @@ següents el reutilitzen.
 ## Comprovació d'actualitzacions
 
 L'app d'escriptori comprova si hi ha una versió nova en arrencar, i de nou quan tornes a activar
-la comprovació. Des de la versió 31, les apps d'iOS i Android fan el mateix, i un cop més quan
+la comprovació. Des de la versió 30.0.2, les apps d'iOS i Android fan el mateix, i un cop més quan
 tornes a l'app i fa més d'un dia de l'última comprovació. La CLI només ho fa quan executes
 `version` o `--version`. Les versions de desenvolupament no comproven mai, i les apps mòbils
-anteriors a la versió 31 no comproven res ni envien cap petició al servidor d'actualitzacions.
+anteriors a la versió 30.0.2 no comproven res ni envien cap petició al servidor d'actualitzacions.
 
 La comprovació envia una petició al servidor d'actualitzacions, `releases.mangadownloader.cat`,
 que funciona sobre Cloudflare. Conté:
