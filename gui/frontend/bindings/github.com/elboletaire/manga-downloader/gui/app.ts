@@ -307,6 +307,15 @@ export function RemoveLibraryEntry(id: number): $CancellablePromise<$models.Libr
 }
 
 /**
+ * Resumed is called when the window comes back to the front. A phone checks again
+ * once its last check started a day or more ago, as a kept-in-memory app would
+ * otherwise miss releases. Desktop, and a phone before its first check, do nothing.
+ */
+export function Resumed(): $CancellablePromise<void> {
+    return $Call.ByID(987843602);
+}
+
+/**
  * SelectRange selects the chapters whose number is in the range text
  * ("1-10,12") and returns how many matched
  */

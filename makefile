@@ -105,6 +105,8 @@ IOS_SHARE_PROFILE ?=
 IOS_KEYCHAIN ?=
 # IOS_BUILD sets the bundle's CFBundleVersion (GUI_VERSION when empty): a re-upload needs a higher one
 IOS_BUILD ?=
+# IOS_DISTRIBUTION=pal sets MDDistribution in the app's Info.plist before it is signed (ios-pal.sh build)
+IOS_DISTRIBUTION :=
 # a profile path made absolute (~/ expanded, relative to the makefile) before any cd
 ios_abs = $(if $(filter ~/%,$(1)),$(HOME)/$(patsubst ~/%,%,$(1)),$(if $(filter /%,$(1)),$(1),$(if $(1),$(CURDIR)/$(1))))
 IOS_PROFILE_PATH = $(call ios_abs,$(IOS_PROFILE))
@@ -287,6 +289,7 @@ build/gui/ios: check/gui/ios build/gui/frontend
 	/usr/libexec/PlistBuddy -c "Merge $$tmp/partial.plist" "$$app/Info.plist" && \
 	plutil -replace CFBundleShortVersionString -string "$(GUI_VERSION)" "$$app/Info.plist" && \
 	plutil -replace CFBundleVersion -string "$(or $(IOS_BUILD),$(GUI_VERSION))" "$$app/Info.plist" && \
+	$(if $(IOS_DISTRIBUTION),plutil -replace MDDistribution -string "$(IOS_DISTRIBUTION)" "$$app/Info.plist" && ) \
 	IOS_KEYCHAIN="$(IOS_KEYCHAIN)" IOS_SHARE_PROFILE="$(IOS_SHARE_PROFILE_PATH)" "$(CURDIR)/scripts/ios-bundle.sh" "$$app" $(IOS_SDK) "$(CODESIGN_IDENTITY)" "$(IOS_PROFILE_PATH)" && \
 	codesign --verify --deep --strict "$$app"
 

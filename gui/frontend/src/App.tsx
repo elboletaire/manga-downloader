@@ -120,6 +120,14 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       () => undefined,
     );
   }, [sharedSeq, api]);
+  // a phone that comes back to the front checks for an update again once its last check is a day old (Resumed)
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') api.resumed().catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [api]);
   // iOS scrolls the document and slides the page under the status bar when the keyboard opens:
   // the page is sized to the visible viewport instead, and the scroll is pinned at the top
   const ios = state !== null && platformOf(state) === 'ios';

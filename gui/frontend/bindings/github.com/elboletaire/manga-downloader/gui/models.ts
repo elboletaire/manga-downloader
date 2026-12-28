@@ -609,6 +609,17 @@ export interface UpdateDTO {
      * package and checksums on the release
      */
     "oneClick": boolean;
+
+    /**
+     * Install is how a phone installs it ("apk", "sideload" or "pal", see
+     * Update.Install), "" on desktop
+     */
+    "install": string;
+
+    /**
+     * Download is the APK an Android phone opens to install it, "" when there is none
+     */
+    "download": string;
 }
 
 /**

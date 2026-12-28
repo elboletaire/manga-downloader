@@ -63,6 +63,8 @@ export interface Api {
   /** Gives the backend the system's raw locale for the update check; the first report starts it */
   setSystemLocale(locale: string): Promise<void>;
   setCheckUpdates(on: boolean): Promise<void>;
+  /** The window came back to the front; a phone whose last update check is a day old checks again */
+  resumed(): Promise<void>;
   /** Saves whether the window shows the simple view while nothing is loaded; a load started keeps the full one */
   setSimpleStart(on: boolean): Promise<void>;
   /** The series loaded before, newest first (history.json), for the URL box's drop-down */
@@ -240,6 +242,7 @@ export function createWailsApi(): Api {
     clearHistory: () => call(app.ClearHistory()),
     setSystemLocale: (locale) => call(app.SetSystemLocale(locale)),
     setCheckUpdates: (on) => call(app.SetCheckUpdates(on)),
+    resumed: () => call(app.Resumed()),
     setSimpleStart: (on) => call(app.SetSimpleStart(on)),
     setStartOnLibrary: (on) => call(app.SetStartOnLibrary(on)),
 

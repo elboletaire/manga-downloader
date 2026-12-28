@@ -4108,6 +4108,49 @@ a.version:hover {
   margin: -13px -9px -13px -7px;
 }
 
+.app.mobile .update-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -14px -4px -14px -12px;
+}
+
+/* phones: the update dialog's buttons share one row when they fit (text wraps inside a button),
+   and stack full width, primary first, on a narrow screen; the other dialogs keep theirs */
+.app.mobile .update-dialog-actions {
+  flex-wrap: nowrap;
+}
+
+.app.mobile .update-dialog-actions .btn {
+  min-width: 0;
+  white-space: normal;
+}
+
+@media (max-width: 499px) {
+  .app.mobile .update-dialog-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .app.mobile .update-dialog-actions .btn {
+    width: 100%;
+  }
+}
+
+/* in one row the primary goes last, as in the other dialogs */
+@media (min-width: 500px) {
+  .app.mobile .update-dialog-actions .btn.primary {
+    order: 1;
+  }
+}
+
+.app.mobile .update-dialog p {
+  line-break: strict;
+  text-wrap: pretty;
+}
+
 .app.mobile .settings-about a {
   display: inline-flex;
   align-items: center;

@@ -6,8 +6,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"runtime"
+	"strings"
+	"time"
 
 	"github.com/elboletaire/manga-downloader/update"
 )
@@ -16,7 +19,13 @@ const (
 	repoURL = "https://github.com/elboletaire/manga-downloader"
 	// latestReleasePage is where the window links an available update
 	latestReleasePage = repoURL + "/releases/latest"
+	// updateRecheck is how long a phone waits before it checks again on resume
+	updateRecheck = 24 * time.Hour
 )
+
+// installChannel is how this copy was distributed: "pal" for AltStore PAL's iOS
+// build, which is marked at build time (channel_ios.go), "" for any other
+var installChannel = bundleInstallChannel()
 
 // Update is a release newer than the running build
 type Update struct {
@@ -28,6 +37,12 @@ type Update struct {
 	Installer *Asset
 	// Sums is the release's checksums asset, which Installer is verified against
 	Sums *Asset
+	// Install is how a phone installs the release: "apk" (Android), "sideload"
+	// (iOS, from AltStore or SideStore) or "pal" (iOS, from AltStore PAL); "" on desktop
+	Install string
+	// Download is the APK an Android phone opens to install the release, nil when
+	// the release has none
+	Download *Asset
 }
 
 // releaseURL is the GitHub page of the release a build was made from, "" when
@@ -111,10 +126,9 @@ func (c *Controller) claimUpdateCheck() bool {
 }
 
 // shouldCheckUpdates is whether the update check runs: never for a dev build (no release tag),
-// nor when the user turned it off, nor on a phone or tablet, which update by a newer APK or
-// AltStore/SideStore, where the desktop release offered would be the wrong build
+// nor when the user turned it off. A phone checks too, and says how it installs the release (setInstall)
 func shouldCheckUpdates(tag string, prefs PrefsDTO) bool {
-	return update.IsRelease(tag) && prefs.CheckUpdates && !isMobile()
+	return update.IsRelease(tag) && prefs.CheckUpdates
 }
 
 // Update is the newer release the update check found, nil when there's none or
@@ -144,9 +158,60 @@ func checkUpdate(ctx context.Context, check update.Check, src update.Source) (*U
 		if found.Sums == nil {
 			found.Installer = nil
 		}
+		if !setInstall(found, assets) {
+			return nil, nil
+		}
 	}
 
 	return found, err
+}
+
+// setInstall says how a phone installs the release and reports whether the phone
+// is told of it yet. An AltStore PAL copy waits for Apple's package on the release
+// (the manifest and the signature the PAL source is built from).
+func setInstall(u *Update, assets []Asset) bool {
+	switch platformName() {
+	case "android":
+		u.Install = "apk"
+		u.Download = androidAPK(assets, u.Latest, runtime.GOARCH)
+	case "ios":
+		u.Install = "sideload"
+		if installChannel == "pal" {
+			if pickAsset(assets, "manifest.json") == nil || pickAsset(assets, "signature") == nil {
+				return false
+			}
+			u.Install = "pal"
+		}
+	}
+
+	return true
+}
+
+// androidABI is the APK's ABI name for a GOARCH, "" for one the release has no APK for
+func androidABI(goarch string) string {
+	switch goarch {
+	case "arm64":
+		return "arm64"
+	case "amd64":
+		return "x86_64"
+	}
+
+	return ""
+}
+
+// androidAPK is the release's APK for a device of goarch, nil when there is none.
+// It must come from this tag's own download, so another release's file is never offered.
+func androidAPK(assets []Asset, tag, goarch string) *Asset {
+	abi := androidABI(goarch)
+	if abi == "" {
+		return nil
+	}
+	a := pickAsset(assets, fmt.Sprintf("manga-downloader-android-%s-%s.apk", tag, abi))
+	if a == nil || !strings.HasPrefix(a.URL, installerURLPrefix+tag+"/") {
+		return nil
+	}
+
+	return a
 }
 
 // fetchLatestRelease reads the tag and the assets of the release the update

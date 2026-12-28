@@ -87,7 +87,11 @@ type App struct {
 	cancelUpdate context.CancelFunc
 	// startupCheck starts the check once, at the window's first SetSystemLocale
 	startupCheck sync.Once
-	interval     time.Duration
+	// lastCheck is when the last update check started, zero before the first; it
+	// is guarded by updateMu, and Resumed reads it
+	updateMu  sync.Mutex
+	lastCheck time.Time
+	interval  time.Duration
 	// installed is whether this exe is an installed copy (the Windows
 	// installer's, the Linux install.sh's), which can update itself; the
 	// other fields of the update are test seams
@@ -245,7 +249,26 @@ func (a *App) checkUpdates() {
 	if !shouldCheckUpdates(a.tag, a.ctrl.Prefs()) || !a.ctrl.claimUpdateCheck() {
 		return
 	}
+	a.updateMu.Lock()
+	a.lastCheck = a.now()
+	a.updateMu.Unlock()
 	go a.ctrl.CheckUpdate(a.updateCtx, a.tag, a.updateSource)
+}
+
+// Resumed is called when the window comes back to the front. A phone checks again
+// once its last check started a day or more ago, as a kept-in-memory app would
+// otherwise miss releases. Desktop, and a phone before its first check, do nothing.
+func (a *App) Resumed() {
+	if !isMobile() {
+		return
+	}
+	a.updateMu.Lock()
+	last := a.lastCheck
+	a.updateMu.Unlock()
+	if last.IsZero() || a.now().Sub(last) < updateRecheck {
+		return
+	}
+	a.checkUpdates()
 }
 
 // shutdown stops the pushes before the window goes away, then cancels any run
@@ -344,6 +367,11 @@ type UpdateDTO struct {
 	// OneClick is whether Update can install it: an installed copy and its
 	// package and checksums on the release
 	OneClick bool `json:"oneClick"`
+	// Install is how a phone installs it ("apk", "sideload" or "pal", see
+	// Update.Install), "" on desktop
+	Install string `json:"install"`
+	// Download is the APK an Android phone opens to install it, "" when there is none
+	Download string `json:"download"`
 }
 
 // FilterDTO is what a filter's selector offers: the values, whether the site
@@ -1025,7 +1053,12 @@ func updateDTO(u *Update, installed bool) *UpdateDTO {
 		return nil
 	}
 
-	return &UpdateDTO{Latest: u.Latest, URL: latestReleasePage, OneClick: installed && u.Installer != nil && u.Sums != nil}
+	dto := &UpdateDTO{Latest: u.Latest, URL: latestReleasePage, OneClick: installed && u.Installer != nil && u.Sums != nil, Install: u.Install}
+	if u.Download != nil {
+		dto.Download = u.Download.URL
+	}
+
+	return dto
 }
 
 // filterDTO converts a filter's selector, nil when the site doesn't list it

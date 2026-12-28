@@ -214,6 +214,10 @@ export interface Update {
   url: string;
   /** Update() can install it: an installed copy, and its package and checksums on the release */
   oneClick: boolean;
+  /** How a phone installs it: 'apk' (Android), 'sideload' (iOS, AltStore or SideStore) or 'pal' (iOS, AltStore PAL); '' on desktop */
+  install: '' | 'apk' | 'sideload' | 'pal';
+  /** The APK an Android phone opens to install it; '' when the release has none */
+  download: string;
   /** Open the update prompt on load; only the mock sets it (the 12-update-prompt screenshot) */
   prompt?: boolean;
 }

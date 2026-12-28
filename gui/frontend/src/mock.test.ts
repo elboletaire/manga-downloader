@@ -605,6 +605,8 @@ describe('mockSetupFrom', () => {
       epub: false,
       format: null,
       prompt: false,
+      pal: false,
+      noApk: false,
       simpleStart: true,
       startOnLibrary: false,
       uiLanguage: 'en',
