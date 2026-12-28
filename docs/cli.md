@@ -438,9 +438,9 @@ The value is the whole list of formats to convert (`avif`, `webp` and `svg`;
 the default is `avif,svg`), not an addition to the default: with
 `--convert-images avif,webp`, SVG pages aren't converted.
 
-JPEG, PNG and GIF pages are never re-encoded by `--convert-images`. If a page
-fails to convert, it's kept as it was and a warning is shown, so the rest of the
-chapter isn't lost.
+JPEG, PNG and GIF pages are never re-encoded by `--convert-images`, except the
+pages that come cut in two (see below). If a page fails to convert, it's kept as
+it was and a warning is shown, so the rest of the chapter isn't lost.
 
 Some sites serve a page as an SVG file that only stacks image tiles. With `svg`
 in the list, such a page is flattened into one JPEG at `--jpeg-quality`. Without
@@ -448,6 +448,15 @@ it (or with `none`), the page is saved as the site served it, as `NNN.svg`: use
 that to keep the original files, after checking that your reader opens SVG. An
 SVG holding anything else (drawings, text, linked files) can't be flattened, so
 it's kept as it is with a warning, and nothing is fetched from it.
+
+Some scanlation groups upload each manga page cut in two: a tall image and a
+short one that together make the whole page. When most of a chapter is made of
+such pairs, each pair is joined into one JPEG at `--jpeg-quality`, on any site,
+and a line says how many pages were joined. Webtoon strips and whole pages are
+never joined. If a pair fails to join, both pages are kept as they were, with a
+warning. To keep the pages as the site served them, use `--convert-images none`
+with CBZ, CBR or raw output: nothing is joined then. A chapter with SVG pages is
+also left alone when `svg` isn't in the list.
 
 `--compress` is for file size instead: it re-encodes JPEG, PNG, WebP and AVIF
 pages to JPEG, but only when the JPEG comes out smaller, and keeps the original
@@ -463,14 +472,15 @@ noticeably at a lower quality, so `--compress --jpeg-quality 70` is the setting
 to try on a JPEG-heavy site; at 90 most of them come out bigger and are kept.
 
 EPUB is an exception, since readers can't show AVIF or SVG pages at all: both
-are always converted for it, even with `--convert-images none`. A page an EPUB
+are always converted for it, even with `--convert-images none`, and pages cut in
+two are always joined. A page an EPUB
 can't show (anything but JPEG, PNG, GIF or WebP, such as an AVIF that failed to
 convert) is left out with a warning instead of being kept.
 
 PDF converts AVIF, WebP and SVG pages to JPEG automatically (even with
-`--convert-images none`), embeds JPEG directly and PNG/GIF losslessly
-(animated GIFs keep only their first frame), and skips unreadable pages with a
-warning.
+`--convert-images none`), always joins pages cut in two, embeds JPEG directly
+and PNG/GIF losslessly (animated GIFs keep only their first frame), and skips
+unreadable pages with a warning.
 
 > [!NOTE]
 > The AVIF decoder is embedded as WebAssembly, so you don't need to install any
@@ -503,6 +513,10 @@ around it — which is the only way to download a chapter whose page 404s.
 
 The archive is still numbered `000`, `001`, … in order, with no holes left by
 the skipped pages. A position the chapter doesn't have is ignored.
+
+Positions count the pages the site serves, before any that come cut in two are
+joined (see [Image conversion](#image-conversion)): on such a chapter, the two
+halves of a page are two positions.
 
 > [!TIP]
 > Both `--skip-pages -1` and `--skip-pages=-1` work: the value right after the

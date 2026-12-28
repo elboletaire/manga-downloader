@@ -69,8 +69,15 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
    *SVG* are on by default, and always on for EPUB, since readers can't show
    them, and all three are always on for PDF. Untick *SVG* to keep such pages
    as the site served them. *Compress pages* saves a page as JPEG when that
-   makes it smaller (SVG pages are left alone). *Skip
-   pages* drops positions from every chapter (`2`, or `-1` for the last page).
+   makes it smaller (SVG pages are left alone). Some scanlation groups upload
+   each manga page cut in two, a tall image and a short one: when most of a
+   chapter is such pairs, each pair is joined into one JPEG, on any site, and
+   the log says how many. Webtoon strips and whole pages are never joined,
+   and a pair that fails to join is kept as two pages, with a warning. To keep
+   the pages as the site served them, untick all three formats under *Convert
+   to JPEG* and pick CBZ, CBR or Folder: EPUB and PDF always join. *Skip
+   pages* drops positions from every chapter (`2`, or `-1` for the last page),
+   counting the site's pages, before any are joined.
    Under *Advanced* are the *Filename template*, the *JPEG quality* of every
    page saved as JPEG, *Chapters at once* (1 to 5, default 5), *Pages at once*
    (1 to 10, default 10) and *Retries* for a failed page (0 to 3, default 3),
@@ -494,7 +501,9 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
 - **Convert to JPEG** starts with *AVIF* and *SVG* both off in the mobile app,
   since its AVIF decoder is too slow there. EPUB and PDF always convert AVIF pages, and PDF
   converts WebP too, whatever the switch says. If an AVIF chapter shows blank
-  pages on your e-reader, tick *AVIF* under *Convert to JPEG*.
+  pages on your e-reader, tick *AVIF* under *Convert to JPEG*. With all three
+  formats off, pages that come cut in two aren't joined in CBZ, CBR or Folder
+  output: tick any of them to join them.
 - **Chapters at once** starts at 2 and **Pages at once** at 4 in the mobile app,
   rather than 5 and 10, to go easier on the phone and its connection. The
   maximums are the same.
