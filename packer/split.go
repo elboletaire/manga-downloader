@@ -19,13 +19,9 @@ import (
 const (
 	// splitMinPairs is the fewest pairs a chapter may have to be joined
 	splitMinPairs = 3
-	// splitTopMin is the top half's height over the width, in percent, under
-	// which a pair needs nothing more
-	splitTopMin = 135
-	// splitSliverMax is the bottom half's height over the width, in percent, a
-	// taller top may pair with: a sliver, never a whole page
-	splitSliverMax = 20
-	// splitTotalMax is the two halves' height over the width, in percent
+	// splitTotalMin and splitTotalMax bound the two halves' height over the
+	// width, in percent: a whole page's proportions
+	splitTotalMin = 135
 	splitTotalMax = 155
 	// splitStripMax is the tallest page, over its width, a joined chapter may
 	// have: a taller one is a webtoon strip, not a page
@@ -58,15 +54,14 @@ func splitPairs(sizes []image.Point) []int {
 
 // isSplitPair reports whether top and bottom are the two halves of one page: the
 // same width, the bottom shorter than the top, and the two together a page's
-// proportions. A taller top needs a sliver bottom, and the bounds are exact.
+// proportions. That total leaves no room for two whole pages.
 func isSplitPair(top, bottom image.Point) bool {
 	if top.X <= 0 || top.X != bottom.X {
 		return false
 	}
 	total := top.Y + bottom.Y
 	return bottom.Y < top.Y &&
-		(100*top.Y < splitTopMin*top.X || 100*bottom.Y <= splitSliverMax*top.X) &&
-		splitTopMin*top.X <= 100*total &&
+		splitTotalMin*top.X <= 100*total &&
 		100*total <= splitTotalMax*top.X
 }
 
