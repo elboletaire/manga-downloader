@@ -129,6 +129,24 @@ func TestPacerSpacesSlots(t *testing.T) {
 	}
 }
 
+// A burst goes out at once, and the slots after it are spaced again
+func TestPacerBurst(t *testing.T) {
+	p := &pacer{interval: 40 * time.Millisecond, burst: 5}
+	start := time.Now()
+	for range p.burst {
+		p.wait()
+	}
+	if took := time.Since(start); took >= p.interval {
+		t.Errorf("the burst took %v, want no wait", took)
+	}
+	for range 3 {
+		p.wait()
+	}
+	if took := time.Since(start); took < 2*p.interval {
+		t.Errorf("three slots past the burst took %v, want at least %v", took, 2*p.interval)
+	}
+}
+
 // A release names its scanlation groups from the feed's relationships, several
 // joined with ", "; an upload by a user alone names none. FetchChapter keeps
 // each release's group, and two releases of one number keep their own ids.

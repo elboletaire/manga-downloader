@@ -35,9 +35,9 @@ const toonkotsuDomain = "toonkotsu.com"
 // toonkotsuRenewAfter is how old the clearance may get before a chapter checks it again
 const toonkotsuRenewAfter = 20 * time.Minute
 
-// toonkotsuPagePacer spaces page requests evenly, shared by every Toonkotsu
-// instance: the site answers 429 past about 480 pages a minute, or 300 at once
-var toonkotsuPagePacer = &pacer{interval: time.Second / 6}
+// toonkotsuPagePacer paces page requests, shared by every Toonkotsu instance: the
+// site lets about 400 pages through at once, then about 2 a second, else 429
+var toonkotsuPagePacer = &pacer{interval: 600 * time.Millisecond, burst: 250}
 
 // toonkotsuNow is the clock the clearance is aged by, a var for the tests
 var toonkotsuNow = time.Now
