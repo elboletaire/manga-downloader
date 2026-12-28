@@ -1,9 +1,11 @@
 package grabber
 
 import (
+	"net/http"
 	"os"
 	"reflect"
 	"regexp"
+	"slices"
 	"testing"
 )
 
@@ -11,7 +13,7 @@ import (
 func manhuaplusOrgSelector(t *testing.T) SiteSelector {
 	t.Helper()
 	for _, sel := range plainHTMLSelectors {
-		if sel.PageListPath != "" {
+		if sel.PageListPath != "" && sel.Rows == "ul#myUL li.chapter[data] a[href*=\"/manga/\"]" {
 			return sel
 		}
 	}
@@ -37,6 +39,53 @@ func TestPageListURLsOrdersByDataIndex(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("pageListURLs() = %q, want %q", got, want)
+	}
+}
+
+// TestPageListURLsImages checks an answer whose html holds the page images
+// themselves (manhuaplus.top), in data-index order too
+func TestPageListURLsImages(t *testing.T) {
+	body, err := os.ReadFile("testdata/pagelist/manhuaplustop_pages.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := pageListURLs(string(body))
+	if err != nil {
+		t.Fatalf("pageListURLs() error = %v", err)
+	}
+	want := []string{
+		"https://cdn.manhuaplus.cc/2026/06/27/10-26-26-10452785402087323.webp",
+		"https://cdn.manhuaplus.cc/2026/06/27/10-26-33-10452793166182744.webp",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("pageListURLs() = %q, want %q", got, want)
+	}
+}
+
+// TestManhuaplusTopReadsThePageList checks that the reader's Loading.gif
+// placeholders are never taken for its pages
+func TestManhuaplusTopReadsThePageList(t *testing.T) {
+	i := slices.IndexFunc(plainHTMLSelectors, func(s SiteSelector) bool { return s.Rows == "#nt_listchapter .chapter a" })
+	if i < 0 {
+		t.Fatal("no manhuaplus.top selector in plainHTMLSelectors")
+	}
+	reader, err := os.ReadFile("testdata/identify/manhuaplus_top_chapter.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages, err := os.ReadFile("testdata/pagelist/manhuaplustop_pages.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv, hits := newCountingServer(t, func(w http.ResponseWriter, r *http.Request) { w.Write(pages) })
+
+	m := PlainHTML{Grabber: &Grabber{URL: srv.URL + "/manga/a-flame-reborn"}, site: plainHTMLSelectors[i]}
+	urls, err := m.readerImages(docFromHTML(t, string(reader)), srv.URL+"/manga/a-flame-reborn/chapter-159")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(urls) != 2 || hits.count("/ajax/image/list/chap/95642") != 1 {
+		t.Errorf("readerImages() = %q with %d list requests, want 2 pages from 1", urls, hits.count("/ajax/image/list/chap/95642"))
 	}
 }
 
@@ -76,8 +125,8 @@ func TestManhuaplusOrgSelectorMatchesSeries(t *testing.T) {
 		}
 	}
 	want := manhuaplusOrgSelector(t)
-	if first.PageListPath != want.PageListPath {
-		t.Fatalf("first matching selector has PageListPath %q, want %q", first.PageListPath, want.PageListPath)
+	if first.Rows != want.Rows {
+		t.Fatalf("first matching selector has Rows %q, want %q", first.Rows, want.Rows)
 	}
 
 	rows := doc.Find(want.Rows)
