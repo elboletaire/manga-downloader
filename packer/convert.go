@@ -35,7 +35,8 @@ func decodeImage(data []byte) (image.Image, error) {
 }
 
 // lumaToFull and chromaToFull map limited-range values to full range, as
-// libwebp's lossy WebP planes are (Y 16-235, chroma 16-240).
+// libwebp's lossy WebP planes are (Y 16-235, chroma 16-240). Rounding each
+// plane apart can differ from libwebp by about one level.
 var lumaToFull, chromaToFull [256]uint8
 
 func init() {

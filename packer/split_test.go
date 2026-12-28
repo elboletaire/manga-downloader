@@ -158,13 +158,14 @@ func TestSplitPairs(t *testing.T) {
 			sizes: slices.Concat(cut(4, 1200, 1200, 506), sized(720, 3000)),
 		},
 		{
-			// the top half is 1.39 times the width, so only a sliver bottom pairs it
+			// the top half is 1.39 times the width, so only a short bottom keeps
+			// the total within 1.55
 			name:  "mangakakalove chapter 3",
 			sizes: slices.Concat(cut(27, 1080, 1500, 36), cut(1, 1400, 1500, 478)),
 			want:  pairStarts(0, 28),
 		},
 		{
-			name:  "whole pages beside a page over the sliver limit",
+			name:  "whole pages and a last one that would total over 1.55",
 			sizes: slices.Concat(slices.Repeat(sized(1000, 1420), 3), sized(1000, 300)),
 		},
 		{
@@ -524,8 +525,8 @@ func TestSplitPairRuleEdges(t *testing.T) {
 		want  []int
 	}{
 		{
-			// a top at 1.35 times the width, with the bottom at the 0.20 sliver
-			// limit, totals 1.55 times: both bounds exact, both kept
+			// the top alone is already at the lower bound, and the total is at
+			// the upper one
 			name:  "top at 1.35 and bottom at 0.20",
 			sizes: cut(3, 1000, 1350, 200),
 			want:  pairStarts(0, 3),
@@ -549,7 +550,7 @@ func TestSplitPairRuleEdges(t *testing.T) {
 			sizes: cut(3, 1000, 1000, 349),
 		},
 		{
-			name:  "bottom just over 0.20 with the top over 1.35",
+			name:  "top over 1.35 with a total over 1.55",
 			sizes: cut(3, 1000, 1360, 201),
 		},
 		{
@@ -605,6 +606,18 @@ func TestJoinPairFlattensAlpha(t *testing.T) {
 	img := decodeSVGResult(t, data)
 	assertPixel(t, img, 60, 10, white)
 	assertPixel(t, img, 60, 160, blue)
+}
+
+// TestJoinPairLossyWebPFullRange pins that a lossy WebP half joins with its
+// white at 255, not at the limited range's 235.
+func TestJoinPairLossyWebPFullRange(t *testing.T) {
+	data, err := joinPair(lossyWebP, pngBytes(t, solidImage(16, 8, blue)), grabber.JPEGQualityDefault)
+	if err != nil {
+		t.Fatalf("joinPair: %s", err)
+	}
+	if got := grayAt(decodeSVGResult(t, data), 2, 2); got < 250 {
+		t.Errorf("white is %d in the joined page, want about 255", got)
+	}
 }
 
 // TestPackBundleAndPartsReportJoins pins that the bundle and the parts report
