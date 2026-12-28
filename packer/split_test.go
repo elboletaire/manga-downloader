@@ -5,6 +5,7 @@ package packer
 import (
 	"bytes"
 	"image"
+	"image/color"
 	"os"
 	"path/filepath"
 	"slices"
@@ -155,6 +156,16 @@ func TestSplitPairs(t *testing.T) {
 		{
 			name:  "strips next to pairs",
 			sizes: slices.Concat(cut(4, 1200, 1200, 506), sized(720, 3000)),
+		},
+		{
+			// the top half is 1.39 times the width, so only a sliver bottom pairs it
+			name:  "mangakakalove chapter 3",
+			sizes: slices.Concat(cut(27, 1080, 1500, 36), cut(1, 1400, 1500, 478)),
+			want:  pairStarts(0, 28),
+		},
+		{
+			name:  "whole pages beside a page over the sliver limit",
+			sizes: slices.Concat(slices.Repeat(sized(1000, 1420), 3), sized(1000, 300)),
 		},
 		{
 			name:  "unreadable pages never pair",
@@ -502,5 +513,128 @@ func TestPackEPUBAndPDFJoinWithoutConvert(t *testing.T) {
 				t.Errorf("%s has %d pages, want the 4 joined", format, joined)
 			}
 		})
+	}
+}
+
+// TestSplitPairRuleEdges pins each bound of the rule at its exact value.
+func TestSplitPairRuleEdges(t *testing.T) {
+	tests := []struct {
+		name  string
+		sizes []image.Point
+		want  []int
+	}{
+		{
+			// a top at 1.35 times the width, with the bottom at the 0.20 sliver
+			// limit, totals 1.55 times: both bounds exact, both kept
+			name:  "top at 1.35 and bottom at 0.20",
+			sizes: cut(3, 1000, 1350, 200),
+			want:  pairStarts(0, 3),
+		},
+		{
+			name:  "total exactly 1.35 times the width",
+			sizes: cut(3, 1000, 1000, 350),
+			want:  pairStarts(0, 3),
+		},
+		{
+			name:  "total exactly 1.55 times the width",
+			sizes: cut(3, 1000, 1200, 350),
+			want:  pairStarts(0, 3),
+		},
+		{
+			name:  "total just over 1.55 times the width",
+			sizes: cut(3, 1000, 1200, 351),
+		},
+		{
+			name:  "total just under 1.35 times the width",
+			sizes: cut(3, 1000, 1000, 349),
+		},
+		{
+			name:  "bottom just over 0.20 with the top over 1.35",
+			sizes: cut(3, 1000, 1360, 201),
+		},
+		{
+			// 3*pairs == n is the least a chapter may be made of pairs
+			name:  "three pairs and three whole pages",
+			sizes: slices.Concat(cut(3, 1000, 1000, 350), slices.Repeat(sized(1000, 800), 3)),
+			want:  pairStarts(0, 3),
+		},
+		{
+			name:  "a page exactly twice its width",
+			sizes: slices.Concat(cut(4, 1000, 1000, 350), sized(1000, 2000)),
+			want:  pairStarts(0, 4),
+		},
+		{
+			name:  "a page just over twice its width",
+			sizes: slices.Concat(cut(4, 1000, 1000, 350), sized(1000, 2001)),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := splitPairs(tt.sizes)
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("splitPairs() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestJoinPairSeamPixels pins the rows right above and below the seam: the top
+// half's last row and the bottom half's first are the two source colours.
+func TestJoinPairSeamPixels(t *testing.T) {
+	top := pngBytes(t, solidImage(120, 142, red))
+	bottom := pngBytes(t, solidImage(120, 30, blue))
+	data, err := joinPair(top, bottom, grabber.JPEGQualityDefault)
+	if err != nil {
+		t.Fatalf("joinPair: %s", err)
+	}
+	img := decodeSVGResult(t, data)
+	assertPixel(t, img, 60, 141, red)
+	assertPixel(t, img, 60, 142, blue)
+}
+
+// TestJoinPairFlattensAlpha pins that a half with alpha is flattened onto white,
+// as conversion does, rather than joined with its transparent pixels black.
+func TestJoinPairFlattensAlpha(t *testing.T) {
+	clear := solidImage(120, 142, color.NRGBA{0, 0, 0, 0})
+	top := pngBytes(t, clear)
+	bottom := pngBytes(t, solidImage(120, 30, blue))
+	data, err := joinPair(top, bottom, grabber.JPEGQualityDefault)
+	if err != nil {
+		t.Fatalf("joinPair: %s", err)
+	}
+	img := decodeSVGResult(t, data)
+	assertPixel(t, img, 60, 10, white)
+	assertPixel(t, img, 60, 160, blue)
+}
+
+// TestPackBundleAndPartsReportJoins pins that the bundle and the parts report
+// one progress step per joined pair, so the progress reaches the downloads.
+func TestPackBundleAndPartsReportJoins(t *testing.T) {
+	site := &fakeSite{title: "Test Series", template: FilenameTemplateDefault, convert: grabber.ConvertFormats{grabber.ConvertAVIF: true}}
+	chapters := []*DownloadedChapter{
+		{Chapter: &grabber.Chapter{Number: 1}, Files: cutPages(t, 3)},
+		{Chapter: &grabber.Chapter{Number: 2}, Files: cutPages(t, 3)},
+	}
+	want := downloadedPages(chapters)
+
+	pages := 0
+	if _, err := PackBundle(t.TempDir(), titleOf(site), site, chapters, "1-2", func(page, _ int) { pages += page }); err != nil {
+		t.Fatalf("PackBundle: %v", err)
+	}
+	if pages != want {
+		t.Errorf("bundle progress reached %d, want %d downloaded pages", pages, want)
+	}
+
+	pages = 0
+	parts := []*DownloadedChapter{
+		{Chapter: &grabber.Chapter{Number: 1, Title: "Part 1"}, Files: cutPages(t, 3)},
+		{Chapter: &grabber.Chapter{Number: 1, Title: "Part 2"}, Files: cutPages(t, 3)},
+	}
+	want = downloadedPages(parts)
+	if _, err := PackParts(t.TempDir(), titleOf(site), site, parts, func(page, _ int) { pages += page }); err != nil {
+		t.Fatalf("PackParts: %v", err)
+	}
+	if pages != want {
+		t.Errorf("parts progress reached %d, want %d downloaded pages", pages, want)
 	}
 }

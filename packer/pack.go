@@ -395,10 +395,9 @@ func titleBeyondNumber(title string, number float64) string {
 	return title
 }
 
-// namePages names a chapter's pages (000.jpg, 001.png, ...) from their sniffed
-// bytes, joining pairs of pages cut in two (joinStarts), rasterizing SVG only
-// when always has it and transcoding the rest (pageFormats). An EPUB leaves out
-// the pages it can't show, and ArchiveEPUB warns about them.
+// namePages names a chapter's pages (000.jpg, ...) from their sniffed bytes,
+// joining the pairs cut in two (joinStarts) and converting the rest per
+// pageFormats. An EPUB leaves out the pages it can't show, and ArchiveEPUB warns.
 func namePages(pages []*downloader.File, always, whenSmaller grabber.ConvertFormats, quality int, format string) []File {
 	joins := map[int]bool{}
 	for _, i := range joinStarts(pages, always) {
