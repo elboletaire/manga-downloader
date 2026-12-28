@@ -9,6 +9,7 @@ import (
 	"image/color"
 	"image/draw"
 	"image/jpeg"
+	"math"
 
 	// registers the AVIF decoder with image.Decode (both the "avif" still and
 	// "avis" image sequence brands). Its registered decoder returns the first
@@ -23,8 +24,56 @@ import (
 // bytes. Every decoder is reached through here, so the AVIF backend can be
 // swapped in one place.
 func decodeImage(data []byte) (image.Image, error) {
-	img, _, err := image.Decode(bytes.NewReader(data))
-	return img, err
+	img, format, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	if format == "webp" {
+		return expandWebPRange(img), nil
+	}
+	return img, nil
+}
+
+// lumaToFull and chromaToFull map limited-range values to full range, as
+// libwebp's lossy WebP planes are (Y 16-235, chroma 16-240). Rounding each
+// plane apart can differ from libwebp by about one level.
+var lumaToFull, chromaToFull [256]uint8
+
+func init() {
+	for v := range 256 {
+		lumaToFull[v] = clampByte(math.Round(float64(v-16) * 255 / 219))
+		chromaToFull[v] = clampByte(math.Round(float64(v-128)*255/224 + 128))
+	}
+}
+
+// clampByte returns v limited to 0-255
+func clampByte(v float64) uint8 {
+	return uint8(math.Max(0, math.Min(255, v)))
+}
+
+// expandWebPRange maps a lossy WebP's planes to the full range Go reads YCbCr
+// as, so its white is 255, not 235. The type stays YCbCr for jpeg.Encode's fast
+// path; a lossless WebP isn't YCbCr and is returned as it is.
+func expandWebPRange(img image.Image) image.Image {
+	var ycc *image.YCbCr
+	switch m := img.(type) {
+	case *image.YCbCr:
+		ycc = m
+	case *image.NYCbCrA:
+		ycc = &m.YCbCr
+	default:
+		return img
+	}
+	for i, v := range ycc.Y {
+		ycc.Y[i] = lumaToFull[v]
+	}
+	for i, v := range ycc.Cb {
+		ycc.Cb[i] = chromaToFull[v]
+	}
+	for i, v := range ycc.Cr {
+		ycc.Cr[i] = chromaToFull[v]
+	}
+	return img
 }
 
 // convertToJPEG decodes an image and re-encodes it as JPEG at the given

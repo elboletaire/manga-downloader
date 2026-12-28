@@ -4,6 +4,7 @@ package packer
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"image/gif"
@@ -411,5 +412,123 @@ func TestNamePagesKeepsOriginalOnConversionFailure(t *testing.T) {
 	}
 	if !bytes.Equal(named[0].Data, page) {
 		t.Error("page bytes were modified, want the original kept as-is")
+	}
+}
+
+// lossyWebP is a 16x16 lossy WebP, white on the left half and black on the
+// right, encoded by Pillow's libwebp: libwebp decodes its white as 255 and its
+// black as 0. x/image/webp reads the same planes with libwebp's limited range.
+var lossyWebP = []byte{
+	0x52, 0x49, 0x46, 0x46, 0x28, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+	0x56, 0x50, 0x38, 0x20, 0x1c, 0x00, 0x00, 0x00, 0x50, 0x01, 0x00, 0x9d,
+	0x01, 0x2a, 0x10, 0x00, 0x10, 0x00, 0x01, 0x40, 0x26, 0x25, 0xa4, 0x00,
+	0x04, 0x74, 0x00, 0x00, 0xfd, 0xb3, 0xff, 0xfd, 0x8c, 0xa0, 0x00, 0x00,
+}
+
+// lossyAlphaWebP is a 16x16 lossy WebP with alpha: opaque black on the left
+// half and fully transparent on the right, which flatten onto white.
+var lossyAlphaWebP = []byte{
+	0x52, 0x49, 0x46, 0x46, 0x50, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+	0x56, 0x50, 0x38, 0x58, 0x0a, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00,
+	0x0f, 0x00, 0x00, 0x0f, 0x00, 0x00, 0x41, 0x4c, 0x50, 0x48, 0x12, 0x00,
+	0x00, 0x00, 0x01, 0x0f, 0x30, 0xff, 0x11, 0x11, 0x42, 0x2c, 0x98, 0xcc,
+	0x5f, 0xba, 0x3b, 0x83, 0x88, 0xfe, 0x47, 0x2e, 0x56, 0x50, 0x38, 0x20,
+	0x18, 0x00, 0x00, 0x00, 0x30, 0x01, 0x00, 0x9d, 0x01, 0x2a, 0x10, 0x00,
+	0x10, 0x00, 0x01, 0x40, 0x26, 0x25, 0xa4, 0x00, 0x03, 0x70, 0x00, 0xfe,
+	0xfd, 0x36, 0x68, 0x00,
+}
+
+// grayAt returns the red channel of the pixel at (x, y), for checks on the
+// greyscale fixtures above, where red equals green and blue
+func grayAt(img image.Image, x, y int) int {
+	r, _, _, _ := img.At(x, y).RGBA()
+	return int(r >> 8)
+}
+
+// TestDecodeLossyWebPFullRange pins that a lossy WebP's planes are read as full
+// range, as libwebp reads them: white is 255 and black is 0, not 235 and 16.
+// The decode stays YCbCr, so jpeg.Encode keeps its fast path.
+func TestDecodeLossyWebPFullRange(t *testing.T) {
+	img, err := decodeImage(lossyWebP)
+	if err != nil {
+		t.Fatalf("decodeImage: %s", err)
+	}
+	if _, ok := img.(*image.YCbCr); !ok {
+		t.Fatalf("decoded to %T, want *image.YCbCr", img)
+	}
+	if got := grayAt(img, 2, 2); got < 253 {
+		t.Errorf("white is %d, want 255 (+-2)", got)
+	}
+	if got := grayAt(img, 13, 13); got > 2 {
+		t.Errorf("black is %d, want 0 (+-2)", got)
+	}
+}
+
+// TestLossyWebPConvertsFullRange covers the --convert-images webp path, which
+// writes the decoded page as JPEG: its white must come out white too.
+func TestLossyWebPConvertsFullRange(t *testing.T) {
+	data, err := convertToJPEG(lossyWebP, grabber.JPEGQualityDefault)
+	if err != nil {
+		t.Fatalf("convertToJPEG: %s", err)
+	}
+	img := decodeSVGResult(t, data)
+	if got := grayAt(img, 2, 2); got < 250 {
+		t.Errorf("white is %d in the jpeg, want about 255", got)
+	}
+	if got := grayAt(img, 13, 13); got > 5 {
+		t.Errorf("black is %d in the jpeg, want about 0", got)
+	}
+}
+
+// TestLossyAlphaWebPFullRange pins the NYCbCrA case: the planes are expanded
+// too, and flattening onto white leaves the transparent half white.
+func TestLossyAlphaWebPFullRange(t *testing.T) {
+	img, err := decodeImage(lossyAlphaWebP)
+	if err != nil {
+		t.Fatalf("decodeImage: %s", err)
+	}
+	flat := flattenAlpha(img)
+	if got := grayAt(flat, 2, 2); got > 2 {
+		t.Errorf("opaque black is %d, want 0", got)
+	}
+	if got := grayAt(flat, 13, 13); got < 253 {
+		t.Errorf("transparent area is %d after flattening, want 255", got)
+	}
+}
+
+// TestLosslessWebPUnchanged pins that only lossy WebP is expanded: a lossless
+// one decodes as it did, and a JPEG keeps its planes.
+func TestLosslessWebPUnchanged(t *testing.T) {
+	got, err := decodeImage(tinyWebP)
+	if err != nil {
+		t.Fatalf("decodeImage: %s", err)
+	}
+	want, _, err := image.Decode(bytes.NewReader(tinyWebP))
+	if err != nil {
+		t.Fatalf("image.Decode: %s", err)
+	}
+	if fmt.Sprintf("%T", got) != fmt.Sprintf("%T", want) {
+		t.Fatalf("lossless decodes to %T, want %T", got, want)
+	}
+	b := want.Bounds()
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if got.At(x, y) != want.At(x, y) {
+				t.Fatalf("pixel (%d,%d) changed: %v, want %v", x, y, got.At(x, y), want.At(x, y))
+			}
+		}
+	}
+
+	jpg := jpegBytes(t, gradientImage(16, 16))
+	plain, _, err := image.Decode(bytes.NewReader(jpg))
+	if err != nil {
+		t.Fatalf("image.Decode jpeg: %s", err)
+	}
+	decoded, err := decodeImage(jpg)
+	if err != nil {
+		t.Fatalf("decodeImage jpeg: %s", err)
+	}
+	if decoded.At(5, 5) != plain.At(5, 5) {
+		t.Errorf("jpeg pixel changed: %v, want %v", decoded.At(5, 5), plain.At(5, 5))
 	}
 }

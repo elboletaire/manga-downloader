@@ -66,6 +66,21 @@ var svgTileFormats = []string{"avif", "webp", "png", "jpg", "gif"}
 // the given quality. Anything outside the subset is an error, so the caller
 // keeps the original page rather than a wrong one; nothing is fetched.
 func rasterizeSVG(data []byte, quality int) ([]byte, error) {
+	canvas, err := renderSVG(data)
+	if err != nil {
+		return nil, err
+	}
+
+	buf := &bytes.Buffer{}
+	if err := jpeg.Encode(buf, canvas, &jpeg.Options{Quality: quality}); err != nil {
+		return nil, fmt.Errorf("encoding jpeg: %w", err)
+	}
+	return buf.Bytes(), nil
+}
+
+// renderSVG paints an SVG page of embedded raster images onto a white canvas
+// at the page's size, which rasterizeSVG encodes and a page join draws as is.
+func renderSVG(data []byte) (*image.RGBA, error) {
 	root, err := parseSVG(data)
 	if err != nil {
 		return nil, err
@@ -117,12 +132,7 @@ func rasterizeSVG(data []byte, quality int) ([]byte, error) {
 	if len(r.tiles) == 0 {
 		return nil, errors.New("no raster images")
 	}
-
-	buf := &bytes.Buffer{}
-	if err := jpeg.Encode(buf, canvas, &jpeg.Options{Quality: quality}); err != nil {
-		return nil, fmt.Errorf("encoding jpeg: %w", err)
-	}
-	return buf.Bytes(), nil
+	return canvas, nil
 }
 
 // svgNode is an element of the subset: its name, its attributes keyed as

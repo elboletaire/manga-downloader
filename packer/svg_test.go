@@ -495,3 +495,16 @@ func TestArchivesTakeFlattenedSVG(t *testing.T) {
 		t.Errorf("PDF has %d pages, want %d", got, len(files))
 	}
 }
+
+// TestRasterizeSVGLossyWebPFullRange pins that a lossy WebP tile is flattened
+// with its white at 255, not at the limited range's 235.
+func TestRasterizeSVGLossyWebPFullRange(t *testing.T) {
+	page := svgPageOf(16, 16, `<image width="16" height="16" href="`+dataHref(lossyWebP)+`"/>`)
+	data, err := rasterizeSVG(page, grabber.JPEGQualityDefault)
+	if err != nil {
+		t.Fatalf("rasterizeSVG: %s", err)
+	}
+	if got := grayAt(decodeSVGResult(t, data), 2, 2); got < 250 {
+		t.Errorf("white is %d in the page, want about 255", got)
+	}
+}
