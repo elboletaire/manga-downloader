@@ -28,6 +28,7 @@ func init() {
 	browser.RequireVisible("vermanhwa.com")
 	browser.RequireVisible("gaiatoon.com")
 	browser.RequireVisible("arcurafansub.com")
+	browser.RequireVisible("amangaplanet.com.tr")
 	browser.RequireVisible("manhwadesu.email")
 	browser.RequireVisible("manhwadesu.wiki")
 	browser.RequireVisible("paradise-bl.com")
@@ -302,7 +303,7 @@ var browserSelectors = []BrowserSiteSelector{
 			Image:        "#readerarea img",
 			SeriesLink:   ".allc a",
 		},
-		Domains:      []string{"gaiatoon.com", "arcurafansub.com", "manhwadesu.email", "manhwadesu.wiki"},
+		Domains:      []string{"gaiatoon.com", "arcurafansub.com", "amangaplanet.com.tr", "manhwadesu.email", "manhwadesu.wiki"},
 		ChaptersWait: "#chapterlist li",
 		ImageWait:    "#readerarea img",
 	},

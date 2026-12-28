@@ -1115,6 +1115,7 @@ grabber/gtothegreatsite:
 grabber/hniscantrad:
 	go run . https://hni-scantrad.net/comics/buyuden 120
 
+# uses a real (visible) browser: the cloudflare challenge never passes headless
 grabber/lunatoons:
 	go run . https://lunatoons.net/rita-the-oracles-chosen 1
 
@@ -2265,6 +2266,7 @@ grabber/108read:
 	go run . https://www.108read.com/manga/driver-in-the-new-city/ 25
 grabber/akazascans:
 	go run . https://akazascans.org/manga/shadow-slave/ 6
+# uses a real (visible) browser: the cloudflare challenge never passes headless
 grabber/amangaplanet:
 	go run . https://www.amangaplanet.com.tr/manga/dunyada-kotu-leydi-yoktur/ 15
 grabber/archiviumbar:
@@ -2810,7 +2812,7 @@ SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlat
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics mangadot
 # Cloudflare challenge, cleared in a visible window: the runners have no display
-SMOKE_EXCLUDE += toonkotsu
+SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)
