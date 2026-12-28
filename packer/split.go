@@ -18,7 +18,7 @@ import (
 // pair of pages or a webtoon strip is never touched.
 const (
 	// splitMinPairs is the fewest pairs a chapter may have to be joined
-	splitMinPairs = 3
+	splitMinPairs = 2
 	// splitTotalMin and splitTotalMax bound the two halves' height over the
 	// width, in percent: a whole page's proportions
 	splitTotalMin = 135
