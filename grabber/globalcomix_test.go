@@ -158,6 +158,31 @@ func TestGlobalcomixFetchChapterPages(t *testing.T) {
 	}
 }
 
+// a grant with page keys names each page by its key, not its order
+func TestGlobalcomixPageKeys(t *testing.T) {
+	cdn := &globalcomixCDN{
+		BaseURL:     "https://reader-cdn.globalcomix.com",
+		ReleaseKey:  globalcomixFreeKey,
+		URLTemplate: "{base_url}/r/{release_key}/p/{order}/{quality}.webp",
+		Ranges:      [][2]int{{1, 2}},
+		PageKeys:    map[string]string{"1": "jb5_rGvDywpAZC8iIZ7atg", "2": "-JJc0MMwGLLqz_z9qqgD2g"},
+	}
+	issue := &GlobalcomixChapter{Chapter: Chapter{Number: 1}, Key: globalcomixFreeKey}
+
+	chapter, err := globalcomixPages(issue, 2, cdn, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "https://reader-cdn.globalcomix.com/r/" + globalcomixFreeKey + "/p/-JJc0MMwGLLqz_z9qqgD2g/desktop.webp"; chapter.Pages[1].URL != want {
+		t.Errorf("page URL = %q, want %q", chapter.Pages[1].URL, want)
+	}
+
+	delete(cdn.PageKeys, "2")
+	if _, err := globalcomixPages(issue, 2, cdn, ""); err == nil {
+		t.Error("a readable page without a key succeeded, want an error")
+	}
+}
+
 // a paid issue's preview pages are never returned as the issue
 func TestGlobalcomixFetchChapterPaidIsRefused(t *testing.T) {
 	g := newTestGlobalcomix(t, "https://globalcomix.com/c/dceased-2019-", nil)
