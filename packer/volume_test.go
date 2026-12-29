@@ -120,7 +120,7 @@ func TestPackVolume(t *testing.T) {
 			t.Errorf("progress reported %d pages, want 3", pages)
 		}
 		names := entryNames(t, filepath.Join(dir, name))
-		if wantNames := []string{"Chapter 0001/000.jpg", "Chapter 0001/001.jpg", "Chapter 0002/000.jpg"}; !reflect.DeepEqual(names, wantNames) {
+		if wantNames := []string{"001 Chapter 0001/000.jpg", "001 Chapter 0001/001.jpg", "002 Chapter 0002/000.jpg"}; !reflect.DeepEqual(names, wantNames) {
 			t.Errorf("entries = %v, want %v", names, wantNames)
 		}
 	}

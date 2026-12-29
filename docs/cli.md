@@ -359,7 +359,8 @@ chapter (`1000-1150`), as `all` is, so a later run with newer chapters writes a
 new bundle.
 
 ~~~bash
-# all chapters in a single CBZ, one folder per chapter inside it
+# all chapters in a single CBZ, one folder per chapter inside it, numbered in
+# reading order ("001 Chapter 0001", "002 Chapter 0001.5")
 manga-downloader --bundle [url] 1-8
 
 # CBR archives instead of CBZ files, for readers that prefer RAR

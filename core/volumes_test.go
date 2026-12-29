@@ -405,7 +405,7 @@ func TestDownloadVolumes(t *testing.T) {
 		t.Errorf("wrote %q, want %q", files, wantFiles)
 	}
 	entries := zipEntries(t, filepath.Join(dir, "Test Series Vol. 01 (1-2).cbz"))
-	if wantEntries := []string{"Chapter 0001/000.png", "Chapter 0001/001.png", "Chapter 0002/000.png"}; !reflect.DeepEqual(entries, wantEntries) {
+	if wantEntries := []string{"001 Chapter 0001/000.png", "001 Chapter 0001/001.png", "002 Chapter 0002/000.png"}; !reflect.DeepEqual(entries, wantEntries) {
 		t.Errorf("volume 1 holds %q, want %q", entries, wantEntries)
 	}
 }
@@ -435,7 +435,7 @@ func TestDownloadVolumesParts(t *testing.T) {
 	}
 	// each part is a folder, in the order the site lists them
 	entries := zipEntries(t, filepath.Join(dir, "Test Series 19 - Chapter 19 [A].cbz"))
-	if want := []string{"Chapter 0019/000.png", "Chapter 0019 (2)/000.png", "Chapter 0019 (2)/001.png"}; !reflect.DeepEqual(entries, want) {
+	if want := []string{"001 Chapter 0019/000.png", "002 Chapter 0019 (2)/000.png", "002 Chapter 0019 (2)/001.png"}; !reflect.DeepEqual(entries, want) {
 		t.Errorf("parts file holds %q, want %q", entries, want)
 	}
 }
@@ -456,9 +456,9 @@ func TestDownloadVolumesPartsListingOrder(t *testing.T) {
 	}
 	entries := zipEntries(t, filepath.Join(dir, "Test Series 19 - Chapter 19 [A].cbz"))
 	want := []string{
-		"Chapter 0019/000.png",
-		"Chapter 0019 (2)/000.png", "Chapter 0019 (2)/001.png",
-		"Chapter 0019 (3)/000.png", "Chapter 0019 (3)/001.png", "Chapter 0019 (3)/002.png",
+		"001 Chapter 0019/000.png",
+		"002 Chapter 0019 (2)/000.png", "002 Chapter 0019 (2)/001.png",
+		"003 Chapter 0019 (3)/000.png", "003 Chapter 0019 (3)/001.png", "003 Chapter 0019 (3)/002.png",
 	}
 	if !reflect.DeepEqual(entries, want) {
 		t.Errorf("parts file holds %q, want %q", entries, want)
@@ -575,7 +575,7 @@ func TestDownloadVolumesFailingChapters(t *testing.T) {
 	if files := basenames(cbzFiles(t, dir)); !reflect.DeepEqual(files, []string{"Test Series Vol. 01 (2).cbz"}) {
 		t.Errorf("wrote %q, want volume 1 alone", files)
 	}
-	if entries := zipEntries(t, filepath.Join(dir, "Test Series Vol. 01 (2).cbz")); !reflect.DeepEqual(entries, []string{"Chapter 0002/000.png"}) {
+	if entries := zipEntries(t, filepath.Join(dir, "Test Series Vol. 01 (2).cbz")); !reflect.DeepEqual(entries, []string{"001 Chapter 0002/000.png"}) {
 		t.Errorf("volume 1 holds %q", entries)
 	}
 }

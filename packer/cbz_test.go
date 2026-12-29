@@ -5,6 +5,7 @@ package packer
 import (
 	"archive/zip"
 	"path/filepath"
+	"sort"
 	"testing"
 
 	"github.com/elboletaire/manga-downloader/downloader"
@@ -117,8 +118,32 @@ func TestPackBundleConvertsPages(t *testing.T) {
 	}
 
 	names := entryNames(t, filepath.Join(dir, filename))
-	if len(names) != 1 || names[0] != "Chapter 0001/000.jpg" {
-		t.Errorf("got %v, want [Chapter 0001/000.jpg]", names)
+	if len(names) != 1 || names[0] != "001 Chapter 0001/000.jpg" {
+		t.Errorf("got %v, want [001 Chapter 0001/000.jpg]", names)
+	}
+}
+
+// readers sort the entries by path, which has to give the chapters in order
+func TestPackBundleEntriesSortInOrder(t *testing.T) {
+	site := &fakeSite{title: "Test Series", template: FilenameTemplateDefault}
+	numbers := []float64{0.5, 1, 1, 1.5, 2}
+	for n := 3; n <= 1000; n++ {
+		numbers = append(numbers, float64(n))
+	}
+	var chapters []*DownloadedChapter
+	for _, n := range numbers {
+		chapters = append(chapters, &DownloadedChapter{Chapter: &grabber.Chapter{Number: n}, Files: []*downloader.File{{Data: []byte("p0")}}})
+	}
+
+	dir := t.TempDir()
+	filename, err := PackBundle(dir, titleOf(site), site, chapters, "all", func(page, progress int) {})
+	if err != nil {
+		t.Fatalf("PackBundle: %v", err)
+	}
+
+	names := entryNames(t, filepath.Join(dir, filename))
+	if len(names) != len(numbers) || !sort.StringsAreSorted(names) {
+		t.Errorf("%d entries, sorted %v, want %d sorted ones", len(names), sort.StringsAreSorted(names), len(numbers))
 	}
 }
 
@@ -149,9 +174,9 @@ func TestPackBundleEntryNames(t *testing.T) {
 
 	names := entryNames(t, filepath.Join(dir, filename))
 	want := []string{
-		"Chapter 0001/000.jpg",
-		"Chapter 0001/001.jpg",
-		"Chapter 0010.5/000.jpg",
+		"001 Chapter 0001/000.jpg",
+		"001 Chapter 0001/001.jpg",
+		"002 Chapter 0010.5/000.jpg",
 	}
 	if len(names) != len(want) {
 		t.Fatalf("got %d entries, want %d: %v", len(names), len(want), names)
