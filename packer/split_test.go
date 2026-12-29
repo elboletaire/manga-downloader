@@ -126,8 +126,13 @@ func TestSplitPairs(t *testing.T) {
 			sizes: cut(4, 1200, 2000, 500),
 		},
 		{
-			name:  "only two pairs",
-			sizes: cut(2, 1200, 1200, 506),
+			name:  "only one pair",
+			sizes: cut(1, 1200, 1200, 506),
+		},
+		{
+			name:  "a short chapter with two pairs",
+			sizes: slices.Concat(sized(1200, 900), cut(2, 1200, 1333, 373), sized(1200, 778)),
+			want:  pairStarts(1, 2),
 		},
 		{
 			name:  "pairs under a third of the pages",
