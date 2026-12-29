@@ -77,20 +77,22 @@ var mangadexMaxConcurrency = MaxConcurrency{Chapters: 2, Pages: 5}
 // Mangadex instance because the limit is per IP, not per download.
 var mangadexPagePacer = &pacer{interval: time.Second / mangadexPagesPerSecond}
 
-// pacer hands out request slots at most one per interval
+// pacer hands out request slots at most one per interval. Idle time saves up to
+// burst slots, handed out at once, for servers that allow one; 0 spaces them all.
 type pacer struct {
 	mu       sync.Mutex
 	interval time.Duration
+	burst    int
 	next     time.Time
 }
 
 // wait blocks until the caller's slot comes up
 func (p *pacer) wait() {
 	p.mu.Lock()
-	now := time.Now()
+	earliest := time.Now().Add(-time.Duration(p.burst) * p.interval)
 	slot := p.next
-	if slot.Before(now) {
-		slot = now
+	if slot.Before(earliest) {
+		slot = earliest
 	}
 	p.next = slot.Add(p.interval)
 	p.mu.Unlock()

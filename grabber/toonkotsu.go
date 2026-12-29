@@ -35,6 +35,10 @@ const toonkotsuDomain = "toonkotsu.com"
 // toonkotsuRenewAfter is how old the clearance may get before a chapter checks it again
 const toonkotsuRenewAfter = 20 * time.Minute
 
+// toonkotsuPagePacer paces page requests, shared by every Toonkotsu instance: the
+// site lets about 400 pages through at once, then about 2 a second, else 429
+var toonkotsuPagePacer = &pacer{interval: 600 * time.Millisecond, burst: 250}
+
 // toonkotsuNow is the clock the clearance is aged by, a var for the tests
 var toonkotsuNow = time.Now
 
@@ -54,6 +58,11 @@ var toonkotsuSession struct {
 // NewToonkotsu returns a new Toonkotsu grabber
 func NewToonkotsu(g *Grabber) *Toonkotsu {
 	return &Toonkotsu{Grabber: g}
+}
+
+// WaitPage paces page downloads to the site's rate limit (PagePacer)
+func (t *Toonkotsu) WaitPage() {
+	toonkotsuPagePacer.wait()
 }
 
 // ToonkotsuChapter represents a Toonkotsu release; its ID is the release's id

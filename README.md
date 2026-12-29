@@ -940,7 +940,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [toonhunter.com](https://toonhunter.com) | Thai, mostly NSFW | 2026-12-28 |
 | [toonily.com](https://toonily.com) \* |  | 2026-12-15 |
 | [toonizy.com](https://toonizy.com) | English | 2026-12-21 |
-| [toonkotsu.com](https://toonkotsu.com) \* | English, several groups per chapter | 2026-12-26 |
+| [toonkotsu.com](https://toonkotsu.com) \* | English, several groups per chapter | 2026-12-29 |
 | [toonx.to](https://toonx.to) \* | mostly NSFW | ❌ failing since 2026-12-24 (checked 2026-12-24) |
 | [toonz.to](https://toonz.to) \* |  | ❌ failing since 2026-12-24 (checked 2026-12-24) |
 | [topcomicporno.com](https://topcomicporno.com) | Spanish, mostly NSFW | 2026-12-21 |
