@@ -111,7 +111,7 @@ func TestPackPartsKeepsPartOrder(t *testing.T) {
 		t.Fatalf("PackParts: %v", err)
 	}
 	names := entryNames(t, filepath.Join(dir, filename))
-	want := []string{"Chapter 0019/000.jpg", "Chapter 0019 (2)/000.jpg", "Chapter 0019 (2)/001.jpg"}
+	want := []string{"001 Chapter 0019/000.jpg", "002 Chapter 0019 (2)/000.jpg", "002 Chapter 0019 (2)/001.jpg"}
 	if fmt.Sprint(names) != fmt.Sprint(want) {
 		t.Errorf("entries = %v, want %v", names, want)
 	}

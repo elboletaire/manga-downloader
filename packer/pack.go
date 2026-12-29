@@ -53,7 +53,7 @@ func PackSingle(outputdir, title string, s grabber.Site, chapter *DownloadedChap
 }
 
 // PackBundle packs a bundle of downloaded chapters, grouping each chapter's
-// pages into its own folder inside the archive (Chapter 0001/000.jpg, ...)
+// pages into its own folder inside the archive (001 Chapter 0001/000.jpg, ...)
 // so chapter boundaries survive bundling instead of a single flat renumbering.
 func PackBundle(outputdir, title string, s grabber.Site, chapters []*DownloadedChapter, rng string, progress func(page, progress int)) (string, error) {
 	format := s.GetFormat()
@@ -324,21 +324,20 @@ func memberKeys(chapters []*DownloadedChapter) string {
 }
 
 // chapterFolders names the pages of several chapters for one archive, each
-// chapter in its own folder (Chapter 0001/000.jpg, ...). It also returns the
+// chapter in its own folder (001 Chapter 0001/000.jpg, ...). It also returns the
 // chapters' labels by folder, for the EPUB table of contents.
 func chapterFolders(chapters []*DownloadedChapter, format string, s grabber.Site) ([]File, map[string]string) {
 	files := []File{}
 	labels := map[string]string{}
 	always, whenSmaller := pageFormats(format, s.GetConvertImages(), s.GetCompress())
-	// Several chapters can share a number (a site re-releasing the same chapter,
-	// or two genuinely distinct chapters both numbered, e.g. a pair of
-	// season-finale entries). Each chapter gets its own "Chapter 0001/" folder
-	// so chapter boundaries survive bundling, so repeated numbers are
-	// disambiguated with a " (2)", " (3)" suffix instead of silently merging
-	// both chapters' pages into one folder (which would lose the first one's).
+	// Chapters can share a number (a re-release, or two season finales): the
+	// repeated ones get a " (2)", " (3)" suffix, which a repeated label takes too.
 	usedFolders := map[string]int{}
 	usedLabels := map[string]int{}
-	for _, chapter := range chapters {
+	// Readers sort entries by full path, where "Chapter 0001.5/" comes before
+	// "Chapter 0001/", so each folder starts with its position.
+	width := max(3, len(strconv.Itoa(len(chapters))))
+	for i, chapter := range chapters {
 		base := SanitizeFilename(grabber.NumberTextLabel(paddedChapterNumber(chapter.GetNumber())))
 		folder := base
 		if n := usedFolders[base]; n > 0 {
@@ -351,6 +350,7 @@ func chapterFolders(chapters []*DownloadedChapter, format string, s grabber.Site
 			label += strings.TrimPrefix(folder, base)
 		}
 		usedLabels[label]++
+		folder = fmt.Sprintf("%0*d %s", width, i+1, folder)
 		labels[folder] = label
 
 		for _, page := range namePages(chapter.Files, always, whenSmaller, s.GetJPEGQuality(), format) {

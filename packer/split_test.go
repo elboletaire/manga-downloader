@@ -490,7 +490,7 @@ func TestPackVolumeNeverJoinsAcrossChapters(t *testing.T) {
 	}
 
 	names := entryNames(t, filepath.Join(dir, filename))
-	for _, want := range []string{"Chapter 0001/003.png", "Chapter 0002/000.png"} {
+	for _, want := range []string{"001 Chapter 0001/003.png", "002 Chapter 0002/000.png"} {
 		if !slices.Contains(names, want) {
 			t.Errorf("archive has no %s, got %v", want, names)
 		}
