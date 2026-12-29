@@ -294,7 +294,7 @@ README, `docs/app.md` and the website.
 Up to 30.0.1 the iOS app doesn't make the update check, and App Privacy says
 "data not collected". A later release's app makes the check when `shouldCheckUpdates`
 (`gui/update.go`), at the release's tag, no longer ends in `!isMobile()`:
-30.0.2 as planned. The check is on by default, in AltStore PAL's copy too,
+30.1.0 as planned. The check is on by default, in AltStore PAL's copy too,
 and each one is counted (the privacy policy says how). Apple calls that
 collecting data, so the old answer is untrue for that release.
 
