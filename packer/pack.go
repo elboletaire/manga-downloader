@@ -330,12 +330,8 @@ func chapterFolders(chapters []*DownloadedChapter, format string, s grabber.Site
 	files := []File{}
 	labels := map[string]string{}
 	always, whenSmaller := pageFormats(format, s.GetConvertImages(), s.GetCompress())
-	// Several chapters can share a number (a site re-releasing the same chapter,
-	// or two genuinely distinct chapters both numbered, e.g. a pair of
-	// season-finale entries). Each chapter gets its own "001 Chapter 0001/" folder
-	// so chapter boundaries survive bundling, so repeated numbers are
-	// disambiguated with a " (2)", " (3)" suffix instead of silently merging
-	// both chapters' pages into one folder (which would lose the first one's).
+	// Chapters can share a number (a re-release, or two season finales): the
+	// repeated ones get a " (2)", " (3)" suffix, which a repeated label takes too.
 	usedFolders := map[string]int{}
 	usedLabels := map[string]int{}
 	// Readers sort entries by full path, where "Chapter 0001.5/" comes before
