@@ -509,14 +509,14 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   maximums are the same.
 - **The Library isn't in the mobile app.** Keep your list of series in the desktop
   app or on the command line for now.
-- **Settings** has the app's language and, from version 30.0.2, the update check, but no
+- **Settings** has the app's language and, from version 30.1.0, the update check, but no
   start screen choice. From that version the app checks when it starts, and once more
   when you return to it and its last check is over a day old. When a newer release is
   out, tap the yellow *!* next to the version. On Android the notice links to the
   release's APK, which you open to install (Obtainium can do it too). On iPhone and
   iPad it tells you to update in AltStore or SideStore; if the app came from AltStore
   PAL, it tells you of a version only once AltStore PAL has it. The app never
-  installs an update itself. Before version 30.0.2 the mobile apps don't check: install
+  installs an update itself. Before version 30.1.0 the mobile apps don't check: install
   a newer APK, or update through AltStore or SideStore.
 - **Downloads and the screen.** The screen stays on while a download runs, on both
   systems. Android also keeps the download running in the background, with a
