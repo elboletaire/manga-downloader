@@ -728,6 +728,7 @@ grabber: \
 	grabber/remanga \
 	grabber/resetscans \
 	grabber/rimacomiplus \
+	grabber/rinkocomics \
 	grabber/roliascan \
 	grabber/ruahapchanhday2 \
 	grabber/rubycomics \
@@ -2688,6 +2689,9 @@ grabber/ragnarokscanlation:
 
 grabber/rimacomiplus:
 	go run . https://rimacomiplus.jp/margaret/series/33f708485d4c5 1
+
+grabber/rinkocomics:
+	go run . https://rinkocomics.com/comic/serims-iron-rules/ 9
 
 grabber/ruahapchanhday2:
 	go run . https://ruahapchanhday2.com/truyen/nhat-ky-suy-nghi-tieu-cuc/ 30

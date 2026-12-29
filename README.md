@@ -41,7 +41,7 @@ and iOS, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[604 supported sites](#supported-sites)**, from big aggregators to small
+- **[605 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -413,7 +413,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 604 supported sites</b></summary>
+<summary><b>Show all 605 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -872,6 +872,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [resetscans.net](https://www.resetscans.net) | English, Reset Scans | ❌ failing since 2026-12-28 (checked 2026-12-28) |
 | [revivalscans.com](https://www.revivalscans.com) | English | 2026-12-28 |
 | [rimacomiplus.jp](https://rimacomiplus.jp) | Japanese (Comici) | 2026-12-28 |
+| [rinkocomics.com](https://rinkocomics.com) | English | 2026-12-29 |
 | [ritharscans.com](https://ritharscans.com) |  | 2026-12-21 |
 | [rizzfables.com](https://rizzfables.com) |  | ❌ failing since 2026-12-21 (checked 2026-12-24) |
 | [rokaricomics.com](https://rokaricomics.com) |  | 2026-12-21 |
