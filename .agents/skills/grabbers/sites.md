@@ -38,8 +38,17 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
 - **garciamanga.com** (removed Dec 2026): hosting suspended (cPanel "Account Suspended"), failing since 2026-11-16.
 - **harmony-scan.fr** (removed Dec 2026): every URL is a parklogic ad-router "Redirecting..." page, with no site behind it, failing since 2026-11-16.
 - **manga.smuglo.li** (removed Dec 2026): no DNS for smuglo.li or manga.smuglo.li, failing since 2026-11-16. It was a Lilyreader FoOlSlide site whose long series restart the chapter numbers in every volume, so one number matches a chapter per volume.
+- **komikindo.ch** (Dec 2026): moved. It redirects to komikindo.to, which lists no chapters and links (`a#mulai`) to the same series on s1.komikindo.ceo, the old theme unchanged, so the target and README row use s1.komikindo.ceo. No mapping for old links.
+- **mangawow.org** (Dec 2026): rebuilt on a DaisyUI theme, read as its own `PlainHTML` entry (`/comics/{slug}`, the list paged by `?chapters=N`); its old WordPress critical error (500) is gone.
+- **maid.my.id** (Dec 2026): its series pages load again (the old 500 was a missing MySQL extension); the reader's pages are plain `<img>`s.
+- **petrotechsociety.org** (Dec 2026): its image storage is empty, 404 on every page.
+- **tilkiscans.com** (Dec 2026): chapters and images removed.
+- **samurai.j5z.xyz** (Dec 2026): redirects to a Facebook page, no successor.
+- **mangafree.info** (Dec 2026): redirects to eggplants.net, a different library.
+- **mangacrazy.net** (Dec 2026): its image host answers 429 with `Retry-After: 3600` after a few pages.
+- **en-hijala.com** (Dec 2026): "Website Closed".
+- **rizzfables.com** (Dec 2026): a farewell page.
 - **Broken upstream, checked 2026-12-28, still listed** (no successor found for any; retry before working on their selectors):
-  - **mangawow** answers a WordPress critical error (500) everywhere, and **maid**'s series pages a 500 for a missing MySQL extension.
   - **mangatrend** was rebuilt as a news and "where to read" site with no reader.
   - **ninjacomics**: 403 on the home page, 404 on every series.
   - **thebeginningaftertheendmanga**: its `wNN` subdomains have no DNS and the main domain is a parked `/lander`. **imanevilgod** and **tanukimanga** are registrar parking pages.
