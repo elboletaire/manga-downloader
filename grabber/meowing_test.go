@@ -267,7 +267,7 @@ type challengedTransport struct {
 
 func (c *challengedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if !c.cleared {
-		return &http.Response{StatusCode: 403, Body: io.NopCloser(strings.NewReader("Just a moment...")), Header: http.Header{}, Request: req}, nil
+		return &http.Response{StatusCode: 403, Body: io.NopCloser(strings.NewReader("Just a moment...")), Header: http.Header{"Cf-Mitigated": {"challenge"}}, Request: req}, nil
 	}
 	return c.next.RoundTrip(req)
 }

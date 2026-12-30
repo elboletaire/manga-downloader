@@ -806,15 +806,16 @@ grabber/fenixproject:
 	go run . https://fenixproject.website/manga/em-louvor-a-sua-sobrevivencia/ 1
 
 grabber/ikuhentai:
-	go run . https://ikuhentai.net/mangas-hentai/otonari-no-darashina-onee-san-ni-nagusamerareru-hanashi/ 0
+	go run . https://ikuhentai.net/manga/otonari-no-darashina-onee-san-ni-nagusamerareru-hanashi/ 0
 
 grabber/inmanga:
 	go run . https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935 1187
 
-# note: use a language without an official publisher (i.e. not es/en/fr...):
-# licensed translations get replaced by pageless mangaplus stubs on mangadex
+# plain HTTP first; a visible browser window when cloudflare challenges it.
+# The second run is a chapter link.
 grabber/lavascans:
 	go run . https://lavascans.com/manga/superstar-from-age-0/ 107
+	go run . https://lavascans.com/superstar-from-age-0-chapter-107/
 
 grabber/lolivault:
 	go run . https://lector.lolivault.net/series/a_mi_joven_esposa_y_yo/ 9
@@ -828,6 +829,8 @@ grabber/manga18me:
 grabber/mangadass:
 	go run . https://mangadass.com/manga/sweet-ruin-uncensored 10
 
+# note: use a language without an official publisher (i.e. not es/en/fr...):
+# licensed translations get replaced by pageless mangaplus stubs on mangadex
 grabber/mangadex:
 	go run . https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f/one-piece --language ca 1187 --bundle
 
@@ -1387,7 +1390,7 @@ grabber/pornhwareader:
 grabber/comix:
 	go run . https://comix.li/title/e1wlg-the-scandal-maker-has-returned 24
 # plain HTTP: the series and reader answer a request with a browser's
-# navigation headers, and the page list is decoded from the RSC payload
+# navigation headers, and the page list comes from its images API
 # (templecomic.go). A visible browser window is only the fallback, for when
 # its cloudflare Turnstile challenge comes back. The images are plain HTTP.
 grabber/templetoons:
@@ -1428,6 +1431,7 @@ grabber/browser: \
 	grabber/joilmang \
 	grabber/kappabeast \
 	grabber/kencomics \
+	grabber/lavascans \
 	grabber/lectorxd \
 	grabber/linkmanga \
 	grabber/mangakakalot \
@@ -1578,7 +1582,7 @@ grabber/rackusreads:
 grabber/mangaeclipse:
 	go run . https://mangaeclipse.com/manga/great-heaven-sovereign/ 54
 grabber/mangawow:
-	go run . https://mangawow.org/manga/eleceed/ 220
+	go run . https://mangawow.org/comics/eleceed 220
 grabber/ruyamanga2:
 	go run . https://www.ruyamanga2.com/manga/felaket-buyucusu/ 70
 grabber/natsuone:
@@ -1750,7 +1754,6 @@ grabber/html: \
 	grabber/komikzona \
 	grabber/gourmetsupremacy \
 	grabber/lagoonscans \
-	grabber/lavascans \
 	grabber/lectortaurus \
 	grabber/leermanhwas \
 	grabber/legionscans \
@@ -1988,7 +1991,7 @@ grabber/ravenscans:
 grabber/readcomicsonline:
 	go run . https://readcomicsonline.ru/comic/the-amazing-spiderman-2025 1
 grabber/rawkuma:
-	go run . https://rawkuma.net/manga/jujutsu-kaisen/ 271
+	go run . https://rawkuma.net/series/jujutsu-kaisen 271
 grabber/dynastyscans:
 	go run . https://dynasty-scans.com/series/please_bully_me_miss_villainess 162
 grabber/mangaread:
@@ -2031,7 +2034,7 @@ grabber/mangaberri:
 grabber/kingofshojo:
 	go run . https://kingofshojo.com/manga/although-i-was-a-condemned-witch-everyone-dotes-on-me-after-regressing/ 14
 grabber/komikindo:
-	go run . https://komikindo.ch/komik/155895-nano-machine/ 98
+	go run . https://s1.komikindo.ceo/komik/155895-nano-machine/ 98
 grabber/komikmanga:
 	go run . https://komikmanga.com/manga/Unrivaled-Spear-Demon 55
 grabber/komikstation:
@@ -2209,7 +2212,7 @@ grabber/manhuahot:
 grabber/manhuanext:
 	go run . https://manhuanext.com/manga/the-ultimate-prodigy/ 8
 grabber/manhwaonlinees:
-	go run . https://manhwa-online.com/manga/dear-00-4/ 16
+	go run . https://manhwa-online.com/manga/dear-00-5/ 16
 grabber/manhwaclub:
 	go run . https://manhwaclub.net/manga/soeun/ 76
 grabber/manhwanex:
@@ -2219,7 +2222,7 @@ grabber/manhwareads:
 grabber/monopolymanhua:
 	go run . https://monopolymanhua.com/manga/yo-solo-derribare-este-mundo-en-caos/ 3
 grabber/montetaiscanlator:
-	go run . https://montetaiscanlator.xyz/manga/o-recluso-supremo/ 51
+	go run . https://montetaiscanlator.xyz/obra/o-recluso-supremo/ 51
 grabber/namicomic:
 	go run . https://namicomic.jp/series/0122c59e09925 1
 grabber/nebulosascan:
@@ -2346,7 +2349,7 @@ grabber/lectortaurus:
 grabber/linkmanga:
 	go run . https://linkmanga.com/manga/ultimate-shut-in/ 100
 grabber/mangalc:
-	go run . https://manga-lc.net/manga/yandere-ka-to-omottara-motto-yabe-onna-datta/ 13
+	go run . https://manga-lc.net/manga/asha-of-the-borderlands/ 13
 grabber/mangakimi:
 	go run . https://www.mangakimi.com/manga/whats-wrong-with-being-the-villainess/ 44
 grabber/mangastep:
@@ -2444,7 +2447,7 @@ grabber/beyondtheataraxia:
 	go run . https://www.beyondtheataraxia.com/manga/witchriv/ 13
 
 grabber/bluelockmanga:
-	go run . https://w50.blue-lock-manga.com/ 186
+	go run . https://blue-lock-manga.com/ 186
 
 grabber/boruto2bluevortex:
 	go run . https://boruto2bluevortex.com/manga/boruto-two-blue-vortex-chapter-37/ 30
@@ -2827,7 +2830,7 @@ SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlat
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics mangadot
 # Cloudflare challenge, cleared in a visible window: the runners have no display
-SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet
+SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet pornhwareader lavascans
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)

@@ -744,3 +744,46 @@ func TestFetchChapter_CancelledStillCompletes(t *testing.T) {
 		t.Errorf("server saw %d requests, want 3", got)
 	}
 }
+
+// Page requests carry the Sec-Fetch-Dest a browser sends on an image request,
+// since some image hosts 403 without it; a page's own value wins
+func TestFetchChapter_SecFetchDest(t *testing.T) {
+	cases := []struct {
+		name    string
+		headers map[string]string
+		want    string
+	}{
+		{name: "none set", want: "image"},
+		{name: "page sets its own", headers: map[string]string{"Sec-Fetch-Dest": "empty"}, want: "empty"},
+		{name: "page sets it in lower case", headers: map[string]string{"sec-fetch-dest": "empty"}, want: "empty"},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var got string
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				got = r.Header.Get("Sec-Fetch-Dest")
+				_, _ = w.Write([]byte("page"))
+			}))
+			defer server.Close()
+
+			site := &fetchChapterTestSite{Grabber: &grabber.Grabber{
+				URL: server.URL,
+				Settings: &grabber.Settings{
+					MaxConcurrency: grabber.MaxConcurrency{Chapters: 1, Pages: 1},
+				},
+			}}
+			chapter := &grabber.Chapter{
+				Number: 1,
+				Pages:  []grabber.Page{{Number: 1, URL: server.URL + "/page", Headers: c.headers}},
+			}
+
+			if _, err := FetchChapter(context.Background(), site, chapter, func(page, progress int, err error) {}); err != nil {
+				t.Fatalf("FetchChapter: %v", err)
+			}
+			if got != c.want {
+				t.Errorf("Sec-Fetch-Dest = %q, want %q", got, c.want)
+			}
+		})
+	}
+}

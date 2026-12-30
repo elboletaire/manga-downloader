@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	stdhttp "net/http"
 	"sort"
 	"strconv"
@@ -18,6 +19,21 @@ import (
 	"github.com/elboletaire/manga-downloader/grabber"
 	"github.com/elboletaire/manga-downloader/http"
 )
+
+// pageHeaders returns the headers a page is fetched with: the Sec-Fetch-Dest a
+// browser sends on every image request (some image hosts 403 without it), unless
+// the page sets one itself
+func pageHeaders(headers map[string]string) map[string]string {
+	out := map[string]string{}
+	maps.Copy(out, headers)
+	for k := range out {
+		if strings.EqualFold(k, "Sec-Fetch-Dest") {
+			return out
+		}
+	}
+	out["Sec-Fetch-Dest"] = "image"
+	return out
+}
 
 // retryDelay is the delay between retry attempts. rateLimitDelay is the wait
 // after a 429 whose response didn't say how long to back off: a rate limit
@@ -81,7 +97,7 @@ func FetchChapter(ctx context.Context, site grabber.Site, chapter *grabber.Chapt
 			file, err := fetchFile(stop, wait, http.RequestParams{
 				URL:     page.URL,
 				Referer: referer,
-				Headers: page.Headers,
+				Headers: pageHeaders(page.Headers),
 				Accept:  http.ImageAccept,
 			}, uint(page.Number), site.GetRetries(), page.Transform, pace)
 

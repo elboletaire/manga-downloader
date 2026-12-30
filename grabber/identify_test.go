@@ -252,22 +252,44 @@ func TestIdentifySiteOrder(t *testing.T) {
 			rows: "#nt_listchapter .chapter a",
 		},
 		{
-			name:   "rawkuma series page",
-			origin: "https://rawkuma.net",
+			name:   "kiru series page",
+			origin: "https://kiru.example",
 			path:   "/manga/5-ji-kara-heroine/",
 			routes: map[string]string{
-				"/manga/5-ji-kara-heroine/": "rawkuma_series.html",
+				"/manga/5-ji-kara-heroine/": "kiru_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: "#chapter-list [data-chapter-number]",
+		},
+		{
+			name:   "kiru chapter page",
+			origin: "https://kiru.example",
+			path:   "/manga/5-ji-kara-heroine/chapter-13.1.410817/",
+			routes: map[string]string{
+				"/manga/5-ji-kara-heroine/chapter-13.1.410817/": "kiru_chapter.html",
 			},
 			want: (*PlainHTML)(nil),
 		},
 		{
-			name:   "rawkuma chapter page",
+			name:   "rawkuma series page",
 			origin: "https://rawkuma.net",
-			path:   "/manga/5-ji-kara-heroine/chapter-13.1.410817/",
+			path:   "/series/jujutsu-kaisen",
 			routes: map[string]string{
-				"/manga/5-ji-kara-heroine/chapter-13.1.410817/": "rawkuma_chapter.html",
+				"/series/jujutsu-kaisen": "rawkuma_series.html",
 			},
 			want: (*PlainHTML)(nil),
+			rows: ".chapterRowV11",
+		},
+		{
+			name:   "rawkuma chapter page",
+			origin: "https://rawkuma.net",
+			path:   "/series/jujutsu-kaisen/chapter/271",
+			routes: map[string]string{
+				"/series/jujutsu-kaisen/chapter/271": "rawkuma_chapter.html",
+				"/series/jujutsu-kaisen":             "rawkuma_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: ".chapterRowV11",
 		},
 		{
 			name:   "madarascans series page",
@@ -426,16 +448,6 @@ func TestIdentifySiteOrder(t *testing.T) {
 			},
 			want: (*PlainHTML)(nil),
 			rows: `a.chapter-name, div.list-items li.item > a[href*="/chapter-"]`,
-		},
-		{
-			name:   "lavascans series page",
-			origin: "https://lavascans.com",
-			path:   "/manga/superstar-from-age-0/",
-			routes: map[string]string{
-				"/manga/superstar-from-age-0/": "lavascans_series.html",
-			},
-			want: (*PlainHTML)(nil),
-			rows: `a.ch-main-anchor[href*="-chapter-"]`,
 		},
 		{
 			name:   "readopm series page",

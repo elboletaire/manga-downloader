@@ -37,15 +37,12 @@ const maidSeriesHTML = `<html><head><title>Watashi no Oshi wa Akuyaku Reijou. Ba
 </li></ul></div>
 </body></html>`
 
-// maidReaderHTML is a trimmed copy of a reader page: the pages are lazy-loaded
-// from an external host, each one also repeated as a plain <img> without the
-// data-lazy-src attribute, while the community banner is hosted on the site
+// maidReaderHTML is a trimmed copy of a reader page: the pages are plain <img>s
+// from an external host, while the community banner is hosted on the site itself
 const maidReaderHTML = `<html><head><title>Watashi no Oshi wa Akuyaku Reijou. Chapter 50 Bahasa Indonesia - Maid - Manga Indonesia</title></head><body>
 <div class="reader-area">
-<img src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%200%200'%3E%3C/svg%3E" alt="Informasi Komunitas" data-lazy-src="https://www.maid.my.id/wp-content/uploads/2026/06/fLvGlt4v_o.jpg"/>
-<img decoding="async" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%200%200'%3E%3C/svg%3E" alt="image host" data-lazy-src="https://images2.imgbox.com/8b/d5/AtxBu25B_o.jpg"/>
+<img src="https://www.maid.my.id/wp-content/uploads/2026/06/fLvGlt4v_o.jpg" alt="Informasi Komunitas" style="border: 0; max-width: 100%; height: auto; display: inline-block;" />
 <img decoding="async" src="https://images2.imgbox.com/8b/d5/AtxBu25B_o.jpg" alt="image host"/>
-<img decoding="async" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%200%200'%3E%3C/svg%3E" alt="image host" data-lazy-src="https://images2.imgbox.com/f1/f4/aTuyCrvJ_o.jpg"/>
 <img decoding="async" src="https://images2.imgbox.com/f1/f4/aTuyCrvJ_o.jpg" alt="image host"/>
 </div>
 </body></html>`
@@ -107,7 +104,7 @@ func TestMaidReaderPages(t *testing.T) {
 	chapter := m.chapterFromDoc(&PlainHTMLChapter{Chapter: Chapter{Number: 50, Title: "Chapter 50"}}, docFromHTML(t, maidReaderHTML))
 
 	if len(chapter.Pages) != 2 {
-		t.Fatalf("got %d pages, want 2 (banner and duplicates must be skipped)", len(chapter.Pages))
+		t.Fatalf("got %d pages, want 2 (the community banner must be skipped)", len(chapter.Pages))
 	}
 	if chapter.Pages[1].URL != "https://images2.imgbox.com/f1/f4/aTuyCrvJ_o.jpg" {
 		t.Errorf("second page URL = %q", chapter.Pages[1].URL)

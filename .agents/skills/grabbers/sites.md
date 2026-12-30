@@ -38,18 +38,33 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
 - **garciamanga.com** (removed Dec 2026): hosting suspended (cPanel "Account Suspended"), failing since 2026-11-16.
 - **harmony-scan.fr** (removed Dec 2026): every URL is a parklogic ad-router "Redirecting..." page, with no site behind it, failing since 2026-11-16.
 - **manga.smuglo.li** (removed Dec 2026): no DNS for smuglo.li or manga.smuglo.li, failing since 2026-11-16. It was a Lilyreader FoOlSlide site whose long series restart the chapter numbers in every volume, so one number matches a chapter per volume.
-- **Broken upstream, checked 2026-12-28, still listed** (no successor found for any; retry before working on their selectors):
-  - **mangawow** answers a WordPress critical error (500) everywhere, and **maid**'s series pages a 500 for a missing MySQL extension.
+- **komikindo.ch** (Dec 2026): moved. It redirects to komikindo.to, which lists no chapters and links (`a#mulai`) to the same series on s1.komikindo.ceo, the old theme unchanged, so the target and README row use s1.komikindo.ceo. No mapping for old links.
+- **mangawow.org** (Dec 2026): rebuilt on a DaisyUI theme, read as its own `PlainHTML` entry (`/comics/{slug}`, the list paged by `?chapters=N`); its old WordPress critical error (500) is gone.
+- **maid.my.id** (Dec 2026): its series pages load again (the old 500 was a missing MySQL extension); the reader's pages are plain `<img>`s.
+- **Broken upstream, checked 2026-12-30, still listed** (no successor found for any; retry before working on their selectors):
   - **mangatrend** was rebuilt as a news and "where to read" site with no reader.
   - **ninjacomics**: 403 on the home page, 404 on every series.
   - **thebeginningaftertheendmanga**: its `wNN` subdomains have no DNS and the main domain is a parked `/lander`. **imanevilgod** and **tanukimanga** are registrar parking pages.
   - **komikzona**: the site is up, but its image host (cdn.sasangeyouku.my.id) has no DNS.
   - **resetscans**: hosting suspended.
   - **houseofotakusv2**: a "hoo-escudo" plugin serves one notice image ("Lee este capítulo en la web") instead of the pages. It is the site's deliberate block on downloaders, so it isn't worked around.
+  - **batcave.biz**: the image host answers 403 to a root Referer, and after the first page it serves striped decoy images (about 40 KB at 1000x1500) to a page one. Those decoys are a deliberate block on downloaders, so it isn't worked around; the 403 error stays the clean outcome.
+  - **petrotechsociety.org**: its image storage is empty, 404 on every page.
+  - **tilkiscans.com**: chapters and images removed.
+  - **samurai.j5z.xyz**: redirects to a Facebook page, no successor.
+  - **mangafree.info**: redirects to eggplants.net, a different library.
+  - **mangacrazy.net**: its image host answers 429 with `Retry-After: 3600` after a few pages.
+  - **en-hijala.com**: "Website Closed".
+  - **rizzfables.com**: a farewell page.
+  - **shijiescans**: a Cloudflare firewall block, with no challenge to clear. **nocfsb**: a challenge that neither headless Chrome nor a visible window got past.
+  - **grimscans** redirects to itself. **infrafandub** and **inumanga** are parking pages. **s2read**, **thaimanga**, **manhuathai** and **hhentai** have no DNS. **reapertrans**, **mangalami** and **manga18free** don't answer.
 
 ## Per-grabber notes
 
+- **dandadanmangas.online** (Dec 2026, Alpine.js reader): `/` 301s to `/home`, and its rows link to the root, so the chapters come from `chapter-sitemap.xml` (`SitemapSeries`, shared with heavenly-delusion.com). The reader lists `totalPages` in its Alpine config, and `DandadanMangas` checks its page count against it. Chapter 241 is a two-page placeholder on the site (a thumbnail and a "Coming soon" banner), so it fails `verify-cbz`.
 - **`komiku.go`** (komiku.to, Indonesian, SvelteKit): matched by the page's public env (`PUBLIC_COMIC_PATH` with a `flat` `PUBLIC_CHAPTER_PATH`), so chapter links are one segment, `/{chapter-slug}`. The series page renders only the newest 60 chapters; the whole list is `/api/comics/{slug}/chapters`, whose `is_premium` sets `Locked`. The reader's images are checked against `page_count`.
+- **pornhwareader.com** (`pornhwareader.go`, English NSFW, Next.js): since Dec 2026 Cloudflare challenges its series, listing and reader pages (403, `cf-mitigated: challenge`), so it's a browser entry in the README and in `SMOKE_EXCLUDE`. `getChallengedPage` clears the challenge in a visible window through the series page, then plain HTTP reads everything, as Meowing does.
+- **lavascans.com** (Arabic, Dec 2026): a Cloudflare challenge on plain HTTP, which a visible window clears (headless didn't on the reader). It's a `browserSelectors` entry with `Plain`, so the reader is read over plain HTTP when no challenge shows; its images are `img.ts-main-image`, and the paid rows carry `i.fa-lock`.
 - **`globalcomix.go`**: a release with `page_keys` builds its image URLs from each page's key; one without still uses the page's order.
 - **lunatoons.net** (Meowing) and **amangaplanet.com.tr** (themesia), since Dec 2026: Cloudflare challenges them, a visible window clears it, and lunatoons' later requests go over plain HTTP. Both are in `SMOKE_EXCLUDE`, and amangaplanet's origin can answer 503 behind the check.
 - **manhuaplus.top**: the reader's `img` tags are at times `Loading.gif` placeholders and at times the pages, so the pages always come from `/ajax/image/list/chap/{id}`.

@@ -249,13 +249,9 @@ var plainHTMLSelectors = []SiteSelector{
 		Paginated: true,
 		Locked:    ".text-paid",
 	},
-	// rawkuma.net: raw (Japanese) manga, Kiru WordPress theme. The reader
-	// page's full page list is server-rendered as plain <img src="..."> tags
-	// inside a `[data-image-data]` section, so no browser is needed. Plain
-	// "h1" is ambiguous: an info-sidebar "Last Updates" label is also an <h1>
-	// earlier in the DOM, so the title selector must be scoped to the real
-	// series title. Chapter numbers come from the row's text ("Chapter
-	// 29.6"), never from the URL's postid.
+	// Kiru WordPress theme (v7.kiryuu.to, natsu.one): the reader's pages are
+	// plain <img> tags in [data-image-data]. A sidebar label is also an <h1>, so
+	// the title is scoped; the URL's last number is a post id, never the chapter's.
 	{
 		Title:        `h1[itemprop="name"]`,
 		Rows:         "#chapter-list [data-chapter-number]",
@@ -263,6 +259,16 @@ var plainHTMLSelectors = []SiteSelector{
 		ChapterTitle: "span",
 		Link:         "a",
 		Image:        "[data-image-data] img",
+	},
+	// rawkuma.net: raw (Japanese) manga on Nuxt, with its rows and the reader's
+	// pages rendered by the server.
+	{
+		Title:        "h1",
+		Rows:         ".chapterRowV11",
+		Chapter:      "a.chapterMainLink",
+		ChapterTitle: "a.chapterMainLink",
+		Link:         "a.chapterMainLink",
+		Image:        "img.readerPage",
 	},
 	// dynasty-scans.com: chapters are <a class="name"> rows inside a
 	// <dl class="chapter-list">; each volume is a <dt> header before its
@@ -628,6 +634,19 @@ var plainHTMLSelectors = []SiteSelector{
 		ChapterTitleStrip: `^\d+(\.\d+)?\.?\s*Bölüm( Manga Oku)?$`,
 		Image:             `img[alt*="sayfa"]`,
 	},
+	// mangawow.org (Turkish, rebuilt on a DaisyUI theme): the series page lists
+	// its chapters in ul.chapter-list, paged by ?chapters=N, and the reader's
+	// pages are img#page-N. It goes before manhwaonline.org, whose rows match here too.
+	{
+		Title:        "main h1",
+		Rows:         "ul.chapter-list li[data-idx] a[href]",
+		Chapter:      "span:first-child",
+		ChapterTitle: "span:first-child",
+		Image:        `img[id^="page-"][alt^="Sayfa "]`,
+		SeriesLink:   `a[aria-label][href^="/comics/"]`,
+		Paginated:    true,
+		PageParam:    "chapters",
+	},
 	// manhwaonline.org: English manhwa on a custom WordPress theme (not
 	// Madara's ajax chapters, so tcb can't serve it). The full list ships
 	// in one ul.chapter-list of plain links, and reader pages are plain
@@ -639,17 +658,7 @@ var plainHTMLSelectors = []SiteSelector{
 		ChapterTitle: ".chapter-name",
 		Image:        ".reading-content img",
 	},
-	// manhwa-online.com (Spanish): an Astro site, not manhwaonline.org above.
-	// Each chapter is a div.chapter-row-full whose link holds the number, and
-	// the reader's pages are img.reader-page in .reader-pages.
-	{
-		Title:        "h1.comic-title",
-		Rows:         "div.chapter-row-full a.chapter-link",
-		Chapter:      ".chapter-num",
-		ChapterTitle: ".chapter-num",
-		Image:        "img.reader-page",
-	},
-	// komikindo.ch: custom WordPress theme. The full list is #chapter_list
+	// s1.komikindo.ceo: custom WordPress theme. The full list is #chapter_list
 	// (the "Chapter Awal" box above it has different markup). Reader pages
 	// sit in #chimg-auh, apart from the blogger and .lol ad banners around it.
 	// The reader's #chapter_list is a short dropdown (≤5 recent chapters),
@@ -664,10 +673,8 @@ var plainHTMLSelectors = []SiteSelector{
 		SeriesLink:       `div.nextprev a[href*="/komik/"]`,
 		FollowSeriesLink: true,
 	},
-	// maid.my.id: Indonesian WordPress theme. The reader lazy-loads its pages
-	// from any host (imgbox.com, imgchest.com) through data-lazy-src (src is a
-	// placeholder), and the same pages come again as plain <img>s without that
-	// attribute, so only the lazy ones are taken. The reader's community banner
+	// maid.my.id: Indonesian WordPress theme. The reader's pages are plain <img>s
+	// from any host (imgbox.com, imgchest.com). The reader's community banner
 	// is hosted on the site itself and is left out by the host filter.
 	// The reader also renders a short chapter list (.series-chapterlist);
 	// #chapnav holds the link back to the full series page. Since Nov 2026
@@ -680,7 +687,7 @@ var plainHTMLSelectors = []SiteSelector{
 		Link:             "a",
 		Chapter:          "a",
 		ChapterTitle:     "a",
-		Image:            `.reader-area img[data-lazy-src]:not([data-lazy-src*="maid.my.id"])`,
+		Image:            `.reader-area img[src]:not([src*="maid.my.id"])`,
 		SeriesLink:       `#chapnav a[href*="/manga/"]`,
 		FollowSeriesLink: true,
 	},
@@ -717,15 +724,6 @@ var plainHTMLSelectors = []SiteSelector{
 		Rows:     `div[id^="chapter-card-"] > a[href*="/capitulo-"]`,
 		NumberRe: `/capitulo-(\d+(?:\.\d+)?)`,
 		Image:    "#reader-pages img",
-	},
-	// lavascans.com (Arabic, custom theme): paid rows carry a lock icon in
-	// span.ch-num
-	{
-		Title:   "h1",
-		Rows:    `a.ch-main-anchor[href*="-chapter-"]`,
-		Chapter: "span.ch-num",
-		Image:   "img.ts-image-minimal",
-		Locked:  "i.fa-lock",
 	},
 	// manhuaplus.org (English, Liliana theme): the list's #myUL is the theme's own,
 	// and the reader fetches its pages from an AJAX endpoint named by CHAPTER_ID
@@ -1005,7 +1003,7 @@ func (m *PlainHTML) resolveSeriesURL() bool {
 // testCandidateSeriesURL fetches and tests a candidate series URL against
 // the selectors. Returns true if a selector matches readable chapter rows.
 func (m *PlainHTML) testCandidateSeriesURL(candidateURL string) bool {
-	body, err := http.Get(http.RequestParams{
+	body, finalURL, err := http.GetFinal(http.RequestParams{
 		URL:          candidateURL,
 		DisableRetry: true, // identification probe: a 5xx means "not this site"
 	})
@@ -1038,6 +1036,7 @@ func (m *PlainHTML) testCandidateSeriesURL(candidateURL string) bool {
 			m.doc = doc
 			m.rows = rows
 			m.site = selector
+			m.servedURL = finalURL
 			return true
 		}
 	}
@@ -1759,7 +1758,13 @@ const maxListingPages = 100
 // one has no rows, answers 404, or the X-Pages count is reached. It returns
 // each page's rows.
 func (m PlainHTML) listingPages() (pages []*goquery.Selection, errs []error) {
-	base, err := url.Parse(m.URL)
+	// the page walk starts from the URL the series was served from: a moved
+	// series' old link redirects and drops its query, so PageParam would be lost
+	served := m.servedURL
+	if served == "" {
+		served = m.URL
+	}
+	base, err := url.Parse(served)
 	if err != nil {
 		return nil, []error{err}
 	}

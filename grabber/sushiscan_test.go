@@ -51,9 +51,9 @@ type sushiscanBrowser struct {
 func stubSushiscanBrowser(t *testing.T) *sushiscanBrowser {
 	t.Helper()
 	b := &sushiscanBrowser{}
-	origHTML, origScroll, origVisible := browserGetHTML, browserGetHTMLWithScroll, browserRequireVisible
+	origHTML, origVisible := browserGetHTML, browserRequireVisible
 	t.Cleanup(func() {
-		browserGetHTML, browserGetHTMLWithScroll, browserRequireVisible = origHTML, origScroll, origVisible
+		browserGetHTML, browserRequireVisible = origHTML, origVisible
 	})
 	browserGetHTML = func(rawURL, _ string, _ time.Duration) (string, error) {
 		b.calls = append(b.calls, "html "+rawURL)
@@ -64,10 +64,6 @@ func stubSushiscanBrowser(t *testing.T) *sushiscanBrowser {
 		// the rendered reader has its page image in #readerarea, which the plain fixture leaves empty
 		body := strings.Replace(sushiscanFixture(t, name), `<div id="readerarea"></div>`, `<div id="readerarea"><img src="https://c.sushiscan.net/p/1.webp"></div>`, 1)
 		return body, nil
-	}
-	browserGetHTMLWithScroll = func(rawURL, _ string, _ browser.Scroll, _ time.Duration) (string, error) {
-		b.calls = append(b.calls, "scroll "+rawURL)
-		return "", errors.New("sushiscan has no scrolling reader")
 	}
 	browserRequireVisible = func(host string) {
 		b.calls = append(b.calls, "visible "+host)
