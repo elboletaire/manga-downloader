@@ -2219,7 +2219,7 @@ grabber/manhwareads:
 grabber/monopolymanhua:
 	go run . https://monopolymanhua.com/manga/yo-solo-derribare-este-mundo-en-caos/ 3
 grabber/montetaiscanlator:
-	go run . https://montetaiscanlator.xyz/manga/o-recluso-supremo/ 51
+	go run . https://montetaiscanlator.xyz/obra/o-recluso-supremo/ 51
 grabber/namicomic:
 	go run . https://namicomic.jp/series/0122c59e09925 1
 grabber/nebulosascan:
