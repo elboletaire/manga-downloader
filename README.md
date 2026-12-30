@@ -917,7 +917,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [studio.booklista.co.jp](https://studio.booklista.co.jp) | Japanese (Comici), mostly NSFW | 2026-12-28 |
 | [submanhwa.com](https://submanhwa.com) | Spanish | 2026-12-28 |
 | [sunday-webry.com](https://www.sunday-webry.com) | Japanese, Sunday Webry (GigaViewer) | 2026-12-21 |
-| [sushiscan.net](https://sushiscan.net) \* |  | 2026-12-15 |
+| [sushiscan.net](https://sushiscan.net) \* | French | 2026-12-30 |
 | [sxfmanga.net](https://www.sxfmanga.net) | English, single series | 2026-12-15 |
 | [taiyo.moe](https://taiyo.moe) |  | ❌ failing since 2026-11-29 (checked 2026-12-24) |
 | [takecomic.jp](https://takecomic.jp) | Japanese, Take Comic (Comici) | 2026-12-28 |

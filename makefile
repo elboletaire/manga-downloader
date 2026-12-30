@@ -1502,8 +1502,13 @@ grabber/dragontea:
 grabber/kappabeast:
 	go run . --browser-visible https://kappabeast.com/series/tekkarian 2
 
+# plain HTTP: the series and readers answer a browser's navigation headers, and
+# the pages come from the ts_reader call. A visible browser window is only the
+# fallback, for when its cloudflare challenge comes back. The second run pastes
+# a chapter link, which finds its series over plain HTTP too.
 grabber/sushiscan:
-	go run . --browser-visible https://sushiscan.net/catalogue/mushoku-tensei/ 17
+	go run . https://sushiscan.net/catalogue/mushoku-tensei/ 17
+	go run . https://sushiscan.net/berserk-chapitre-383/
 
 # manganelo family (Manganelo grabber): the chapters list comes from the
 # /api/manga/{slug}/chapters JSON API — the series page DOM only renders the
@@ -2817,7 +2822,7 @@ SMOKE_EXCLUDE += ler999 lonertl mangaailand mangadelsiglotvmanga mangabats legio
 # Blogger answers GitHub's runners with 429s
 SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlators datgarscanlation heckscans animeallstar1 ngamenkomik05 shiyurasub solooscan re-yume xsanomanga shadowceviri yokaiteam
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
-SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics mangadot
+SMOKE_EXCLUDE += comix mkissa templetoons sushiscan mangafire toonz toonx coffeemanga kencomics mangadot
 # Cloudflare challenge, cleared in a visible window: the runners have no display
 SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)

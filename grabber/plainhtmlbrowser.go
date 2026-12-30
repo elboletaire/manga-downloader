@@ -169,18 +169,10 @@ var browserSelectors = []BrowserSiteSelector{
 		ImageWait:       `img[alt^="Page"]`,
 		SeriesPathDepth: 2,
 	},
-	// sushiscan.net (french): mangastream/themesia theme behind a
-	// cloudflare challenge, usually needs --browser-visible. All the reader
-	// pages come from the embedded ts_reader javascript call.
-	// Chapter URLs use the format /{slug}-volume-N/ (one path segment,
-	// different tree from series /catalogue/{slug}/), so SeriesPathDepth
-	// can't reconstruct the series URL; the reader's .allc div carries
-	// a direct link back to the series page instead.
-	//
-	// drakecomic.org (Drake Scans) used to share this entry too, but the
-	// site moved wholesale to a plain-HTTP Next.js RSC platform on
-	// drakecomic.net (see rsccomic.go) — #chapterlist et al no longer
-	// exist there.
+	// sushiscan.net (french): themesia theme behind a cloudflare challenge.
+	// Plain HTTP reads the series and readers (the pages come from the ts_reader
+	// call); the browser is the fallback. Chapter URLs (/{slug}-volume-N/) sit one
+	// segment deep, so SeriesLink finds their series.
 	{
 		SiteSelector: SiteSelector{
 			Title:        "h1.entry-title",
@@ -195,6 +187,7 @@ var browserSelectors = []BrowserSiteSelector{
 		ChaptersWait:    "#chapterlist li",
 		ImageWait:       "#readerarea img",
 		SeriesPathDepth: 2,
+		Plain:           &PlainReader{Pages: readerScriptPages("#readerarea img"), VisibleFallback: true},
 	},
 	// vermanhwa.com: Madara behind cloudflare, usually visible-only. The reader
 	// mixes banner images in with the pages' class, so id^="image-" keeps only the real pages.
@@ -518,9 +511,10 @@ func (m *PlainHTMLBrowser) Test() (bool, error) {
 	}
 
 	if m.selector.Plain != nil {
-		err := m.plainSeries(renderURL)
+		seriesURL, err := m.plainSeries(renderURL)
 		if err == nil {
-			m.URL = renderURL
+			m.URL = seriesURL
+			m.adoptListingOrigin()
 			return true, nil
 		}
 		if errors.Is(err, errNovel) {
@@ -666,26 +660,71 @@ func (m *PlainHTMLBrowser) plainGet(rawURL string, retry bool) (string, error) {
 	return string(html), err
 }
 
-// plainSeries reads the series page over plain HTTP, the way Test reads it in the browser
-func (m *PlainHTMLBrowser) plainSeries(renderURL string) error {
-	html, err := m.plainGet(renderURL, false)
+// plainSeries reads the series over plain HTTP, the way Test reads it in the
+// browser, and returns the series URL. A reader page has no chapter list, so
+// it follows its link back to the series.
+func (m *PlainHTMLBrowser) plainSeries(renderURL string) (string, error) {
+	doc, err := m.plainDoc(renderURL)
 	if err != nil {
-		return err
+		return "", err
 	}
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
-	if err != nil {
-		return err
+	seriesURL := renderURL
+	if doc.Find(m.site.Rows).Length() == 0 {
+		seriesURL = m.plainSeriesLink(doc, renderURL)
+		if seriesURL == "" {
+			return "", errors.New("no chapter list in the page")
+		}
+		if doc, err = m.plainDoc(seriesURL); err != nil {
+			return "", err
+		}
 	}
 	rows := doc.Find(m.site.Rows)
 	if rows.Length() == 0 {
-		return errors.New("no chapter list in the page")
+		return "", errors.New("no chapter list in the page")
 	}
 	if m.selector.Novel != "" && doc.Find(m.selector.Novel).Length() > 0 {
-		return errNovel
+		return "", errNovel
 	}
 	m.doc = doc
 	m.rows = rows
-	return nil
+	return seriesURL, nil
+}
+
+// plainDoc reads a page over plain HTTP into a document
+func (m *PlainHTMLBrowser) plainDoc(rawURL string) (*goquery.Document, error) {
+	html, err := m.plainGet(rawURL, false)
+	if err != nil {
+		return nil, err
+	}
+	return goquery.NewDocumentFromReader(strings.NewReader(html))
+}
+
+// plainSeriesLink returns the series URL a reader page links back to, or ""
+// when the page isn't a reader. Over plain HTTP the reader's pages sit in its
+// script, not its markup, so either its Image or its decoded pages mark one.
+func (m *PlainHTMLBrowser) plainSeriesLink(doc *goquery.Document, pageURL string) string {
+	if m.site.SeriesLink == "" {
+		return ""
+	}
+	reader := m.site.Image != "" && doc.Find(m.site.Image).Length() > 0
+	if !reader {
+		html, _ := doc.Html()
+		pages, err := m.plainReaderPages(pageURL, html)
+		reader = err == nil && len(pages) > 0
+	}
+	if !reader {
+		return ""
+	}
+	parsedURL, _ := url.Parse(pageURL)
+	href, ok := doc.Find(m.site.SeriesLink).First().Attr("href")
+	if !ok {
+		return ""
+	}
+	seriesURL := resolveURLRelative(href, parsedURL)
+	if seriesURL == pageURL {
+		return ""
+	}
+	return seriesURL
 }
 
 // plainChapter reads the reader page over plain HTTP and decodes its pages
@@ -694,18 +733,7 @@ func (m *PlainHTMLBrowser) plainChapter(f Filterable, pageURL string) (*Chapter,
 	if err != nil {
 		return nil, err
 	}
-	base, err := url.Parse(pageURL)
-	if err != nil {
-		return nil, err
-	}
-	get := func(ref string) (string, error) {
-		u, err := url.Parse(ref)
-		if err != nil {
-			return "", err
-		}
-		return http.GetText(http.RequestParams{URL: base.ResolveReference(u).String(), Referer: pageURL})
-	}
-	urls, err := m.selector.Plain.Pages(html, get)
+	urls, err := m.plainReaderPages(pageURL, html)
 	if err != nil {
 		return nil, err
 	}
@@ -718,6 +746,40 @@ func (m *PlainHTMLBrowser) plainChapter(f Filterable, pageURL string) (*Chapter,
 	}
 	applyPageAccept(chapter, m.selector.PageAccept)
 	return chapter, nil
+}
+
+// plainReaderPages returns the page URLs of a reader's HTML, through its
+// Plain reader; the reader's scripts are fetched relative to pageURL
+func (m *PlainHTMLBrowser) plainReaderPages(pageURL, html string) ([]string, error) {
+	base, err := url.Parse(pageURL)
+	if err != nil {
+		return nil, err
+	}
+	get := func(ref string) (string, error) {
+		u, err := url.Parse(ref)
+		if err != nil {
+			return "", err
+		}
+		return http.GetText(http.RequestParams{URL: base.ResolveReference(u).String(), Referer: pageURL})
+	}
+	return m.selector.Plain.Pages(html, get)
+}
+
+// readerScriptPages returns a PlainReader's Pages for readers that carry
+// their pages in the markup or a script (ts_reader and the like), as
+// getPlainHTMLImageURL reads them; image is the reader's page selector
+func readerScriptPages(image string) func(html string, get func(ref string) (string, error)) ([]string, error) {
+	return func(html string, _ func(ref string) (string, error)) ([]string, error) {
+		doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+		if err != nil {
+			return nil, err
+		}
+		urls := getPlainHTMLImageURL(image, doc)
+		if len(urls) == 0 {
+			return nil, errors.New("no pages in the reader")
+		}
+		return urls, nil
+	}
 }
 
 // fallBack moves a read that plain HTTP couldn't do to the browser. A visible
