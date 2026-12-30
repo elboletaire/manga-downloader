@@ -226,13 +226,13 @@ var browserSelectors = []BrowserSiteSelector{
 			Image:             `img[src*="/uploads/"]`,
 			ChapterTitleStrip: `^Chapter\s*[\d.]+\s*|\s*(?:[A-Z][a-z]{2} \d{1,2}, \d{4})?\s*(?:FREE|PREMIUM)\s*$`,
 			// the link's dash form names a decimal (chapter-77-5 is 77.5), which the text may not
-			NumberRe: `chapter-(\d+)-(\d+)$`,
+			NumberRe: `/chapter-(\d+)-(\d+)$`,
 			// a gold badge saying PREMIUM, in the nav and in the cards alike
 			Locked: `span.text-tt-gold-300:contains("PREMIUM")`,
 		},
 		Domains:         []string{"templecomic.com", "templetoons.com"},
 		ChaptersWait:    templecomicRows,
-		ImageWait:       `[data-testid="virtuoso-item-list"]`,
+		ImageWait:       `#tt-reader-bar`,
 		SeriesPathDepth: 2,
 		Plain:           &PlainReader{Pages: templecomicPages, VisibleFallback: true},
 		PageAccept:      "image/*,*/*;q=0.8",
