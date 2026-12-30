@@ -159,6 +159,11 @@ describe('ActivityPanel', () => {
       expect(render({ running: false, summary: { ...summary, cancelled: true }, jobs: [] })).not.toContain(report);
     });
 
+    it('leaves the report out while a failed load is shown, as its link would go with this run\'s log', () => {
+      const html = render({ running: false, summary: { ...summary, failures: [failure] }, loadError: 'unexpected status 403', jobs: [] });
+      expect(html).not.toContain(report);
+    });
+
     it('leaves the report out of a clean run', () => {
       expect(render({ running: false, summary, jobs: [] })).not.toContain(report);
     });

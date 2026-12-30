@@ -3635,6 +3635,16 @@ a.version:hover {
   color: var(--text-3);
 }
 
+/* About's status is empty until the press: out of the footer's layout, but still a live region */
+.report-note:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* after the press: the log is copied, said with a tick and words */
 .report-note.done,
 .empty-state p.report-note.done {

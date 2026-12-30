@@ -52,23 +52,22 @@ export function ReportProblem({ log, url, library = false, onReport, small = fal
   const press = () => {
     reportPress(log, url, library, copy, onReport).then(setNotice);
   };
-  const note =
-    notice === 'copied' ? t('common.report.copied') : notice === 'failed' ? t('common.report.copyFailed') : t('common.report.note');
   const done = notice !== '';
-  const tick = notice === 'copied' && <CheckIcon size={14} />;
+  // the status is mounted before the press, so a screen reader announces its text when it changes
+  const status = (
+    <p id={noteId} className={done ? 'report-note done' : 'report-note'} role="status">
+      {notice === 'copied' && <CheckIcon size={14} />}
+      {notice === 'copied' ? t('common.report.copied') : notice === 'failed' ? t('common.report.copyFailed') : about ? '' : t('common.report.note')}
+    </p>
+  );
 
   if (about) {
     return (
       <>
-        <button type="button" className="report-link" onClick={press}>
+        <button type="button" className="report-link" aria-describedby={noteId} onClick={press}>
           {t('settings.about.issues')}
         </button>
-        {done && (
-          <p className="report-note done" role="status">
-            {tick}
-            {note}
-          </p>
-        )}
+        {status}
       </>
     );
   }
@@ -83,10 +82,7 @@ export function ReportProblem({ log, url, library = false, onReport, small = fal
       >
         <ReportIcon size={small ? 14 : 16} /> {t('common.report.button')}
       </button>
-      <p id={noteId} className={done ? 'report-note done' : 'report-note'} role={done ? 'status' : undefined}>
-        {tick}
-        {note}
-      </p>
+      {status}
     </>
   );
 }

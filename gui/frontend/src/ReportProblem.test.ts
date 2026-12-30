@@ -61,9 +61,7 @@ describe('ReportProblem', () => {
     const html = render();
     expect(html).toMatch(/<button type="button" class="btn ghost report-btn" aria-describedby="[^"]+">/);
     expect(html).toContain('Report this problem');
-    expect(html).toContain('<p id="');
-    expect(html).toContain('class="report-note">Opens a public GitHub form');
-    expect(html).not.toContain('role="status"');
+    expect(html).toMatch(/<p id="[^"]+" class="report-note" role="status">Opens a public GitHub form/);
   });
 
   it('is smaller in a summary', () => {
@@ -72,8 +70,8 @@ describe('ReportProblem', () => {
 
   it('is a text button with no note before the press in About', () => {
     const html = render({ about: true });
-    expect(html).toContain('<button type="button" class="report-link">Report a problem</button>');
-    expect(html).not.toContain('report-note');
+    expect(html).toMatch(/<button type="button" class="report-link" aria-describedby="[^"]+">Report a problem<\/button>/);
+    expect(html).toMatch(/<p id="[^"]+" class="report-note" role="status"><\/p>/);
   });
 
   it('translates its button and note', () => {

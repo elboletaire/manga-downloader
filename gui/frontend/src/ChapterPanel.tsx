@@ -140,7 +140,7 @@ function FailedState({
   // the message scrolls in its own box, so the buttons stay on screen whatever its length
   return (
     <section className="panel chapters empty-state failed" aria-label={t('chapters.section')}>
-      <div className="failed-body" tabIndex={0} aria-labelledby={titleId}>
+      <div className="failed-body" role="region" tabIndex={0} aria-labelledby={titleId}>
         <div className="empty-icon danger">
           <AlertIcon size={26} />
         </div>

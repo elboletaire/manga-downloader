@@ -39,8 +39,8 @@ export function ActivityPanel({ state, onOpenFolder, files, share, books, log, o
   const place = isMobile(state)
     ? (dir: string) => savePlace(state.platform, state.options.outputDir, dir, t) ?? dir
     : undefined;
-  // a cancelled run without failures has nothing to report
-  const failed = summary !== null && (summary.failures.length > 0 || summary.error !== '');
+  // a cancelled run without failures has nothing to report, and a failed load since then would send its own link with this run's log
+  const failed = summary !== null && (summary.failures.length > 0 || summary.error !== '') && !state.loadError;
   const report = failed ? <ReportProblem log={log} url={state.url} onReport={onReport} small /> : undefined;
 
   if (state.jobs.length === 0 && summary === null) {

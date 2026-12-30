@@ -192,8 +192,8 @@ describe('privacyURL', () => {
 describe('SettingsDialog About', () => {
   it('offers the report as a button in the footer, not a link to the issues list', () => {
     const html = render('en', state());
-    expect(html).toContain('<button type="button" class="report-link">Report a problem</button>');
+    expect(html).toMatch(/<button type="button" class="report-link" aria-describedby="[^"]+">Report a problem<\/button>/);
     expect(html).not.toContain('/issues');
-    expect(html).not.toContain('report-note');
+    expect(html).not.toContain('Opens a public GitHub form');
   });
 });

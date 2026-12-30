@@ -310,7 +310,7 @@ describe('ChapterPanel of a failed load', () => {
 
   it('offers the report beside Try again, after it in the tab order', async () => {
     const html = await failed({ key: 'errors.loadChapters', text: 'unexpected status 403' });
-    expect(html).toContain('class="failed-body" tabindex="0"');
+    expect(html).toContain('class="failed-body" role="region" tabindex="0"');
     expect(html.indexOf('Try again')).toBeLessThan(html.indexOf('Report this problem'));
     expect(html.indexOf('class="failed-actions"')).toBeGreaterThan(html.indexOf('class="failed-body"'));
   });
