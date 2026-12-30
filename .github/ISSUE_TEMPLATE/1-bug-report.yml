@@ -110,26 +110,30 @@ body:
     validations:
       required: true
   - type: textarea
+    id: output
+    attributes:
+      label: Log or output
+      description: |
+        **This helps us more than a screenshot.** Please don't paste an image here.
+
+        - **App (phone or computer):** tap **Log** at the bottom, then **Copy**, and paste it here.
+        - **Command line:** paste everything the program printed.
+
+        Leave it empty only if the app doesn't open or there is no log.
+      render: text
+    validations:
+      required: false
+  - type: textarea
     id: happened
     attributes:
       label: What happened
       description: >-
         What did you expect, and what happened instead? If the download
         "worked" but the CBZ, CBR, EPUB or PDF files are empty, broken or
-        don't open, say so. Screenshots are welcome here.
+        don't open, say so. A screenshot can go here, along with the log
+        above.
     validations:
       required: true
-  - type: textarea
-    id: output
-    attributes:
-      label: Output or log
-      description: >-
-        Command line: paste the program's output or error. Desktop or mobile
-        app: open the log at the bottom, use its Copy button and paste it here.
-        Leave it empty only if there's nothing to paste.
-      render: text
-    validations:
-      required: false
   - type: textarea
     id: notes
     attributes:
