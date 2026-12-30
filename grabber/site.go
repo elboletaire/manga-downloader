@@ -305,6 +305,7 @@ func registeredSites(g *Grabber, plainHTML *PlainHTML) []Site {
 		// selectors can't claim a clone. They share one fetch of the page
 		NewTanstackComicByMarkup(g),
 		NewRSCComicByMarkup(g),
+		NewPalScans(g),
 		NewLuascansByMarkup(g),
 		NewManganeloByMarkup(g),
 		NewToivoLiteByMarkup(g),
