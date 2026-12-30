@@ -75,9 +75,9 @@ type manhuatopBrowser struct {
 func stubManhuatopBrowser(t *testing.T) *manhuatopBrowser {
 	t.Helper()
 	b := &manhuatopBrowser{}
-	origHTML, origScroll, origVisible := browserGetHTML, browserGetHTMLWithScroll, browserRequireVisible
+	origHTML, origVisible := browserGetHTML, browserRequireVisible
 	t.Cleanup(func() {
-		browserGetHTML, browserGetHTMLWithScroll, browserRequireVisible = origHTML, origScroll, origVisible
+		browserGetHTML, browserRequireVisible = origHTML, origVisible
 	})
 	browserGetHTML = func(rawURL, _ string, _ time.Duration) (string, error) {
 		b.calls = append(b.calls, "html "+rawURL)
@@ -87,10 +87,6 @@ func stubManhuatopBrowser(t *testing.T) *manhuatopBrowser {
 		}
 		body, err := os.ReadFile("testdata/linked/manhuatop/" + name)
 		return string(body), err
-	}
-	browserGetHTMLWithScroll = func(rawURL, _ string, _ browser.Scroll, _ time.Duration) (string, error) {
-		b.calls = append(b.calls, "scroll "+rawURL)
-		return "", errors.New("manhuatop has no scrolling reader")
 	}
 	browserRequireVisible = func(host string) {
 		b.calls = append(b.calls, "visible "+host)
