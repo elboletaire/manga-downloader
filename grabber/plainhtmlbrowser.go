@@ -97,6 +97,10 @@ var (
 // errNovel refuses a series whose Novel selector matches: its chapters are text
 var errNovel = errors.New("this is a novel, which manga-downloader can't download")
 
+// errEarlyAccess is a chapter the site sells before it's free: its reader has no
+// pages to read yet, so the browser fallback isn't tried
+var errEarlyAccess = errors.New("this chapter is early access, still locked on the site")
+
 // templecomicRows matches a series' chapter links: the "All chapters" nav when the
 // series has more than 20, else its chapter cards (which the nav's absence implies)
 const templecomicRows = `nav[aria-label="All chapters"] a, body:not(:has(nav[aria-label="All chapters"])) a[data-chapter-card]`
@@ -213,21 +217,22 @@ var browserSelectors = []BrowserSiteSelector{
 		SeriesQuery:     "tab=chapters",
 		Plain:           &PlainReader{Pages: manhuatopPages, VisibleFallback: true},
 	},
-	// templecomic.com (Temple Scan, formerly templetoons.com): plain HTTP with a
-	// browser's navigation headers, pages from its chapter-images API (templecomic.go);
-	// the browser fallback reads the same pages once its challenge is passed. A series
-	// lists all its chapters in an "All chapters" nav only past 20, else as cards
-	// ("Chapter N name date FREE"), whose strip keeps just the name. The page has
-	// three h1 titles, so og:title names it.
+	// templecomic.com (Temple Scan, formerly templetoons.com): pages from its API
+	// (templecomic.go), the browser reads the same once its challenge is passed.
+	// Early-access chapters are locked; the page's h1s are three, so og:title names it.
 	{
 		SiteSelector: SiteSelector{
 			Rows:              templecomicRows,
 			Image:             `img[src*="/uploads/"]`,
-			ChapterTitleStrip: `^Chapter\s*[\d.]+\s*|\s*[A-Z][a-z]{2} \d{1,2}, \d{4}\s*FREE$`,
+			ChapterTitleStrip: `^Chapter\s*[\d.]+\s*|\s*(?:[A-Z][a-z]{2} \d{1,2}, \d{4})?\s*(?:FREE|PREMIUM)\s*$`,
+			// the link's dash form names a decimal (chapter-77-5 is 77.5), which the text may not
+			NumberRe: `chapter-(\d+)-(\d+)$`,
+			// a gold badge saying PREMIUM, in the nav and in the cards alike
+			Locked: `span.text-tt-gold-300:contains("PREMIUM")`,
 		},
 		Domains:         []string{"templecomic.com", "templetoons.com"},
 		ChaptersWait:    templecomicRows,
-		ImageWait:       `img[src*="/uploads/"]`,
+		ImageWait:       `[data-testid="virtuoso-item-list"]`,
 		SeriesPathDepth: 2,
 		Plain:           &PlainReader{Pages: templecomicPages, VisibleFallback: true},
 		PageAccept:      "image/*,*/*;q=0.8",
@@ -556,6 +561,9 @@ func (m *PlainHTMLBrowser) FetchChapter(f Filterable) (*Chapter, error) {
 		chapter, err := m.plainChapter(f, chap.URL)
 		if err == nil {
 			return chapter, nil
+		}
+		if errors.Is(err, errEarlyAccess) {
+			return nil, err
 		}
 		plainErr = err
 		m.fallBack(err)

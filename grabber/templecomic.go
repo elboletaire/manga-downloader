@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"strings"
 )
 
 // templecomicTokenRe matches the token the reader's flight stream carries for its chapter
@@ -21,6 +22,10 @@ func templecomicPages(html string, get func(ref string) (string, error)) ([]stri
 	}
 	m := templecomicTokenRe.FindStringSubmatch(stream)
 	if m == nil {
+		// an early-access reader carries its unlock time instead of a token
+		if strings.Contains(stream, `"unlockAt"`) {
+			return nil, errEarlyAccess
+		}
 		return nil, errors.New("no chapter token in the reader's data")
 	}
 	body, err := get("/api/chapter-images?t=" + m[1])

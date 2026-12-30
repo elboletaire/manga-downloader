@@ -4,6 +4,7 @@ package grabber
 
 import (
 	"encoding/json"
+	"errors"
 	nethttp "net/http"
 	"os"
 	"strings"
@@ -42,6 +43,8 @@ func (f *templecomicFake) ServeHTTP(w nethttp.ResponseWriter, req *nethttp.Reque
 		f.page(w, req, "series.html")
 	case "/comic/a-wolf-has-appeared":
 		f.page(w, req, "series-cards.html")
+	case "/comic/a-wolf-has-appeared/chapter-5":
+		f.page(w, req, "chapter-early.html")
 	case "/comic/a-wolf-has-appeared/chapter-4", "/comic/bl-antidote/chapter-88":
 		if f.chapterChallenge {
 			w.Write(templecomicFixture("challenge.html"))
@@ -166,6 +169,13 @@ func TestTemplecomicPages(t *testing.T) {
 		}
 	})
 
+	t.Run("early access has no token to read", func(t *testing.T) {
+		_, err := templecomicPages(string(templecomicFixture("chapter-early.html")), nil)
+		if !errors.Is(err, errEarlyAccess) {
+			t.Errorf("templecomicPages() error = %v, want errEarlyAccess", err)
+		}
+	})
+
 	t.Run("no chapter token", func(t *testing.T) {
 		html := `<html><script>self.__next_f.push([1,"nothing here"])</script></html>`
 		_, err := templecomicPages(html, nil)
@@ -193,8 +203,13 @@ func TestTemplecomicPlainHTTP(t *testing.T) {
 		t.Errorf("FetchTitle() = %q, %v", title, err)
 	}
 	chapters, errs := m.FetchChapters()
-	if len(errs) > 0 || len(chapters) != 4 {
-		t.Fatalf("FetchChapters() = %d chapters, errs %v; want 4", len(chapters), errs)
+	if len(errs) > 0 || len(chapters) != 5 {
+		t.Fatalf("FetchChapters() = %d chapters, errs %v; want 5", len(chapters), errs)
+	}
+	for _, c := range chapters {
+		if locked := c.(*PlainHTMLChapter).Locked; locked != (c.GetNumber() == 99) {
+			t.Errorf("chapter %v locked = %v, want only chapter 99 locked", c.GetNumber(), locked)
+		}
 	}
 
 	var chap Filterable
@@ -323,10 +338,11 @@ func TestTemplecomicShortSeries(t *testing.T) {
 			t.Fatalf("Test() = %v, %v", ok, err)
 		}
 		chapters, errs := m.FetchChapters()
-		if len(errs) > 0 || len(chapters) != 4 {
-			t.Fatalf("FetchChapters() = %d chapters, errs %v; want 4", len(chapters), errs)
+		if len(errs) > 0 || len(chapters) != 6 {
+			t.Fatalf("FetchChapters() = %d chapters, errs %v; want 6", len(chapters), errs)
 		}
-		want := map[float64]string{45: "Special Side Story 15", 4: "", 3: "", 2: ""}
+		// the dash-form link names 77.5; the early-access card is locked, with no title
+		want := map[float64]string{45: "Special Side Story 15", 77.5: "Regular Hiatus Christmas Special", 5: "", 4: "", 3: "", 2: ""}
 		for _, c := range chapters {
 			title, ok := want[c.GetNumber()]
 			if !ok {
@@ -335,6 +351,9 @@ func TestTemplecomicShortSeries(t *testing.T) {
 			}
 			if got := c.(*PlainHTMLChapter).Title; got != title {
 				t.Errorf("chapter %v title = %q, want %q", c.GetNumber(), got, title)
+			}
+			if locked := c.(*PlainHTMLChapter).Locked; locked != (c.GetNumber() == 5) {
+				t.Errorf("chapter %v locked = %v, want only chapter 5 locked", c.GetNumber(), locked)
 			}
 		}
 	})
@@ -370,6 +389,23 @@ func TestTemplecomicShortSeries(t *testing.T) {
 		}
 		if len(chapter.Pages) != len(templecomicPageList(t)) {
 			t.Errorf("pages = %d, want %d", len(chapter.Pages), len(templecomicPageList(t)))
+		}
+	})
+
+	t.Run("early access is not tried in the browser", func(t *testing.T) {
+		templecomicSession(t, &templecomicFake{})
+		b := stubTemplecomicBrowser(t)
+
+		m := NewPlainHTMLBrowser(&Grabber{URL: seriesURL, link: seriesURL, Settings: &Settings{}})
+		if ok, err := m.Test(); err != nil || !ok {
+			t.Fatalf("Test() = %v, %v", ok, err)
+		}
+		_, err := m.FetchChapter(&PlainHTMLChapter{Chapter: Chapter{Number: 5}, URL: seriesURL + "/chapter-5"})
+		if !errors.Is(err, errEarlyAccess) {
+			t.Errorf("FetchChapter() error = %v, want errEarlyAccess", err)
+		}
+		if len(b.calls) != 0 {
+			t.Errorf("browser calls = %v, want none", b.calls)
 		}
 	})
 }
