@@ -1502,8 +1502,11 @@ grabber/dragontea:
 grabber/kappabeast:
 	go run . --browser-visible https://kappabeast.com/series/tekkarian 2
 
+# plain HTTP; a visible browser window is only the fallback, for when its
+# cloudflare challenge comes back. The second run is a chapter link.
 grabber/sushiscan:
-	go run . --browser-visible https://sushiscan.net/catalogue/mushoku-tensei/ 17
+	go run . https://sushiscan.net/catalogue/mushoku-tensei/ 17
+	go run . https://sushiscan.net/berserk-chapitre-383/
 
 # manganelo family (Manganelo grabber): the chapters list comes from the
 # /api/manga/{slug}/chapters JSON API — the series page DOM only renders the

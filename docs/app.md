@@ -497,7 +497,8 @@ side panel; a tablet turns with the screen. The chapter rows are big enough to t
   the series. Any open *Options*, *Settings* or *Log* sheet closes, and the phone
   shows the chapter list. A link that arrives while a series loads or a download
   runs waits in the URL box, and a link already loaded isn't loaded again.
-- **Sites that need a browser** aren't available: the app says so when you load one.
+- **Sites that need a browser** aren't available, except those the README marks
+  as working on phones too: the app says so when you load one.
 - **Convert to JPEG** starts with *AVIF* and *SVG* both off in the mobile app,
   since its AVIF decoder is too slow there. EPUB and PDF always convert AVIF pages, and PDF
   converts WebP too, whatever the switch says. If an AVIF chapter shows blank

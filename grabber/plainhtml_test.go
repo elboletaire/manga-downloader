@@ -231,6 +231,12 @@ func TestGetPlainHTMLImageURL(t *testing.T) {
 			want:     []string{"https://a.co/1.jpg", "https://a.co/2.jpg"},
 		},
 		{
+			name:     "ts_reader file names holding brackets",
+			selector: "#readerarea img",
+			html:     `<html><body><script>ts_reader.run({"sources":[{"source":"Server 1","images":["https:\/\/a.co\/[Team]01.webp","https:\/\/a.co\/02].webp"]}]});</script></body></html>`,
+			want:     []string{"https://a.co/[Team]01.webp", "https://a.co/02].webp"},
+		},
+		{
 			name:     "templetoons.com double-escaped RSC pages array",
 			selector: "img",
 			html:     `<html><body><script>self.__next_f.push([1,"...{\"pages\":[\"https://media.templetoons.com/1.jpg\",\"https://media.templetoons.com/2.jpg\"]}..."])</script></body></html>`,
@@ -2031,6 +2037,25 @@ func TestPageTitleZonatmo(t *testing.T) {
 		m := PlainHTML{doc: docFromHTML(t, html), site: zonatmoSelector(t)}
 		if got := m.pageTitle(); got != "One Piece" {
 			t.Errorf("%s: pageTitle() = %q, want %q", name, got, "One Piece")
+		}
+	}
+}
+
+func TestCanonicalOrigin(t *testing.T) {
+	const listed = "https://sushiscan.net/berserk-chapitre-383/"
+	cases := []struct{ page, row, want string }{
+		{"http://www.sushiscan.net/catalogue/x/", listed, "https://sushiscan.net/catalogue/x/"},
+		{"https://www.sushiscan.net/catalogue/x/", listed, "https://sushiscan.net/catalogue/x/"},
+		{"http://sushiscan.net/catalogue/x/?a=1", listed, "https://sushiscan.net/catalogue/x/?a=1"},
+		{"https://example.com/catalogue/x/", listed, "https://example.com/catalogue/x/"},
+		{"https://sushiscan.net/catalogue/x/", "http://www.sushiscan.net/a/", "https://sushiscan.net/catalogue/x/"},
+		{"https://sushiscan.net/catalogue/x/", "/berserk-chapitre-383/", "https://sushiscan.net/catalogue/x/"},
+		{"https://sushiscan.net/catalogue/x/", "", "https://sushiscan.net/catalogue/x/"},
+		{"0", "https:", "0"},
+	}
+	for _, c := range cases {
+		if got := canonicalOrigin(c.page, c.row); got != c.want {
+			t.Errorf("canonicalOrigin(%q, %q) = %q, want %q", c.page, c.row, got, c.want)
 		}
 	}
 }

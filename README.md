@@ -917,7 +917,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [studio.booklista.co.jp](https://studio.booklista.co.jp) | Japanese (Comici), mostly NSFW | 2026-12-28 |
 | [submanhwa.com](https://submanhwa.com) | Spanish | 2026-12-28 |
 | [sunday-webry.com](https://www.sunday-webry.com) | Japanese, Sunday Webry (GigaViewer) | 2026-12-21 |
-| [sushiscan.net](https://sushiscan.net) \* |  | 2026-12-15 |
+| [sushiscan.net](https://sushiscan.net) \* | French, works on phones too | 2026-12-30 |
 | [sxfmanga.net](https://www.sxfmanga.net) | English, single series | 2026-12-15 |
 | [taiyo.moe](https://taiyo.moe) |  | ❌ failing since 2026-11-29 (checked 2026-12-24) |
 | [takecomic.jp](https://takecomic.jp) | Japanese, Take Comic (Comici) | 2026-12-28 |
@@ -926,7 +926,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [tarotscans.com](https://www.tarotscans.com) | Turkish | 2026-12-28 |
 | [tcbonepiecechapters.com](https://tcbonepiecechapters.com) | TCB Scans, former tcbscans.com | 2026-12-28 |
 | [teamshadowi.org](https://www.teamshadowi.org) \* | former team-shadowi.com | 2026-12-15 |
-| [templecomic.com](https://templecomic.com) \* | Temple Scan, former templetoons.com | 2026-12-16 |
+| [templecomic.com](https://templecomic.com) \* | Temple Scan, former templetoons.com, works on phones too | 2026-12-16 |
 | [tenshimanga.com](https://tenshimanga.com) | Turkish | 2026-12-15 |
 | [thaimanga.net](https://www.thaimanga.net) | Thai | ❌ failing since 2026-12-15 (checked 2026-12-24) |
 | [the-apothecary-diaries.com](https://the-apothecary-diaries.com) | The Apothecary Diaries | 2026-12-21 |

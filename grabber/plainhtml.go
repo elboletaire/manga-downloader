@@ -972,6 +972,9 @@ func (m *PlainHTML) Test() (bool, error) {
 			readable = true
 		}
 	})
+	if readable {
+		m.adoptListingOrigin()
+	}
 
 	return readable, nil
 }
@@ -2014,6 +2017,26 @@ func stripSeriesTitle(title, series string) string {
 	return sanitizeTitle(strings.TrimLeft(string(t[len(s):]), " \t-–—:|·,"))
 }
 
+// adoptListingOrigin moves m.URL to the origin the listing links its chapters
+// on, which the pages' Referer is built from: some image hosts refuse a www.
+// or http one
+func (m *PlainHTML) adoptListingOrigin() {
+	m.URL = canonicalOrigin(m.URL, m.rowUploads(m.rows.First())[0].href)
+}
+
+// canonicalOrigin returns pageURL on the origin of rowHref, when that is an
+// https URL of the same host, a leading www. aside
+func canonicalOrigin(pageURL, rowHref string) string {
+	page, perr := url.Parse(pageURL)
+	row, rerr := url.Parse(rowHref)
+	if perr != nil || rerr != nil || row.Scheme != "https" || row.Host == "" ||
+		strings.TrimPrefix(page.Host, "www.") != strings.TrimPrefix(row.Host, "www.") {
+		return pageURL
+	}
+	page.Scheme, page.Host = row.Scheme, row.Host
+	return page.String()
+}
+
 // resolveURL turns a possibly-relative href into an absolute URL, resolved
 // against the series page URL (m.URL).
 func (m PlainHTML) resolveURL(href string) string {
@@ -2303,7 +2326,8 @@ func getPlainHTMLImageURL(selector string, doc *goquery.Document) []string {
 
 	// mangastream/themesia based readers (e.g. sushiscan) embed all the pages
 	// of the chapter in a ts_reader javascript call
-	re = regexp.MustCompile(`(?s)ts_reader\.run\(.*?"images":\s*\[(.*?)\]`)
+	// the array is matched string by string, as a file name can hold a "]"
+	re = regexp.MustCompile(`(?s)ts_reader\.run\(.*?"images":\s*\[((?:\s*"(?:[^"\\]|\\.)*"\s*,?)*)\s*\]`)
 	matches = re.FindStringSubmatch(html)
 	if len(matches) > 1 {
 		urls := regexp.MustCompile(`"([^"]+)"`).FindAllStringSubmatch(matches[1], -1)
