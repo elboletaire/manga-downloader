@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Fecha de entrada en vigor: 29 de diciembre de 2026
+Fecha de entrada en vigor: 30 de diciembre de 2026
 
 Esta política cubre las apps de manga downloader: la herramienta de línea de comandos (CLI),
 la app de escritorio para Windows, macOS y Linux, y las apps para iOS y Android. La web
@@ -12,6 +12,7 @@ mangadownloader.cat tiene su propia sección.
 - Las apps piden las páginas directamente a los sitios que cargas. El proyecto no se interpone.
 - Tus ajustes y tus descargas se quedan en tu dispositivo.
 - La app de escritorio, la CLI y, desde la versión 30.1.0, las apps móviles buscan nuevas versiones, y esas comprobaciones se cuentan para saber cuánta gente usa cada versión. Puedes desactivar la comprobación. Las apps móviles anteriores a la versión 30.1.0 nunca lo hacen.
+- El botón *Informar de este problema* de la app abre un formulario de GitHub en tu navegador, y solo cuando lo pulsas. Su sección dice qué recibe GitHub.
 - La web usa analíticas sin cookies. Su sección dice qué registra.
 
 ## Responsable
@@ -103,6 +104,31 @@ Las apps móviles nunca descargan ni instalan una actualización por su cuenta. 
 aviso enlaza al APK de la versión, que abres para instalarlo (Obtainium también puede hacerlo).
 En iPhone y iPad te dice que la actualices en AltStore o SideStore. Una copia instalada desde
 AltStore PAL solo recibe el aviso de una versión cuando AltStore PAL ya la tiene.
+
+## Informar de un problema
+
+Las apps de escritorio y móviles tienen un botón *Informar de este problema*, que aparece
+cuando una serie no carga o falla un capítulo, e *Informar de un problema* en Ajustes. Nada
+de lo que sigue ocurre si no pulsas uno de ellos.
+
+El botón abre en tu navegador el formulario de errores del proyecto en GitHub. El texto que
+rellena el formulario va en la dirección de la página: el enlace de la serie, la versión de
+la app con tu sistema operativo y la arquitectura de tu procesador, y líneas del registro de
+la app, que pueden nombrar las series que has cargado y las carpetas donde se guardaron tus
+archivos. Por eso GitHub recibe ese texto al abrirse la página, antes de que envíes nada,
+junto con tu dirección IP, según la
+[política de privacidad de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
+En ese texto tu carpeta personal aparece como `~`, y se omiten el usuario y la contraseña que
+pueda llevar el enlace.
+
+El botón también copia el registro entero al portapapeles, para pegarlo si el formulario se
+abre vacío. Esa copia es el registro tal cual, con la ruta real de tu carpeta personal. No
+sale de tu dispositivo si no la pegas.
+
+No se publica nada hasta que envías el formulario, para lo que hace falta una cuenta de
+GitHub. Una vez enviada, la incidencia es pública. La app en sí no envía nada al proyecto.
+
+La CLI no tiene este botón.
 
 ## Web
 

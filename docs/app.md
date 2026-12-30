@@ -1,7 +1,7 @@
 # Desktop app guide
 
-How to use the app, step by step, then the mobile app, and the settings and update
-check at the end. For installing it see the [README](../README.md#installing-the-desktop-app).
+How to use the app, step by step, then the mobile app, how to report a problem, and
+the settings and update check at the end. For installing it see the [README](../README.md#installing-the-desktop-app).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/01-start-dark.webp">
@@ -40,6 +40,9 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/02-loaded-dark.webp">
      <img alt="The Manga Downloader desktop app with a series loaded" src="../assets/screenshots/02-loaded-light.webp">
    </picture>
+
+   When a series doesn't load, the app says why, with *Try again* and
+   [*Report this problem*](#reporting-a-problem) under the message.
 
 2. **Pick chapters** in the list. Type a range such as `1-10,12`, or `1000-` for
    chapter 1000 and up, and press Enter (or the + in the box), Shift+click to
@@ -145,7 +148,8 @@ button, *Load* and *Settings*. (To open on the full window instead, turn off
 
    If a chapter fails, the summary names it and says why; the other chapters
    are still saved. That includes a chapter whose pages are all one repeated
-   image (a host's placeholder).
+   image (a host's placeholder). The summary then has a
+   [*Report this problem*](#reporting-a-problem) button too.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/11-failed-dark.webp">
@@ -580,6 +584,40 @@ downloaded them to, run `sha256sum -c --ignore-missing manga-downloader-mobile-<
 The APKs and the IPA also carry build provenance: `gh attestation verify <file> -R elboletaire/manga-downloader`
 (with the [GitHub CLI](https://cli.github.com)) shows that the release workflow of
 this repository built the file.
+
+## Reporting a problem
+
+*Report this problem* opens the project's bug report form with part of it already
+filled in. The button is in three places:
+
+- under the message of a series that doesn't load, after *Try again*. A site that
+  needs a desktop browser, loaded on a phone, gets no button: that's a known limit.
+- in the summary of a download, when a chapter failed or the download stopped with
+  an error.
+- at the end of *Settings*, as *Report a problem*, whatever the app is doing.
+
+Pressing it does two things:
+
+1. It copies the whole log to the clipboard.
+2. It opens the bug report form on GitHub in your browser, with three fields filled
+   in: the series' link, the app's version with your system, and the end of the log.
+
+Then pick the dropdowns, write the steps and what happened, and submit the form,
+which needs a GitHub account. Nothing is posted until you submit it, and the issue is
+public once you do.
+
+If the form opens empty, as it can in GitHub's own app on a phone, paste the log into
+the form's *Log or output* box: it's already on the clipboard. If the app couldn't
+copy it, the note under the button says so: open the *Log*, press *Copy* and paste.
+
+A short log goes into the form whole. Of a long one the form gets the warnings and
+errors first, then the newest lines, under a line saying that older lines were left
+out; the clipboard has them all. In the form your home folder is written as `~`, and
+a user name or password in the link is left out. The copy on the clipboard is the log
+as it is, so read it before you paste it. The [privacy policy](privacy.md#reporting-a-problem)
+says what GitHub receives, and when.
+
+The command line has no such button, as its output can be copied from the terminal.
 
 ## Settings and the update check
 
