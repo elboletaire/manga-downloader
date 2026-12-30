@@ -188,7 +188,12 @@ func TestHomeTilde(t *testing.T) {
 		{"one character home", "/ and /x", "/", "/ and /x"},
 		{"relative home", "a/b", "a", "a/b"},
 		{"empty home", "a/b", "", "a/b"},
-		{"inside another path", "/Volumes/Backup/Users/ana", "/Users/ana", "/Volumes/Backup/Users/ana"},
+		{"inside another path", "/Volumes/Backup/Users/ana/x", "/Users/ana", "/Volumes/Backup~/x"},
+		{"file URL", "file:///Users/ana/x", "/Users/ana", "file://~/x"},
+		{"list of paths", "[/Users/ana/a /Users/ana]", "/Users/ana", "[~/a ~]"},
+		{"after a line break", "a\n/Users/ana: denied", "/Users/ana", "a\n~: denied"},
+		{"end of a sentence", "can't open /Users/ana.", "/Users/ana", "can't open ~."},
+		{"non-ASCII sibling", "/Users/anaïs/x", "/Users/ana", "/Users/anaïs/x"},
 		{"after a parenthesis", "(/Users/ana/x)", "/Users/ana", "(~/x)"},
 		{"windows case and separators", "saved to c:/users/X/a", `C:\Users\x`, "saved to ~/a"},
 		{"escaped backslashes skipped", `C:\\Users\\x\\a`, `C:\Users\x`, `C:\\Users\\x\\a`},
@@ -256,13 +261,20 @@ func TestReportURLDenseEncodingStaysWithinTheLimit(t *testing.T) {
 }
 
 func TestReportURLCutsALongLinkToTheRoom(t *testing.T) {
-	link := reportURL(report{Link: "https://example.com/" + strings.Repeat("漫", 500), Version: "v1"}, reportLimitWindows)
+	link := reportURL(report{
+		Link:    "https://example.com/" + strings.Repeat("漫", 500),
+		Version: "v1",
+		Log:     []LogLine{{LogError, "chapter list failed"}},
+	}, reportLimitWindows)
 
 	if n := len(link); n > reportLimitWindows {
 		t.Fatalf("link is %d characters, want at most %d", n, reportLimitWindows)
 	}
-	if got := reportValues(t, link).Get("url"); !strings.HasSuffix(got, "…") || utf8.RuneCountInString(got) < 100 {
-		t.Errorf("url = %q, want the link cut to the room left", got)
+	if got := reportValues(t, link).Get("url"); !strings.HasSuffix(got, "…") || utf8.RuneCountInString(got) < 50 {
+		t.Errorf("url = %q, want the link cut to half the room", got)
+	}
+	if lines := reportOutput(t, link); lines[0] != "ERROR: chapter list failed" {
+		t.Errorf("output = %q, want the log kept beside a long link", lines)
 	}
 }
 

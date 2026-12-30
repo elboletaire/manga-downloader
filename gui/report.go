@@ -29,9 +29,6 @@ const (
 // driveHome matches a Windows home folder, which the tests run on any OS
 var driveHome = regexp.MustCompile(`^[A-Za-z]:[\\/]`)
 
-// reportWordEdge is what may come before a home folder in a log line
-const reportWordEdge = " \t\"'`:()="
-
 // report is what the bug form is prefilled with
 type report struct {
 	Link    string
@@ -49,7 +46,8 @@ func reportURL(r report, limit int) string {
 		return reportBare
 	}
 	link := cutRunes(reportLink(strings.ToValidUTF8(r.Link, "\uFFFD")), reportLinkRunes)
-	link = fitRunes(link, func(s string) bool { return len(reportQuery(s, version, "")) <= limit })
+	// half the room at most, so the log always has the rest
+	link = fitRunes(link, func(s string) bool { return len(reportQuery(s, version, "")) <= limit/2 })
 
 	lines := reportLines(r.Log, r.Home)
 	if whole := strings.Join(lines, "\n"); len(reportQuery(link, version, whole)) <= limit {
@@ -91,6 +89,7 @@ func reportURL(r report, limit int) string {
 				continue
 			}
 			if !passKept {
+				// keep stores the cut that fits
 				fitRunes(lines[i], func(s string) bool { return keep(i, s) })
 			}
 			break
@@ -153,9 +152,9 @@ func reportLines(log []LogLine, home string) []string {
 	return out
 }
 
-// homeTilde writes "~" for home where text holds it as a whole path that starts a
-// word, so /Volumes/Backup/Users/ana and /Users/anabel are left alone. A Windows
-// home matches whatever the case and the separators.
+// homeTilde writes "~" for home wherever text holds it, but not for a longer name
+// (/Users/anabel). Inside another path too, as the user's name must not show. A
+// Windows home matches whatever the case and the separators.
 func homeTilde(text, home string) string {
 	if utf8.RuneCountInString(home) <= 1 || !(strings.HasPrefix(home, "/") || driveHome.MatchString(home)) {
 		return text
@@ -175,18 +174,23 @@ func homeTilde(text, home string) string {
 		i := from + j
 		end := i + len(want)
 		b.WriteString(text[from:i])
-		startsWord := i == 0 || strings.IndexByte(reportWordEdge, folded[i-1]) >= 0
-		endsPath := end == len(folded) || folded[end] == '/' || folded[end] == '\\'
-		if startsWord && endsPath {
-			b.WriteString("~")
-		} else {
+		if end < len(folded) && pathNameByte(folded[end]) {
 			b.WriteString(text[i:end])
+		} else {
+			b.WriteString("~")
 		}
 		from = end
 	}
 	b.WriteString(text[from:])
 
 	return b.String()
+}
+
+// pathNameByte reports whether c continues a file name. A dot doesn't, as it can
+// end the sentence.
+func pathNameByte(c byte) bool {
+	return c >= utf8.RuneSelf || c == '-' || c == '_' ||
+		'0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
 }
 
 // foldPath lowercases ASCII and writes / as \, one byte for one byte, so offsets
