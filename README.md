@@ -454,7 +454,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [asacomi.jp](https://asacomi.jp) | Japanese (Comici), locked chapters skipped | 2026-12-28 |
 | [asialotuss.com](https://asialotuss.com) | Spanish | 2026-12-15 |
 | [asmori.my.id](https://asmori.my.id) | Indonesian | 2026-12-22 |
-| [asmotoon.com](https://asmotoon.com) \* | Asmodeus Scans | 2026-12-15 |
+| [asmotoon.com](https://asmotoon.com) | Asmodeus Scans | 2026-12-30 |
 | [asterscans.com](https://asterscans.com) | English | 2026-12-21 |
 | [asurascans.com](https://asurascans.com) | Asura Scans, former asuratoon.com | 2026-12-21 |
 | [athreascans.com](https://athreascans.com) | English | 2026-12-28 |
@@ -590,7 +590,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [heros-web.com](https://heros-web.com) | Japanese, Hero's Web (Comici) | 2026-12-28 |
 | [hhentai.fr](https://hhentai.fr) | French, mostly NSFW | ❌ failing since 2026-11-29 (checked 2026-12-24) |
 | [hirayareads.com](https://hirayareads.com) | English | 2026-12-28 |
-| [hivetoons.org](https://hivetoons.org) \* | HiveToons, VoidScans | 2026-12-15 |
+| [hivetoons.org](https://hivetoons.org) \* | HiveToons, VoidScans, works on phones too | 2026-12-30 |
 | [hni-scantrad.net](https://hni-scantrad.net) | HNI-scantrad, French and English | 2026-12-28 |
 | [hotcabaretscan.com](https://hotcabaretscan.com) | Portuguese | 2026-12-28 |
 | [houseofotakusv2.xyz](https://houseofotakusv2.xyz) | Spanish | ❌ failing since 2026-12-28 (checked 2026-12-28) |
@@ -767,7 +767,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [manhuaplus.org](https://manhuaplus.org) | English | 2026-12-28 |
 | [manhuaplus.top](https://manhuaplus.top) | English | 2026-12-28 |
 | [manhuathai.com](https://www.manhuathai.com) | Thai | ❌ failing since 2026-12-21 (checked 2026-12-24) |
-| [manhuatop.org](https://manhuatop.org) \* |  | 2026-12-15 |
+| [manhuatop.org](https://manhuatop.org) \* | works on phones too | 2026-12-30 |
 | [manhuaus.com](https://manhuaus.com) \* |  | 2026-10-15 |
 | [manhwa-online.com](https://manhwa-online.com) | Spanish | ❌ failing since 2026-11-30 (checked 2026-12-24) |
 | [manhwa18.cc](https://manhwa18.cc) | English, NSFW | 2026-12-21 |

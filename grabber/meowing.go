@@ -37,6 +37,9 @@ const meowingMarker = `id="series-offline-data"`
 // meowingDataRe captures the JSON block of a page
 var meowingDataRe = regexp.MustCompile(`(?s)<script id="series-offline-data"[^>]*>(.*?)</script>`)
 
+// meowingNovelPrefix starts the title of a novel, whose chapters are text with no pages
+const meowingNovelPrefix = "[ Novel ] "
+
 // meowingChapterPathRe matches a reader path, /{slug}-chapter-{n}
 var meowingChapterPathRe = regexp.MustCompile(`(?i)^/[^/]+-chapter-[^/]+$`)
 
@@ -182,6 +185,9 @@ func (m *Meowing) fetchSeries() error {
 	data, err := meowingDataOf(body)
 	if err != nil {
 		return fmt.Errorf("meowing series %s: %w", m.URL, err)
+	}
+	if strings.HasPrefix(data.SeriesTitle, meowingNovelPrefix) {
+		return errNovel
 	}
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(body))
 	if err != nil {

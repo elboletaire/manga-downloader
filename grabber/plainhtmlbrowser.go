@@ -23,7 +23,6 @@ func init() {
 	browser.RequireVisible("toongod.org")
 	browser.RequireVisible("manhuaus.com")
 	browser.RequireVisible("setsuscans.com")
-	browser.RequireVisible("asmotoon.com")
 	browser.RequireVisible("ravenscans.org")
 	browser.RequireVisible("vermanhwa.com")
 	browser.RequireVisible("gaiatoon.com")
@@ -204,8 +203,8 @@ var browserSelectors = []BrowserSiteSelector{
 		ImageWait:       `div.reading-content img[id^="image-"]`,
 		SeriesPathDepth: 2,
 	},
-	// manhuatop.org: Next.js. The chapter list is a tab, so the series page
-	// renders with ?tab=chapters, and the rest of the list is ?chapter_page=N.
+	// manhuatop.org: Next.js, its chapter list a tab (?tab=chapters) with the rest
+	// on ?chapter_page=N. Plain HTTP reads it and the reader; the browser is the fallback.
 	{
 		SiteSelector: SiteSelector{
 			Title:        "h1",
@@ -216,30 +215,14 @@ var browserSelectors = []BrowserSiteSelector{
 			Image:        "figure.reader-image img",
 			Paginated:    true,
 			PageParam:    "chapter_page",
+			Total:        `Showing \d+ of (\d+) chapters`,
 		},
 		Domains:         []string{"manhuatop.org"},
 		ChaptersWait:    "article.chapter-item",
 		ImageWait:       "figure.reader-image img",
 		SeriesPathDepth: 2,
 		SeriesQuery:     "tab=chapters",
-	},
-	// asmotoon.com (Asmodeus Scans): Cloudflare needs a visible window. Series
-	// and chapters are both one path segment, so a chapter URL finds its series
-	// through SeriesLink; novels share the site and Novel refuses them.
-	{
-		SiteSelector: SiteSelector{
-			Title:        "h1",
-			Rows:         "a.chapter-row",
-			Chapter:      ".ch-title-full",
-			ChapterTitle: ".ch-title-full",
-			Image:        "#strip-reader img.reader-page",
-			SeriesLink:   `a[title="Back to series"]`,
-			Locked:       "[data-lock-chip]",
-		},
-		Domains:      []string{"asmotoon.com"},
-		ChaptersWait: "a.chapter-row",
-		ImageWait:    "#strip-reader",
-		Novel:        `span.text-violet-400:contains("NOVEL")`,
+		Plain:           &PlainReader{Pages: manhuatopPages, VisibleFallback: true},
 	},
 	// templecomic.com (Temple Scan, formerly templetoons.com): plain HTTP with a
 	// browser's navigation headers, pages decoded from the flight payload
@@ -484,6 +467,7 @@ func (m *PlainHTMLBrowser) Test() (bool, error) {
 	m.selector = selector
 	m.site = selector.SiteSelector
 	browser.SetSettle(m.selector.Settle)
+	var plainErr error
 
 	// Prefer path reconstruction: when the URL has more segments than the
 	// series depth, trim the extras to get the series URL without rendering.
@@ -519,6 +503,7 @@ func (m *PlainHTMLBrowser) Test() (bool, error) {
 		if errors.Is(err, errNovel) {
 			return false, err
 		}
+		plainErr = err
 		m.fallBack(err)
 	}
 
@@ -526,7 +511,7 @@ func (m *PlainHTMLBrowser) Test() (bool, error) {
 	// automatically reopens a visible window and retries — no flag needed.
 	html, err := browserGetHTML(renderURL, waitSel, 0)
 	if err != nil {
-		return false, err
+		return false, plainFailed(err, plainErr)
 	}
 
 	m.doc, err = goquery.NewDocumentFromReader(strings.NewReader(html))
@@ -583,11 +568,13 @@ func (m *PlainHTMLBrowser) Test() (bool, error) {
 func (m *PlainHTMLBrowser) FetchChapter(f Filterable) (*Chapter, error) {
 	chap := f.(*PlainHTMLChapter)
 
+	var plainErr error
 	if m.selector.Plain != nil {
 		chapter, err := m.plainChapter(f, chap.URL)
 		if err == nil {
 			return chapter, nil
 		}
+		plainErr = err
 		m.fallBack(err)
 	}
 
@@ -599,7 +586,7 @@ func (m *PlainHTMLBrowser) FetchChapter(f Filterable) (*Chapter, error) {
 		html, err = browserGetHTML(chap.URL, m.selector.ImageWait, 0)
 	}
 	if err != nil {
-		return nil, err
+		return nil, plainFailed(err, plainErr)
 	}
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
 	if err != nil {
@@ -779,6 +766,15 @@ func readerScriptPages(image string) func(html string, get func(ref string) (str
 		}
 		return urls, nil
 	}
+}
+
+// plainFailed keeps the plain HTTP reason next to the browser's error, so the
+// error still matches browser.ErrMobileNoBrowser and says why a browser was needed
+func plainFailed(err, plainErr error) error {
+	if plainErr == nil {
+		return err
+	}
+	return fmt.Errorf("%w (plain HTTP: %w)", err, plainErr)
 }
 
 // fallBack moves a read that plain HTTP couldn't do to the browser. A visible

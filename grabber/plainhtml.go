@@ -852,6 +852,10 @@ type SiteSelector struct {
 	// chapter list's pages, for a series page that renders only its first page
 	// of rows. Whenever the X-Pages header is sent, the walk stops at its count.
 	ChaptersPath string
+	// Total is a regexp whose first capture is the chapter count the first page
+	// states. A walk that reads fewer rows fails, so a short list is never returned;
+	// without a match the walk is not checked.
+	Total string
 	// LockedIsland is for Astro sites that state the lock only in the series
 	// page's island props: it reports whether a chapter object there (one with
 	// a "number" and a "slug") is paid; rows with that number become Locked.
@@ -1632,7 +1636,10 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 		lists = append(lists, more...)
 		errs = append(errs, listErrs...)
 	}
+	// the rows walked count before any is dropped, so a healthy list never fails
+	walked := 0
 	for _, rows := range lists {
+		walked += rows.Length()
 		rows.Each(func(i int, s *goquery.Selection) {
 			// an empty Chapter/ChapterTitle selector means the row itself carries
 			// the text (i.e. mangapill, where each chapter row is a plain <a>
@@ -1724,8 +1731,24 @@ func (m *PlainHTML) FetchChapters() (chapters Filterables, errs []error) {
 			}
 		})
 	}
+	if total, ok := m.listedTotal(); ok && walked < total {
+		errs = append(errs, fmt.Errorf("%s lists %d chapters, but only %d were read", m.URL, total, walked))
+	}
 
 	return
+}
+
+// listedTotal returns the chapter count the first page states, if its Total selector matches
+func (m PlainHTML) listedTotal() (int, bool) {
+	if m.site.Total == "" || m.doc == nil {
+		return 0, false
+	}
+	match := regexp.MustCompile(m.site.Total).FindStringSubmatch(m.doc.Text())
+	if len(match) < 2 {
+		return 0, false
+	}
+	total, err := strconv.Atoi(match[1])
+	return total, err == nil
 }
 
 // maxListingPages caps the page walk of a Paginated chapter list
@@ -2518,10 +2541,8 @@ func getPlainHTMLImageURL(selector string, doc *goquery.Document) []string {
 
 	imgs := []string{}
 	pimages.Each(func(i int, s *goquery.Selection) {
-		// asmotoon.com: pages lazy-load via vanilla-lazyload, so src stays a
-		// shared placeholder until the browser scrolls the image into view.
-		// The real per-page identifier is always present in the uid
-		// attribute, so prefer reconstructing the CDN URL from it.
+		// lazy-loaded pages keep a shared placeholder src; the uid attribute
+		// holds the identifier, so the CDN URL is rebuilt from it
 		if uid := s.AttrOr("uid", ""); uid != "" {
 			imgs = append(imgs, "https://cdn.meowing.org/uploads/"+uid)
 			return

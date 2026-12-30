@@ -474,6 +474,7 @@ grabber: \
 	grabber/arlas \
 	grabber/arthurscan \
 	grabber/asacomi \
+	grabber/asmotoon \
 	grabber/atsumaru \
 	grabber/aurorascans \
 	grabber/azorafly \
@@ -1278,11 +1279,9 @@ grabber/drakecomic:
 # the old domain still 301s here and the grabber remaps old URLs in code
 grabber/kaynscan:
 	go run . https://kaynscans.com/series/comic/heavenly-demon-cultivation-simulation 191
-# hivetoons only server-renders the ~20 newest chapter anchors ("Load more"
-# does the rest client-side), so the grabber reads the full list out of the
-# page's TanStack (seroval) data; use a chapter well behind that window so the
-# smoke run proves the embedded list is what's being read
-# opens a visible browser to pass Cloudflare, then reads over plain HTTP
+# hivetoons server-renders only its newest ~20 chapters, so the list is read from
+# the page's TanStack data, and a chapter well behind them proves it. A visible
+# browser opens only on a Cloudflare challenge.
 grabber/hivetoons:
 	go run . https://hivetoons.org/series/eleceed 200
 
@@ -1421,7 +1420,6 @@ grabber/comik:
 # (cloudflare). Run them one by one and solve the challenge if prompted.
 grabber/browser: \
 	grabber/arcurafansub \
-	grabber/asmotoon \
 	grabber/celestialmoonscan \
 	grabber/dragontea \
 	grabber/gaiatoon \
@@ -1493,8 +1491,11 @@ grabber/vermanhwa:
 grabber/toongod:
 	go run . --browser-visible https://www.toongod.org/webtoon/solo-leveling/ 200
 
+# plain HTTP through Meowing: the chapter list is a fragment, and a pasted chapter
+# link finds its series from the reader's data. Paid chapters are locked in the list.
 grabber/asmotoon:
-	go run . --browser-visible https://asmotoon.com/tadaima-taikichuu-nitsuki 1-2
+	go run . https://asmotoon.com/tadaima-taikichuu-nitsuki 1-2
+	go run . https://asmotoon.com/tadaima-taikichuu-nitsuki-chapter-1
 
 grabber/dragontea:
 	go run . --browser-visible https://dragontea.ink/novel/it-all-starts-with-trillions-of-nether-currency/ 290
@@ -1527,8 +1528,12 @@ grabber/manhuaus:
 grabber/manhwaread:
 	go run . https://manhwaread.com/manhwa/on-a-leash/ 1
 
+# plain HTTP reads the paged chapter list and the server-rendered reader; a visible
+# browser window is only the fallback, for when its challenge comes back. The
+# second run pastes a chapter link, which finds its series over plain HTTP too.
 grabber/manhuatop:
-	go run . --browser-visible https://manhuatop.org/manhua/infinite-evolution-starting-from-zero/ 1-2
+	go run . https://manhuatop.org/manhua/infinite-evolution-starting-from-zero/ 1-2
+	go run . https://manhuatop.org/manhua/infinite-evolution-starting-from-zero/chapter-154/
 grabber/setsuscans:
 	go run . --browser-visible https://setsuscans.com/manga/a-story-about-accidentally-finding-out-a-girls-secret-at-school/ 13
 

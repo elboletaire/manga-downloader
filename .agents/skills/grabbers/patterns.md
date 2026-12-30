@@ -4,7 +4,7 @@ Most "the images aren't in the HTML" walls are plain data in disguise. Already i
 
 - **`ts_reader.run(...)` blob** — every mangastream/themesia site, handled generically.
 - **FoOlSlide `var pages = [...]`** — only the current page renders, but all URLs sit in that array (deathtollscans, furyosociety).
-- **`${uid}` template literal** — `<img>` has a placeholder `src` plus a `uid`; the CDN prefix is regexed out of the page's own script rather than hardcoded, so it survives a CDN change (writerscans, mistscans, asmotoon).
+- **`${uid}` template literal** — `<img>` has a placeholder `src` plus a `uid`; the CDN prefix is regexed out of the page's own script rather than hardcoded, so it survives a CDN change (writerscans, mistscans).
 - **Named JS array with an unstable variable name** — find the name from the assignment call, then pull the literal by name (mangakatana).
 - **Alpine `x-data="immersiveReader({pages, baseLink})"`** — goquery decodes the escaped JSON via `.Attr()` (ritharscans). The live form is now `pages: JSON.parse('[...]')` with absolute CDN paths and a JS-escaped `baseLink`, decoded by `unescapeJSString` (`plainhtml.go`); the older literal relative-path form is still handled.
 - **P.A.C.K.E.R.-packed JS** — a documented base-N token substitution, not a cipher; unpacks in pure Go with no JS engine (`unpackPackerJS` in `fanfox.go`). Don't reach for a browser just because a response starts with `eval(function(p,a,c,k,e,d)`.
