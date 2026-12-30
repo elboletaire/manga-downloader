@@ -196,7 +196,7 @@ func TestHomeTilde(t *testing.T) {
 		{"non-ASCII sibling", "/Users/anaïs/x", "/Users/ana", "/Users/anaïs/x"},
 		{"after a parenthesis", "(/Users/ana/x)", "/Users/ana", "(~/x)"},
 		{"windows case and separators", "saved to c:/users/X/a", `C:\Users\x`, "saved to ~/a"},
-		{"escaped backslashes skipped", `C:\\Users\\x\\a`, `C:\Users\x`, `C:\\Users\\x\\a`},
+		{"escaped backslashes too", `C:\\Users\\x\\a`, `C:\Users\x`, `~\\a`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

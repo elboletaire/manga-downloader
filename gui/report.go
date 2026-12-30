@@ -154,11 +154,22 @@ func reportLines(log []LogLine, home string) []string {
 
 // homeTilde writes "~" for home wherever text holds it, but not for a longer name
 // (/Users/anabel). Inside another path too, as the user's name must not show. A
-// Windows home matches whatever the case and the separators.
+// Windows home matches whatever the case and the separators, and with each \
+// doubled too, as a Go %q string writes it.
 func homeTilde(text, home string) string {
 	if utf8.RuneCountInString(home) <= 1 || !(strings.HasPrefix(home, "/") || driveHome.MatchString(home)) {
 		return text
 	}
+	text = tildeFor(text, home)
+	if driveHome.MatchString(home) {
+		text = tildeFor(text, strings.ReplaceAll(home, `\`, `\\`))
+	}
+
+	return text
+}
+
+// tildeFor is homeTilde for one spelling of home
+func tildeFor(text, home string) string {
 	folded, want := text, home
 	if driveHome.MatchString(home) {
 		folded, want = foldPath(text), foldPath(home)
@@ -235,10 +246,11 @@ func fitRunes(s string, ok func(string) bool) string {
 }
 
 // ReportProblem opens the bug form prefilled with the link, the version and the
-// log's end. An empty link is the Series view's URL; library picks the library
-// update's log. Nothing is posted until the person submits the form.
+// log's end. An empty link is the Series view's URL, unless library picks the
+// library update's log, which has no link. Nothing is posted until the person
+// submits the form.
 func (a *App) ReportProblem(link string, library bool) error {
-	if link == "" {
+	if link == "" && !library {
 		link = a.ctrl.URL()
 	}
 	log := a.ctrl.Log()

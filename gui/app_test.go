@@ -732,6 +732,25 @@ func TestReportProblemOpensOneBugFormLink(t *testing.T) {
 	}
 }
 
+func TestReportProblemLeavesTheLinkOutForTheLibraryLog(t *testing.T) {
+	a, sink := loadedApp(t, 1)
+	a.ctrl.libRun = &libraryRun{log: []LogLine{{LogError, "from the update"}}}
+
+	if err := a.ReportProblem("", true); err != nil {
+		t.Fatalf("ReportProblem = %v, want nil", err)
+	}
+	if len(sink.opened) != 1 {
+		t.Fatalf("opened %d links, want 1: %q", len(sink.opened), sink.opened)
+	}
+	values := reportValues(t, sink.opened[0])
+	if got := values.Has("url"); got {
+		t.Errorf("url = %q, want none: the library's log has no link", values.Get("url"))
+	}
+	if got := values.Get("output"); got != "ERROR: from the update" {
+		t.Errorf("output = %q, want the library log", got)
+	}
+}
+
 func TestReportProblemUsesTheLibraryLogWhenAsked(t *testing.T) {
 	a, sink, _ := newTestApp(t, 1)
 	a.ctrl.addLog(LogWarn, "series log")
