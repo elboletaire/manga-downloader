@@ -169,10 +169,9 @@ var browserSelectors = []BrowserSiteSelector{
 		ImageWait:       `img[alt^="Page"]`,
 		SeriesPathDepth: 2,
 	},
-	// sushiscan.net (french): themesia theme behind a cloudflare challenge.
-	// Plain HTTP reads the series and readers (the pages come from the ts_reader
-	// call); the browser is the fallback. Chapter URLs (/{slug}-volume-N/) sit one
-	// segment deep, so SeriesLink finds their series.
+	// sushiscan.net (french): themesia theme read over plain HTTP; the browser
+	// is the fallback for its cloudflare challenge. Chapter URLs
+	// (/{slug}-volume-N/) don't hold the series path, so SeriesLink finds it.
 	{
 		SiteSelector: SiteSelector{
 			Title:        "h1.entry-title",

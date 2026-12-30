@@ -203,6 +203,16 @@ func TestSushiscanFallsBackToBrowser(t *testing.T) {
 		}
 	})
 
+	t.Run("on a phone", func(t *testing.T) {
+		stubSushiscanBrowser(t)
+		browserGetHTML = func(string, string, time.Duration) (string, error) { return "", browser.ErrMobileNoBrowser }
+		mhttp.SetRoundTripper(sushiscanRT{})
+		t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
+		if _, errs := NewSite(series, &Settings{}); !errors.Is(errors.Join(errs...), browser.ErrMobileNoBrowser) {
+			t.Errorf("NewSite() errors = %v, want ErrMobileNoBrowser", errs)
+		}
+	})
+
 	t.Run("reader without pages falls back", func(t *testing.T) {
 		b := stubSushiscanBrowser(t)
 		m := sushiscanSite(t, series, sushiscanRT{series: "series.html", chapter: "reader-empty.html"})
