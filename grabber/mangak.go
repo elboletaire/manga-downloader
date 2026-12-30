@@ -145,19 +145,19 @@ func (m Mangak) FetchChapter(f Filterable) (*Chapter, error) {
 		return nil, errors.New("no chapter data found in the chapter page")
 	}
 
-	images := data.Props.PageProps.InitialChapter.Images
+	pages := data.Props.PageProps.InitialChapter.Pages
 	chapter := &Chapter{
 		Title:      f.GetTitle(),
 		Number:     f.GetNumber(),
-		PagesCount: int64(len(images)),
+		PagesCount: int64(len(pages)),
 		Language:   "en",
 		ID:         chapterURLID(mchap.URL),
 	}
 
-	for i, img := range images {
+	for i, page := range pages {
 		chapter.Pages = append(chapter.Pages, Page{
 			Number: int64(i + 1),
-			URL:    img,
+			URL:    page.URL,
 		})
 	}
 
@@ -331,7 +331,9 @@ type mangakNextData struct {
 			} `json:"siteConfig"`
 			InitialManga   *mangakManga `json:"initialManga"`
 			InitialChapter *struct {
-				Images []string `json:"images"`
+				Pages []struct {
+					URL string `json:"url"`
+				} `json:"pages"`
 			} `json:"initialChapter"`
 		} `json:"pageProps"`
 	} `json:"props"`

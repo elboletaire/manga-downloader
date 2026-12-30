@@ -83,6 +83,27 @@ func TestMangakNextDataSeriesPage(t *testing.T) {
 	}
 }
 
+// TestMangakNextDataChapterPages reads a reader page's pages: the chapter's
+// __NEXT_DATA__ lists each page as an object with its url and size
+func TestMangakNextDataChapterPages(t *testing.T) {
+	raw := `{"props":{"pageProps":{"initialChapter":{"id":"1","number":"1",` +
+		`"pages":[{"url":"https://rx.qvzrc.org/r/p/99c116b6/7f384ae4/8c2764491631.webp","width":800,"height":1451},` +
+		`{"url":"https://rx.qvzrd.org/r/p/99c116b6/7f384ae4/8311cf3370c7.webp","width":800,"height":1451}]}}}}`
+
+	data := &mangakNextData{}
+	if err := json.Unmarshal([]byte(raw), data); err != nil {
+		t.Fatalf("unmarshal error = %v", err)
+	}
+
+	chapter := data.Props.PageProps.InitialChapter
+	if chapter == nil || len(chapter.Pages) != 2 {
+		t.Fatalf("initialChapter pages = %+v, want 2", chapter)
+	}
+	if u := chapter.Pages[1].URL; u != "https://rx.qvzrd.org/r/p/99c116b6/7f384ae4/8311cf3370c7.webp" {
+		t.Errorf("second page URL = %q, unexpected", u)
+	}
+}
+
 func TestMangakMissingChapters(t *testing.T) {
 	cases := []struct {
 		name  string
