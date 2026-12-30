@@ -8,24 +8,33 @@ import (
 )
 
 // bundleRange compacts the selected chapters into the range text a bundle is
-// named after ("1-3,5,7.5"). numbers are the listed chapter numbers, sorted,
-// and selected flags each of them. A run is a stretch of consecutive listed
-// chapters that are all selected, so a chapter the list doesn't select breaks
-// the run even when the numbers on either side of it are selected.
+// named after ("1-3,5,7.5"). numbers are the listed releases' numbers, sorted.
+// A listed number with no release selected breaks a run; one not listed doesn't.
 func bundleRange(numbers []float64, selected []bool) string {
 	var parts []string
+	var begin, end float64
+	open := false
+	flush := func() {
+		if open {
+			parts = append(parts, formatRun(begin, end))
+			open = false
+		}
+	}
 	for i := 0; i < len(numbers); {
-		if !selected[i] {
-			i++
+		n, in := numbers[i], false
+		for ; i < len(numbers) && numbers[i] == n; i++ {
+			in = in || selected[i]
+		}
+		if !in {
+			flush()
 			continue
 		}
-		j := i
-		for j+1 < len(numbers) && selected[j+1] {
-			j++
+		if !open {
+			begin, open = n, true
 		}
-		parts = append(parts, formatRun(numbers[i], numbers[j]))
-		i = j + 1
+		end = n
 	}
+	flush()
 
 	return strings.Join(parts, ",")
 }

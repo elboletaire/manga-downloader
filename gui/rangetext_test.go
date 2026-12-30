@@ -19,6 +19,8 @@ func TestBundleRange(t *testing.T) {
 		{"unlisted numbers do not break runs", []float64{1, 2, 4, 5}, []bool{true, true, true, true}, "1-5"},
 		{"fractional", []float64{5, 6, 7, 7.5, 8}, []bool{true, false, true, true, false}, "5,7-7.5"},
 		{"duplicates in a run", []float64{3, 3, 4}, []bool{true, true, true}, "3-4"},
+		{"one release of a number", []float64{1, 2, 2, 3, 3, 4}, []bool{true, true, false, false, true, true}, "1-4"},
+		{"no release of a number", []float64{1, 2, 2, 3}, []bool{true, false, false, true}, "1,3"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
