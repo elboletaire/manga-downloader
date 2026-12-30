@@ -35,7 +35,7 @@ function render(pref: LangPref, s: State, systemLanguages = ['fr-FR']) {
       I18nProvider,
       { pref, persist, systemLanguages },
       createElement(SettingsDialog, {
-        state: s,
+        log: [], library: false, onReport: () => undefined, state: s,
         onClose: () => undefined,
         onCheckUpdates: () => undefined,
         onSimpleStart: () => undefined,
@@ -186,5 +186,14 @@ describe('privacyURL', () => {
     expect(privacyURL('es')).toBe('https://mangadownloader.cat/es/privacy/');
     expect(privacyURL('ca')).toBe('https://mangadownloader.cat/ca/privacy/');
     expect(privacyURL('ja')).toBe('https://mangadownloader.cat/ja/privacy/');
+  });
+});
+
+describe('SettingsDialog About', () => {
+  it('offers the report as a button in the footer, not a link to the issues list', () => {
+    const html = render('en', state());
+    expect(html).toContain('<button type="button" class="report-link">Report a problem</button>');
+    expect(html).not.toContain('/issues');
+    expect(html).not.toContain('report-note');
   });
 });

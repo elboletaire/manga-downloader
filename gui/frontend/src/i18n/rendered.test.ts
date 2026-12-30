@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Api } from '../api';
 import { ActivityPanel } from '../ActivityPanel';
 import { FilesButton } from '../FilesButton';
+import { ReportProblem } from '../ReportProblem';
 import { ShareButton } from '../ShareButton';
 import { App } from '../App';
 import { BrowserAlert } from '../BrowserAlert';
@@ -327,7 +328,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       file: 'ChapterPanel.tsx',
       name: 'ChapterPanel',
       element: createElement(ChapterPanel, {
-        state,
+        log: [], onReport: () => undefined, state,
         chapters,
         selected,
         disabled: state.loading || state.running,
@@ -350,7 +351,12 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
     {
       file: 'ActivityPanel.tsx',
       name: 'ActivityPanel',
-      element: createElement(ActivityPanel, { state, onOpenFolder: noop }),
+      element: createElement(ActivityPanel, { log: [], onReport: () => undefined, state, onOpenFolder: noop }),
+    },
+    {
+      file: 'ReportProblem.tsx',
+      name: 'ReportProblem',
+      element: createElement(ReportProblem, { log, url: state.url, onReport: noop }),
     },
     {
       file: 'ShareButton.tsx',
@@ -391,7 +397,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       file: 'SettingsDialog.tsx',
       name: 'SettingsDialog',
       element: createElement(SettingsDialog, {
-        state,
+        log: [], library: false, onReport: () => undefined, state,
         onClose: noop,
         onCheckUpdates: noop,
         onSimpleStart: noop,
@@ -404,7 +410,7 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       file: 'SettingsDialog.tsx',
       name: 'SettingsDialog without updates',
       element: createElement(SettingsDialog, {
-        state: { ...state, releaseURL: '' },
+        log: [], library: false, onReport: () => undefined, state: { ...state, releaseURL: '' },
         onClose: noop,
         onCheckUpdates: noop,
         onSimpleStart: noop,

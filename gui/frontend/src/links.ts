@@ -2,7 +2,6 @@
 
 import type { MouseEvent } from 'react';
 
-export const ISSUES_URL = 'https://github.com/elboletaire/manga-downloader/issues';
 export const LICENSE_URL = 'https://github.com/elboletaire/manga-downloader/blob/master/LICENSE';
 export const KOFI_URL = 'https://ko-fi.com/elboletaire';
 

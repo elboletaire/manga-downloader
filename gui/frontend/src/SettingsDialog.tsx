@@ -7,9 +7,10 @@ import { LANG_INFO, LANGS, type Lang, type LangPref } from './i18n';
 import { T, useI18n } from './i18n/react';
 import { SelectField, Switch } from './fields';
 import { KofiIcon, XIcon } from './icons';
-import { ISSUES_URL, KOFI_URL, LICENSE_URL, linkClick } from './links';
+import { KOFI_URL, LICENSE_URL, linkClick } from './links';
 import { isMobile } from './platform';
-import type { State } from './types';
+import { ReportProblem } from './ReportProblem';
+import type { LogLine, State } from './types';
 
 interface Props {
   state: State;
@@ -19,6 +20,10 @@ interface Props {
   onStartOnLibrary: (on: boolean) => void;
   onOpenURL: (url: string) => void;
   onError: (msg: string) => void;
+  /** The log the status bar shows, and whether it's the Library's: its report goes with that log */
+  log: LogLine[];
+  library: boolean;
+  onReport: (url: string, library: boolean) => void;
 }
 
 const LICENSE = 'AGPL-3.0';
@@ -47,6 +52,9 @@ export function SettingsDialog({
   onStartOnLibrary,
   onOpenURL,
   onError,
+  log,
+  library,
+  onReport,
 }: Props) {
   const { t, pref, systemLang, lang, setLanguage } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -162,9 +170,8 @@ export function SettingsDialog({
           <a href={privacyURL(lang)} onClick={link(privacyURL(lang))}>
             {t('settings.about.privacy')}
           </a>
-          <a href={ISSUES_URL} onClick={link(ISSUES_URL)}>
-            {t('settings.about.issues')}
-          </a>
+          {/* the Library's report has no link: the form is for the update's log, not one series */}
+          <ReportProblem log={log} url={library ? '' : state.url} library={library} onReport={onReport} about />
           <a className="kofi" href={KOFI_URL} onClick={link(KOFI_URL)}>
             <KofiIcon size={16} />
             {t('settings.about.kofi')}

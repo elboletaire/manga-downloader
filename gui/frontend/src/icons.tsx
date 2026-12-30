@@ -65,6 +65,14 @@ export const FolderIcon = icon(
 
 export const CheckIcon = icon(<path d="m5 12.5 4.5 4.5L19 7.5" />);
 
+// a flag on its pole: the bug report
+export const ReportIcon = icon(
+  <>
+    <path d="M5 21V4" />
+    <path d="M5 4h13l-2.5 4.5L18 13H5" />
+  </>,
+);
+
 export const XIcon = icon(
   <>
     <path d="M6 6l12 12" />
