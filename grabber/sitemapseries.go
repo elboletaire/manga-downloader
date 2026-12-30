@@ -98,7 +98,7 @@ func (s *SitemapSeries) chaptersFromLocs(locs []string) Filterables {
 		if !strings.Contains(loc, s.site.ChapterPath) {
 			continue
 		}
-		// a "-read" slug is the same chapter number, read or not
+		// dandadanmangas ends some slugs in "-read", which isn't part of the number
 		num, numStr, ok := parseChapterSlugNum(strings.TrimSuffix(loc, "-read"))
 		if !ok || seen[loc] {
 			continue

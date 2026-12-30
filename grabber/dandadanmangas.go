@@ -36,8 +36,8 @@ func NewDandadanMangas(g *Grabber) *DandadanMangas {
 }
 
 // Test returns true if the URL is a dandadanmangas.online URL (host check, no
-// fetch). Its reader is a generic Alpine.js page with no platform markup to
-// tell it apart from others, so the host decides.
+// fetch). Its theme is a one-off with no platform markup to match, so the host
+// decides.
 func (d *DandadanMangas) Test() (bool, error) {
 	return hostMatchesDomain(d.URL, dandadanMangasDomain), nil
 }
@@ -59,10 +59,12 @@ func dandadanMangasPages(doc *goquery.Document, chapterTitle string) ([]Page, er
 	}
 
 	config, _ := doc.Find("[x-data^='readerComponent']").Attr("x-data")
-	if m := dandadanTotalPagesRe.FindStringSubmatch(config); m != nil {
-		if want, _ := strconv.Atoi(m[1]); want != len(pages) {
-			return nil, fmt.Errorf("%s: read %d pages, the reader has %d", chapterTitle, len(pages), want)
-		}
+	m := dandadanTotalPagesRe.FindStringSubmatch(config)
+	if m == nil {
+		return nil, fmt.Errorf("%s: no page count in the reader", chapterTitle)
+	}
+	if want, _ := strconv.Atoi(m[1]); want != len(pages) {
+		return nil, fmt.Errorf("%s: read %d pages, the reader has %d", chapterTitle, len(pages), want)
 	}
 
 	return pages, nil
