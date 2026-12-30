@@ -48,9 +48,8 @@ const tanstackPageImage = "img[data-reader-page-image], .comic-images-wrapper fi
 // Reader pages are fully server rendered too: page images are plain <img> tags
 // (tanstackPageImage), no browser needed. Recently released
 // chapters can be paywalled (coins/early access); those render zero reader
-// images. hivetoons.org answers plain HTTP with a Cloudflare managed challenge
-// (403) until a browser has passed it, so getPage renders the page once to
-// warm the clearance and then fetches it over plain HTTP again.
+// images. A Cloudflare challenge on hivetoons.org (403) is cleared in a visible
+// browser first, then the page is read over plain HTTP again (getChallengedPage).
 type TanstackComic struct {
 	*Grabber
 	// byMarkup also detects the hosts not in tanstackDomains (NewTanstackComicByMarkup)
@@ -82,17 +81,22 @@ func (t *TanstackComic) getPage(rawURL, referer, wait string) (string, error) {
 	return getChallengedPage(rawURL, referer, rawURL, wait)
 }
 
-// getChallengedPage returns the body of rawURL over plain HTTP. Only a challenge
-// on a host declared with RequireVisible starts a browser, which renders warmURL
-// until wait shows; the rendered DOM is discarded, as it can lack the scripts.
+// getChallengedPage returns the body of rawURL over plain HTTP. A challenge
+// declares its host visible and renders warmURL until wait shows, then plain
+// HTTP is tried again; the rendered DOM is discarded, as it can lack the scripts.
 func getChallengedPage(rawURL, referer, warmURL, wait string) (string, error) {
 	body, err := http.GetText(http.RequestParams{URL: rawURL, Referer: referer})
-	if err == nil || !isChallenge(err) || !browser.NeedsVisible(rawURL) {
+	if err == nil || !isChallenge(err) {
 		return body, err
 	}
+	u, perr := url.Parse(rawURL)
+	if perr != nil {
+		return "", perr
+	}
+	browserRequireVisible(u.Hostname())
 	if _, berr := browserGetHTML(warmURL, wait, 0); berr != nil {
 		// keep berr so browser.ErrNeedsPerson still reaches the callers
-		return "", fmt.Errorf("%w (plain HTTP: %w)", berr, err)
+		return "", plainFailed(berr, err)
 	}
 	return http.GetText(http.RequestParams{URL: rawURL, Referer: referer})
 }

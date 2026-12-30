@@ -4,8 +4,14 @@ package grabber
 
 import (
 	"errors"
+	nethttp "net/http"
+	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
+	"time"
+
+	mhttp "github.com/elboletaire/manga-downloader/http"
 )
 
 const asmotoonSeries = "/tadaima-taikichuu-nitsuki"
@@ -86,5 +92,57 @@ func TestAsmotoonNovel(t *testing.T) {
 	m := NewMeowing(&Grabber{URL: base + "/novel-when-i-realized-i-became-the-protagonist-of-a-game-i-decided-to-dump-everything-on-the-villainous-son"})
 	if _, err := m.FetchTitle(); !errors.Is(err, errNovel) {
 		t.Errorf("FetchTitle() on a novel = %v, want errNovel", err)
+	}
+}
+
+// asmotoonGate serves the asmotoon fixtures by path, and answers the series with
+// a challenge's 403 until the browser has cleared it
+type asmotoonGate struct {
+	cleared *bool
+}
+
+func (g asmotoonGate) RoundTrip(req *nethttp.Request) (*nethttp.Response, error) {
+	rec := httptest.NewRecorder()
+	name, ok := asmotoonRoutes()[req.URL.Path]
+	switch {
+	case req.URL.Path == asmotoonSeries && !*g.cleared:
+		rec.WriteHeader(nethttp.StatusForbidden)
+	case !ok:
+		rec.WriteHeader(nethttp.StatusNotFound)
+	default:
+		body, err := os.ReadFile("testdata/identify/" + name)
+		if err != nil {
+			return nil, err
+		}
+		rec.Write(body)
+	}
+	resp := rec.Result()
+	resp.Request = req
+	return resp, nil
+}
+
+// TestAsmotoonChallengeOpensVisibleBrowser reads plain HTTP first, and only a
+// challenge declares the host visible and clears it in the browser, then plain HTTP again
+func TestAsmotoonChallengeOpensVisibleBrowser(t *testing.T) {
+	cleared := false
+	var visible []string
+	var rendered []string
+	origHTML, origVisible := browserGetHTML, browserRequireVisible
+	t.Cleanup(func() { browserGetHTML, browserRequireVisible = origHTML, origVisible })
+	browserRequireVisible = func(host string) { visible = append(visible, host) }
+	browserGetHTML = func(rawURL, _ string, _ time.Duration) (string, error) {
+		rendered = append(rendered, rawURL)
+		cleared = true
+		return "", nil
+	}
+	mhttp.SetRoundTripper(asmotoonGate{cleared: &cleared})
+	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
+
+	m := NewMeowing(&Grabber{URL: "https://asmotoon.com" + asmotoonSeries})
+	if title, err := m.FetchTitle(); err != nil || title != "Currently on standby" {
+		t.Fatalf("FetchTitle() = %q, %v, want the title after the challenge", title, err)
+	}
+	if strings.Join(visible, "|") != "asmotoon.com" || len(rendered) != 1 {
+		t.Errorf("visible = %v, rendered = %v, want asmotoon.com cleared once", visible, rendered)
 	}
 }
