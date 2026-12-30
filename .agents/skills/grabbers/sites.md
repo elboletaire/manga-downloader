@@ -46,6 +46,7 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
   - **komikzona**: the site is up, but its image host (cdn.sasangeyouku.my.id) has no DNS.
   - **resetscans**: hosting suspended.
   - **houseofotakusv2**: a "hoo-escudo" plugin serves one notice image ("Lee este capítulo en la web") instead of the pages. It is the site's deliberate block on downloaders, so it isn't worked around.
+  - **batcave.biz** (Dec 2026): the image host answers 403 to a root Referer, and after the first page it serves striped decoy images (about 40 KB at 1000x1500) to a page one. Those decoys are a deliberate block on downloaders, so it isn't worked around; the 403 error stays the clean outcome.
 
 ## Per-grabber notes
 
