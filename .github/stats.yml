@@ -42,8 +42,10 @@ cloudflare:
     client:  { column: blob1, label: App vs CLI, values: { gui: App, cli: CLI } }
     version: { column: blob2, label: Version, kind: semver, released: true }   # drops test builds of unreleased versions
     os:      { column: blob3, label: OS }
+    # app only: CLI checks are not usage
+    os-app:  { column: blob3, label: App users by OS, where: { client: gui }, values: { windows: Windows, darwin: macOS, linux: Linux, android: Android, ios: iOS }, chart: true }
     arch:    { column: blob4, label: Arch }
-    lang:        { column: blob6, label: App language, chart: true }   # en, es, ca, ja or system
+    lang:        { column: blob6, label: App language }   # en, es, ca, ja or system
     # supported: the app's translations; add a language when it ships
     syslang:     { column: blob7, label: System language (app), where: { client: gui }, locale: true, supported: [en, es, ca, ja] }   # only when the app follows the system
     syslang-cli: { column: blob7, label: System language (CLI), where: { client: cli }, locale: true, supported: [en, es, ca, ja] }
