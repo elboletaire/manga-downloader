@@ -68,11 +68,14 @@ func NewTanstackComicByMarkup(g *Grabber) *TanstackComic {
 	return &TanstackComic{Grabber: g, byMarkup: true}
 }
 
-// isChallenge reports whether err is a 403, the status a Cloudflare challenge
-// answers plain HTTP with
-func isChallenge(err error) bool {
+// isChallenge reports whether err, from fetching rawURL, is a Cloudflare
+// challenge. On a host declared visible any 403 counts.
+func isChallenge(rawURL string, err error) bool {
 	var se *http.StatusError
-	return errors.As(err, &se) && se.Code == 403
+	if !errors.As(err, &se) {
+		return false
+	}
+	return se.Challenge || se.Code == 403 && browser.NeedsVisible(rawURL)
 }
 
 // getPage returns the body of rawURL over plain HTTP, clearing a challenge first
@@ -82,11 +85,11 @@ func (t *TanstackComic) getPage(rawURL, referer, wait string) (string, error) {
 }
 
 // getChallengedPage returns the body of rawURL over plain HTTP. A challenge
-// declares its host visible and renders warmURL until wait shows, then plain
-// HTTP is tried again; the rendered DOM is discarded, as it can lack the scripts.
+// (isChallenge) declares its host visible and renders warmURL until wait shows,
+// then retries; the rendered DOM is discarded, as it can lack the scripts.
 func getChallengedPage(rawURL, referer, warmURL, wait string) (string, error) {
 	body, err := http.GetText(http.RequestParams{URL: rawURL, Referer: referer})
-	if err == nil || !isChallenge(err) {
+	if err == nil || !isChallenge(rawURL, err) {
 		return body, err
 	}
 	u, perr := url.Parse(rawURL)

@@ -99,6 +99,8 @@ func TestAsmotoonNovel(t *testing.T) {
 // a challenge's 403 until the browser has cleared it
 type asmotoonGate struct {
 	cleared *bool
+	// plain leaves out the challenge's header, as a geo-block or a ban does
+	plain bool
 }
 
 func (g asmotoonGate) RoundTrip(req *nethttp.Request) (*nethttp.Response, error) {
@@ -106,6 +108,9 @@ func (g asmotoonGate) RoundTrip(req *nethttp.Request) (*nethttp.Response, error)
 	name, ok := asmotoonRoutes()[req.URL.Path]
 	switch {
 	case req.URL.Path == asmotoonSeries && !*g.cleared:
+		if !g.plain {
+			rec.Header().Set("Cf-Mitigated", "challenge")
+		}
 		rec.WriteHeader(nethttp.StatusForbidden)
 	case !ok:
 		rec.WriteHeader(nethttp.StatusNotFound)
@@ -144,5 +149,26 @@ func TestAsmotoonChallengeOpensVisibleBrowser(t *testing.T) {
 	}
 	if strings.Join(visible, "|") != "asmotoon.com" || len(rendered) != 1 {
 		t.Errorf("visible = %v, rendered = %v, want asmotoon.com cleared once", visible, rendered)
+	}
+}
+
+// TestAsmotoonPlainForbidden returns a 403 that is no challenge as it is, with
+// no browser opened and the host not declared visible
+func TestAsmotoonPlainForbidden(t *testing.T) {
+	origHTML, origVisible := browserGetHTML, browserRequireVisible
+	t.Cleanup(func() { browserGetHTML, browserRequireVisible = origHTML, origVisible })
+	browserRequireVisible = func(host string) { t.Errorf("%s declared visible", host) }
+	browserGetHTML = func(rawURL, _ string, _ time.Duration) (string, error) {
+		t.Errorf("browser opened %s", rawURL)
+		return "", errors.New("no browser")
+	}
+	cleared := false
+	mhttp.SetRoundTripper(asmotoonGate{cleared: &cleared, plain: true})
+	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
+
+	_, err := NewMeowing(&Grabber{URL: "https://asmotoon.com" + asmotoonSeries}).FetchTitle()
+	var se *mhttp.StatusError
+	if !errors.As(err, &se) || se.Code != 403 {
+		t.Errorf("FetchTitle() error = %v, want the 403", err)
 	}
 }

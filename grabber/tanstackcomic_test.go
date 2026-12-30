@@ -438,24 +438,26 @@ func TestHivetoonsIsIdentified(t *testing.T) {
 	}
 }
 
-// only a 403 is the Cloudflare challenge; other statuses and errors must not
-// start a browser (getPage also gates on the host, see NeedsVisible)
+// only a challenge, or a 403 on a host declared visible, starts a browser
 func TestIsChallenge(t *testing.T) {
+	const declared, other = "https://lunatoons.net/x", "https://example.com/x"
 	cases := []struct {
 		name string
+		url  string
 		err  error
 		want bool
 	}{
-		{"403", &http.StatusError{Code: 403}, true},
-		{"wrapped 403", fmt.Errorf("fetch: %w", &http.StatusError{Code: 403}), true},
-		{"404", &http.StatusError{Code: 404}, false},
-		{"503", &http.StatusError{Code: 503}, false},
-		{"not a status error", errors.New("connection reset"), false},
-		{"no error", nil, false},
+		{"challenge", other, &http.StatusError{Code: 403, Challenge: true}, true},
+		{"wrapped challenge", other, fmt.Errorf("fetch: %w", &http.StatusError{Code: 403, Challenge: true}), true},
+		{"plain 403", other, &http.StatusError{Code: 403}, false},
+		{"plain 403 on a declared host", declared, &http.StatusError{Code: 403}, true},
+		{"404 on a declared host", declared, &http.StatusError{Code: 404}, false},
+		{"not a status error", declared, errors.New("connection reset"), false},
+		{"no error", declared, nil, false},
 	}
 
 	for _, c := range cases {
-		if got := isChallenge(c.err); got != c.want {
+		if got := isChallenge(c.url, c.err); got != c.want {
 			t.Errorf("isChallenge(%s) = %v, want %v", c.name, got, c.want)
 		}
 	}
