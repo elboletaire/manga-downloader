@@ -1283,7 +1283,8 @@ grabber/kaynscan:
 # does the rest client-side), so the grabber reads the full list out of the
 # page's TanStack (seroval) data; use a chapter well behind that window so the
 # smoke run proves the embedded list is what's being read
-# opens a visible browser to pass Cloudflare, then reads over plain HTTP
+# reads over plain HTTP; a visible browser opens only when Cloudflare's
+# challenge comes back, to clear it
 grabber/hivetoons:
 	go run . https://hivetoons.org/series/eleceed 200
 
