@@ -2444,7 +2444,7 @@ grabber/beyondtheataraxia:
 	go run . https://www.beyondtheataraxia.com/manga/witchriv/ 13
 
 grabber/bluelockmanga:
-	go run . https://w50.blue-lock-manga.com/ 186
+	go run . https://blue-lock-manga.com/ 186
 
 grabber/boruto2bluevortex:
 	go run . https://boruto2bluevortex.com/manga/boruto-two-blue-vortex-chapter-37/ 30

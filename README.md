@@ -979,7 +979,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [w27.onepunchman-manga.net](https://w27.onepunchman-manga.net) | English, single series | 2026-12-30 |
 | [w28.jujutsukaisen-online.com](https://w28.jujutsukaisen-online.com) | English, single series | 2026-12-30 |
 | [w28.read-tokyorevengers.com](https://w28.read-tokyorevengers.com) | English, single series | 2026-12-30 |
-| [w50.blue-lock-manga.com](https://w50.blue-lock-manga.com) | English, single series | ❌ failing since 2026-12-30 (checked 2026-12-30) |
+| [blue-lock-manga.com](https://blue-lock-manga.com) | English, single series | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [w53.omniscientreaderviewpoint.com](https://w53.omniscientreaderviewpoint.com) | English, single series | 2026-12-30 |
 | [w6.dandadan.net](https://w6.dandadan.net) | English, single series | 2026-12-30 |
 | [w82.thetowerofgod.com](https://w82.thetowerofgod.com) | English, single series | 2026-12-30 |
