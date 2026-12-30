@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-30",
-  "takenAt": "2026-12-30T13:30:31.431Z",
+  "takenAt": "2026-12-30T13:40:41.355Z",
   "repo": {
     "stars": 1048,
     "forks": 95,
@@ -20,7 +20,7 @@
       "assets": [
         {
           "name": "manga-downloader-android-v30.1.1-arm64.apk",
-          "downloads": 63
+          "downloads": 64
         },
         {
           "name": "manga-downloader-android-v30.1.1-certificate.txt",
@@ -28,7 +28,7 @@
         },
         {
           "name": "manga-downloader-android-v30.1.1-x86_64.apk",
-          "downloads": 6
+          "downloads": 7
         },
         {
           "name": "manga-downloader-gui-v30.1.1-darwin-universal.dmg",
@@ -40,7 +40,7 @@
         },
         {
           "name": "manga-downloader-gui-v30.1.1-linux-amd64.tar.gz",
-          "downloads": 25
+          "downloads": 26
         },
         {
           "name": "manga-downloader-gui-v30.1.1-linux-arm64.tar.gz",
