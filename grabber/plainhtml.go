@@ -1002,7 +1002,7 @@ func (m *PlainHTML) resolveSeriesURL() bool {
 // testCandidateSeriesURL fetches and tests a candidate series URL against
 // the selectors. Returns true if a selector matches readable chapter rows.
 func (m *PlainHTML) testCandidateSeriesURL(candidateURL string) bool {
-	body, err := http.Get(http.RequestParams{
+	body, finalURL, err := http.GetFinal(http.RequestParams{
 		URL:          candidateURL,
 		DisableRetry: true, // identification probe: a 5xx means "not this site"
 	})
@@ -1035,6 +1035,7 @@ func (m *PlainHTML) testCandidateSeriesURL(candidateURL string) bool {
 			m.doc = doc
 			m.rows = rows
 			m.site = selector
+			m.servedURL = finalURL
 			return true
 		}
 	}
@@ -1756,7 +1757,13 @@ const maxListingPages = 100
 // one has no rows, answers 404, or the X-Pages count is reached. It returns
 // each page's rows.
 func (m PlainHTML) listingPages() (pages []*goquery.Selection, errs []error) {
-	base, err := url.Parse(m.URL)
+	// the page walk starts from the URL the series was served from: a moved
+	// series' old link redirects and drops its query, so PageParam would be lost
+	served := m.servedURL
+	if served == "" {
+		served = m.URL
+	}
+	base, err := url.Parse(served)
 	if err != nil {
 		return nil, []error{err}
 	}

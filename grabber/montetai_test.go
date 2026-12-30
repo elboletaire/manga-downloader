@@ -82,3 +82,35 @@ func TestMontetaiPagedSeries(t *testing.T) {
 		}
 	}
 }
+
+// TestMontetaiMovedSeriesPaged pastes the old /manga/ link: it redirects to
+// /obra/ and drops the query, so the chapters' second page is read from the
+// URL the redirect ended at
+func TestMontetaiMovedSeriesPaged(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/manga/o-recluso-supremo/", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/obra/o-recluso-supremo/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("/obra/o-recluso-supremo/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("mt_chapter_page") == "2" {
+			_, _ = w.Write([]byte(montetaiPageTwoHTML))
+			return
+		}
+		_, _ = w.Write([]byte(montetaiPageOneHTML))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	m := NewPlainHTML(&Grabber{URL: srv.URL + "/manga/o-recluso-supremo/", Settings: &Settings{}})
+	if ok, err := m.Test(); err != nil || !ok {
+		t.Fatalf("Test() = %v, %v; want the series to match", ok, err)
+	}
+
+	chapters, errs := m.FetchChapters()
+	if len(errs) != 0 {
+		t.Fatalf("FetchChapters() errors: %v", errs)
+	}
+	if len(chapters) != 3 {
+		t.Fatalf("FetchChapters() returned %d chapters, want 3 (the second page was not read)", len(chapters))
+	}
+}
