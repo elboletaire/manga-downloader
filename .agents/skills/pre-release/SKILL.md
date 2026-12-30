@@ -1,9 +1,9 @@
 ---
 name: pre-release
-description: Use when preparing a release and the README and website images need retaking - the desktop-app screenshots (assets/screenshots and the website WebPs) and the terminal demo GIFs (assets/demos), plus the brand rasters when the brand changed. macOS only; check the OS before doing anything.
+description: Use whenever preparing or drafting a release, to find which README, docs and website images its changes affect and retake them without being asked - the desktop-app screenshots (assets/screenshots and the website WebPs) and the terminal demo GIFs (assets/demos), plus the brand rasters when the brand changed. macOS only; check the OS before doing anything.
 ---
 
-Read this before a release to refresh the images that show the UI. **Retake only the assets whose content changed** since they were last taken, not everything: list what each shot and GIF shows, compare it with what the release changed, and when unsure ask the maintainer. It covers only the assets; the release itself (the version in the git tag, the published GitHub Release that triggers `release.yaml`, the Homebrew jobs) is in `AGENTS.md`.
+Read this before every release to refresh the images that show the UI. Finding the affected ones is your job, not the maintainer's: compare `git diff <last tag>..origin/master -- gui/frontend cmd` with what each image shows, those used only in `docs/` included. **Retake only the assets whose content changed** since they were last taken, not everything: list what each shot and GIF shows, compare it with what the release changed, and when unsure ask the maintainer. It covers only the assets; the release itself (the version in the git tag, the published GitHub Release that triggers `release.yaml`, the Homebrew jobs) is in `AGENTS.md`.
 
 ## Step 0: macOS only
 
@@ -23,7 +23,11 @@ Do it from a clean worktree off `origin/master`, at the commit the release will 
 
 ## 1. App screenshots
 
-Prerequisites: Xcode command line tools (`swiftc`), `cliclick`, ImageMagick (`magick`), python3, Node + pnpm and Wails' build needs (the app is built with `make build/gui`), and Accessibility and Screen Recording permissions for the terminal. The window must be frontmost and nothing may cover it while it runs; leave the Mac alone until it finishes. **The screen must be unlocked**: on a locked screen the app can't come to the front and the script stops with `couldn't bring pid … to the front`. That's why the shots go first, while the maintainer is at the Mac. The GIFs record in a headless browser and need no window, but keep the Mac awake while they run (`caffeinate -d`, or the agent's keep-awake tool): a sleeping Mac stalls them too.
+Prerequisites: Xcode command line tools (`swiftc`), `cliclick`, ImageMagick (`magick`), python3, Node + pnpm and Wails' build needs (the app is built with `make build/gui`), and Accessibility and Screen Recording permissions for the terminal. The window must be frontmost and nothing may cover it while it runs; leave the Mac alone until it finishes. **The screen must be unlocked**: on a locked screen the app can't come to the front and the script stops with `couldn't bring pid … to the front`. That's why the shots go first, while the maintainer is at the Mac.
+
+**On a locked or headless Mac**, don't wait for an unlock when the retaken shots already exist and the window's frame hasn't changed. Run the frontend's dev server, open the shot's query from `capture-all.sh` in Playwright's WebKit (viewport 915x578, scale 2, the theme as `colorScheme`), and paste that picture at (85, 120) into the shot's current 2000x1390 WebP, which keeps the real macOS frame. Leave the old pixels in the content's first row (the title bar's line), its outer 2 px and its bottom corners, then compare the unchanged areas with the old picture. Playwright and Pillow go in a throwaway folder, never installed globally.
+
+The GIFs record in a headless browser and need no window, but keep the Mac awake while they run (`caffeinate -d`, or the agent's keep-awake tool): a sleeping Mac stalls them too.
 
 ```bash
 SHOT_LANG=all SHOTS="02-loaded 06-options" tools/screenshots/capture-all.sh --install
