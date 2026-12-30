@@ -40,7 +40,7 @@ func manhuatopFixtures() map[string]string {
 }
 
 // manhuatopRT serves fixtures by URL. A URL mapped to "" answers 503, the way a
-// failing page does, and any other URL 403s, as a challenge does.
+// failing page does, "404" answers 404, and any other URL 403s, as a challenge does.
 type manhuatopRT map[string]string
 
 func (rt manhuatopRT) RoundTrip(req *nethttp.Request) (*nethttp.Response, error) {
@@ -51,6 +51,8 @@ func (rt manhuatopRT) RoundTrip(req *nethttp.Request) (*nethttp.Response, error)
 		rec.WriteHeader(nethttp.StatusForbidden)
 	case name == "":
 		rec.WriteHeader(nethttp.StatusServiceUnavailable)
+	case name == "404":
+		rec.WriteHeader(nethttp.StatusNotFound)
 	default:
 		body, err := os.ReadFile("testdata/linked/" + name)
 		if err != nil {
@@ -142,6 +144,27 @@ func TestManhuatopFailingLaterPage(t *testing.T) {
 	}
 }
 
+// TestManhuatopShortListing fails a walk that ends early, whether the page after
+// the last one read answers 200 with no rows or 404: the first page states 6 chapters
+func TestManhuatopShortListing(t *testing.T) {
+	for name, answer := range map[string]string{"empty page": "manhuatop/series-empty.html", "404": "404"} {
+		t.Run(name, func(t *testing.T) {
+			stubManhuatopBrowser(t)
+			routes := manhuatopFixtures()
+			for url := range routes {
+				if strings.Contains(url, "chapter_page=3") {
+					routes[url] = answer
+				}
+			}
+			m := manhuatopSite(t, manhuatopSeries, routes)
+			chapters, errs := m.FetchChapters()
+			if len(errs) == 0 {
+				t.Fatalf("FetchChapters() = %d chapters, no errors; want the short list reported", len(chapters))
+			}
+		})
+	}
+}
+
 // TestManhuatopPages reads the reader's pages, and fails a set shorter than its pageCount
 func TestManhuatopPages(t *testing.T) {
 	body, err := os.ReadFile("testdata/linked/manhuatop/reader.html")
@@ -203,8 +226,13 @@ func TestManhuatopFallsBackToBrowser(t *testing.T) {
 		browserGetHTML = func(string, string, time.Duration) (string, error) { return "", browser.ErrMobileNoBrowser }
 		mhttp.SetRoundTripper(manhuatopRT{})
 		t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
-		if _, errs := NewSite(manhuatopSeries, &Settings{}); !errors.Is(errors.Join(errs...), browser.ErrMobileNoBrowser) {
+		_, errs := NewSite(manhuatopSeries, &Settings{})
+		joined := errors.Join(errs...)
+		if !errors.Is(joined, browser.ErrMobileNoBrowser) {
 			t.Errorf("NewSite() errors = %v, want ErrMobileNoBrowser", errs)
+		}
+		if !strings.Contains(joined.Error(), "plain HTTP") {
+			t.Errorf("NewSite() error = %q, want the plain HTTP reason", joined)
 		}
 	})
 }
