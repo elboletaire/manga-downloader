@@ -249,20 +249,16 @@ var plainHTMLSelectors = []SiteSelector{
 		Paginated: true,
 		Locked:    ".text-paid",
 	},
-	// rawkuma.net: raw (Japanese) manga, Kiru WordPress theme. The reader
-	// page's full page list is server-rendered as plain <img src="..."> tags
-	// inside a `[data-image-data]` section, so no browser is needed. Plain
-	// "h1" is ambiguous: an info-sidebar "Last Updates" label is also an <h1>
-	// earlier in the DOM, so the title selector must be scoped to the real
-	// series title. Chapter numbers come from the row's text ("Chapter
-	// 29.6"), never from the URL's postid.
+	// rawkuma.net: raw (Japanese) manga on Nuxt (Dec 2026; the old /manga/{slug}/
+	// links redirect to /series/{slug}). Rows are chapterRowV11 divs, and the
+	// reader's pages are server-rendered img.readerPage tags.
 	{
-		Title:        `h1[itemprop="name"]`,
-		Rows:         "#chapter-list [data-chapter-number]",
-		Chapter:      "span",
-		ChapterTitle: "span",
-		Link:         "a",
-		Image:        "[data-image-data] img",
+		Title:        "h1",
+		Rows:         ".chapterRowV11",
+		Chapter:      "a.chapterMainLink",
+		ChapterTitle: "a.chapterMainLink",
+		Link:         "a.chapterMainLink",
+		Image:        "img.readerPage",
 	},
 	// dynasty-scans.com: chapters are <a class="name"> rows inside a
 	// <dl class="chapter-list">; each volume is a <dt> header before its

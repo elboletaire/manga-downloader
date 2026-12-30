@@ -254,20 +254,23 @@ func TestIdentifySiteOrder(t *testing.T) {
 		{
 			name:   "rawkuma series page",
 			origin: "https://rawkuma.net",
-			path:   "/manga/5-ji-kara-heroine/",
+			path:   "/series/jujutsu-kaisen",
 			routes: map[string]string{
-				"/manga/5-ji-kara-heroine/": "rawkuma_series.html",
+				"/series/jujutsu-kaisen": "rawkuma_series.html",
 			},
 			want: (*PlainHTML)(nil),
+			rows: ".chapterRowV11",
 		},
 		{
 			name:   "rawkuma chapter page",
 			origin: "https://rawkuma.net",
-			path:   "/manga/5-ji-kara-heroine/chapter-13.1.410817/",
+			path:   "/series/jujutsu-kaisen/chapter/271",
 			routes: map[string]string{
-				"/manga/5-ji-kara-heroine/chapter-13.1.410817/": "rawkuma_chapter.html",
+				"/series/jujutsu-kaisen/chapter/271": "rawkuma_chapter.html",
+				"/series/jujutsu-kaisen":             "rawkuma_series.html",
 			},
 			want: (*PlainHTML)(nil),
+			rows: ".chapterRowV11",
 		},
 		{
 			name:   "madarascans series page",

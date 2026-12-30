@@ -1988,7 +1988,7 @@ grabber/ravenscans:
 grabber/readcomicsonline:
 	go run . https://readcomicsonline.ru/comic/the-amazing-spiderman-2025 1
 grabber/rawkuma:
-	go run . https://rawkuma.net/manga/jujutsu-kaisen/ 271
+	go run . https://rawkuma.net/series/jujutsu-kaisen 271
 grabber/dynastyscans:
 	go run . https://dynasty-scans.com/series/please_bully_me_miss_villainess 162
 grabber/mangaread:
