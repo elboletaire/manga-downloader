@@ -3575,7 +3575,8 @@ a.version:hover {
   padding: 0;
   /* short screens scroll the whole group, so the floor of the message and the actions always fit */
   overflow-y: auto;
-  justify-content: safe center;
+  /* centred by the children's auto margins, which never push the top out of reach */
+  justify-content: flex-start;
   min-height: 0;
 }
 
@@ -3586,6 +3587,7 @@ a.version:hover {
   align-items: center;
   gap: 10px;
   width: 100%;
+  margin-top: auto;
   /* the title and the first lines of the error, at 150% text on a 640px phone */
   min-height: 176px;
   padding: 32px 32px 16px;
@@ -3609,7 +3611,7 @@ a.version:hover {
   gap: 8px;
   width: 100%;
   max-width: 464px;
-  margin: 0 auto;
+  margin: 0 auto auto;
   padding: 0 32px 32px;
 }
 
@@ -4712,6 +4714,11 @@ a.version:hover {
   padding: 24px 20px 16px;
 }
 
+.app.mobile .failed-actions {
+  max-width: 432px;
+  padding: 0 16px 16px;
+}
+
 /* a short window: the icon goes and the paddings shrink, so the first lines of the message stay in view */
 @media (max-height: 700px) {
   .app.mobile .failed .empty-icon {
@@ -4725,11 +4732,6 @@ a.version:hover {
   .app.mobile .failed-actions {
     padding: 0 16px 12px;
   }
-}
-
-.app.mobile .failed-actions {
-  max-width: 432px;
-  padding: 0 16px 16px;
 }
 
 /* side by side when both fit (English), one per row when they don't (Spanish, Catalan) */
