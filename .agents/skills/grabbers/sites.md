@@ -16,6 +16,7 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
 - **mangazin.org** (Oct 2026; DNS gone, Nov 2026): a Madara copy of another site whose chapters point at images that mostly 404 on its own CDN (a few pages per chapter), plus hotlinked promo pages from the source site that 403. No chapter downloads whole.
 - **kangaryu-team.fr** (Oct 2026): MangaReaderCMS like onma.me, but its only series lists images that all 404 (last updated 2021).
 - **adonisfansub** (Turkish, rebuilt Nov 2026): Turnstile guards only its login forms, not the series or the readers, so it reads over plain HTTP as a `PlainHTML` entry (`li.am-chapter-row`).
+- **lavascans.com** (Arabic, Dec 2026): a Cloudflare challenge on plain HTTP, which a visible window clears (headless didn't on the reader). It's a `browserSelectors` entry with `Plain`, so the reader is read over plain HTTP when no challenge shows; its images are `img.ts-main-image`, and the paid rows carry `i.fa-lock`.
 - **nonafansub.com** (Turkish, Nov 2026): every series is members-only.
 - **taiyo.moe** (Nov 2026): the whole site 307s to a sign-in page.
 - **mangadelsiglotvmanga.com.mx** (Nov 2026): the Blogger domain no longer maps to a blog, so there is no reader to scrape.
@@ -55,6 +56,7 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
   - **komikzona**: the site is up, but its image host (cdn.sasangeyouku.my.id) has no DNS.
   - **resetscans**: hosting suspended.
   - **houseofotakusv2**: a "hoo-escudo" plugin serves one notice image ("Lee este capítulo en la web") instead of the pages. It is the site's deliberate block on downloaders, so it isn't worked around.
+  - **batcave.biz** (Dec 2026): the image host answers 403 to a root Referer, and after the first page it serves striped decoy images (about 40 KB at 1000x1500) to a page one. Those decoys are a deliberate block on downloaders, so it isn't worked around; the 403 error stays the clean outcome.
 
 ## Per-grabber notes
 

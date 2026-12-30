@@ -470,6 +470,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [bigcomics.jp](https://bigcomics.jp) | Japanese, Big Comics (Comici) | 2026-12-28 |
 | [bigsolo.org](https://bigsolo.org) |  | 2026-12-15 |
 | [blackcloveronline.com](https://blackcloveronline.com) | Black Clover | 2026-12-30 |
+| [blue-lock-manga.com](https://blue-lock-manga.com) | English, single series | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [bokunohero-academia.online](https://bokunohero-academia.online) | English, single series | 2026-12-30 |
 | [boruto2bluevortex.com](https://boruto2bluevortex.com) | English, single series | 2026-12-30 |
 | [bunmanga.com](https://bunmanga.com) | English | 2026-12-30 |
@@ -630,8 +631,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [kokomangas.com](https://kokomangas.com) | English | 2026-12-30 |
 | [komikdewasa.art](https://komikdewasa.art) | Indonesian, mostly NSFW | 2026-12-30 |
 | [komikdewasa.mom](https://komikdewasa.mom) | Indonesian, mostly NSFW | 2026-12-30 |
-| [s1.komikindo.ceo](https://s1.komikindo.ceo) |  | ❌ failing since 2026-12-30 (checked 2026-12-30) |
-| [komikindo.click](https://komikindo.click) | Indonesian, mostly NSFW, unrelated to komikindo.ch | 2026-12-30 |
+| [komikindo.click](https://komikindo.click) | Indonesian, mostly NSFW, unrelated to s1.komikindo.ceo | 2026-12-30 |
 | [komikmanga.com](https://komikmanga.com) | English, Indonesian UI | ❌ failing since 2026-12-21 (checked 2026-12-30) |
 | [komikmu.top](https://komikmu.top) | Indonesian | 2026-12-30 |
 | [komikstation.org](https://komikstation.org) | Indonesian | 2026-12-30 |
@@ -642,7 +642,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [kumapoi.cc](https://kumapoi.cc) | Indonesian, mostly NSFW | 2026-12-30 |
 | [kuragebunch.com](https://kuragebunch.com) | Japanese, Kurage Bunch (GigaViewer) | 2026-12-30 |
 | [lagoonscans.com](https://lagoonscans.com) |  | 2026-12-30 |
-| [lavascans.com](https://lavascans.com) | Arabic | ❌ failing since 2026-12-30 (checked 2026-12-30) |
+| [lavascans.com](https://lavascans.com) \* | Arabic | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [lector-darkroomfansub.blogspot.com](https://lector-darkroomfansub.blogspot.com) | Spanish, mostly NSFW | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [lector.lolivault.net](https://lector.lolivault.net) | Spanish, NSFW | 2026-12-30 |
 | [lector.pzykosis666hfansub.com](https://lector.pzykosis666hfansub.com) | Spanish, NSFW | 2026-12-30 |
@@ -881,6 +881,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [ruahapchanhday2.com](https://ruahapchanhday2.com) | Vietnamese | 2026-12-30 |
 | [rubycomics.net](https://rubycomics.net) | English | 2026-12-30 |
 | [ruyamanga2.com](https://www.ruyamanga2.com) | Rüya Manga, Turkish | 2026-12-30 |
+| [s1.komikindo.ceo](https://s1.komikindo.ceo) | Indonesian | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [s2read.com](https://s2read.com) | English | ❌ failing since 2026-12-21 (checked 2026-12-30) |
 | [sacachispa.site](https://sacachispa.site) |  | 2026-12-30 |
 | [sakamotodays.com.lv](https://sakamotodays.com.lv) | English, single series | 2026-12-30 |
@@ -979,7 +980,6 @@ environment variables and the [library](docs/cli.md#library), with its
 | [w27.onepunchman-manga.net](https://w27.onepunchman-manga.net) | English, single series | 2026-12-30 |
 | [w28.jujutsukaisen-online.com](https://w28.jujutsukaisen-online.com) | English, single series | 2026-12-30 |
 | [w28.read-tokyorevengers.com](https://w28.read-tokyorevengers.com) | English, single series | 2026-12-30 |
-| [blue-lock-manga.com](https://blue-lock-manga.com) | English, single series | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [w53.omniscientreaderviewpoint.com](https://w53.omniscientreaderviewpoint.com) | English, single series | 2026-12-30 |
 | [w6.dandadan.net](https://w6.dandadan.net) | English, single series | 2026-12-30 |
 | [w82.thetowerofgod.com](https://w82.thetowerofgod.com) | English, single series | 2026-12-30 |

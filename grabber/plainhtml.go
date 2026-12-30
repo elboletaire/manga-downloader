@@ -249,9 +249,8 @@ var plainHTMLSelectors = []SiteSelector{
 		Paginated: true,
 		Locked:    ".text-paid",
 	},
-	// rawkuma.net: raw (Japanese) manga on Nuxt (Dec 2026; the old /manga/{slug}/
-	// links redirect to /series/{slug}). Rows are chapterRowV11 divs, and the
-	// reader's pages are server-rendered img.readerPage tags.
+	// rawkuma.net: raw (Japanese) manga on Nuxt, with its rows and the reader's
+	// pages rendered by the server.
 	{
 		Title:        "h1",
 		Rows:         ".chapterRowV11",
@@ -648,7 +647,7 @@ var plainHTMLSelectors = []SiteSelector{
 		ChapterTitle: ".chapter-name",
 		Image:        ".reading-content img",
 	},
-	// komikindo.ch: custom WordPress theme. The full list is #chapter_list
+	// s1.komikindo.ceo: custom WordPress theme. The full list is #chapter_list
 	// (the "Chapter Awal" box above it has different markup). Reader pages
 	// sit in #chimg-auh, apart from the blogger and .lol ad banners around it.
 	// The reader's #chapter_list is a short dropdown (≤5 recent chapters),
@@ -714,15 +713,6 @@ var plainHTMLSelectors = []SiteSelector{
 		Rows:     `div[id^="chapter-card-"] > a[href*="/capitulo-"]`,
 		NumberRe: `/capitulo-(\d+(?:\.\d+)?)`,
 		Image:    "#reader-pages img",
-	},
-	// lavascans.com (Arabic, custom theme): paid rows carry a lock icon in
-	// span.ch-num
-	{
-		Title:   "h1",
-		Rows:    `a.ch-main-anchor[href*="-chapter-"]`,
-		Chapter: "span.ch-num",
-		Image:   "img.ts-image-minimal",
-		Locked:  "i.fa-lock",
 	},
 	// manhuaplus.org (English, Liliana theme): the list's #myUL is the theme's own,
 	// and the reader fetches its pages from an AJAX endpoint named by CHAPTER_ID

@@ -811,10 +811,11 @@ grabber/ikuhentai:
 grabber/inmanga:
 	go run . https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935 1187
 
-# note: use a language without an official publisher (i.e. not es/en/fr...):
-# licensed translations get replaced by pageless mangaplus stubs on mangadex
+# plain HTTP first; a visible browser window when cloudflare challenges it.
+# The second run is a chapter link.
 grabber/lavascans:
 	go run . https://lavascans.com/manga/superstar-from-age-0/ 107
+	go run . https://lavascans.com/superstar-from-age-0-chapter-107/
 
 grabber/lolivault:
 	go run . https://lector.lolivault.net/series/a_mi_joven_esposa_y_yo/ 9
@@ -828,6 +829,8 @@ grabber/manga18me:
 grabber/mangadass:
 	go run . https://mangadass.com/manga/sweet-ruin-uncensored 10
 
+# note: use a language without an official publisher (i.e. not es/en/fr...):
+# licensed translations get replaced by pageless mangaplus stubs on mangadex
 grabber/mangadex:
 	go run . https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f/one-piece --language ca 1187 --bundle
 
@@ -1428,6 +1431,7 @@ grabber/browser: \
 	grabber/joilmang \
 	grabber/kappabeast \
 	grabber/kencomics \
+	grabber/lavascans \
 	grabber/lectorxd \
 	grabber/linkmanga \
 	grabber/mangakakalot \
@@ -1750,7 +1754,6 @@ grabber/html: \
 	grabber/komikzona \
 	grabber/gourmetsupremacy \
 	grabber/lagoonscans \
-	grabber/lavascans \
 	grabber/lectortaurus \
 	grabber/leermanhwas \
 	grabber/legionscans \
@@ -2827,7 +2830,7 @@ SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlat
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics mangadot
 # Cloudflare challenge, cleared in a visible window: the runners have no display
-SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet pornhwareader
+SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet pornhwareader lavascans
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)
