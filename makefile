@@ -1578,7 +1578,7 @@ grabber/rackusreads:
 grabber/mangaeclipse:
 	go run . https://mangaeclipse.com/manga/great-heaven-sovereign/ 54
 grabber/mangawow:
-	go run . https://mangawow.org/manga/eleceed/ 220
+	go run . https://mangawow.org/comics/eleceed 220
 grabber/ruyamanga2:
 	go run . https://www.ruyamanga2.com/manga/felaket-buyucusu/ 70
 grabber/natsuone:

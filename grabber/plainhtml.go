@@ -624,6 +624,19 @@ var plainHTMLSelectors = []SiteSelector{
 		ChapterTitleStrip: `^\d+(\.\d+)?\.?\s*Bölüm( Manga Oku)?$`,
 		Image:             `img[alt*="sayfa"]`,
 	},
+	// mangawow.org (Turkish, rebuilt on a DaisyUI theme): the series page lists
+	// its chapters in ul.chapter-list, paged by ?chapters=N, and the reader's
+	// pages are img#page-N. It goes before manhwaonline.org, whose rows match here too.
+	{
+		Title:        "main h1",
+		Rows:         "ul.chapter-list li[data-idx] a[href]",
+		Chapter:      "span:first-child",
+		ChapterTitle: "span:first-child",
+		Image:        `img[id^="page-"][alt^="Sayfa "]`,
+		SeriesLink:   `a[aria-label][href^="/comics/"]`,
+		Paginated:    true,
+		PageParam:    "chapters",
+	},
 	// manhwaonline.org: English manhwa on a custom WordPress theme (not
 	// Madara's ajax chapters, so tcb can't serve it). The full list ships
 	// in one ul.chapter-list of plain links, and reader pages are plain
