@@ -1390,7 +1390,7 @@ grabber/pornhwareader:
 grabber/comix:
 	go run . https://comix.li/title/e1wlg-the-scandal-maker-has-returned 24
 # plain HTTP: the series and reader answer a request with a browser's
-# navigation headers, and the page list is decoded from the RSC payload
+# navigation headers, and the page list comes from its images API
 # (templecomic.go). A visible browser window is only the fallback, for when
 # its cloudflare Turnstile challenge comes back. The images are plain HTTP.
 grabber/templetoons:
