@@ -474,6 +474,7 @@ grabber: \
 	grabber/arlas \
 	grabber/arthurscan \
 	grabber/asacomi \
+	grabber/asmotoon \
 	grabber/atsumaru \
 	grabber/aurorascans \
 	grabber/azorafly \
@@ -1421,7 +1422,6 @@ grabber/comik:
 # (cloudflare). Run them one by one and solve the challenge if prompted.
 grabber/browser: \
 	grabber/arcurafansub \
-	grabber/asmotoon \
 	grabber/celestialmoonscan \
 	grabber/dragontea \
 	grabber/gaiatoon \
@@ -1493,8 +1493,11 @@ grabber/vermanhwa:
 grabber/toongod:
 	go run . --browser-visible https://www.toongod.org/webtoon/solo-leveling/ 200
 
+# plain HTTP through Meowing: the chapter list is a fragment, and a pasted chapter
+# link finds its series from the reader's data. Paid chapters are locked in the list.
 grabber/asmotoon:
-	go run . --browser-visible https://asmotoon.com/tadaima-taikichuu-nitsuki 1-2
+	go run . https://asmotoon.com/tadaima-taikichuu-nitsuki 1-2
+	go run . https://asmotoon.com/tadaima-taikichuu-nitsuki-chapter-1
 
 grabber/dragontea:
 	go run . --browser-visible https://dragontea.ink/novel/it-all-starts-with-trillions-of-nether-currency/ 290

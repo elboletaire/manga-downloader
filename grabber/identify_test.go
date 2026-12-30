@@ -136,6 +136,24 @@ func TestIdentifySiteOrder(t *testing.T) {
 		rows string
 	}{
 		{
+			name:   "asmotoon series page",
+			origin: "https://asmotoon.com",
+			path:   "/tadaima-taikichuu-nitsuki",
+			routes: map[string]string{
+				"/tadaima-taikichuu-nitsuki": "asmotoon_series.html",
+			},
+			want: (*Meowing)(nil),
+		},
+		{
+			name:   "asmotoon reader page",
+			origin: "https://asmotoon.com",
+			path:   "/tadaima-taikichuu-nitsuki-chapter-1",
+			routes: map[string]string{
+				"/tadaima-taikichuu-nitsuki-chapter-1": "asmotoon_reader.html",
+			},
+			want: (*Meowing)(nil),
+		},
+		{
 			name:   "lunatoons reader page",
 			origin: "https://lunatoons.net",
 			path:   "/rita-the-oracles-chosen-chapter-1",

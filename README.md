@@ -454,7 +454,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [asacomi.jp](https://asacomi.jp) | Japanese (Comici), locked chapters skipped | 2026-12-28 |
 | [asialotuss.com](https://asialotuss.com) | Spanish | 2026-12-15 |
 | [asmori.my.id](https://asmori.my.id) | Indonesian | 2026-12-22 |
-| [asmotoon.com](https://asmotoon.com) \* | Asmodeus Scans | 2026-12-15 |
+| [asmotoon.com](https://asmotoon.com) | Asmodeus Scans | 2026-12-30 |
 | [asterscans.com](https://asterscans.com) | English | 2026-12-21 |
 | [asurascans.com](https://asurascans.com) | Asura Scans, former asuratoon.com | 2026-12-21 |
 | [athreascans.com](https://athreascans.com) | English | 2026-12-28 |

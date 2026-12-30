@@ -23,7 +23,6 @@ func init() {
 	browser.RequireVisible("toongod.org")
 	browser.RequireVisible("manhuaus.com")
 	browser.RequireVisible("setsuscans.com")
-	browser.RequireVisible("asmotoon.com")
 	browser.RequireVisible("ravenscans.org")
 	browser.RequireVisible("vermanhwa.com")
 	browser.RequireVisible("gaiatoon.com")
@@ -225,24 +224,6 @@ var browserSelectors = []BrowserSiteSelector{
 		SeriesPathDepth: 2,
 		SeriesQuery:     "tab=chapters",
 		Plain:           &PlainReader{Pages: manhuatopPages, VisibleFallback: true},
-	},
-	// asmotoon.com (Asmodeus Scans): Cloudflare needs a visible window. Series
-	// and chapters are both one path segment, so a chapter URL finds its series
-	// through SeriesLink; novels share the site and Novel refuses them.
-	{
-		SiteSelector: SiteSelector{
-			Title:        "h1",
-			Rows:         "a.chapter-row",
-			Chapter:      ".ch-title-full",
-			ChapterTitle: ".ch-title-full",
-			Image:        "#strip-reader img.reader-page",
-			SeriesLink:   `a[title="Back to series"]`,
-			Locked:       "[data-lock-chip]",
-		},
-		Domains:      []string{"asmotoon.com"},
-		ChaptersWait: "a.chapter-row",
-		ImageWait:    "#strip-reader",
-		Novel:        `span.text-violet-400:contains("NOVEL")`,
 	},
 	// templecomic.com (Temple Scan, formerly templetoons.com): plain HTTP with a
 	// browser's navigation headers, pages decoded from the flight payload
