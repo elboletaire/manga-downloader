@@ -428,16 +428,6 @@ func TestIdentifySiteOrder(t *testing.T) {
 			rows: `a.chapter-name, div.list-items li.item > a[href*="/chapter-"]`,
 		},
 		{
-			name:   "lavascans series page",
-			origin: "https://lavascans.com",
-			path:   "/manga/superstar-from-age-0/",
-			routes: map[string]string{
-				"/manga/superstar-from-age-0/": "lavascans_series.html",
-			},
-			want: (*PlainHTML)(nil),
-			rows: `a.ch-main-anchor[href*="-chapter-"]`,
-		},
-		{
 			name:   "readopm series page",
 			origin: "https://ww7.readopm.com",
 			path:   "/manga/one-punch-man/",

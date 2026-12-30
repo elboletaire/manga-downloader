@@ -642,7 +642,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [kumapoi.cc](https://kumapoi.cc) | Indonesian, mostly NSFW | 2026-12-30 |
 | [kuragebunch.com](https://kuragebunch.com) | Japanese, Kurage Bunch (GigaViewer) | 2026-12-30 |
 | [lagoonscans.com](https://lagoonscans.com) |  | 2026-12-30 |
-| [lavascans.com](https://lavascans.com) | Arabic | ❌ failing since 2026-12-30 (checked 2026-12-30) |
+| [lavascans.com](https://lavascans.com) \* | Arabic | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [lector-darkroomfansub.blogspot.com](https://lector-darkroomfansub.blogspot.com) | Spanish, mostly NSFW | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [lector.lolivault.net](https://lector.lolivault.net) | Spanish, NSFW | 2026-12-30 |
 | [lector.pzykosis666hfansub.com](https://lector.pzykosis666hfansub.com) | Spanish, NSFW | 2026-12-30 |

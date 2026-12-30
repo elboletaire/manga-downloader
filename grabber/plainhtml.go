@@ -718,15 +718,6 @@ var plainHTMLSelectors = []SiteSelector{
 		NumberRe: `/capitulo-(\d+(?:\.\d+)?)`,
 		Image:    "#reader-pages img",
 	},
-	// lavascans.com (Arabic, custom theme): paid rows carry a lock icon in
-	// span.ch-num
-	{
-		Title:   "h1",
-		Rows:    `a.ch-main-anchor[href*="-chapter-"]`,
-		Chapter: "span.ch-num",
-		Image:   "img.ts-image-minimal",
-		Locked:  "i.fa-lock",
-	},
 	// manhuaplus.org (English, Liliana theme): the list's #myUL is the theme's own,
 	// and the reader fetches its pages from an AJAX endpoint named by CHAPTER_ID
 	{

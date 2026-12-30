@@ -815,6 +815,7 @@ grabber/inmanga:
 # licensed translations get replaced by pageless mangaplus stubs on mangadex
 grabber/lavascans:
 	go run . https://lavascans.com/manga/superstar-from-age-0/ 107
+	go run . https://lavascans.com/superstar-from-age-0-chapter-107/
 
 grabber/lolivault:
 	go run . https://lector.lolivault.net/series/a_mi_joven_esposa_y_yo/ 9
@@ -1428,6 +1429,7 @@ grabber/browser: \
 	grabber/joilmang \
 	grabber/kappabeast \
 	grabber/kencomics \
+	grabber/lavascans \
 	grabber/lectorxd \
 	grabber/linkmanga \
 	grabber/mangakakalot \
@@ -1750,7 +1752,6 @@ grabber/html: \
 	grabber/komikzona \
 	grabber/gourmetsupremacy \
 	grabber/lagoonscans \
-	grabber/lavascans \
 	grabber/lectortaurus \
 	grabber/leermanhwas \
 	grabber/legionscans \
@@ -2827,7 +2828,7 @@ SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlat
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics mangadot
 # Cloudflare challenge, cleared in a visible window: the runners have no display
-SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet
+SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet lavascans
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)

@@ -187,6 +187,23 @@ var browserSelectors = []BrowserSiteSelector{
 		SeriesPathDepth: 2,
 		Plain:           &PlainReader{Pages: readerScriptPages("#readerarea img"), VisibleFallback: true},
 	},
+	// lavascans.com (Arabic, custom theme): a Cloudflare challenge on plain HTTP
+	// is cleared by a visible window; paid rows carry a lock icon in span.ch-num
+	{
+		SiteSelector: SiteSelector{
+			Title:      "h1",
+			Rows:       `a.ch-main-anchor[href*="-chapter-"]`,
+			Chapter:    "span.ch-num",
+			Image:      "img.ts-main-image",
+			SeriesLink: "a.reader-back-btn",
+			Locked:     "i.fa-lock",
+		},
+		Domains:         []string{"lavascans.com"},
+		ChaptersWait:    `a.ch-main-anchor[href*="-chapter-"]`,
+		ImageWait:       "img.ts-main-image",
+		SeriesPathDepth: 2,
+		Plain:           &PlainReader{Pages: readerScriptPages("img.ts-main-image"), VisibleFallback: true},
+	},
 	// vermanhwa.com: Madara behind cloudflare, usually visible-only. The reader
 	// mixes banner images in with the pages' class, so id^="image-" keeps only the real pages.
 	{

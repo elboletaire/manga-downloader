@@ -505,3 +505,39 @@ func TestManhwareadReaderImages(t *testing.T) {
 		t.Errorf("images = %v, want %v", got, want)
 	}
 }
+
+// TestLavascansRowsAndReader covers lavascans' custom theme: its paid rows
+// carry a lock icon, and its reader's pages are the ts-main-image tags
+func TestLavascansRowsAndReader(t *testing.T) {
+	sel, ok := matchBrowserSelector("lavascans.com")
+	if !ok {
+		t.Fatal("no lavascans.com entry")
+	}
+	data, err := os.ReadFile(filepath.Join("testdata", "lavascans", "series.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := docFromHTML(t, string(data)).Find(sel.Rows)
+	if rows.Length() != 2 {
+		t.Fatalf("got %d rows, want 2", rows.Length())
+	}
+	if rows.Eq(0).Find(sel.Locked).Length() == 0 || rows.Eq(1).Find(sel.Locked).Length() != 0 {
+		t.Errorf("lock icon on rows 115 and 114 = %d and %d matches, want 1 and 0", rows.Eq(0).Find(sel.Locked).Length(), rows.Eq(1).Find(sel.Locked).Length())
+	}
+
+	data, err = os.ReadFile(filepath.Join("testdata", "lavascans", "reader.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := docFromHTML(t, string(data))
+	want := []string{
+		"https://lavascans.com/wp-content/uploads/2026/10/0.8.webp",
+		"https://lavascans.com/wp-content/uploads/2026/10/00-9.webp",
+	}
+	if got := getPlainHTMLImageURL(sel.Image, doc); !reflect.DeepEqual(got, want) {
+		t.Errorf("images = %v, want %v", got, want)
+	}
+	if got := doc.Find(sel.SeriesLink).AttrOr("href", ""); got != "https://lavascans.com/manga/superstar-from-age-0/" {
+		t.Errorf("SeriesLink href = %q", got)
+	}
+}
