@@ -2827,7 +2827,7 @@ SMOKE_EXCLUDE += snscoeurturkey hanmokkuscan scanpinkrosa apenasumafa duoscanlat
 # headless-browser grabbers, kept off the runners (most for challenges they can't get past)
 SMOKE_EXCLUDE += comix mkissa templetoons mangafire toonz toonx coffeemanga kencomics mangadot
 # Cloudflare challenge, cleared in a visible window: the runners have no display
-SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet
+SMOKE_EXCLUDE += toonkotsu lunatoons amangaplanet pornhwareader
 # 403 outside Japan: smoke-japan checks them from a runner there (smoke.yaml)
 SMOKE_JAPAN = asacomi bibibicomic bigcomics championcross comicgrowl comicroombase comicryu jnbooks comicride comici mangabang comirela gcomi hanayume hayacomic comicheros kansai kimicomi mangazegra mangabu mangalt nikkanspa namicomic piacomic rimacomiplus booklista takecomic younganimal youngchampion
 SMOKE_EXCLUDE += $(SMOKE_JAPAN)

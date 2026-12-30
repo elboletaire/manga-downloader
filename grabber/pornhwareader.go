@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/elboletaire/manga-downloader/http"
 )
 
 // Pornhwareader is a grabber for pornhwareader.com, an adult English reader of
@@ -159,10 +158,7 @@ func (p *Pornhwareader) listedChapter(a *goquery.Selection) *PornhwareaderChapte
 func (p *Pornhwareader) FetchChapter(f Filterable) (*Chapter, error) {
 	pchap := f.(*PornhwareaderChapter)
 
-	body, err := http.GetText(http.RequestParams{
-		URL:     pchap.URL,
-		Referer: p.seriesURL(1),
-	})
+	body, err := p.getPage(pchap.URL, p.seriesURL(1))
 	if err != nil {
 		return nil, err
 	}
@@ -226,15 +222,25 @@ func (p *Pornhwareader) seriesURL(page int) string {
 	return uri
 }
 
+// pornhwareaderWait is what a rendered series or reader page shows: a chapter
+// row or a page image
+const pornhwareaderWait = `div.chapter-row, img[src*="media.pornhwareader.com/pages"]`
+
+// getPage returns the body of rawURL over plain HTTP. A challenge is cleared
+// through the series page, which both wait selectors show, so a listing page
+// past the last one doesn't wait for a row that never comes.
+func (p *Pornhwareader) getPage(rawURL, referer string) (string, error) {
+	return getChallengedPage(rawURL, referer, p.seriesURL(1), pornhwareaderWait)
+}
+
 // fetchDocument fetches a page and parses it
 func (p *Pornhwareader) fetchDocument(uri string) (*goquery.Document, error) {
-	body, err := http.Get(http.RequestParams{URL: uri})
+	body, err := p.getPage(uri, "")
 	if err != nil {
 		return nil, err
 	}
-	defer body.Close()
 
-	return goquery.NewDocumentFromReader(body)
+	return goquery.NewDocumentFromReader(strings.NewReader(body))
 }
 
 // pornhwareaderPage is one image of a chapter, as embedded in its RSC payload

@@ -844,7 +844,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [petrotechsociety.org](https://www.petrotechsociety.org) | English, mostly NSFW | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [phoenixscans.com](https://www.phoenixscans.com) | Phoenix Scans, Italian | 2026-12-30 |
 | [piacomic.jp](https://piacomic.jp) | Japanese (Comici) | 2026-12-28 |
-| [pornhwareader.com](https://pornhwareader.com) | English, NSFW | ❌ failing since 2026-12-15 (checked 2026-12-30) |
+| [pornhwareader.com](https://pornhwareader.com) \* | English, NSFW | ❌ failing since 2026-12-15 (checked 2026-12-30) |
 | [pornhwaz.com](https://www.pornhwaz.com) | English, mostly NSFW | 2026-12-30 |
 | [projectsuki.com](https://projectsuki.com) |  | 2026-12-30 |
 | [qimanga.com](https://qimanga.com) |  | 2026-12-30 |
