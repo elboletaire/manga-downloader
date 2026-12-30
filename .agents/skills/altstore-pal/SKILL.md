@@ -307,7 +307,7 @@ Publish the release as always. That is all: the `AltStore PAL` workflow
 (`.github/workflows/altstore-pal.yaml`) does the rest, and nothing in the
 release waits for it or fails because of it. With `PAL_AUTO_SUBMIT` on and
 nothing going wrong, it opens no issue and notifies nobody. The one exception
-is the first release with the update check: see the section above before
+is a release whose app collects new data: see the section above before
 publishing it.
 
 The workflow runs from `master` when `Release mobile` ends, every hour, and by
