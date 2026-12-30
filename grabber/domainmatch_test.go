@@ -29,6 +29,7 @@ var domainMatchedGrabbers = map[string]string{
 	"ComicWalker":       "single-service API (its own site API)",
 	"Comici":            "no-fetch fast path next to its markup tester",
 	"Comix":             "browser-gated (Chrome renders the page)",
+	"DandadanMangas":    "can't tell it apart from other Alpine.js readers (no platform markup); the host decides",
 	"DoujinDesu":        "single-service API (its own site API)",
 	"Fanfox":            "markup hidden (age gate; mobile hosts rewritten)",
 	"Flamecomics":       "predates the rule; a markup tester is owed",

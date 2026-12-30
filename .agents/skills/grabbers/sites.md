@@ -49,6 +49,8 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
 
 ## Per-grabber notes
 
+- **dandadanmangas.online** (Dec 2026, Alpine.js reader): `/` 301s to `/home`, and its rows link to the root, so the chapters come from `chapter-sitemap.xml` (`SitemapSeries`, shared with heavenly-delusion.com). The reader lists `totalPages` in its Alpine config, and `DandadanMangas` checks its page count against it. Chapter 241 is a two-page placeholder on the site (a thumbnail and a "Coming soon" banner), so it fails `verify-cbz`.
+
 - **`komiku.go`** (komiku.to, Indonesian, SvelteKit): matched by the page's public env (`PUBLIC_COMIC_PATH` with a `flat` `PUBLIC_CHAPTER_PATH`), so chapter links are one segment, `/{chapter-slug}`. The series page renders only the newest 60 chapters; the whole list is `/api/comics/{slug}/chapters`, whose `is_premium` sets `Locked`. The reader's images are checked against `page_count`.
 - **`globalcomix.go`**: a release with `page_keys` builds its image URLs from each page's key; one without still uses the page's order.
 - **lunatoons.net** (Meowing) and **amangaplanet.com.tr** (themesia), since Dec 2026: Cloudflare challenges them, a visible window clears it, and lunatoons' later requests go over plain HTTP. Both are in `SMOKE_EXCLUDE`, and amangaplanet's origin can answer 503 behind the check.
