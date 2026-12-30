@@ -507,7 +507,7 @@ func TestManhwareadReaderImages(t *testing.T) {
 }
 
 // TestLavascansRowsAndReader covers lavascans' custom theme: its paid rows
-// carry a lock icon, and its reader's pages are the ts-main-image tags
+// carry a lock icon, and its reader's ts_reader script lists every page
 func TestLavascansRowsAndReader(t *testing.T) {
 	sel, ok := matchBrowserSelector("lavascans.com")
 	if !ok {
@@ -533,6 +533,7 @@ func TestLavascansRowsAndReader(t *testing.T) {
 	want := []string{
 		"https://lavascans.com/wp-content/uploads/2026/10/0.8.webp",
 		"https://lavascans.com/wp-content/uploads/2026/10/00-9.webp",
+		"https://lavascans.com/wp-content/uploads/2026/10/01-9.webp",
 	}
 	if got := getPlainHTMLImageURL(sel.Image, doc); !reflect.DeepEqual(got, want) {
 		t.Errorf("images = %v, want %v", got, want)

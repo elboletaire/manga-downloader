@@ -811,8 +811,8 @@ grabber/ikuhentai:
 grabber/inmanga:
 	go run . https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935 1187
 
-# note: use a language without an official publisher (i.e. not es/en/fr...):
-# licensed translations get replaced by pageless mangaplus stubs on mangadex
+# plain HTTP first; a visible browser window when cloudflare challenges it.
+# The second run is a chapter link.
 grabber/lavascans:
 	go run . https://lavascans.com/manga/superstar-from-age-0/ 107
 	go run . https://lavascans.com/superstar-from-age-0-chapter-107/
@@ -829,6 +829,8 @@ grabber/manga18me:
 grabber/mangadass:
 	go run . https://mangadass.com/manga/sweet-ruin-uncensored 10
 
+# note: use a language without an official publisher (i.e. not es/en/fr...):
+# licensed translations get replaced by pageless mangaplus stubs on mangadex
 grabber/mangadex:
 	go run . https://mangadex.org/title/a1c7c817-4e59-43b7-9365-09675a149a6f/one-piece --language ca 1187 --bundle
 
