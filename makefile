@@ -2031,7 +2031,7 @@ grabber/mangaberri:
 grabber/kingofshojo:
 	go run . https://kingofshojo.com/manga/although-i-was-a-condemned-witch-everyone-dotes-on-me-after-regressing/ 14
 grabber/komikindo:
-	go run . https://komikindo.ch/komik/155895-nano-machine/ 98
+	go run . https://s1.komikindo.ceo/komik/155895-nano-machine/ 98
 grabber/komikmanga:
 	go run . https://komikmanga.com/manga/Unrivaled-Spear-Demon 55
 grabber/komikstation:

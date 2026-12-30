@@ -630,7 +630,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [kokomangas.com](https://kokomangas.com) | English | 2026-12-30 |
 | [komikdewasa.art](https://komikdewasa.art) | Indonesian, mostly NSFW | 2026-12-30 |
 | [komikdewasa.mom](https://komikdewasa.mom) | Indonesian, mostly NSFW | 2026-12-30 |
-| [komikindo.ch](https://komikindo.ch) |  | ❌ failing since 2026-12-30 (checked 2026-12-30) |
+| [s1.komikindo.ceo](https://s1.komikindo.ceo) |  | ❌ failing since 2026-12-30 (checked 2026-12-30) |
 | [komikindo.click](https://komikindo.click) | Indonesian, mostly NSFW, unrelated to komikindo.ch | 2026-12-30 |
 | [komikmanga.com](https://komikmanga.com) | English, Indonesian UI | ❌ failing since 2026-12-21 (checked 2026-12-30) |
 | [komikmu.top](https://komikmu.top) | Indonesian | 2026-12-30 |
