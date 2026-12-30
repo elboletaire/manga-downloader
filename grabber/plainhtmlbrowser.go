@@ -68,12 +68,6 @@ type BrowserSiteSelector struct {
 	// Novel is a CSS selector for a marker that the series page is a novel,
 	// which has no images to download; Test refuses such a series.
 	Novel string
-	// ReaderScroll scrolls the reader page before its HTML is taken, for
-	// readers that mount their page images only as they scroll into view.
-	ReaderScroll *browser.Scroll
-	// PageSlots is a selector matching one element per page of the reader. A
-	// chapter with fewer pages than slots fails rather than packing a short set.
-	PageSlots string
 	// PageAccept overrides the Accept header the pages download with, for an
 	// image host that refuses the browser's image Accept (it lists image/webp).
 	// The pages also send Sec-Fetch-Dest: image, which that host requires.
@@ -96,21 +90,16 @@ type PlainReader struct {
 
 // Seams for the browser calls, swapped out by the tests
 var (
-	browserGetHTML           = browser.GetHTML
-	browserGetHTMLWithScroll = browser.GetHTMLWithScroll
-	browserRequireVisible    = browser.RequireVisible
+	browserGetHTML        = browser.GetHTML
+	browserRequireVisible = browser.RequireVisible
 )
-
-// templetoonsPagesMountedJS counts the reader's page slots that have their image
-const templetoonsPagesMountedJS = `(function(){var s=document.querySelectorAll("[data-index]"),n=0;` +
-	`for(var i=0;i<s.length;i++)if(s[i].querySelector('img[src*="/uploads/"]'))n++;return n})()`
-
-// templetoonsReaderReadyJS is true once every page slot of the reader has its image
-const templetoonsReaderReadyJS = `(function(){var s=document.querySelectorAll("[data-index]");` +
-	`return s.length > 0 && ` + templetoonsPagesMountedJS + ` === s.length})()`
 
 // errNovel refuses a series whose Novel selector matches: its chapters are text
 var errNovel = errors.New("this is a novel, which manga-downloader can't download")
+
+// templecomicRows matches a series' chapter links: the "All chapters" nav when the
+// series has more than 20, else its chapter cards (which the nav's absence implies)
+const templecomicRows = `nav[aria-label="All chapters"] a, body:not(:has(nav[aria-label="All chapters"])) a[data-chapter-card]`
 
 // browserSelectors is the list of sites that need browser rendering. Their
 // series & reader pages are rendered in Chrome, but images are downloaded
@@ -226,25 +215,22 @@ var browserSelectors = []BrowserSiteSelector{
 	},
 	// templecomic.com (Temple Scan, formerly templetoons.com): plain HTTP with a
 	// browser's navigation headers, pages from its chapter-images API (templecomic.go);
-	// the browser fields are the fallback for its Cloudflare challenge, which only
-	// a visible window clears. The page has three h1 titles, so og:title names it.
+	// the browser fallback reads the same pages once its challenge is passed. A series
+	// lists all its chapters in an "All chapters" nav only past 20, else as cards
+	// ("Chapter N name date FREE"), whose strip keeps just the name. The page has
+	// three h1 titles, so og:title names it.
 	{
 		SiteSelector: SiteSelector{
-			Rows:  `nav[aria-label="All chapters"] a`,
-			Image: `img[src*="/uploads/"]`,
+			Rows:              templecomicRows,
+			Image:             `img[src*="/uploads/"]`,
+			ChapterTitleStrip: `^Chapter\s*[\d.]+\s*|\s*[A-Z][a-z]{2} \d{1,2}, \d{4}\s*FREE$`,
 		},
 		Domains:         []string{"templecomic.com", "templetoons.com"},
-		ChaptersWait:    `nav[aria-label="All chapters"] a`,
+		ChaptersWait:    templecomicRows,
 		ImageWait:       `img[src*="/uploads/"]`,
 		SeriesPathDepth: 2,
 		Plain:           &PlainReader{Pages: templecomicPages, VisibleFallback: true},
-		ReaderScroll: &browser.Scroll{
-			Done:     templetoonsReaderReadyJS,
-			Progress: templetoonsPagesMountedJS,
-			Pause:    500 * time.Millisecond,
-		},
-		PageSlots:  "[data-index]",
-		PageAccept: "image/*,*/*;q=0.8",
+		PageAccept:      "image/*,*/*;q=0.8",
 	},
 	// ravenscans.org: Themesia behind a cloudflare challenge only a visible window
 	// clears; chapters sit at one path segment, so they find their series through .allc.
@@ -575,15 +561,14 @@ func (m *PlainHTMLBrowser) FetchChapter(f Filterable) (*Chapter, error) {
 		m.fallBack(err)
 	}
 
-	var html string
-	var err error
-	if m.selector.ReaderScroll != nil {
-		html, err = browserGetHTMLWithScroll(chap.URL, m.selector.ImageWait, *m.selector.ReaderScroll, 0)
-	} else {
-		html, err = browserGetHTML(chap.URL, m.selector.ImageWait, 0)
-	}
+	html, err := browserGetHTML(chap.URL, m.selector.ImageWait, 0)
 	if err != nil {
 		return nil, plainFailed(err, plainErr)
+	}
+	// the browser has passed the check, so the HTTP session carries its clearance
+	// and the reader's Plain pages can be read from the rendered page
+	if m.selector.Plain != nil {
+		return m.readerHTMLChapter(f, chap.URL, html)
 	}
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
 	if err != nil {
@@ -593,15 +578,9 @@ func (m *PlainHTMLBrowser) FetchChapter(f Filterable) (*Chapter, error) {
 	return m.readerChapter(f, doc)
 }
 
-// readerChapter builds the chapter from a rendered reader. It fails when fewer
-// pages than PageSlots are there, so a scroll that stalled can't pack a short chapter.
+// readerChapter builds the chapter from a rendered reader
 func (m *PlainHTMLBrowser) readerChapter(f Filterable, doc *goquery.Document) (*Chapter, error) {
 	chapter := m.chapterFromDoc(f, doc)
-	if m.selector.PageSlots != "" {
-		if slots := doc.Find(m.selector.PageSlots).Length(); len(chapter.Pages) < slots {
-			return nil, fmt.Errorf("only %d of %d pages loaded in the reader", len(chapter.Pages), slots)
-		}
-	}
 	applyPageAccept(chapter, m.selector.PageAccept)
 	return chapter, nil
 }
@@ -716,6 +695,12 @@ func (m *PlainHTMLBrowser) plainChapter(f Filterable, pageURL string) (*Chapter,
 	if err != nil {
 		return nil, err
 	}
+	return m.readerHTMLChapter(f, pageURL, html)
+}
+
+// readerHTMLChapter builds the chapter from a reader's HTML through its Plain
+// pages, whether plain HTTP or the browser fetched it
+func (m *PlainHTMLBrowser) readerHTMLChapter(f Filterable, pageURL, html string) (*Chapter, error) {
 	urls, err := m.plainReaderPages(pageURL, html)
 	if err != nil {
 		return nil, err

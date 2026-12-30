@@ -40,7 +40,9 @@ func (f *templecomicFake) ServeHTTP(w nethttp.ResponseWriter, req *nethttp.Reque
 		w.Write(templecomicFixture("challenge.html"))
 	case "/comic/bl-antidote":
 		f.page(w, req, "series.html")
-	case "/comic/bl-antidote/chapter-88":
+	case "/comic/a-wolf-has-appeared":
+		f.page(w, req, "series-cards.html")
+	case "/comic/a-wolf-has-appeared/chapter-4", "/comic/bl-antidote/chapter-88":
 		if f.chapterChallenge {
 			w.Write(templecomicFixture("challenge.html"))
 			return
@@ -92,19 +94,19 @@ func stubTemplecomicBrowser(t *testing.T) *templecomicBrowser {
 	t.Helper()
 	b := &templecomicBrowser{}
 	series := string(templecomicFixture("series.html"))
-	scroll := `<div data-index="0"><img src="https://media.templecomic.com/file/terms54/uploads/series/bl-antidote/01.jpg"/></div>`
+	reader := string(templecomicFixture("chapter.html"))
 
-	origHTML, origScroll, origVisible := browserGetHTML, browserGetHTMLWithScroll, browserRequireVisible
+	origHTML, origVisible := browserGetHTML, browserRequireVisible
 	t.Cleanup(func() {
-		browserGetHTML, browserGetHTMLWithScroll, browserRequireVisible = origHTML, origScroll, origVisible
+		browserGetHTML, browserRequireVisible = origHTML, origVisible
 	})
+	// the browser renders the series, or the reader, whose pages come from the API
 	browserGetHTML = func(url, _ string, _ time.Duration) (string, error) {
 		b.calls = append(b.calls, "html "+url)
+		if strings.HasSuffix(url, "/chapter-88") {
+			return reader, nil
+		}
 		return series, nil
-	}
-	browserGetHTMLWithScroll = func(url, _ string, _ browser.Scroll, _ time.Duration) (string, error) {
-		b.calls = append(b.calls, "scroll "+url)
-		return scroll, nil
 	}
 	browserRequireVisible = func(host string) {
 		b.calls = append(b.calls, "visible "+host)
@@ -252,8 +254,8 @@ func TestTemplecomicFallsBackToBrowser(t *testing.T) {
 		if err != nil {
 			t.Fatalf("FetchChapter() error = %v", err)
 		}
-		if len(chapter.Pages) != 1 {
-			t.Fatalf("pages = %d, want 1", len(chapter.Pages))
+		if want := templecomicPageList(t); len(chapter.Pages) != len(want) {
+			t.Fatalf("pages = %d, want %d", len(chapter.Pages), len(want))
 		}
 		if got := chapter.Pages[0].Headers["Accept"]; got != "image/*,*/*;q=0.8" {
 			t.Errorf("page Accept = %q", got)
@@ -261,7 +263,7 @@ func TestTemplecomicFallsBackToBrowser(t *testing.T) {
 		// the series falls back first, then the reader declares and scrolls again
 		want := []string{
 			"visible templecomic.com", "visible templetoons.com", "html " + seriesURL,
-			"visible templecomic.com", "visible templetoons.com", "scroll " + chapterURL,
+			"visible templecomic.com", "visible templetoons.com", "html " + chapterURL,
 		}
 		if strings.Join(b.calls, "|") != strings.Join(want, "|") {
 			t.Errorf("browser calls = %v, want %v", b.calls, want)
@@ -282,15 +284,15 @@ func TestTemplecomicFallsBackToBrowser(t *testing.T) {
 		if _, err := m.FetchChapter(&PlainHTMLChapter{Chapter: Chapter{Number: 88}, URL: chapterURL}); err != nil {
 			t.Fatalf("FetchChapter() error = %v", err)
 		}
-		if !strings.Contains(strings.Join(b.calls, "|"), "scroll "+chapterURL) {
-			t.Errorf("browser calls = %v, want the reader scrolled", b.calls)
+		if !strings.Contains(strings.Join(b.calls, "|"), "html "+chapterURL) {
+			t.Errorf("browser calls = %v, want the reader rendered", b.calls)
 		}
 		if !strings.Contains(strings.Join(b.calls, "|"), "visible templecomic.com") {
 			t.Errorf("browser calls = %v, want templecomic.com declared visible", b.calls)
 		}
 	})
 
-	t.Run("an empty reply falls back too", func(t *testing.T) {
+	t.Run("an empty reply fails rather than packing nothing", func(t *testing.T) {
 		templecomicSession(t, &templecomicFake{noImages: true})
 		b := stubTemplecomicBrowser(t)
 
@@ -298,11 +300,76 @@ func TestTemplecomicFallsBackToBrowser(t *testing.T) {
 		if ok, err := m.Test(); err != nil || !ok {
 			t.Fatalf("Test() = %v, %v", ok, err)
 		}
-		if _, err := m.FetchChapter(&PlainHTMLChapter{Chapter: Chapter{Number: 88}, URL: chapterURL}); err != nil {
+		_, err := m.FetchChapter(&PlainHTMLChapter{Chapter: Chapter{Number: 88}, URL: chapterURL})
+		if err == nil || !strings.Contains(err.Error(), "no pages") {
+			t.Errorf("FetchChapter() error = %v, want no pages", err)
+		}
+		if !strings.Contains(strings.Join(b.calls, "|"), "html "+chapterURL) {
+			t.Errorf("browser calls = %v, want the reader rendered", b.calls)
+		}
+	})
+}
+
+// a short series lists its chapters as cards, not the "All chapters" nav
+func TestTemplecomicShortSeries(t *testing.T) {
+	seriesURL := "https://templecomic.com/comic/a-wolf-has-appeared"
+
+	t.Run("the cards list each chapter with its name only", func(t *testing.T) {
+		templecomicSession(t, &templecomicFake{})
+		stubTemplecomicBrowser(t)
+
+		m := NewPlainHTMLBrowser(&Grabber{URL: seriesURL, link: seriesURL, Settings: &Settings{}})
+		if ok, err := m.Test(); err != nil || !ok {
+			t.Fatalf("Test() = %v, %v", ok, err)
+		}
+		chapters, errs := m.FetchChapters()
+		if len(errs) > 0 || len(chapters) != 4 {
+			t.Fatalf("FetchChapters() = %d chapters, errs %v; want 4", len(chapters), errs)
+		}
+		want := map[float64]string{45: "Special Side Story 15", 4: "", 3: "", 2: ""}
+		for _, c := range chapters {
+			title, ok := want[c.GetNumber()]
+			if !ok {
+				t.Errorf("chapter %v listed, want %v", c.GetNumber(), want)
+				continue
+			}
+			if got := c.(*PlainHTMLChapter).Title; got != title {
+				t.Errorf("chapter %v title = %q, want %q", c.GetNumber(), got, title)
+			}
+		}
+	})
+
+	t.Run("a pasted chapter link names its series and release", func(t *testing.T) {
+		templecomicSession(t, &templecomicFake{})
+		stubTemplecomicBrowser(t)
+		chapterURL := seriesURL + "/chapter-4"
+
+		m := NewPlainHTMLBrowser(&Grabber{URL: chapterURL, link: chapterURL, Settings: &Settings{}})
+		if ok, err := m.Test(); err != nil || !ok {
+			t.Fatalf("Test() = %v, %v", ok, err)
+		}
+		if m.URL != seriesURL {
+			t.Errorf("URL = %q, want the series", m.URL)
+		}
+		chapters, _ := m.FetchChapters()
+		var four *PlainHTMLChapter
+		for _, c := range chapters {
+			if c.GetNumber() == 4 {
+				four = c.(*PlainHTMLChapter)
+			}
+		}
+		if four == nil {
+			t.Fatal("chapter 4 not listed")
+		}
+		if got := m.LinkedID(); got != four.ID {
+			t.Errorf("LinkedID() = %q, want chapter 4's %q", got, four.ID)
+		}
+		chapter, err := m.FetchChapter(four)
+		if err != nil {
 			t.Fatalf("FetchChapter() error = %v", err)
 		}
-		if !strings.Contains(strings.Join(b.calls, "|"), "scroll "+chapterURL) {
-			t.Errorf("browser calls = %v, want the reader scrolled", b.calls)
+		if len(chapter.Pages) != len(templecomicPageList(t)) {
+			t.Errorf("pages = %d, want %d", len(chapter.Pages), len(templecomicPageList(t)))
 		}
 	})
 }
