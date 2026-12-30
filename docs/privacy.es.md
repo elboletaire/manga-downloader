@@ -112,7 +112,7 @@ cuando una serie no carga o falla un capítulo, e *Informar de un problema* en A
 de lo que sigue ocurre si no pulsas uno de ellos.
 
 El botón abre en tu navegador el formulario de errores del proyecto en GitHub. El texto que
-rellena el formulario va en la dirección de la página: el enlace de la serie, la versión de
+rellena el formulario va en la dirección de la página: el enlace de la serie (ninguno desde la Biblioteca), la versión de
 la app con tu sistema operativo y la arquitectura de tu procesador, y líneas del registro de
 la app, que pueden nombrar las series que has cargado y las carpetas donde se guardaron tus
 archivos. Por eso GitHub recibe ese texto al abrirse la página, antes de que envíes nada,
@@ -126,7 +126,7 @@ abre vacío. Esa copia es el registro tal cual, con la ruta real de tu carpeta p
 sale de tu dispositivo si no la pegas.
 
 No se publica nada hasta que envías el formulario, para lo que hace falta una cuenta de
-GitHub. Una vez enviada, la incidencia es pública. La app en sí no envía nada al proyecto.
+GitHub. Una vez enviada, la incidencia es pública. El botón en sí no envía nada al proyecto.
 
 La CLI no tiene este botón.
 

@@ -110,7 +110,7 @@ doesn't load or a chapter fails, and *Report a problem* in Settings. Nothing bel
 happens unless you press one of them.
 
 The button opens the project's bug report form on GitHub in your browser. The text that
-fills the form is in the page's address: the series' link, the app's version with your
+fills the form is in the page's address: the series' link (none from the Library), the app's version with your
 operating system and CPU architecture, and lines of the app's log, which can name the
 series you loaded and the folders your files went to. So GitHub receives that text when
 the page opens, before you submit anything, together with your IP address, under
@@ -123,7 +123,7 @@ empty. That copy is the log as it is, with your home folder's real path. It goes
 unless you paste it.
 
 Nothing is posted until you submit the form, which needs a GitHub account. Once
-submitted, the issue is public. The app itself sends nothing to the project.
+submitted, the issue is public. The button itself sends nothing to the project.
 
 The CLI has no such button.
 

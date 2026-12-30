@@ -112,7 +112,7 @@ una sèrie no es carrega o falla un capítol, i *Informa d'un problema* a Config
 prems cap, no passa res del que segueix.
 
 El botó obre al teu navegador el formulari d'errors del projecte a GitHub. El text que omple
-el formulari va a l'adreça de la pàgina: l'enllaç de la sèrie, la versió de l'app amb el teu
+el formulari va a l'adreça de la pàgina: l'enllaç de la sèrie (cap des de la Biblioteca), la versió de l'app amb el teu
 sistema operatiu i l'arquitectura del processador, i línies del registre de l'app, que poden
 anomenar les sèries que has carregat i les carpetes on s'han desat els teus fitxers. Per
 això GitHub rep aquest text quan s'obre la pàgina, abans que enviïs res, juntament amb la
@@ -126,7 +126,7 @@ s'obre buit. Aquesta còpia és el registre tal com és, amb el camí real de la
 personal. No surt del teu dispositiu si no l'enganxes.
 
 No es publica res fins que envies el formulari, i per fer-ho cal un compte de GitHub. Un cop
-enviada, la incidència és pública. L'app mateixa no envia res al projecte.
+enviada, la incidència és pública. El botó mateix no envia res al projecte.
 
 La CLI no té aquest botó.
 

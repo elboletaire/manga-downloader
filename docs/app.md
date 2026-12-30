@@ -600,7 +600,8 @@ Pressing it does two things:
 
 1. It copies the whole log to the clipboard.
 2. It opens the bug report form on GitHub in your browser, with three fields filled
-   in: the series' link, the app's version with your system, and the end of the log.
+   in: the series' link (from the Library, the library update's log and no link), the app's
+   version with your system, and the end of the log.
 
 Then pick the dropdowns, write the steps and what happened, and submit the form,
 which needs a GitHub account. Nothing is posted until you submit it, and the issue is
