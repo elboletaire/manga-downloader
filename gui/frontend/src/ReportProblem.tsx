@@ -55,6 +55,7 @@ export function ReportProblem({ log, url, library = false, onReport, small = fal
   const note =
     notice === 'copied' ? t('common.report.copied') : notice === 'failed' ? t('common.report.copyFailed') : t('common.report.note');
   const done = notice !== '';
+  const tick = notice === 'copied' && <CheckIcon size={14} />;
 
   if (about) {
     return (
@@ -64,6 +65,7 @@ export function ReportProblem({ log, url, library = false, onReport, small = fal
         </button>
         {done && (
           <p className="report-note done" role="status">
+            {tick}
             {note}
           </p>
         )}
@@ -82,7 +84,7 @@ export function ReportProblem({ log, url, library = false, onReport, small = fal
         <ReportIcon size={small ? 14 : 16} /> {t('common.report.button')}
       </button>
       <p id={noteId} className={done ? 'report-note done' : 'report-note'} role={done ? 'status' : undefined}>
-        {done && notice === 'copied' && <CheckIcon size={14} />}
+        {tick}
         {note}
       </p>
     </>
