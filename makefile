@@ -806,7 +806,7 @@ grabber/fenixproject:
 	go run . https://fenixproject.website/manga/em-louvor-a-sua-sobrevivencia/ 1
 
 grabber/ikuhentai:
-	go run . https://ikuhentai.net/mangas-hentai/otonari-no-darashina-onee-san-ni-nagusamerareru-hanashi/ 0
+	go run . https://ikuhentai.net/manga/otonari-no-darashina-onee-san-ni-nagusamerareru-hanashi/ 0
 
 grabber/inmanga:
 	go run . https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935 1187
@@ -2346,7 +2346,7 @@ grabber/lectortaurus:
 grabber/linkmanga:
 	go run . https://linkmanga.com/manga/ultimate-shut-in/ 100
 grabber/mangalc:
-	go run . https://manga-lc.net/manga/yandere-ka-to-omottara-motto-yabe-onna-datta/ 13
+	go run . https://manga-lc.net/manga/asha-of-the-borderlands/ 13
 grabber/mangakimi:
 	go run . https://www.mangakimi.com/manga/whats-wrong-with-being-the-villainess/ 44
 grabber/mangastep:
