@@ -3567,6 +3567,136 @@ a.version:hover {
   color: var(--warning);
 }
 
+/* ---------- report a problem ---------- */
+
+/* the failed load: the message scrolls, the actions never leave the screen */
+.empty-state.failed {
+  gap: 0;
+  padding: 0;
+  /* short screens scroll the whole group, so the floor of the message and the actions always fit */
+  overflow-y: auto;
+  /* centred by the children's auto margins, which never push the top out of reach */
+  justify-content: flex-start;
+  min-height: 0;
+}
+
+.failed-body {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+  /* the title and the first lines of the error, at 150% text on a 640px phone */
+  min-height: 176px;
+  padding: 32px 32px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* a long message fades out above the actions instead of ending in a cut line */
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
+}
+
+/* its children keep their height: the box scrolls, it doesn't squash the icon */
+.failed-body > * {
+  flex: none;
+}
+
+.failed-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 464px;
+  margin: 0 auto auto;
+  padding: 0 32px 32px;
+}
+
+.empty-state .failed-actions .btn {
+  margin-top: 0;
+}
+
+/* quieter than Try again: no box, the accent's text colour says it can be pressed */
+.btn.ghost.report-btn {
+  color: var(--accent-text);
+}
+
+.btn.ghost.report-btn:hover:not(:disabled) {
+  background: var(--accent-softer);
+  color: var(--accent-text);
+}
+
+.report-note {
+  flex-basis: 100%;
+  margin: 0 auto;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.empty-state p.report-note {
+  color: var(--text-3);
+}
+
+/* About's status is empty until the press: out of the footer's layout, but still a live region */
+.report-note:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* after the press: the log is copied, said with a tick and words */
+.report-note.done,
+.empty-state p.report-note.done {
+  color: var(--text-2);
+}
+
+.report-note.done svg {
+  margin-right: 5px;
+  vertical-align: -2px;
+  color: var(--success);
+}
+
+/* the run's summary: the report sits with its other actions, the note under them */
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+
+.summary .report-note {
+  margin: 0;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+/* Settings' About: the report as one of the footer's links, the notice after them all */
+.settings-about .report-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.settings-about .report-link:hover {
+  color: var(--text);
+}
+
+.settings-about .report-note {
+  order: 1;
+}
+
 /* ---------- phones (State.platform, see platform.ts) ----------
    One column, 44px touch targets, safe areas, 16px inputs (iOS zooms on
    smaller ones), full-height sheets. Every rule hangs off .app.mobile, so no
@@ -4578,4 +4708,52 @@ a.version:hover {
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
+}
+
+.app.mobile .failed-body {
+  padding: 24px 20px 16px;
+}
+
+.app.mobile .failed-actions {
+  max-width: 432px;
+  padding: 0 16px 16px;
+}
+
+/* a short window: the icon goes and the paddings shrink, so the first lines of the message stay in view */
+@media (max-height: 700px) {
+  .app.mobile .failed .empty-icon {
+    display: none;
+  }
+
+  .app.mobile .failed-body {
+    padding: 16px 20px 12px;
+  }
+
+  .app.mobile .failed-actions {
+    padding: 0 16px 12px;
+  }
+}
+
+/* side by side when both fit (English), one per row when they don't (Spanish, Catalan) */
+.app.mobile .failed-actions .btn {
+  flex: 1 1 auto;
+}
+
+.app.mobile .summary .summary-actions .report-btn {
+  flex-basis: 100%;
+}
+
+/* the summary is taller with the report: the tab scrolls when it and the list's 140px don't fit */
+.app.mobile .activity {
+  overflow-y: auto;
+}
+
+.app.mobile .report-note {
+  font-size: 12.5px;
+}
+
+.app.mobile .settings-about .report-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

@@ -5,7 +5,7 @@ import { ActivityPanel } from './ActivityPanel';
 import type { LangPref } from './i18n';
 import { I18nProvider } from './i18n/react';
 import type { BooksControl, ShareControl } from './share';
-import type { Job, State, Summary } from './types';
+import type { Failure, Job, State, Summary } from './types';
 
 const summary: Summary = {
   dir: '/out',
@@ -40,7 +40,7 @@ function render(state: Partial<State>, pref: LangPref = '', share: ShareControl 
     createElement(
       I18nProvider,
       { pref, persist: async () => {}, systemLanguages: ['en-US'] },
-      createElement(ActivityPanel, { state: state as State, onOpenFolder: () => undefined, files: control, share, books }),
+      createElement(ActivityPanel, { log: [], onReport: () => undefined, state: state as State, onOpenFolder: () => undefined, files: control, share, books }),
     ),
   );
 }
@@ -140,6 +140,32 @@ describe('ActivityPanel', () => {
       const html = render({ ...ios, platform: 'android', summary });
       expect(html.indexOf('>Share<')).toBeGreaterThan(html.indexOf('Open in Files'));
       expect(html).not.toContain('books-btn');
+    });
+  });
+
+  describe('report a failed run', () => {
+    const failure: Failure = { label: 'Chapter 4', reason: 'page 5 returned 404' };
+    const report = 'Report this problem';
+
+    it('offers the report when chapters failed', () => {
+      expect(render({ running: false, summary: { ...summary, failures: [failure] }, jobs: [] })).toContain(report);
+    });
+
+    it('offers the report when the run ended in an error', () => {
+      expect(render({ running: false, summary: { ...summary, error: 'disk full' }, jobs: [] })).toContain(report);
+    });
+
+    it('leaves the report out of a cancelled run without failures', () => {
+      expect(render({ running: false, summary: { ...summary, cancelled: true }, jobs: [] })).not.toContain(report);
+    });
+
+    it('leaves the report out while a failed load is shown, as its link would go with this run\'s log', () => {
+      const html = render({ running: false, summary: { ...summary, failures: [failure] }, loadError: 'unexpected status 403', jobs: [] });
+      expect(html).not.toContain(report);
+    });
+
+    it('leaves the report out of a clean run', () => {
+      expect(render({ running: false, summary, jobs: [] })).not.toContain(report);
     });
   });
 

@@ -503,6 +503,17 @@ func (c *Controller) libraryLogGen() uint64 {
 	return c.libLogGen
 }
 
+// libraryLog is a copy of the last update's log lines, nil before the first
+func (c *Controller) libraryLog() []LogLine {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if run := c.libRun; run != nil {
+		return append([]LogLine(nil), run.log...)
+	}
+
+	return nil
+}
+
 // libraryLogDTO is the log of the last update, empty before the first
 func (c *Controller) libraryLogDTO() []LogDTO {
 	c.mu.Lock()

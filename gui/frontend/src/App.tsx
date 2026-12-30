@@ -408,6 +408,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       onAddToLibrary={() => library.addLoaded()}
       onReload={() => load(state.url)}
       onError={setActionError}
+      log={log}
+      onReport={(url, library) => api.reportProblem(url, library)}
     />
   );
   const dock = (
@@ -527,6 +529,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
                   files={dockFiles ? { ...files, error: '' } : files}
                   share={share}
                   books={books}
+                  log={log}
+                  onReport={(url, library) => api.reportProblem(url, library)}
                 />
               </section>
               {dock}
@@ -570,7 +574,12 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
                   tabIndex={0}
                   hidden={tab !== 'activity'}
                 >
-                  <ActivityPanel state={state} onOpenFolder={openFolder} />
+                  <ActivityPanel
+                    state={state}
+                    onOpenFolder={openFolder}
+                    log={log}
+                    onReport={(url, library) => api.reportProblem(url, library)}
+                  />
                 </div>
 
                 {dock}
@@ -651,6 +660,9 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           }}
           onOpenURL={(url) => api.openURL(url)}
           onError={setOptionError}
+          log={shownLog}
+          library={section === 'library'}
+          onReport={(url, library) => api.reportProblem(url, library)}
         />
       )}
       {logOpen && (

@@ -1648,6 +1648,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     openURL(url) {
       window.open(url, '_blank', 'noopener');
     },
+    reportProblem() {
+      window.open(
+        'https://github.com/elboletaire/manga-downloader/issues/new?template=1-bug-report.yml',
+        '_blank',
+        'noopener',
+      );
+    },
     async readClipboard() {
       return 'https://example.com/manga/one-piece';
     },

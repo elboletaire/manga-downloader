@@ -708,3 +708,84 @@ func TestOpenURLEncodesTheLinkForTheBrowser(t *testing.T) {
 		t.Errorf("opened = %v, want %v", sink.opened, want)
 	}
 }
+
+func TestReportProblemOpensOneBugFormLink(t *testing.T) {
+	a, sink := loadedApp(t, 1)
+	a.ctrl.addLog(LogWarn, "first")
+	a.ctrl.libRun = &libraryRun{log: []LogLine{{LogError, "from the update"}}}
+
+	if err := a.ReportProblem("", false); err != nil {
+		t.Fatalf("ReportProblem = %v, want nil", err)
+	}
+	if len(sink.opened) != 1 {
+		t.Fatalf("opened %d links, want 1: %q", len(sink.opened), sink.opened)
+	}
+	values := reportValues(t, sink.opened[0])
+	if got := values.Get("url"); got != "https://example.com/manga/test" {
+		t.Errorf("url = %q, want the Series view's URL", got)
+	}
+	if got := values.Get("output"); !strings.Contains(got, "WARN: first") {
+		t.Errorf("output = %q, want the Series log", got)
+	}
+	if got := values.Get("version"); !strings.HasPrefix(got, "v1.2.3 (") {
+		t.Errorf("version = %q, want it to start with the app's version", got)
+	}
+}
+
+func TestReportProblemLeavesTheLinkOutForTheLibraryLog(t *testing.T) {
+	a, sink := loadedApp(t, 1)
+	a.ctrl.libRun = &libraryRun{log: []LogLine{{LogError, "from the update"}}}
+
+	if err := a.ReportProblem("", true); err != nil {
+		t.Fatalf("ReportProblem = %v, want nil", err)
+	}
+	if len(sink.opened) != 1 {
+		t.Fatalf("opened %d links, want 1: %q", len(sink.opened), sink.opened)
+	}
+	values := reportValues(t, sink.opened[0])
+	if got := values.Has("url"); got {
+		t.Errorf("url = %q, want none: the library's log has no link", values.Get("url"))
+	}
+	if got := values.Get("output"); got != "ERROR: from the update" {
+		t.Errorf("output = %q, want the library log", got)
+	}
+}
+
+func TestReportProblemUsesTheLibraryLogWhenAsked(t *testing.T) {
+	a, sink, _ := newTestApp(t, 1)
+	a.ctrl.addLog(LogWarn, "series log")
+	a.ctrl.libRun = &libraryRun{log: []LogLine{{LogError, "from the update"}}}
+
+	if err := a.ReportProblem("https://example.com/x", true); err != nil {
+		t.Fatalf("ReportProblem = %v, want nil", err)
+	}
+	if len(sink.opened) != 1 {
+		t.Fatalf("opened %d links, want 1: %q", len(sink.opened), sink.opened)
+	}
+	values := reportValues(t, sink.opened[0])
+	if got := values.Get("output"); got != "ERROR: from the update" {
+		t.Errorf("output = %q, want the library log", got)
+	}
+	if got := values.Get("url"); got != "https://example.com/x" {
+		t.Errorf("url = %q, want the given link", got)
+	}
+}
+
+func TestFailedLoadIsLoggedOnce(t *testing.T) {
+	a, _, _ := newTestApp(t, 1)
+	a.ctrl.identify = func(string, *grabber.Settings) (grabber.Site, []error) { return nil, nil }
+	if err := a.Load("https://example.com/unknown"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the load", func() bool { return !a.State().Loading })
+
+	var errs []string
+	for _, l := range a.ctrl.Log() {
+		if l.Level == LogError {
+			errs = append(errs, l.Text)
+		}
+	}
+	if want := []string{"site not recognised"}; !reflect.DeepEqual(errs, want) {
+		t.Errorf("error lines = %q, want %q", errs, want)
+	}
+}

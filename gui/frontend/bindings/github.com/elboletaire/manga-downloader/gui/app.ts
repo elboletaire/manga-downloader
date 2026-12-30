@@ -307,6 +307,16 @@ export function RemoveLibraryEntry(id: number): $CancellablePromise<$models.Libr
 }
 
 /**
+ * ReportProblem opens the bug form prefilled with the link, the version and the
+ * log's end. An empty link is the Series view's URL, unless library picks the
+ * library update's log, which has no link. Nothing is posted until the person
+ * submits the form.
+ */
+export function ReportProblem(link: string, library: boolean): $CancellablePromise<void> {
+    return $Call.ByID(4140541026, link, library);
+}
+
+/**
  * Resumed is called when the window comes back to the front. A phone checks again
  * once its last check started a day or more ago, as a kept-in-memory app would
  * otherwise miss releases. Desktop, and a phone before its first check, do nothing.

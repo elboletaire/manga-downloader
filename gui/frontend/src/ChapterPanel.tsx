@@ -2,17 +2,18 @@
 // (virtual.ts) so thousands of chapters stay fast, and it's one focus stop:
 // arrows move, Space toggles, Shift extends, as in a native list box.
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { errorMessage, formatNumber, refusalKey } from './format';
 import { say } from './i18n';
 import type { T as Translator } from './i18n';
 import { T, useI18n } from './i18n/react';
 import { AlertIcon, ChevronIcon, LibraryIcon, LinkIcon, LockIcon, RefreshIcon } from './icons';
 import { Mascot } from './Mascot';
+import { ReportProblem } from './ReportProblem';
 import { extendsSpan, moveActive, pickable, spanIndices } from './listKeys';
 import { addLanguageOf, checkedLanguage, lockedAttrs, seriesInLibrary, unlessLocked } from './library';
 import { hostOf, isBusy } from './run';
-import type { Chapter, Library, State } from './types';
+import type { Chapter, Library, LogLine, State } from './types';
 import { isMobile } from './platform';
 import { useVirtualList } from './virtual';
 import {
@@ -54,6 +55,9 @@ interface Props {
   onAddToLibrary: () => Promise<Library>;
   onReload: () => void;
   onError: (message: string) => void;
+  /** The Series' log, copied and filed with a failed load's bug report */
+  log: LogLine[];
+  onReport: (url: string, library: boolean) => void;
 }
 
 export function ChapterPanel(props: Props) {
@@ -63,7 +67,7 @@ export function ChapterPanel(props: Props) {
     return <LoadingState url={state.url} />;
   }
   if (!state.loaded && state.loadError !== '') {
-    return <FailedState state={state} onRetry={props.onReload} />;
+    return <FailedState state={state} log={props.log} onRetry={props.onReload} onReport={props.onReport} />;
   }
   if (!state.loaded) {
     return <EmptyState />;
@@ -111,30 +115,52 @@ function LoadingState({ url }: { url: string }) {
   );
 }
 
-function FailedState({ state, onRetry }: { state: State; onRetry: () => void }) {
+function FailedState({
+  state,
+  log,
+  onRetry,
+  onReport,
+}: {
+  state: State;
+  log: LogLine[];
+  onRetry: () => void;
+  onReport: (url: string, library: boolean) => void;
+}) {
   const { t } = useI18n();
+  const titleId = useId();
   const host = hostOf(state.url);
   // a phone has no browser window to show
   const mobile = isMobile(state);
+  const message = say(t, state.loadErrorMsg, state.loadError);
+  // the message can quote the link already, and it isn't shown twice
+  const showLink = host !== '' && !message.includes(state.url);
+  // the link isn't the problem when the site needs a browser a phone doesn't have
+  const mobileBrowser = state.loadErrorMsg?.key === 'errors.mobileBrowser';
+
+  // the message scrolls in its own box, so the buttons stay on screen whatever its length
   return (
     <section className="panel chapters empty-state failed" aria-label={t('chapters.section')}>
-      <div className="empty-icon danger">
-        <AlertIcon size={26} />
-      </div>
-      <h2>{t('chapters.failed.title')}</h2>
-      <p className="error-text" role="alert">
-        {say(t, state.loadErrorMsg, state.loadError)}
-      </p>
-      {host !== '' && <p className="muted mono small">{state.url}</p>}
-      {/* the link isn't the problem when the site needs a browser a phone doesn't have */}
-      {state.loadErrorMsg?.key !== 'errors.mobileBrowser' && (
-        <p className="muted">
-          {mobile ? <T k="chapters.failed.hintMobile" /> : <T k="chapters.failed.hint" />}
+      <div className="failed-body" role="region" tabIndex={0} aria-labelledby={titleId}>
+        <div className="empty-icon danger">
+          <AlertIcon size={26} />
+        </div>
+        <h2 id={titleId}>{t('chapters.failed.title')}</h2>
+        <p className="error-text" role="alert">
+          {message}
         </p>
-      )}
-      <button type="button" className="btn" disabled={isBusy(state)} onClick={onRetry}>
-        <RefreshIcon /> {t('chapters.failed.retry')}
-      </button>
+        {showLink && <p className="muted mono small">{state.url}</p>}
+        {!mobileBrowser && (
+          <p className="muted">
+            {mobile ? <T k="chapters.failed.hintMobile" /> : <T k="chapters.failed.hint" />}
+          </p>
+        )}
+      </div>
+      <div className="failed-actions">
+        <button type="button" className="btn" disabled={isBusy(state)} onClick={onRetry}>
+          <RefreshIcon /> {t('chapters.failed.retry')}
+        </button>
+        {!mobileBrowser && <ReportProblem log={log} url={state.url} onReport={onReport} />}
+      </div>
     </section>
   );
 }

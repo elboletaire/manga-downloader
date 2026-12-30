@@ -48,6 +48,8 @@ export interface Api {
   setKeepAliveText(running: string, progress: string): Promise<void>;
   /** Opens the URL in the system's browser, never in the window */
   openURL(url: string): void;
+  /** Opens the bug form prefilled with the link and the log's end; library picks the library update's log */
+  reportProblem(link: string, library: boolean): void;
   /** The clipboard's text, for the Paste button; rejects when the runtime isn't there */
   readClipboard(): Promise<string>;
   start(): Promise<void>;
@@ -228,6 +230,12 @@ export function createWailsApi(): Api {
     openURL: (url) => {
       // every caller passes a fixed link, so a refusal here is a bug to log, not to show
       call(app.OpenURL(url)).catch((err: unknown) => console.error('could not open the URL:', err));
+    },
+    // the backend builds the form's link from its own log, which the window never sends back
+    reportProblem: (link, library) => {
+      call(app.ReportProblem(link, library)).catch((err: unknown) =>
+        console.error('could not open the bug report:', err),
+      );
     },
     // async, so a missing runtime rejects rather than throwing into the click
     readClipboard: async () => Clipboard.Text(),

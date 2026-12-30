@@ -100,7 +100,7 @@ describe('the chapter list on a phone', () => {
     const markup = renderToStaticMarkup(
       wrap(
         createElement(ChapterPanel, {
-          state: phone,
+          log: [], onReport: () => undefined, state: phone,
           chapters: await chaptersOf(phone),
           selected: [],
           disabled: false,
@@ -127,7 +127,7 @@ describe('the chapter list on a phone', () => {
     const markup = renderToStaticMarkup(
       wrap(
         createElement(ChapterPanel, {
-          state: desktop,
+          log: [], onReport: () => undefined, state: desktop,
           chapters: await chaptersOf(desktop),
           selected: [],
           disabled: false,
@@ -156,7 +156,7 @@ async function chaptersOf(state: State): Promise<Chapter[]> {
 
 describe('the activity on a phone', () => {
   const activity = (state: State, controls: { files?: ShareControl; share?: ShareControl } = { files, share }) =>
-    renderToStaticMarkup(wrap(createElement(ActivityPanel, { state, onOpenFolder: noop, ...controls })));
+    renderToStaticMarkup(wrap(createElement(ActivityPanel, { log: [], onReport: () => undefined, state, onOpenFolder: noop, ...controls })));
 
   it('shows Open in Files then Share in the summary instead of Open folder, on Android and iOS', async () => {
     for (const [platform, format] of [
@@ -258,7 +258,7 @@ describe('the settings on a phone', () => {
   it('leaves out the start settings, and is a full sheet', async () => {
     const phone = await stateOf({ scenario: 'empty', freeze: true }, 'android');
     const markup = renderToStaticMarkup(
-      wrap(createElement(SettingsDialog, { state: phone, onClose: noop, onCheckUpdates: noop, onSimpleStart: noop, onStartOnLibrary: noop, onOpenURL: noop, onError: noop })),
+      wrap(createElement(SettingsDialog, { log: [], library: false, onReport: () => undefined, state: phone, onClose: noop, onCheckUpdates: noop, onSimpleStart: noop, onStartOnLibrary: noop, onOpenURL: noop, onError: noop })),
     );
     expect(markup).not.toContain(en('settings.start.heading'));
     expect(markup).toContain('sheet');
@@ -267,7 +267,7 @@ describe('the settings on a phone', () => {
   it('keeps the start settings on the desktop', async () => {
     const desktop = await stateOf({ scenario: 'empty', freeze: true }, 'desktop');
     const markup = renderToStaticMarkup(
-      wrap(createElement(SettingsDialog, { state: desktop, onClose: noop, onCheckUpdates: noop, onSimpleStart: noop, onStartOnLibrary: noop, onOpenURL: noop, onError: noop })),
+      wrap(createElement(SettingsDialog, { log: [], library: false, onReport: () => undefined, state: desktop, onClose: noop, onCheckUpdates: noop, onSimpleStart: noop, onStartOnLibrary: noop, onOpenURL: noop, onError: noop })),
     );
     expect(markup).toContain(en('settings.start.heading'));
     expect(markup).not.toContain('settings-dialog sheet');

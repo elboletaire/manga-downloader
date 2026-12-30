@@ -2,6 +2,7 @@
 // one row per chapter (or the single bundle job). Rows are windowed like the
 // chapter list, since "select all" on a long series makes thousands of them.
 
+import type { ReactNode } from 'react';
 import { say } from './i18n';
 import { useI18n } from './i18n/react';
 import { jobFraction, jobShortStatus, jobStatus, summaryHeadline, summarySentence } from './format';
@@ -10,9 +11,10 @@ import { isMobile } from './platform';
 import { savePlace } from './savePlace';
 import { canAddRowToBooks, canOpenFiles, canShare, type BooksControl, type ShareControl } from './share';
 import { FilesButton } from './FilesButton';
+import { ReportProblem } from './ReportProblem';
 import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
-import type { Job, State, Summary } from './types';
+import type { Job, LogLine, State, Summary } from './types';
 import { useVirtualList } from './virtual';
 
 const JOB_HEIGHT = 50;
@@ -26,14 +28,20 @@ interface Props {
   share?: ShareControl;
   /** Add to Books on a row of an iPhone or iPad's list */
   books?: BooksControl;
+  /** The Series' log, copied and filed with the bug report a failed run offers */
+  log: LogLine[];
+  onReport: (url: string, library: boolean) => void;
 }
 
-export function ActivityPanel({ state, onOpenFolder, files, share, books }: Props) {
+export function ActivityPanel({ state, onOpenFolder, files, share, books, log, onReport }: Props) {
   const { t } = useI18n();
   const summary = state.running ? null : state.summary;
   const place = isMobile(state)
     ? (dir: string) => savePlace(state.platform, state.options.outputDir, dir, t) ?? dir
     : undefined;
+  // a cancelled run without failures has nothing to report, and a failed load since then would send its own link with this run's log
+  const failed = summary !== null && (summary.failures.length > 0 || summary.error !== '') && !state.loadError;
+  const report = failed ? <ReportProblem log={log} url={state.url} onReport={onReport} small /> : undefined;
 
   if (state.jobs.length === 0 && summary === null) {
     return (
@@ -52,6 +60,7 @@ export function ActivityPanel({ state, onOpenFolder, files, share, books }: Prop
           onOpenFolder={isMobile(state) ? undefined : onOpenFolder}
           files={canOpenFiles(state) ? files : undefined}
           share={canShare(state) ? share : undefined}
+          report={report}
           place={place}
         />
       )}
@@ -74,12 +83,14 @@ function SummaryCard({
   onOpenFolder,
   files,
   share,
+  report,
   place,
 }: {
   summary: Summary;
   onOpenFolder?: () => void;
   files?: ShareControl;
   share?: ShareControl;
+  report?: ReactNode;
   place?: (dir: string) => string;
 }) {
   const { t } = useI18n();
@@ -117,15 +128,16 @@ function SummaryCard({
           ))}
         </ul>
       )}
-      {onOpenFolder && (
-        <button type="button" className="btn small" onClick={onOpenFolder}>
-          <FolderIcon size={14} /> {t('activity.openFolder')}
-        </button>
-      )}
-      {(files || share) && (
+      {(onOpenFolder || files || share || report) && (
         <div className="summary-actions">
+          {onOpenFolder && (
+            <button type="button" className="btn small" onClick={onOpenFolder}>
+              <FolderIcon size={14} /> {t('activity.openFolder')}
+            </button>
+          )}
           {files && <FilesButton files={files} />}
           {share && <ShareButton share={share} />}
+          {report}
         </div>
       )}
       {[files, share].map(

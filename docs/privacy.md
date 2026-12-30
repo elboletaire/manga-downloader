@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective date: 29 December 2026
+Effective date: 30 December 2026
 
 This policy covers the manga downloader apps: the command line tool (CLI), the
 desktop app for Windows, macOS and Linux, and the iOS and Android apps. The website at
@@ -12,6 +12,7 @@ mangadownloader.cat is covered in its own section.
 - The apps request pages directly from the sites you load. The project doesn't sit in between.
 - Your settings and downloads stay on your device.
 - The desktop app, the CLI and, from version 30.1.0, the mobile apps check for new releases, and those checks are counted to know how many people use each version. You can turn the check off. Mobile apps before version 30.1.0 never check.
+- The app's *Report this problem* button opens a GitHub form in your browser, and only when you press it. Its section says what GitHub receives.
 - The website uses cookieless analytics. Its section says what it records.
 
 ## Who is responsible
@@ -101,6 +102,30 @@ The mobile apps never download or install an update themselves. On Android the n
 links to the release's APK, which you open to install (Obtainium can do it too). On iPhone
 and iPad it tells you to update in AltStore or SideStore. A copy installed from AltStore
 PAL is told of a version only once AltStore PAL has it.
+
+## Reporting a problem
+
+The desktop and mobile apps have a *Report this problem* button, shown when a series
+doesn't load or a chapter fails, and *Report a problem* in Settings. Nothing below
+happens unless you press one of them.
+
+The button opens the project's bug report form on GitHub in your browser. The text that
+fills the form is in the page's address: the series' link (none from the Library), the app's version with your
+operating system and CPU architecture, and lines of the app's log, which can name the
+series you loaded and the folders your files went to. So GitHub receives that text when
+the page opens, before you submit anything, together with your IP address, under
+[GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
+In that text your home folder is written as `~`, and a user name or password in the link
+is left out.
+
+The button also copies the whole log to your clipboard, to paste if the form opens
+empty. That copy is the log as it is, with your home folder's real path. It goes nowhere
+unless you paste it.
+
+Nothing is posted until you submit the form, which needs a GitHub account. Once
+submitted, the issue is public. The button itself sends nothing to the project.
+
+The CLI has no such button.
 
 ## Website
 

@@ -4,5 +4,11 @@
   "copy": "Copia",
   "copied": "Copiat",
   "all": "Tots",
-  "none": "Cap"
+  "none": "Cap",
+  "report": {
+    "button": "Informa d'aquest problema",
+    "note": "Obre un formulari públic de GitHub al navegador amb l'enllaç i el registre. No es publica res fins que l'enviïs.",
+    "copied": "Registre copiat. Si el formulari s'ha obert buit, enganxa'l a la seva casella Log.",
+    "copyFailed": "Si el formulari s'ha obert buit, obre aquí el Registre, prem Copia i enganxa'l a la seva casella Log."
+  }
 }

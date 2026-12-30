@@ -82,7 +82,7 @@ describe('ChapterPanel of a parts run', () => {
     const noop = async () => {};
     const markup = renderToStaticMarkup(
       createElement(ChapterPanel, {
-        state,
+        log: [], onReport: () => undefined, state,
         chapters,
         selected: [],
         disabled: false,
@@ -119,7 +119,7 @@ describe('ChapterPanel with a Volumes box of no', () => {
     const render = (text: string) =>
       renderToStaticMarkup(
         createElement(ChapterPanel, {
-          state: { ...base, options: { ...base.options, packAs: 'volumes' }, volumes: { ...base.volumes, text } },
+          log: [], onReport: () => undefined, state: { ...base, options: { ...base.options, packAs: 'volumes' }, volumes: { ...base.volumes, text } },
           chapters,
           selected: [],
           disabled: false,
@@ -179,7 +179,7 @@ describe('the Add to library button', () => {
     const state = { ...(await api.state()), ...patch };
     return renderToStaticMarkup(
       createElement(ChapterPanel, {
-        state,
+        log: [], onReport: () => undefined, state,
         chapters: await api.chapters(),
         selected: [],
         disabled: false,
@@ -278,5 +278,52 @@ describe('focusesList', () => {
     expect(focusesList('mouse')).toBe(true);
     expect(focusesList('pen')).toBe(true);
     expect(focusesList('')).toBe(true);
+  });
+});
+
+describe('ChapterPanel of a failed load', () => {
+  const noop = async () => {};
+  const failed = async (loadErrorMsg: { key: string; text: string } | undefined, url = 'https://example.com/naruto', text = 'unexpected status 403') => {
+    const api = createMockApi({ scenario: 'empty', uiLanguage: 'en' });
+    const base = await api.state();
+    const state = { ...base, url, loading: false, loaded: false, loadError: text, loadErrorMsg } as State;
+    return renderToStaticMarkup(
+      createElement(ChapterPanel, {
+        state,
+        chapters: [],
+        selected: [],
+        disabled: false,
+        onToggle: noop,
+        onToggleMany: noop,
+        onSetAll: noop,
+        onRange: async () => 0,
+        onVolumes: noop,
+        library: null,
+        onAddToLibrary: async () => ({}) as Library,
+        onReload: () => undefined,
+        onError: () => undefined,
+        log: [],
+        onReport: () => undefined,
+      }),
+    );
+  };
+
+  it('offers the report beside Try again, after it in the tab order', async () => {
+    const html = await failed({ key: 'errors.loadChapters', text: 'unexpected status 403' });
+    expect(html).toContain('class="failed-body" role="region" tabindex="0"');
+    expect(html.indexOf('Try again')).toBeLessThan(html.indexOf('Report this problem'));
+    expect(html.indexOf('class="failed-actions"')).toBeGreaterThan(html.indexOf('class="failed-body"'));
+  });
+
+  it('leaves the report out of a site that needs a desktop browser', async () => {
+    const html = await failed({ key: 'errors.mobileBrowser', text: 'needs a desktop browser' }, 'https://example.com/naruto', 'needs a desktop browser');
+    expect(html).toContain('Try again');
+    expect(html).not.toContain('Report this problem');
+  });
+
+  it('shows the link under the message, unless the message already quotes it', async () => {
+    const url = 'https://example.com/naruto';
+    expect(await failed(undefined, url, 'timed out')).toContain(`class="muted mono small">${url}</p>`);
+    expect(await failed(undefined, url, `timed out at ${url}`)).not.toContain(`class="muted mono small">${url}</p>`);
   });
 });

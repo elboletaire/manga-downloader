@@ -1,6 +1,6 @@
 # Política de privacitat
 
-Data d'entrada en vigor: 29 de desembre de 2026
+Data d'entrada en vigor: 30 de desembre de 2026
 
 Aquesta política cobreix les apps de manga downloader: l'eina de línia d'ordres (CLI),
 l'app d'escriptori per a Windows, macOS i Linux, i les apps per a iOS i Android. El web
@@ -12,6 +12,7 @@ mangadownloader.cat té la seva pròpia secció.
 - Les apps demanen les pàgines directament als llocs que carregues. El projecte no s'interposa.
 - La teva configuració i les teves descàrregues es queden al teu dispositiu.
 - L'app d'escriptori, la CLI i, des de la versió 30.1.0, les apps mòbils busquen versions noves, i aquestes comprovacions es compten per saber quanta gent fa servir cada versió. Pots desactivar la comprovació. Les apps mòbils anteriors a la versió 30.1.0 no ho fan mai.
+- El botó *Informa d'aquest problema* de l'app obre un formulari de GitHub al teu navegador, i només quan el prems. La seva secció diu què rep GitHub.
 - El web fa servir analítiques sense cookies. La seva secció diu què registra.
 
 ## Responsable
@@ -103,6 +104,31 @@ Les apps mòbils no descarreguen ni instal·len mai cap actualització pel seu c
 l'avís enllaça a l'APK de la versió, que obres per instal·lar-lo (Obtainium també ho pot fer).
 A l'iPhone i a l'iPad et diu que l'actualitzis a AltStore o SideStore. Una còpia instal·lada
 des d'AltStore PAL només rep l'avís d'una versió quan AltStore PAL ja la té.
+
+## Informar d'un problema
+
+Les apps d'escriptori i mòbils tenen un botó *Informa d'aquest problema*, que apareix quan
+una sèrie no es carrega o falla un capítol, i *Informa d'un problema* a Configuració. Si no en
+prems cap, no passa res del que segueix.
+
+El botó obre al teu navegador el formulari d'errors del projecte a GitHub. El text que omple
+el formulari va a l'adreça de la pàgina: l'enllaç de la sèrie (cap des de la Biblioteca), la versió de l'app amb el teu
+sistema operatiu i l'arquitectura del processador, i línies del registre de l'app, que poden
+anomenar les sèries que has carregat i les carpetes on s'han desat els teus fitxers. Per
+això GitHub rep aquest text quan s'obre la pàgina, abans que enviïs res, juntament amb la
+teva adreça IP, segons la
+[política de privacitat de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
+En aquest text la teva carpeta personal hi surt com a `~`, i s'hi ometen l'usuari i la
+contrasenya que pugui portar l'enllaç.
+
+El botó també copia el registre sencer al porta-retalls, per enganxar-lo si el formulari
+s'obre buit. Aquesta còpia és el registre tal com és, amb el camí real de la teva carpeta
+personal. No surt del teu dispositiu si no l'enganxes.
+
+No es publica res fins que envies el formulari, i per fer-ho cal un compte de GitHub. Un cop
+enviada, la incidència és pública. El botó mateix no envia res al projecte.
+
+La CLI no té aquest botó.
 
 ## Web
 
