@@ -3,9 +3,18 @@
 package grabber
 
 import (
+	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"io"
 	"math"
+	"math/rand"
 	nethttp "net/http"
 	"net/http/httptest"
 	"net/url"
@@ -84,12 +93,34 @@ func TestBatcavePoW(t *testing.T) {
 
 // batcaveFake emulates the site behind its guard: pages answer only with the
 // trust cookie the handshake sets, and /_v refuses a proof with fewer than 40
-// iterations, as the real guard does. turnstile makes it ask for a Turnstile check
+// iterations, as the real guard does. turnstile makes it ask for a Turnstile check.
+// The reader issues a single-use rk with rv proof bits, and the chapter API answers
+// the real pages to a proof that checks out, and the decoys to any other request.
 type batcaveFake struct {
 	posts     int
 	turnstile bool
 	series    []byte
 	reader    []byte
+	rv        int
+	// issued holds the rv of each rk the reader handed out and the API hasn't spent
+	issued map[string]int
+	// pages and decoys are the lists the API answers with
+	pages  []string
+	decoys []string
+	// apiAnswer, when set, is the API's answer to every call
+	apiAnswer []byte
+	// apiCalls are the chapter API's requests, in order
+	apiCalls []batcaveAPICall
+	readers  int
+}
+
+// batcaveAPICall is one request to the chapter API
+type batcaveAPICall struct {
+	Body        string
+	Referer     string
+	Origin      string
+	ContentType string
+	Rk          string
 }
 
 const batcaveFakeToken = "fake-guard-token"
@@ -126,10 +157,55 @@ func (f *batcaveFake) ServeHTTP(w nethttp.ResponseWriter, r *nethttp.Request) {
 	case r.URL.Path == "/33758-batman-2025.html":
 		w.Write(f.series)
 	case r.URL.Path == "/reader/33758/242956":
-		w.Write(f.reader)
+		f.readers++
+		rk := fmt.Sprintf("rk-%d", f.readers)
+		f.issued[rk] = f.rv
+		page := bytes.Replace(f.reader, []byte(`"rk":"fake-rk"`), []byte(`"rk":"`+rk+`"`), 1)
+		w.Write(bytes.Replace(page, []byte(`"rv":8`), []byte(fmt.Sprintf(`"rv":%d`, f.rv)), 1))
+	case r.Method == "POST" && r.URL.Path == "/engine/ajax/controller.php":
+		f.chapterData(w, r)
 	default:
 		w.WriteHeader(nethttp.StatusNotFound)
 	}
+}
+
+// chapterData answers the chapter API. The proof must match a reader-issued rk
+// that's unspent; anything else gets the decoys with success, as the site does.
+func (f *batcaveFake) chapterData(w nethttp.ResponseWriter, r *nethttp.Request) {
+	raw, _ := io.ReadAll(r.Body)
+	var req struct {
+		Rk string `json:"rk"`
+		Rn string `json:"rn"`
+		Rs string `json:"rs"`
+		Rp string `json:"rp"`
+	}
+	json.Unmarshal(raw, &req)
+	f.apiCalls = append(f.apiCalls, batcaveAPICall{
+		Body:        string(raw),
+		Referer:     r.Header.Get("Referer"),
+		Origin:      r.Header.Get("Origin"),
+		ContentType: r.Header.Get("Content-Type"),
+		Rk:          req.Rk,
+	})
+
+	rv, issued := f.issued[req.Rk]
+	delete(f.issued, req.Rk)
+	sum := sha256.Sum256([]byte(req.Rk + "|" + req.Rn + "|" + req.Rp + "|" + req.Rs))
+	proofOK := issued && binary.BigEndian.Uint32(sum[:4])>>(32-rv) == 0
+
+	if f.apiAnswer != nil {
+		w.Write(f.apiAnswer)
+		return
+	}
+	pages := f.pages
+	if !proofOK {
+		pages = f.decoys
+	}
+	answer, _ := json.Marshal(map[string]any{
+		"success": true,
+		"data":    map[string]any{"images": pages, "pages": len(pages)},
+	})
+	w.Write(answer)
 }
 
 // batcaveFixture reads a trimmed page from testdata/batcave
@@ -158,6 +234,14 @@ func batcaveSession(t *testing.T) *batcaveFake {
 	fake := &batcaveFake{
 		series: batcaveFixture(t, "series.html"),
 		reader: batcaveFixture(t, "reader.html"),
+		rv:     8,
+		issued: map[string]int{},
+		pages: []string{
+			"https://img.batcave.biz/img/34/33758/242956/1-7a9874fd918790f4b1f6711410ba9caf.jpg?s=kb7D-ube8ThMp5R0aNoROA",
+			"https://img.batcave.biz/img/34/33758/242956/2-68c47637fb7a6be86cc7094977edcaec.jpg?s=ElN53vt2XiCLI3SAhXQsdA",
+			"https://img.batcave.biz/img/34/33758/242956/3-8c53bff0abffd4ad8dbdfeb68c1076b3.jpg?s=dPzCfbvOXJAUqkfIK1vmhw",
+		},
+		decoys: []string{"https://img.batcave.biz/decoy/1.webp", "https://img.batcave.biz/decoy/2.webp"},
 	}
 	mhttp.SetRoundTripper(batcaveRoundTripper{fake})
 	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
@@ -338,16 +422,18 @@ func sameNumber(a, b float64) bool {
 	return math.Abs(a-b) < 1e-9
 }
 
-// a reader's images are cut to its page count, and their escaped slashes are read
+// the pages come from the chapter API and not from the reader's own list, which
+// is decoys: the API's list is cut to its page count and sent with the proof
 func TestBatcaveFetchChapter(t *testing.T) {
-	batcaveSession(t)
+	fake := batcaveSession(t)
 
 	b := NewBatcave(&Grabber{URL: "https://batcave.test/33758-batman-2025.html", Settings: &Settings{}})
 	chapters, errs := b.FetchChapters()
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}
-	chapter, err := b.FetchChapter(chapters[len(chapters)-1])
+	reader := "https://batcave.test/reader/33758/242956"
+	chapter, err := NewBatcave(&Grabber{URL: reader, Settings: &Settings{}}).FetchChapter(chapters[len(chapters)-1])
 	if err != nil {
 		t.Fatalf("FetchChapter() error = %v", err)
 	}
@@ -358,15 +444,232 @@ func TestBatcaveFetchChapter(t *testing.T) {
 	if len(chapter.Pages) != 3 || chapter.PagesCount != 3 {
 		t.Fatalf("got %d pages (count %d), want 3", len(chapter.Pages), chapter.PagesCount)
 	}
-	want := "https://img.batcave.biz/img/34/33758/242956/1-7a9874fd918790f4b1f6711410ba9caf.jpg?s=kb7D-ube8ThMp5R0aNoROA"
-	if chapter.Pages[0].URL != want || chapter.Pages[2].Number != 3 {
-		t.Errorf("first page = %q, last number = %d", chapter.Pages[0].URL, chapter.Pages[2].Number)
+	for i, want := range fake.pages {
+		if chapter.Pages[i].URL != want || chapter.Pages[i].Number != int64(i+1) || chapter.Pages[i].Transform == nil || chapter.Pages[i].Headers["Referer"] != reader {
+			t.Errorf("page %d = (%q, %d, transform %v), want %q", i, chapter.Pages[i].URL, chapter.Pages[i].Number, chapter.Pages[i].Transform != nil, want)
+		}
 	}
-	if strings.Contains(chapter.Pages[0].URL, `\/`) {
-		t.Errorf("page URL keeps escaped slashes: %s", chapter.Pages[0].URL)
+
+	if len(fake.apiCalls) != 1 {
+		t.Fatalf("chapter API calls = %d, want 1", len(fake.apiCalls))
+	}
+	call := fake.apiCalls[0]
+	if call.Referer != reader || call.Origin != "https://batcave.test" || call.ContentType != "application/json" {
+		t.Errorf("API headers = (referer %q, origin %q, content-type %q)", call.Referer, call.Origin, call.ContentType)
+	}
+	var body struct {
+		NewsID    int    `json:"news_id"`
+		ChapterID int    `json:"chapter_id"`
+		Rk        string `json:"rk"`
+		Rn        string `json:"rn"`
+		Rs        string `json:"rs"`
+		Rp        string `json:"rp"`
+		Hydrate   int    `json:"hydrate"`
+	}
+	if err := json.Unmarshal([]byte(call.Body), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.NewsID != 33758 || body.ChapterID != 242956 || body.Rk != "rk-1" || body.Rp != "fake-rp" || body.Hydrate != 1 {
+		t.Errorf("API body = %s", call.Body)
+	}
+	if len(body.Rn) != 16 {
+		t.Errorf("rn = %q, want 16 hex characters", body.Rn)
+	}
+	if _, err := hex.DecodeString(body.Rn); err != nil {
+		t.Errorf("rn = %q is not hex: %v", body.Rn, err)
+	}
+	if !strings.Contains(call.Body, `"rs":"`) {
+		t.Errorf("rs is not sent as a string: %s", call.Body)
 	}
 }
 
+// fixed vectors: the first n from 0 whose sha256 starts with rv zero bits
+func TestBatcaveSolve(t *testing.T) {
+	tests := []struct {
+		rk, rn, rp string
+		rv         int
+		want       string
+	}{
+		{"rk-fixed", "0123456789abcdef", "rp-fixed", 8, "94"},
+		{"rk-fixed", "0123456789abcdef", "rp-fixed", 12, "978"},
+		{"rk-fixed", "0123456789abcdef", "rp-fixed", 0, "0"},
+	}
+	for _, tt := range tests {
+		if got := batcaveSolve(tt.rk, tt.rn, tt.rp, tt.rv); got != tt.want {
+			t.Errorf("batcaveSolve(%q, %q, %q, %d) = %s, want %s", tt.rk, tt.rn, tt.rp, tt.rv, got, tt.want)
+		}
+	}
+}
+
+func TestBatcaveReaderProofRange(t *testing.T) {
+	for _, rv := range []int{-1, batcaveMaxBits + 1} {
+		if _, _, err := batcaveReaderProof("rk", "rp", rv); err == nil {
+			t.Errorf("batcaveReaderProof with rv %d: no error", rv)
+		}
+	}
+}
+
+// each chapter gets its own rk from the reader, so two fetches send two different
+// ones, and both are answered with the real pages
+func TestBatcaveFetchChapterSingleUseRK(t *testing.T) {
+	fake := batcaveSession(t)
+
+	b := NewBatcave(&Grabber{URL: "https://batcave.test/33758-batman-2025.html", Settings: &Settings{}})
+	chapters, errs := b.FetchChapters()
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	for i := 0; i < 2; i++ {
+		chapter, err := NewBatcave(&Grabber{URL: "https://batcave.test/reader/33758/242956", Settings: &Settings{}}).FetchChapter(chapters[len(chapters)-1])
+		if err != nil {
+			t.Fatalf("FetchChapter() %d error = %v", i, err)
+		}
+		if chapter.Pages[0].URL != fake.pages[0] {
+			t.Errorf("FetchChapter() %d first page = %q", i, chapter.Pages[0].URL)
+		}
+	}
+	if len(fake.apiCalls) != 2 || fake.apiCalls[0].Rk == fake.apiCalls[1].Rk {
+		t.Errorf("API calls = %+v, want two different rk", fake.apiCalls)
+	}
+}
+
+// the reader's own list is never packed: a chapter the API refuses or leaves
+// empty fails, rather than falling back to the decoys
+func TestBatcaveFetchChapterAPIFailures(t *testing.T) {
+	tests := []struct {
+		name   string
+		answer string
+	}{
+		{"refused", `{"success":false,"data":{"images":[],"pages":0}}`},
+		{"empty", `{"success":true,"data":{"images":[],"pages":0}}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := batcaveSession(t)
+			fake.apiAnswer = []byte(tt.answer)
+
+			b := NewBatcave(&Grabber{URL: "https://batcave.test/33758-batman-2025.html", Settings: &Settings{}})
+			chapters, _ := b.FetchChapters()
+			chapter, err := NewBatcave(&Grabber{URL: "https://batcave.test/reader/33758/242956", Settings: &Settings{}}).FetchChapter(chapters[len(chapters)-1])
+			if err == nil || chapter != nil {
+				t.Errorf("FetchChapter() = (%v, %v), want an error", chapter, err)
+			}
+		})
+	}
+}
+
+// the reader's rv outside 0 to 24 fails the chapter before the API is called
+func TestBatcaveFetchChapterRVRange(t *testing.T) {
+	fake := batcaveSession(t)
+	fake.rv = 25
+
+	b := NewBatcave(&Grabber{URL: "https://batcave.test/33758-batman-2025.html", Settings: &Settings{}})
+	chapters, _ := b.FetchChapters()
+	if _, err := NewBatcave(&Grabber{URL: "https://batcave.test/reader/33758/242956", Settings: &Settings{}}).FetchChapter(chapters[len(chapters)-1]); err == nil {
+		t.Fatal("FetchChapter() with rv 25: no error")
+	}
+	if len(fake.apiCalls) != 0 {
+		t.Errorf("API calls = %d, want none", len(fake.apiCalls))
+	}
+}
+
+// batcaveStripesPNG encodes a greyscale page of flat rows in bands at different
+// levels, the decoys' look, at the given size
+func batcaveStripesPNG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	rng := rand.New(rand.NewSource(1))
+	img := image.NewGray(image.Rect(0, 0, width, height))
+	var level int
+	for y := 0; y < height; y++ {
+		if y%40 == 0 {
+			level = 40 + rng.Intn(180)
+		}
+		for x := 0; x < width; x++ {
+			img.SetGray(x, y, color.Gray{Y: uint8(level + rng.Intn(5))})
+		}
+	}
+	return batcaveEncodePNG(t, img)
+}
+
+// batcaveBlankPNG encodes a 1000x1500 white page
+func batcaveBlankPNG(t *testing.T) []byte {
+	t.Helper()
+	img := image.NewGray(image.Rect(0, 0, batcaveDecoyWidth, batcaveDecoyHeight))
+	for i := range img.Pix {
+		img.Pix[i] = 255
+	}
+	return batcaveEncodePNG(t, img)
+}
+
+// batcavePanelsPNG encodes a 1000x1500 page of panels and text-like lines, in
+// colour or in greyscale
+func batcavePanelsPNG(t *testing.T, colour bool) []byte {
+	t.Helper()
+	rng := rand.New(rand.NewSource(2))
+	img := image.NewRGBA(image.Rect(0, 0, batcaveDecoyWidth, batcaveDecoyHeight))
+	for y := 0; y < batcaveDecoyHeight; y++ {
+		for x := 0; x < batcaveDecoyWidth; x++ {
+			img.SetRGBA(x, y, color.RGBA{255, 255, 255, 255})
+		}
+	}
+	for panel := 0; panel < 6; panel++ {
+		x0, y0 := rng.Intn(600), panel*250+rng.Intn(40)
+		c := color.RGBA{uint8(rng.Intn(256)), uint8(rng.Intn(256)), uint8(rng.Intn(256)), 255}
+		if !colour {
+			v := uint8(rng.Intn(256))
+			c = color.RGBA{v, v, v, 255}
+		}
+		for y := y0; y < y0+200; y++ {
+			for x := x0; x < x0+350; x++ {
+				img.SetRGBA(x, y, c)
+			}
+		}
+	}
+	for line := 0; line < 60; line++ {
+		y := 20 + line*24
+		for x := 80; x < 80+rng.Intn(800); x++ {
+			img.SetRGBA(x, y, color.RGBA{0, 0, 0, 255})
+		}
+	}
+	return batcaveEncodePNG(t, img)
+}
+
+func batcaveEncodePNG(t *testing.T, img image.Image) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// a decoy is refused and a page of the comic is passed on, whatever its size or
+// colour, and bytes that aren't an image are left for the pipeline
+func TestBatcaveTransform(t *testing.T) {
+	tests := []struct {
+		name    string
+		data    []byte
+		wantErr bool
+	}{
+		{"striped decoy", batcaveStripesPNG(t, batcaveDecoyWidth, batcaveDecoyHeight), true},
+		{"blank page", batcaveBlankPNG(t), false},
+		{"coloured page", batcavePanelsPNG(t, true), false},
+		{"greyscale page", batcavePanelsPNG(t, false), false},
+		{"decoy-looking page of another size", batcaveStripesPNG(t, 999, batcaveDecoyHeight), false},
+		{"not an image", []byte("<html>blocked</html>"), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out, err := batcaveTransform(tt.data)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("batcaveTransform() error = %v, want error %v", err, tt.wantErr)
+			}
+			if err == nil && !bytes.Equal(out, tt.data) {
+				t.Errorf("batcaveTransform() changed the page")
+			}
+		})
+	}
+}
 func TestBatcaveLinkedID(t *testing.T) {
 	cases := map[string]string{
 		"https://batcave.biz/reader/33758/242956":          "242956",

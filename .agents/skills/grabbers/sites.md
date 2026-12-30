@@ -48,7 +48,7 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
   - **komikzona**: the site is up, but its image host (cdn.sasangeyouku.my.id) has no DNS.
   - **resetscans**: hosting suspended.
   - **houseofotakusv2**: a "hoo-escudo" plugin serves one notice image ("Lee este capítulo en la web") instead of the pages. It is the site's deliberate block on downloaders, so it isn't worked around.
-  - **batcave.biz**: the image host answers 403 to a root Referer, and after the first page it serves striped decoy images (about 40 KB at 1000x1500) to a page one. Those decoys are a deliberate block on downloaders, so it isn't worked around; the 403 error stays the clean outcome.
+  - **batcave.biz**: no browser needed. The reader page's own `window.__DATA__.images` is a decoy list from page 2 on, so `FetchChapter` reads the reader's `rk`, `rv` and `rp`, solves a small proof of work and POSTs it to `engine/ajax/controller.php?mod=api&action=reader/getChapterData`, whose `images` are the real pages (`rk` is single use). A page that still comes back as a decoy (grey striped 1000x1500) fails through `batcaveTransform`, so it's never packed.
   - **petrotechsociety.org**: its image storage is empty, 404 on every page.
   - **tilkiscans.com**: chapters and images removed.
   - **samurai.j5z.xyz**: redirects to a Facebook page, no successor.
