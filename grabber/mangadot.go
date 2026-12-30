@@ -23,9 +23,10 @@ var mangadotBase = "https://mangadot.net"
 
 // mangadotRender renders a page in the browser, which harvests the Cloudflare
 // clearance into the http session; a var so tests don't start a browser. The
-// wait selector only matches the real site, not its challenge page.
+// wait selector is the header's logo link: the challenge page lacks it, and it
+// shows at any window width, unlike the series page's first /manga/ links.
 var mangadotRender = func(pageURL string) error {
-	_, err := browser.GetHTML(pageURL, `a[href*="/manga/"]`, 0)
+	_, err := browser.GetHTML(pageURL, `a[href="/"]`, 0)
 	return err
 }
 
