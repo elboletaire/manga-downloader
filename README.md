@@ -463,7 +463,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [azorafly.com](https://azorafly.com) | Azorafly, Arabic | 2026-12-30 |
 | [bacakomik.my](https://bacakomik.my) | Indonesian | 2026-12-30 |
 | [bananascans.com](https://bananascans.com) | English | ❌ failing since 2026-12-07 (checked 2026-12-30) |
-| [batcave.biz](https://batcave.biz) | English, western comics | ❌ failing since 2026-12-30 (checked 2026-12-30) |
+| [batcave.biz](https://batcave.biz) | English, western comics | 2026-12-30 |
 | [berserkkmanga.com](https://berserkkmanga.com) | English, single series, use a chapter URL | 2026-12-30 |
 | [beyondtheataraxia.com](https://www.beyondtheataraxia.com) | Italian | 2026-12-30 |
 | [bibibi-comic.com](https://bibibi-comic.com) | Japanese (Comici) | 2026-12-30 |

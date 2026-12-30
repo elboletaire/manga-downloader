@@ -3,12 +3,17 @@
 package grabber
 
 import (
+	"bytes"
+	"crypto/rand"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
 	"io"
+	"math"
 	"net/url"
 	"regexp"
 	"sort"
@@ -18,6 +23,10 @@ import (
 	"time"
 
 	"github.com/elboletaire/manga-downloader/http"
+	// the decoders batcaveTransform reads the pages with
+	_ "golang.org/x/image/webp"
+	_ "image/jpeg"
+	_ "image/png"
 )
 
 // Batcave is a grabber for batcave.biz, whose series and reader pages carry
@@ -47,6 +56,26 @@ const (
 	// batcaveAuthTTL renews the handshake before the guard's trust cookie (about
 	// a day) runs out; a page the guard still turns away redoes it at once
 	batcaveAuthTTL = 20 * time.Hour
+)
+
+// batcaveChapterDataPath is the API the reader's script asks for a chapter's pages
+const batcaveChapterDataPath = "/engine/ajax/controller.php?mod=api&action=reader/getChapterData"
+
+// batcaveMaxBits caps the proof's difficulty, so a bad reader page can't make the search spin
+const batcaveMaxBits = 24
+
+// Decoys are thin grey stripes that change from row to row, unlike art, a fade or a
+// banded page: nearly every row is flat, the rows' averages spread, many adjacent rows
+// differ, and the stripes have no colour.
+const (
+	batcaveDecoyWidth   = 1000
+	batcaveDecoyHeight  = 1500
+	batcaveFlatRowSD    = 20
+	batcaveFlatRows     = 0.95
+	batcaveRowMeansSD   = 5
+	batcaveRowJumpLevel = 2
+	batcaveRowJumps     = 0.2
+	batcaveColouredMax  = 0.01
 )
 
 // batcaveOrigin is the site's origin. A variable so tests can point it at a fake
@@ -148,29 +177,23 @@ func (b *Batcave) FetchChapters() (chapters Filterables, errs []error) {
 	return
 }
 
-// FetchChapter fetches a chapter and its pages
+// FetchChapter fetches a chapter and its pages. The reader page's own image list
+// is decoys from page 2 on, so the pages come from the API its script calls.
 func (b *Batcave) FetchChapter(f Filterable) (*Chapter, error) {
 	bchap := f.(*BatcaveChapter)
 
 	uri := fmt.Sprintf("%s/reader/%d/%s", batcaveOrigin, bchap.NewsID, bchap.ID)
-	page, err := batcaveGet(uri)
+	images, guarded, err := batcaveChapterPages(uri)
+	if guarded {
+		// the guard's trust lapsed: the handshake runs again, and the reader is
+		// fetched afresh, so the API gets a new rk, once more
+		if err := authorizeBatcave(uri, true); err != nil {
+			return nil, err
+		}
+		images, _, err = batcaveChapterPages(uri)
+	}
 	if err != nil {
 		return nil, err
-	}
-
-	reader := &batcaveReader{}
-	if err := batcaveData(page, batcaveReaderDataRe, uri, reader); err != nil {
-		return nil, err
-	}
-
-	// the site's own script trims the list to pages too, but its image list
-	// can run one entry past the last page
-	images := reader.Images
-	if reader.Pages > 0 && len(images) > reader.Pages {
-		images = images[:reader.Pages]
-	}
-	if len(images) == 0 {
-		return nil, fmt.Errorf("no pages in %s", uri)
 	}
 
 	chapter := &Chapter{
@@ -185,10 +208,174 @@ func (b *Batcave) FetchChapter(f Filterable) (*Chapter, error) {
 		chapter.Pages = append(chapter.Pages, Page{
 			Number: int64(i + 1),
 			URL:    image,
+			// the image host answers 403 to the site's root as Referer
+			Headers:   map[string]string{"Referer": uri},
+			Transform: batcaveTransform,
 		})
 	}
 
 	return chapter, nil
+}
+
+// batcaveChapterPages reads the reader page for a fresh rk and asks the chapter API
+// for the pages. guarded reports that the API turned the request away with a 404.
+func batcaveChapterPages(uri string) (images []string, guarded bool, err error) {
+	page, err := batcaveGet(uri)
+	if err != nil {
+		return nil, false, err
+	}
+
+	reader := &batcaveReader{}
+	if err := batcaveData(page, batcaveReaderDataRe, uri, reader); err != nil {
+		return nil, false, err
+	}
+
+	images, err = batcaveChapterImages(uri, reader)
+	var statusErr *http.StatusError
+	guarded = errors.As(err, &statusErr) && statusErr.Code == 404
+
+	return images, guarded, err
+}
+
+// batcaveChapterImages asks the chapter API for the pages, with a proof of work
+// the reader's rk and rv ask for. The request is never retried: rk is single use.
+func batcaveChapterImages(uri string, reader *batcaveReader) ([]string, error) {
+	if reader.Rk == "" || reader.Rp == "" {
+		return nil, fmt.Errorf("the reader page of %s has no proof data, so batcave.biz may have changed", uri)
+	}
+	rn, rs, err := batcaveReaderProof(reader.Rk, reader.Rp, reader.Rv)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", uri, err)
+	}
+	payload, err := json.Marshal(map[string]any{
+		"news_id":    reader.NewsID,
+		"chapter_id": reader.ChapterID,
+		"rk":         reader.Rk,
+		"rn":         rn,
+		"rs":         rs,
+		"rp":         reader.Rp,
+		"hydrate":    1,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := http.Post(http.RequestParams{
+		URL:          batcaveOrigin + batcaveChapterDataPath,
+		Referer:      uri,
+		Origin:       batcaveOrigin,
+		Body:         string(payload),
+		Headers:      map[string]string{"Content-Type": "application/json"},
+		Accept:       "application/json, text/plain, */*",
+		DisableRetry: true,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("chapter data of %s: %w", uri, err)
+	}
+	defer resp.Close()
+
+	var api batcaveChapterData
+	if err := json.NewDecoder(resp).Decode(&api); err != nil {
+		return nil, fmt.Errorf("chapter data of %s: %w", uri, err)
+	}
+	if !api.Success {
+		return nil, fmt.Errorf("batcave.biz refused the pages of %s", uri)
+	}
+	images := api.Data.Images
+	if api.Data.Pages > 0 && len(images) > api.Data.Pages {
+		images = images[:api.Data.Pages]
+	}
+	if len(images) == 0 {
+		return nil, fmt.Errorf("no pages in %s", uri)
+	}
+
+	return images, nil
+}
+
+// batcaveReaderProof draws a random nonce and solves it for the reader's rk, rp and rv
+func batcaveReaderProof(rk, rp string, rv int) (string, string, error) {
+	if rv < 0 || rv > batcaveMaxBits {
+		return "", "", fmt.Errorf("the reader asks for %d proof bits, outside 0 to %d", rv, batcaveMaxBits)
+	}
+	nonce := make([]byte, 8)
+	if _, err := rand.Read(nonce); err != nil {
+		return "", "", err
+	}
+	rn := hex.EncodeToString(nonce)
+
+	return rn, batcaveSolve(rk, rn, rp, rv), nil
+}
+
+// batcaveSolve returns the first n from 0 for which sha256("rk|rn|rp|n") starts with rv zero bits
+func batcaveSolve(rk, rn, rp string, rv int) string {
+	prefix := rk + "|" + rn + "|" + rp + "|"
+	for n := 0; ; n++ {
+		sum := sha256.Sum256([]byte(prefix + strconv.Itoa(n)))
+		if binary.BigEndian.Uint32(sum[:4])>>(32-rv) == 0 {
+			return strconv.Itoa(n)
+		}
+	}
+}
+
+// batcaveTransform fails a decoy page, which the API serves when it doubts the
+// proof. Only a page of the decoys' size is decoded, so the others cost nothing.
+func batcaveTransform(data []byte) ([]byte, error) {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width != batcaveDecoyWidth || cfg.Height != batcaveDecoyHeight {
+		return data, nil
+	}
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return data, nil
+	}
+	if batcaveIsDecoy(img) {
+		return nil, errors.New("batcave.biz served a fake page instead of the comic's")
+	}
+
+	return data, nil
+}
+
+// batcaveIsDecoy reports whether img is a decoy: greyscale, nearly every row flat,
+// the rows' averages spread, and many adjacent rows differing (see the constants)
+func batcaveIsDecoy(img image.Image) bool {
+	b := img.Bounds()
+	var coloured, flat, jumps int
+	var sumMeans, sumSquaredMeans float64
+	prev := math.NaN()
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		var sum, squares float64
+		for x := b.Min.X; x < b.Max.X; x++ {
+			r, g, bl, _ := img.At(x, y).RGBA()
+			red, green, blue := float64(r>>8), float64(g>>8), float64(bl>>8)
+			if max(red, green, blue)-min(red, green, blue) > 2 {
+				coloured++
+			}
+			luma := 0.299*red + 0.587*green + 0.114*blue
+			sum += luma
+			squares += luma * luma
+		}
+		width := float64(b.Dx())
+		mean := sum / width
+		if math.Sqrt(math.Max(0, squares/width-mean*mean)) <= batcaveFlatRowSD {
+			flat++
+		}
+		if !math.IsNaN(prev) && math.Abs(mean-prev) > batcaveRowJumpLevel {
+			jumps++
+		}
+		prev = mean
+		sumMeans += mean
+		sumSquaredMeans += mean * mean
+	}
+
+	rows := float64(b.Dy())
+	meansMean := sumMeans / rows
+	meansSD := math.Sqrt(math.Max(0, sumSquaredMeans/rows-meansMean*meansMean))
+	pixels := float64(b.Dx()) * rows
+
+	return float64(coloured) <= batcaveColouredMax*pixels &&
+		float64(flat) >= batcaveFlatRows*rows &&
+		meansSD >= batcaveRowMeansSD &&
+		float64(jumps) >= batcaveRowJumps*(rows-1)
 }
 
 // fetchSeries fetches and caches the series info from the series page
@@ -400,8 +587,21 @@ type batcaveSeriesChapter struct {
 	Broken bool   `json:"broken"`
 }
 
-// batcaveReader is the reader page's window.__DATA__ subset
+// batcaveReader is the reader page's window.__DATA__ subset: the proof's inputs
+// and the ids the chapter API is called with
 type batcaveReader struct {
-	Images []string `json:"images"`
-	Pages  int      `json:"pages"`
+	NewsID    int    `json:"news_id"`
+	ChapterID int    `json:"chapter_id"`
+	Rk        string `json:"rk"`
+	Rv        int    `json:"rv"`
+	Rp        string `json:"rp"`
+}
+
+// batcaveChapterData is the chapter API's answer
+type batcaveChapterData struct {
+	Success bool `json:"success"`
+	Data    struct {
+		Images []string `json:"images"`
+		Pages  int      `json:"pages"`
+	} `json:"data"`
 }
