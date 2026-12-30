@@ -601,6 +601,7 @@ func (c *Controller) abortLoad(err error) {
 	c.mu.Lock()
 	c.loading = false
 	c.loadErr = err
+	c.logLoadErrLocked(err)
 	c.series = nil
 	c.linked = -1
 	c.selected = nil
@@ -608,6 +609,16 @@ func (c *Controller) abortLoad(err error) {
 	c.mu.Unlock()
 	c.emit()
 	c.kickProbes()
+}
+
+// logLoadErrLocked logs a failed load's error, so the log's Copy carries it too.
+// The caller holds mu.
+func (c *Controller) logLoadErrLocked(err error) {
+	if err == nil {
+		return
+	}
+	text, _ := loadMessage(err)
+	c.appendWindowLocked(LogLine{Level: LogError, Text: text})
 }
 
 // FinishLoad does the work BeginLoad started. Call it exactly once after a
@@ -634,6 +645,7 @@ func (c *Controller) FinishLoad(url string) (string, error) {
 	c.mu.Lock()
 	c.loading = false
 	c.loadErr = err
+	c.logLoadErrLocked(err)
 	if err != nil {
 		c.series = nil
 		c.linked = -1

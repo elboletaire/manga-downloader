@@ -14,6 +14,8 @@ import (
 const (
 	reportBase     = "https://github.com/elboletaire/manga-downloader/issues/new"
 	reportTemplate = "1-bug-report.yml"
+	// reportBare is the form with nothing prefilled, for when not even the version fits
+	reportBare = reportBase + "?template=" + reportTemplate
 	// reportLimit is the longest prefilled link: GitHub drops the prefill
 	// through its login redirect above about 4500 characters
 	reportLimit = 3500
@@ -27,6 +29,9 @@ const (
 // driveHome matches a Windows home folder, which the tests run on any OS
 var driveHome = regexp.MustCompile(`^[A-Za-z]:[\\/]`)
 
+// reportWordEdge is what may come before a home folder in a log line
+const reportWordEdge = " \t\"'`:()="
+
 // report is what the bug form is prefilled with
 type report struct {
 	Link    string
@@ -36,21 +41,21 @@ type report struct {
 	Log  []LogLine
 }
 
-// reportURL is the bug form's link with r's fields, its log cut so the whole
-// link is at most limit characters
+// reportURL is the bug form's link with r's fields, the link and the log cut so
+// the whole link is at most limit characters
 func reportURL(r report, limit int) string {
-	link := cutRunes(r.Link, reportLinkRunes)
-	if len(reportQuery(link, r.Version, "")) > limit {
-		link = ""
+	version := strings.ToValidUTF8(r.Version, "\uFFFD")
+	if len(reportQuery("", version, "")) > limit {
+		return reportBare
 	}
+	link := cutRunes(reportLink(strings.ToValidUTF8(r.Link, "\uFFFD")), reportLinkRunes)
+	link = fitRunes(link, func(s string) bool { return len(reportQuery(s, version, "")) <= limit })
 
 	lines := reportLines(r.Log, r.Home)
-	if whole := strings.Join(lines, "\n"); len(reportQuery(link, r.Version, whole)) <= limit {
-		return reportQuery(link, r.Version, whole)
+	if whole := strings.Join(lines, "\n"); len(reportQuery(link, version, whole)) <= limit {
+		return reportQuery(link, version, whole)
 	}
 
-	// the warnings and errors go first, then the other lines, both newest first;
-	// each pass stops at the first line that doesn't fit
 	kept := make([]bool, len(lines))
 	output := func() string {
 		out := []string{reportNote}
@@ -61,33 +66,45 @@ func reportURL(r report, limit int) string {
 		}
 		return strings.Join(out, "\n")
 	}
-	fits := func(i int) bool {
-		kept[i] = true
-		if len(reportQuery(link, r.Version, output())) <= limit {
+	// keep puts line at i when the form still fits with it, and undoes it when not
+	keep := func(i int, line string) bool {
+		saved, wasKept := lines[i], kept[i]
+		lines[i], kept[i] = line, true
+		if len(reportQuery(link, version, output())) <= limit {
 			return true
 		}
-		kept[i] = false
+		lines[i], kept[i] = saved, wasKept
 		return false
 	}
+
+	// warnings and errors go first, then the other lines, both newest first; a
+	// pass stops at the first line that doesn't fit, after cutting that line to
+	// the room left when the pass has kept nothing yet
 	for _, important := range []bool{true, false} {
+		passKept := false
 		for i := len(lines) - 1; i >= 0; i-- {
 			if (r.Log[i].Level != LogInfo) != important {
 				continue
 			}
-			if !fits(i) {
-				break
+			if keep(i, lines[i]) {
+				passKept = true
+				continue
 			}
+			if !passKept {
+				fitRunes(lines[i], func(s string) bool { return keep(i, s) })
+			}
+			break
+		}
+	}
+
+	for _, k := range kept {
+		if k {
+			return reportQuery(link, version, output())
 		}
 	}
 
 	// without a line kept, the note would only claim lines it doesn't show
-	for _, k := range kept {
-		if k {
-			return reportQuery(link, r.Version, output())
-		}
-	}
-
-	return reportQuery(link, r.Version, "")
+	return reportQuery(link, version, "")
 }
 
 // reportQuery is the bug form's link with the given fields; url and output are
@@ -106,12 +123,27 @@ func reportQuery(link, version, output string) string {
 	return reportBase + "?" + values.Encode()
 }
 
+// reportLink is link without the user name and password a URL may carry, or ""
+// when it doesn't parse, so nothing is sent that can't be checked
+func reportLink(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return ""
+	}
+	if u.User == nil {
+		return link
+	}
+	u.User = nil
+
+	return u.String()
+}
+
 // reportLines formats log lines as the window's copy does, with the home folder
 // written as "~" and each line cut to reportLineRunes
 func reportLines(log []LogLine, home string) []string {
 	out := make([]string, 0, len(log))
 	for _, l := range log {
-		text := homeTilde(l.Text, home)
+		text := homeTilde(strings.ToValidUTF8(l.Text, "\uFFFD"), home)
 		if l.Level != LogInfo {
 			text = strings.ToUpper(logLevelName(l.Level)) + ": " + text
 		}
@@ -121,31 +153,56 @@ func reportLines(log []LogLine, home string) []string {
 	return out
 }
 
-// homeTilde writes "~" for home where text holds it as a whole path part, so
-// /Users/ana leaves /Users/anabel alone
+// homeTilde writes "~" for home where text holds it as a whole path that starts a
+// word, so /Volumes/Backup/Users/ana and /Users/anabel are left alone. A Windows
+// home matches whatever the case and the separators.
 func homeTilde(text, home string) string {
 	if utf8.RuneCountInString(home) <= 1 || !(strings.HasPrefix(home, "/") || driveHome.MatchString(home)) {
 		return text
 	}
+	folded, want := text, home
+	if driveHome.MatchString(home) {
+		folded, want = foldPath(text), foldPath(home)
+	}
 
 	var b strings.Builder
+	from := 0
 	for {
-		i := strings.Index(text, home)
-		if i < 0 {
+		j := strings.Index(folded[from:], want)
+		if j < 0 {
 			break
 		}
-		end := i + len(home)
-		b.WriteString(text[:i])
-		if end == len(text) || text[end] == '/' || text[end] == '\\' {
+		i := from + j
+		end := i + len(want)
+		b.WriteString(text[from:i])
+		startsWord := i == 0 || strings.IndexByte(reportWordEdge, folded[i-1]) >= 0
+		endsPath := end == len(folded) || folded[end] == '/' || folded[end] == '\\'
+		if startsWord && endsPath {
 			b.WriteString("~")
 		} else {
-			b.WriteString(home)
+			b.WriteString(text[i:end])
 		}
-		text = text[end:]
+		from = end
 	}
-	b.WriteString(text)
+	b.WriteString(text[from:])
 
 	return b.String()
+}
+
+// foldPath lowercases ASCII and writes / as \, one byte for one byte, so offsets
+// in the folded text are offsets in the original
+func foldPath(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		switch {
+		case 'A' <= c && c <= 'Z':
+			b[i] = c + ('a' - 'A')
+		case c == '/':
+			b[i] = '\\'
+		}
+	}
+
+	return string(b)
 }
 
 // cutRunes returns s cut to n runes, the last one an ellipsis when it cut
@@ -157,10 +214,25 @@ func cutRunes(s string, n int) string {
 	return string([]rune(s)[:n-1]) + "…"
 }
 
-// ReportProblem opens the bug form in the browser, prefilled with the link, the
-// version and the end of the log. An empty link is the Series view's URL, and
-// library picks the library update's log. Nothing is posted until the person
-// submits the form.
+// fitRunes returns s, or else its longest rune prefix with an ellipsis for which
+// ok holds, or "" when none does. ok runs on the longest candidates first.
+func fitRunes(s string, ok func(string) bool) string {
+	if ok(s) {
+		return s
+	}
+	runes := []rune(s)
+	for n := len(runes) - 1; n > 0; n-- {
+		if cut := string(runes[:n]) + "…"; ok(cut) {
+			return cut
+		}
+	}
+
+	return ""
+}
+
+// ReportProblem opens the bug form prefilled with the link, the version and the
+// log's end. An empty link is the Series view's URL; library picks the library
+// update's log. Nothing is posted until the person submits the form.
 func (a *App) ReportProblem(link string, library bool) error {
 	if link == "" {
 		link = a.ctrl.URL()

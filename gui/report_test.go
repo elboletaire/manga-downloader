@@ -188,6 +188,10 @@ func TestHomeTilde(t *testing.T) {
 		{"one character home", "/ and /x", "/", "/ and /x"},
 		{"relative home", "a/b", "a", "a/b"},
 		{"empty home", "a/b", "", "a/b"},
+		{"inside another path", "/Volumes/Backup/Users/ana", "/Users/ana", "/Volumes/Backup/Users/ana"},
+		{"after a parenthesis", "(/Users/ana/x)", "/Users/ana", "(~/x)"},
+		{"windows case and separators", "saved to c:/users/X/a", `C:\Users\x`, "saved to ~/a"},
+		{"escaped backslashes skipped", `C:\\Users\\x\\a`, `C:\Users\x`, `C:\\Users\\x\\a`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -222,5 +226,75 @@ func TestBugTemplateHasThePrefilledFields(t *testing.T) {
 		if !found[id] {
 			t.Errorf("bug form has no text field with id %q, which the report prefills", id)
 		}
+	}
+}
+
+func TestReportURLCutsTheNewestLineToTheRoom(t *testing.T) {
+	log := []LogLine{{LogWarn, "older warning"}, {LogInfo, "older info"}, {LogError, strings.Repeat("漫", 300)}}
+	link := reportURL(report{Version: "v1", Log: log}, reportLimitWindows)
+
+	if n := len(link); n > reportLimitWindows {
+		t.Fatalf("link is %d characters, want at most %d", n, reportLimitWindows)
+	}
+	lines := reportOutput(t, link)
+	if got := lines[len(lines)-1]; !strings.HasPrefix(got, "ERROR: 漫") || !strings.HasSuffix(got, "…") {
+		t.Errorf("last line = %q, want the error cut to the room left", got)
+	}
+}
+
+func TestReportURLDenseEncodingStaysWithinTheLimit(t *testing.T) {
+	log := make([]LogLine, 400)
+	for i := range log {
+		log[i] = LogLine{LogWarn, strings.Repeat("/:&=", 60) + fmt.Sprint(i)}
+	}
+	for _, limit := range []int{reportLimit, reportLimitWindows} {
+		link := reportURL(report{Link: "https://example.com/" + strings.Repeat("a/", 100), Version: "v1 (linux/amd64)", Log: log}, limit)
+		if n := len(link); n > limit {
+			t.Errorf("limit %d: link is %d characters", limit, n)
+		}
+	}
+}
+
+func TestReportURLCutsALongLinkToTheRoom(t *testing.T) {
+	link := reportURL(report{Link: "https://example.com/" + strings.Repeat("漫", 500), Version: "v1"}, reportLimitWindows)
+
+	if n := len(link); n > reportLimitWindows {
+		t.Fatalf("link is %d characters, want at most %d", n, reportLimitWindows)
+	}
+	if got := reportValues(t, link).Get("url"); !strings.HasSuffix(got, "…") || utf8.RuneCountInString(got) < 100 {
+		t.Errorf("url = %q, want the link cut to the room left", got)
+	}
+}
+
+func TestReportURLBareWhenVersionDoesNotFit(t *testing.T) {
+	if got := reportURL(report{Link: "https://example.com", Version: strings.Repeat("v", 4000)}, reportLimit); got != reportBare {
+		t.Errorf("link = %q, want the bare form", got)
+	}
+}
+
+func TestReportURLKeepsValidUTF8(t *testing.T) {
+	log := []LogLine{{LogError, "bad \xff\xfe bytes"}}
+	link := reportURL(report{Link: "https://example.com/\xff\xfe", Version: "v\xff", Log: log}, reportLimit)
+
+	values := reportValues(t, link)
+	if got := values.Get("url"); got != "https://example.com/\uFFFD" {
+		t.Errorf("url = %q, want the invalid bytes replaced", got)
+	}
+	if got := values.Get("version"); got != "v\uFFFD" {
+		t.Errorf("version = %q, want the invalid bytes replaced", got)
+	}
+	if lines := reportOutput(t, link); lines[0] != "ERROR: bad \uFFFD bytes" {
+		t.Errorf("line = %q, want the invalid bytes replaced", lines[0])
+	}
+}
+
+func TestReportURLDropsTheUserinfo(t *testing.T) {
+	link := reportURL(report{Link: "https://user:secret@example.com/x", Version: "v1"}, reportLimit)
+
+	if got := reportValues(t, link).Get("url"); got != "https://example.com/x" {
+		t.Errorf("url = %q, want the link without user and password", got)
+	}
+	if strings.Contains(link, "secret") {
+		t.Errorf("link carries the password: %q", link)
 	}
 }

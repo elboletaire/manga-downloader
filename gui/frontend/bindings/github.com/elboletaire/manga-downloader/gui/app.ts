@@ -307,10 +307,9 @@ export function RemoveLibraryEntry(id: number): $CancellablePromise<$models.Libr
 }
 
 /**
- * ReportProblem opens the bug form in the browser, prefilled with the link, the
- * version and the end of the log. An empty link is the Series view's URL, and
- * library picks the library update's log. Nothing is posted until the person
- * submits the form.
+ * ReportProblem opens the bug form prefilled with the link, the version and the
+ * log's end. An empty link is the Series view's URL; library picks the library
+ * update's log. Nothing is posted until the person submits the form.
  */
 export function ReportProblem(link: string, library: boolean): $CancellablePromise<void> {
     return $Call.ByID(4140541026, link, library);
