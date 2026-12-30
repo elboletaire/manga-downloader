@@ -193,10 +193,7 @@ its sidebar:
    from this app", **Usage Data** > **Product Interaction**, used for
    **Analytics**, not linked to the user's identity, not used for tracking;
    then **Publish** on the top right *(unverified: the labels of these
-   screens)*. As of 26 December 2026 the published answer is still "No, we do
-   not collect data from this app", which was true up to 30.0.1, whose app
-   makes no check. It has to change before the first release with the check is
-   published: see "Before the first release with the update check".
+   screens)*. The owner published this answer on 29 December 2026.
 5. The version the record starts with, under **iOS App**: drop the four files of
    `assets/altstore-pal/iphone/` on the "iPhone with Dynamic Island (medium display)"
    row and the four of `assets/altstore-pal/ipad/` on the iPad 13" row, and paste the
@@ -289,33 +286,20 @@ it, so when Apple accepts it, finish with "By hand", steps 3 to 5.
 Only then does the wording that says PAL can't install the app change, in the
 README, `docs/app.md` and the website.
 
-## Before the first release with the update check
+## When a release collects new data
 
-Up to 30.0.1 the iOS app doesn't make the update check, and App Privacy says
-"data not collected". A later release's app makes the check when `shouldCheckUpdates`
-(`gui/update.go`), at the release's tag, no longer ends in `!isMobile()`:
-30.1.0 as planned. The check is on by default, in AltStore PAL's copy too,
-and each one is counted (the privacy policy says how). Apple calls that
-collecting data, so the old answer is untrue for that release.
+App Privacy covers the whole app, not one version, and only the owner can change
+it. It says what the iOS app's update check collects, on since 30.1.0, as each
+check is counted (the privacy policy says how). `PAL_AUTO_SUBMIT` sends a
+published release to Apple by itself, within the hour, with whatever App Privacy
+says then. So before publishing a release whose app collects anything else:
 
-`PAL_AUTO_SUBMIT` sends a published release to Apple by itself, within the
-hour, with whatever App Privacy says then. So before that release is
-published:
-
-1. **Tell the owner**, without being asked, that App Privacy must change
-   first, and to what (Checklist A, step 7.4). Only the owner can change it.
-2. The owner also adds the check and its Settings switch to `review-notes.md`
-   and to the release's What's New: Apple wants new features named in the
-   notes.
-3. **Wait for the owner to confirm** that the new answer is published in App
-   Store Connect. Until then don't publish the release, and don't help to: no
-   `gh release create`, no draft made public.
-
-The answer covers the whole app, not one version, 30.0.1 included if it is
-still with Apple. The release doesn't wait for that review: releases never wait
-for Apple, and the workflow keeps the newer version behind the older one.
-
-Once the answer is published, write the date here.
+1. **Tell the owner**, without being asked, what App Privacy must say
+   (Checklist A, step 7.4), and that the change goes in `review-notes.md` and the
+   release's What's New: Apple wants new features named in the notes.
+2. **Wait for the owner to confirm** that the new answer is published. Until then
+   don't publish the release, and don't help to: no `gh release create`, no draft
+   made public.
 
 ## Checklist B: each release
 
