@@ -222,15 +222,11 @@ func (p *Pornhwareader) seriesURL(page int) string {
 	return uri
 }
 
-// pornhwareaderWait is what a rendered series or reader page shows: a chapter
-// row or a page image
-const pornhwareaderWait = `div.chapter-row, img[src*="media.pornhwareader.com/pages"]`
-
-// getPage returns the body of rawURL over plain HTTP. A challenge is cleared
-// through the series page, which both wait selectors show, so a listing page
-// past the last one doesn't wait for a row that never comes.
+// getPage returns the body of rawURL over plain HTTP. A challenge is always
+// cleared on the first series page: a listing page past the last one has no
+// chapter row to wait for.
 func (p *Pornhwareader) getPage(rawURL, referer string) (string, error) {
-	return getChallengedPage(rawURL, referer, p.seriesURL(1), pornhwareaderWait)
+	return getChallengedPage(rawURL, referer, p.seriesURL(1), "div.chapter-row")
 }
 
 // fetchDocument fetches a page and parses it
