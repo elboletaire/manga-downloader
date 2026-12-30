@@ -59,6 +59,7 @@ Sites rebrand constantly; probe for a successor before declaring one dead, and d
 ## Per-grabber notes
 
 - **`komiku.go`** (komiku.to, Indonesian, SvelteKit): matched by the page's public env (`PUBLIC_COMIC_PATH` with a `flat` `PUBLIC_CHAPTER_PATH`), so chapter links are one segment, `/{chapter-slug}`. The series page renders only the newest 60 chapters; the whole list is `/api/comics/{slug}/chapters`, whose `is_premium` sets `Locked`. The reader's images are checked against `page_count`.
+- **pornhwareader.com** (`pornhwareader.go`, English NSFW, Next.js): since Dec 2026 Cloudflare challenges its series, listing and reader pages (403, `cf-mitigated: challenge`), so it's a browser entry in the README and in `SMOKE_EXCLUDE`. `getChallengedPage` clears the challenge in a visible window through the series page, then plain HTTP reads everything, as Meowing does.
 - **`globalcomix.go`**: a release with `page_keys` builds its image URLs from each page's key; one without still uses the page's order.
 - **lunatoons.net** (Meowing) and **amangaplanet.com.tr** (themesia), since Dec 2026: Cloudflare challenges them, a visible window clears it, and lunatoons' later requests go over plain HTTP. Both are in `SMOKE_EXCLUDE`, and amangaplanet's origin can answer 503 behind the check.
 - **manhuaplus.top**: the reader's `img` tags are at times `Loading.gif` placeholders and at times the pages, so the pages always come from `/ajax/image/list/chap/{id}`.

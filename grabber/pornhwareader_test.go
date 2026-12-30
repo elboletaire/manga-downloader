@@ -5,8 +5,10 @@ package grabber
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
+	mhttp "github.com/elboletaire/manga-downloader/http"
 )
 
 func TestPornhwareaderResolveSeriesURL(t *testing.T) {
@@ -121,5 +123,37 @@ func TestPornhwareaderListedChapters(t *testing.T) {
 		"https://pornhwareader.com/series/345/perfect-half/4f07da7e-f882-4775-9ab2-732135471747": true,
 	}); len(again) != 0 {
 		t.Errorf("listedChapters() with known URLs got %d chapters, want none", len(again))
+	}
+}
+
+// TestPornhwareaderClearsChallenge opens the browser once, on the series page,
+// when pornhwareader.com answers plain HTTP with its challenge, then lists the
+// chapters over plain HTTP
+func TestPornhwareaderClearsChallenge(t *testing.T) {
+	const series = "https://pornhwareader.com/series/345/perfect-half"
+	html := `<div class="chapter-row"><a href="/series/345/perfect-half/chapter-100"><span class="chapter-title">Chapter 100</span></a></div>`
+	transport := &challengedTransport{next: &countingRoundTripper{body: html}}
+	mhttp.SetRoundTripper(transport)
+	t.Cleanup(func() { mhttp.SetRoundTripper(nil) })
+
+	getHTML := browserGetHTML
+	t.Cleanup(func() { browserGetHTML = getHTML })
+	var rendered []string
+	browserGetHTML = func(rawURL, wait string, _ time.Duration) (string, error) {
+		rendered = append(rendered, rawURL)
+		transport.cleared = true
+		return "", nil
+	}
+
+	p := NewPornhwareader(&Grabber{URL: series})
+	chapters, errs := p.FetchChapters()
+	if len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	if len(chapters) != 1 {
+		t.Errorf("FetchChapters() got %d chapters, want 1", len(chapters))
+	}
+	if len(rendered) != 1 || rendered[0] != series {
+		t.Errorf("rendered %q, want only %q", rendered, series)
 	}
 }
