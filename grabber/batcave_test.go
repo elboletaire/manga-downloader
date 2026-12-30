@@ -91,11 +91,9 @@ func TestBatcavePoW(t *testing.T) {
 	}
 }
 
-// batcaveFake emulates the site behind its guard: pages answer only with the
-// trust cookie the handshake sets, and /_v refuses a proof with fewer than 40
-// iterations, as the real guard does. turnstile makes it ask for a Turnstile check.
-// The reader issues a single-use rk with rv proof bits, and the chapter API answers
-// the real pages to a proof that checks out, and the decoys to any other request.
+// batcaveFake emulates the site behind its guard, which /_v and the trust cookie
+// satisfy. The reader issues a single-use rk, and the chapter API answers the real
+// pages to a valid proof and the decoys to anything else.
 type batcaveFake struct {
 	posts     int
 	turnstile bool
@@ -109,6 +107,8 @@ type batcaveFake struct {
 	decoys []string
 	// apiAnswer, when set, is the API's answer to every call
 	apiAnswer []byte
+	// apiRejects is how many of the first calls the API turns away with a 404
+	apiRejects int
 	// apiCalls are the chapter API's requests, in order
 	apiCalls []batcaveAPICall
 	readers  int
@@ -187,6 +187,11 @@ func (f *batcaveFake) chapterData(w nethttp.ResponseWriter, r *nethttp.Request) 
 		ContentType: r.Header.Get("Content-Type"),
 		Rk:          req.Rk,
 	})
+	if f.apiRejects > 0 {
+		f.apiRejects--
+		w.WriteHeader(nethttp.StatusNotFound)
+		return
+	}
 
 	rv, issued := f.issued[req.Rk]
 	delete(f.issued, req.Rk)
@@ -573,19 +578,34 @@ func TestBatcaveFetchChapterRVRange(t *testing.T) {
 	}
 }
 
-// batcaveStripesPNG encodes a greyscale page of flat rows in bands at different
-// levels, the decoys' look, at the given size
+// batcaveStripesPNG encodes a greyscale page of thin flat stripes, one to three
+// rows each, at varied levels with some dark ones: the decoys' look, at the given size
 func batcaveStripesPNG(t *testing.T, width, height int) []byte {
 	t.Helper()
 	rng := rand.New(rand.NewSource(1))
 	img := image.NewGray(image.Rect(0, 0, width, height))
-	var level int
-	for y := 0; y < height; y++ {
-		if y%40 == 0 {
-			level = 40 + rng.Intn(180)
+	for y := 0; y < height; {
+		level := 40 + rng.Intn(180)
+		if rng.Intn(4) == 0 {
+			level = 20 + rng.Intn(40)
 		}
-		for x := 0; x < width; x++ {
-			img.SetGray(x, y, color.Gray{Y: uint8(level + rng.Intn(5))})
+		for band := 1 + rng.Intn(3); band > 0 && y < height; band-- {
+			for x := 0; x < width; x++ {
+				img.SetGray(x, y, color.Gray{Y: uint8(level + rng.Intn(5))})
+			}
+			y++
+		}
+	}
+	return batcaveEncodePNG(t, img)
+}
+
+// batcaveGrayPNG encodes a 1000x1500 greyscale page whose rows are at(y)
+func batcaveGrayPNG(t *testing.T, at func(y int) uint8) []byte {
+	t.Helper()
+	img := image.NewGray(image.Rect(0, 0, batcaveDecoyWidth, batcaveDecoyHeight))
+	for y := 0; y < batcaveDecoyHeight; y++ {
+		for x := 0; x < batcaveDecoyWidth; x++ {
+			img.SetGray(x, y, color.Gray{Y: at(y)})
 		}
 	}
 	return batcaveEncodePNG(t, img)
@@ -653,6 +673,22 @@ func TestBatcaveTransform(t *testing.T) {
 	}{
 		{"striped decoy", batcaveStripesPNG(t, batcaveDecoyWidth, batcaveDecoyHeight), true},
 		{"blank page", batcaveBlankPNG(t), false},
+		{"banded title page", batcaveGrayPNG(t, func(y int) uint8 {
+			switch {
+			case y < 300:
+				return 20
+			case y > 1300:
+				return 90
+			}
+			return 240
+		}), false},
+		{"vertical fade", batcaveGrayPNG(t, func(y int) uint8 { return uint8(255 - y*255/batcaveDecoyHeight) }), false},
+		{"half black, half white", batcaveGrayPNG(t, func(y int) uint8 {
+			if y < batcaveDecoyHeight/2 {
+				return 0
+			}
+			return 255
+		}), false},
 		{"coloured page", batcavePanelsPNG(t, true), false},
 		{"greyscale page", batcavePanelsPNG(t, false), false},
 		{"decoy-looking page of another size", batcaveStripesPNG(t, 999, batcaveDecoyHeight), false},
@@ -670,6 +706,54 @@ func TestBatcaveTransform(t *testing.T) {
 		})
 	}
 }
+
+// a reader page without its proof data fails before the chapter API is called
+func TestBatcaveFetchChapterNoProofData(t *testing.T) {
+	fake := batcaveSession(t)
+	fake.reader = bytes.Replace(fake.reader, []byte(`"rk":"fake-rk"`), []byte(`"rk":""`), 1)
+
+	b := NewBatcave(&Grabber{URL: "https://batcave.test/33758-batman-2025.html", Settings: &Settings{}})
+	chapters, _ := b.FetchChapters()
+	_, err := NewBatcave(&Grabber{URL: "https://batcave.test/reader/33758/242956", Settings: &Settings{}}).FetchChapter(chapters[len(chapters)-1])
+	if err == nil || !strings.Contains(err.Error(), "no proof data") {
+		t.Fatalf("FetchChapter() error = %v, want a no proof data error", err)
+	}
+	if len(fake.apiCalls) != 0 {
+		t.Errorf("API calls = %d, want none", len(fake.apiCalls))
+	}
+}
+
+// a 404 from the chapter API runs the handshake again and asks once more with a
+// fresh rk; a second 404 fails the chapter
+func TestBatcaveFetchChapterGuardRetry(t *testing.T) {
+	fake := batcaveSession(t)
+	fake.apiRejects = 1
+
+	b := NewBatcave(&Grabber{URL: "https://batcave.test/33758-batman-2025.html", Settings: &Settings{}})
+	chapters, _ := b.FetchChapters()
+	chapter, err := NewBatcave(&Grabber{URL: "https://batcave.test/reader/33758/242956", Settings: &Settings{}}).FetchChapter(chapters[len(chapters)-1])
+	if err != nil {
+		t.Fatalf("FetchChapter() error = %v", err)
+	}
+	if len(chapter.Pages) != len(fake.pages) || chapter.Pages[0].URL != fake.pages[0] {
+		t.Errorf("pages = %d, first %q", len(chapter.Pages), chapter.Pages[0].URL)
+	}
+	if len(fake.apiCalls) != 2 || fake.apiCalls[0].Rk == fake.apiCalls[1].Rk {
+		t.Fatalf("API calls = %+v, want two calls with different rk", fake.apiCalls)
+	}
+
+	fake = batcaveSession(t)
+	fake.apiRejects = 2
+	b = NewBatcave(&Grabber{URL: "https://batcave.test/33758-batman-2025.html", Settings: &Settings{}})
+	chapters, _ = b.FetchChapters()
+	if _, err := NewBatcave(&Grabber{URL: "https://batcave.test/reader/33758/242956", Settings: &Settings{}}).FetchChapter(chapters[len(chapters)-1]); err == nil {
+		t.Fatal("FetchChapter() with two 404s: no error")
+	}
+	if len(fake.apiCalls) != 2 {
+		t.Errorf("API calls = %d, want exactly 2", len(fake.apiCalls))
+	}
+}
+
 func TestBatcaveLinkedID(t *testing.T) {
 	cases := map[string]string{
 		"https://batcave.biz/reader/33758/242956":          "242956",

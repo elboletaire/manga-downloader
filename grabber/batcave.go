@@ -64,16 +64,18 @@ const batcaveChapterDataPath = "/engine/ajax/controller.php?mod=api&action=reade
 // batcaveMaxBits caps the proof's difficulty, so a bad reader page can't make the search spin
 const batcaveMaxBits = 24
 
-// A decoy page is 1000x1500. A row whose luminance spread is at most batcaveFlatRowSD
-// is flat, and a decoy has batcaveFlatRows of its rows flat, its rows' averages
-// spread by at least batcaveRowMeansSD, and at most batcaveColouredMax of its pixels coloured
+// Decoys are thin grey stripes that change from row to row, unlike art, a fade or a
+// banded page: nearly every row is flat, the rows' averages spread, many adjacent rows
+// differ, and the stripes have no colour.
 const (
-	batcaveDecoyWidth  = 1000
-	batcaveDecoyHeight = 1500
-	batcaveFlatRowSD   = 20
-	batcaveFlatRows    = 0.95
-	batcaveRowMeansSD  = 5
-	batcaveColouredMax = 0.01
+	batcaveDecoyWidth   = 1000
+	batcaveDecoyHeight  = 1500
+	batcaveFlatRowSD    = 20
+	batcaveFlatRows     = 0.95
+	batcaveRowMeansSD   = 5
+	batcaveRowJumpLevel = 2
+	batcaveRowJumps     = 0.2
+	batcaveColouredMax  = 0.01
 )
 
 // batcaveOrigin is the site's origin. A variable so tests can point it at a fake
@@ -181,17 +183,15 @@ func (b *Batcave) FetchChapter(f Filterable) (*Chapter, error) {
 	bchap := f.(*BatcaveChapter)
 
 	uri := fmt.Sprintf("%s/reader/%d/%s", batcaveOrigin, bchap.NewsID, bchap.ID)
-	page, err := batcaveGet(uri)
-	if err != nil {
-		return nil, err
+	images, guarded, err := batcaveChapterPages(uri)
+	if guarded {
+		// the guard's trust lapsed: the handshake runs again, and the reader is
+		// fetched afresh, so the API gets a new rk, once more
+		if err := authorizeBatcave(uri, true); err != nil {
+			return nil, err
+		}
+		images, _, err = batcaveChapterPages(uri)
 	}
-
-	reader := &batcaveReader{}
-	if err := batcaveData(page, batcaveReaderDataRe, uri, reader); err != nil {
-		return nil, err
-	}
-
-	images, err := batcaveChapterImages(uri, reader)
 	if err != nil {
 		return nil, err
 	}
@@ -217,9 +217,32 @@ func (b *Batcave) FetchChapter(f Filterable) (*Chapter, error) {
 	return chapter, nil
 }
 
+// batcaveChapterPages reads the reader page for a fresh rk and asks the chapter API
+// for the pages. guarded reports that the API turned the request away with a 404.
+func batcaveChapterPages(uri string) (images []string, guarded bool, err error) {
+	page, err := batcaveGet(uri)
+	if err != nil {
+		return nil, false, err
+	}
+
+	reader := &batcaveReader{}
+	if err := batcaveData(page, batcaveReaderDataRe, uri, reader); err != nil {
+		return nil, false, err
+	}
+
+	images, err = batcaveChapterImages(uri, reader)
+	var statusErr *http.StatusError
+	guarded = errors.As(err, &statusErr) && statusErr.Code == 404
+
+	return images, guarded, err
+}
+
 // batcaveChapterImages asks the chapter API for the pages, with a proof of work
 // the reader's rk and rv ask for. The request is never retried: rk is single use.
 func batcaveChapterImages(uri string, reader *batcaveReader) ([]string, error) {
+	if reader.Rk == "" || reader.Rp == "" {
+		return nil, fmt.Errorf("the reader page of %s has no proof data, so batcave.biz may have changed", uri)
+	}
 	rn, rs, err := batcaveReaderProof(reader.Rk, reader.Rp, reader.Rv)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", uri, err)
@@ -269,8 +292,7 @@ func batcaveChapterImages(uri string, reader *batcaveReader) ([]string, error) {
 	return images, nil
 }
 
-// batcaveReaderProof returns a random nonce and the solution the reader asks for:
-// the first n from 0 for which sha256("rk|rn|rp|n") starts with rv zero bits
+// batcaveReaderProof draws a random nonce and solves it for the reader's rk, rp and rv
 func batcaveReaderProof(rk, rp string, rv int) (string, string, error) {
 	if rv < 0 || rv > batcaveMaxBits {
 		return "", "", fmt.Errorf("the reader asks for %d proof bits, outside 0 to %d", rv, batcaveMaxBits)
@@ -313,12 +335,13 @@ func batcaveTransform(data []byte) ([]byte, error) {
 	return data, nil
 }
 
-// batcaveIsDecoy reports whether img is a decoy: nearly every row is flat, the
-// rows' averages differ (a blank page's don't), and it's greyscale
+// batcaveIsDecoy reports whether img is a decoy: greyscale, nearly every row flat,
+// the rows' averages spread, and many adjacent rows differing (see the constants)
 func batcaveIsDecoy(img image.Image) bool {
 	b := img.Bounds()
-	var coloured, flat int
+	var coloured, flat, jumps int
 	var sumMeans, sumSquaredMeans float64
+	prev := math.NaN()
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		var sum, squares float64
 		for x := b.Min.X; x < b.Max.X; x++ {
@@ -336,6 +359,10 @@ func batcaveIsDecoy(img image.Image) bool {
 		if math.Sqrt(math.Max(0, squares/width-mean*mean)) <= batcaveFlatRowSD {
 			flat++
 		}
+		if !math.IsNaN(prev) && math.Abs(mean-prev) > batcaveRowJumpLevel {
+			jumps++
+		}
+		prev = mean
 		sumMeans += mean
 		sumSquaredMeans += mean * mean
 	}
@@ -347,7 +374,8 @@ func batcaveIsDecoy(img image.Image) bool {
 
 	return float64(coloured) <= batcaveColouredMax*pixels &&
 		float64(flat) >= batcaveFlatRows*rows &&
-		meansSD >= batcaveRowMeansSD
+		meansSD >= batcaveRowMeansSD &&
+		float64(jumps) >= batcaveRowJumps*(rows-1)
 }
 
 // fetchSeries fetches and caches the series info from the series page
