@@ -1,7 +1,7 @@
 // The bug report's button: it copies the log to the clipboard, then opens the bug form prefilled with the
 // link and the log's end. Nothing is posted until the person submits the form.
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from './i18n/react';
 import { CheckIcon, ReportIcon } from './icons';
 import { logText } from './LogPanel';
@@ -49,13 +49,20 @@ export function ReportProblem({ log, url, library = false, onReport, small = fal
   const { copy } = useCopy();
   const [notice, setNotice] = useState<ReportNotice>('');
   const noteId = useId();
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const press = () => {
     reportPress(log, url, library, copy, onReport).then(setNotice);
   };
+  // the notice can land below the fold: bring it into view, without a smooth scroll
+  useEffect(() => {
+    if (notice !== '') {
+      statusRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' });
+    }
+  }, [notice]);
   const done = notice !== '';
   // the status is mounted before the press, so a screen reader announces its text when it changes
   const status = (
-    <p id={noteId} className={done ? 'report-note done' : 'report-note'} role="status">
+    <p ref={statusRef} id={noteId} className={done ? 'report-note done' : 'report-note'} role="status">
       {notice === 'copied' && <CheckIcon size={14} />}
       {notice === 'copied' ? t('common.report.copied') : notice === 'failed' ? t('common.report.copyFailed') : about ? '' : t('common.report.note')}
     </p>

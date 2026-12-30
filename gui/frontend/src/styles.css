@@ -3573,6 +3573,10 @@ a.version:hover {
 .empty-state.failed {
   gap: 0;
   padding: 0;
+  /* short screens scroll the whole group, so the floor of the message and the actions always fit */
+  overflow-y: auto;
+  justify-content: safe center;
+  min-height: 0;
 }
 
 .failed-body {
@@ -3582,7 +3586,8 @@ a.version:hover {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 0;
+  /* the title and the first lines of the error, at 150% text on a 640px phone */
+  min-height: 176px;
   padding: 32px 32px 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -4705,6 +4710,21 @@ a.version:hover {
 
 .app.mobile .failed-body {
   padding: 24px 20px 16px;
+}
+
+/* a short window: the icon goes and the paddings shrink, so the first lines of the message stay in view */
+@media (max-height: 700px) {
+  .app.mobile .failed .empty-icon {
+    display: none;
+  }
+
+  .app.mobile .failed-body {
+    padding: 16px 20px 12px;
+  }
+
+  .app.mobile .failed-actions {
+    padding: 0 16px 12px;
+  }
 }
 
 .app.mobile .failed-actions {
