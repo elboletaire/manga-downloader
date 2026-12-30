@@ -249,6 +249,17 @@ var plainHTMLSelectors = []SiteSelector{
 		Paginated: true,
 		Locked:    ".text-paid",
 	},
+	// Kiru WordPress theme (v7.kiryuu.to, natsu.one): the reader's pages are
+	// plain <img> tags in [data-image-data]. A sidebar label is also an <h1>, so
+	// the title is scoped; the URL's last number is a post id, never the chapter's.
+	{
+		Title:        `h1[itemprop="name"]`,
+		Rows:         "#chapter-list [data-chapter-number]",
+		Chapter:      "span",
+		ChapterTitle: "span",
+		Link:         "a",
+		Image:        "[data-image-data] img",
+	},
 	// rawkuma.net: raw (Japanese) manga on Nuxt, with its rows and the reader's
 	// pages rendered by the server.
 	{

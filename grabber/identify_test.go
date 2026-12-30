@@ -252,6 +252,25 @@ func TestIdentifySiteOrder(t *testing.T) {
 			rows: "#nt_listchapter .chapter a",
 		},
 		{
+			name:   "kiru series page",
+			origin: "https://kiru.example",
+			path:   "/manga/5-ji-kara-heroine/",
+			routes: map[string]string{
+				"/manga/5-ji-kara-heroine/": "kiru_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: "#chapter-list [data-chapter-number]",
+		},
+		{
+			name:   "kiru chapter page",
+			origin: "https://kiru.example",
+			path:   "/manga/5-ji-kara-heroine/chapter-13.1.410817/",
+			routes: map[string]string{
+				"/manga/5-ji-kara-heroine/chapter-13.1.410817/": "kiru_chapter.html",
+			},
+			want: (*PlainHTML)(nil),
+		},
+		{
 			name:   "rawkuma series page",
 			origin: "https://rawkuma.net",
 			path:   "/series/jujutsu-kaisen",
