@@ -609,8 +609,7 @@ func (m *PlainHTMLBrowser) readerChapter(f Filterable, doc *goquery.Document) (*
 	return chapter, nil
 }
 
-// applyPageAccept sends the chapter's pages with the given Accept, when one is
-// set, and with the Sec-Fetch-Dest: image a browser sends for an image
+// applyPageAccept sends the chapter's pages with the given Accept, when one is set
 func applyPageAccept(chapter *Chapter, accept string) {
 	if accept == "" {
 		return
@@ -620,8 +619,6 @@ func applyPageAccept(chapter *Chapter, accept string) {
 			chapter.Pages[i].Headers = map[string]string{}
 		}
 		chapter.Pages[i].Headers["Accept"] = accept
-		// the same host 403s a page request without the Sec-Fetch-Dest a browser sends
-		chapter.Pages[i].Headers["Sec-Fetch-Dest"] = "image"
 	}
 }
 

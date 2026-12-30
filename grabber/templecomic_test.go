@@ -215,9 +215,6 @@ func TestTemplecomicPlainHTTP(t *testing.T) {
 			if got := p.Headers["Accept"]; got != "image/*,*/*;q=0.8" {
 				t.Errorf("page %d Accept = %q", j+1, got)
 			}
-			if got := p.Headers["Sec-Fetch-Dest"]; got != "image" {
-				t.Errorf("page %d Sec-Fetch-Dest = %q", j+1, got)
-			}
 		}
 	}
 
