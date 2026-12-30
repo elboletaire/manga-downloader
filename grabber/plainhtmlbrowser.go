@@ -225,20 +225,17 @@ var browserSelectors = []BrowserSiteSelector{
 		Plain:           &PlainReader{Pages: manhuatopPages, VisibleFallback: true},
 	},
 	// templecomic.com (Temple Scan, formerly templetoons.com): plain HTTP with a
-	// browser's navigation headers, pages decoded from the flight payload
-	// (templecomic.go); the browser fields are the fallback for its Cloudflare
-	// challenge, which only a visible window clears.
+	// browser's navigation headers, pages from its chapter-images API (templecomic.go);
+	// the browser fields are the fallback for its Cloudflare challenge, which only
+	// a visible window clears. The page has three h1 titles, so og:title names it.
 	{
 		SiteSelector: SiteSelector{
-			Title:        "h1#series-title",
-			Rows:         `a[id^="chapter-link-"]`,
-			Chapter:      "span.font-semibold",
-			ChapterTitle: "span.font-semibold",
-			Image:        `img[src*="/uploads/"]`,
+			Rows:  `nav[aria-label="All chapters"] a`,
+			Image: `img[src*="/uploads/"]`,
 		},
 		Domains:         []string{"templecomic.com", "templetoons.com"},
-		ChaptersWait:    `a[id^="chapter-link-"]`,
-		ImageWait:       "img",
+		ChaptersWait:    `nav[aria-label="All chapters"] a`,
+		ImageWait:       `img[src*="/uploads/"]`,
 		SeriesPathDepth: 2,
 		Plain:           &PlainReader{Pages: templecomicPages, VisibleFallback: true},
 		ReaderScroll: &browser.Scroll{

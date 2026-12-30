@@ -56,7 +56,8 @@ func TestBrowserSelectorsAreComplete(t *testing.T) {
 		if len(s.Domains) == 0 {
 			t.Error("a browser selector has no domains")
 		}
-		if s.Title == "" || s.Rows == "" || s.Image == "" {
+		// Title may be empty: pageTitle falls back to og:title, then <title>
+		if s.Rows == "" || s.Image == "" {
 			t.Errorf("browser selector for %v is missing a required selector", s.Domains)
 		}
 		if s.ChaptersWait == "" || s.ImageWait == "" {
