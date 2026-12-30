@@ -1527,8 +1527,12 @@ grabber/manhuaus:
 grabber/manhwaread:
 	go run . https://manhwaread.com/manhwa/on-a-leash/ 1
 
+# plain HTTP reads the paged chapter list and the server-rendered reader; a visible
+# browser window is only the fallback, for when its challenge comes back. The
+# second run pastes a chapter link, which finds its series over plain HTTP too.
 grabber/manhuatop:
-	go run . --browser-visible https://manhuatop.org/manhua/infinite-evolution-starting-from-zero/ 1-2
+	go run . https://manhuatop.org/manhua/infinite-evolution-starting-from-zero/ 1-2
+	go run . https://manhuatop.org/manhua/infinite-evolution-starting-from-zero/chapter-154/
 grabber/setsuscans:
 	go run . --browser-visible https://setsuscans.com/manga/a-story-about-accidentally-finding-out-a-girls-secret-at-school/ 13
 

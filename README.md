@@ -767,7 +767,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [manhuaplus.org](https://manhuaplus.org) | English | 2026-12-28 |
 | [manhuaplus.top](https://manhuaplus.top) | English | 2026-12-28 |
 | [manhuathai.com](https://www.manhuathai.com) | Thai | ❌ failing since 2026-12-21 (checked 2026-12-24) |
-| [manhuatop.org](https://manhuatop.org) \* |  | 2026-12-15 |
+| [manhuatop.org](https://manhuatop.org) \* | works on phones too | 2026-12-30 |
 | [manhuaus.com](https://manhuaus.com) \* |  | 2026-10-15 |
 | [manhwa-online.com](https://manhwa-online.com) | Spanish | ❌ failing since 2026-11-30 (checked 2026-12-24) |
 | [manhwa18.cc](https://manhwa18.cc) | English, NSFW | 2026-12-21 |

@@ -206,6 +206,8 @@ var browserSelectors = []BrowserSiteSelector{
 	},
 	// manhuatop.org: Next.js. The chapter list is a tab, so the series page
 	// renders with ?tab=chapters, and the rest of the list is ?chapter_page=N.
+	// Plain HTTP reads the series and the server-rendered reader; the browser
+	// is the fallback.
 	{
 		SiteSelector: SiteSelector{
 			Title:        "h1",
@@ -222,6 +224,7 @@ var browserSelectors = []BrowserSiteSelector{
 		ImageWait:       "figure.reader-image img",
 		SeriesPathDepth: 2,
 		SeriesQuery:     "tab=chapters",
+		Plain:           &PlainReader{Pages: manhuatopPages, VisibleFallback: true},
 	},
 	// asmotoon.com (Asmodeus Scans): Cloudflare needs a visible window. Series
 	// and chapters are both one path segment, so a chapter URL finds its series
