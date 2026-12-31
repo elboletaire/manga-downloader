@@ -41,6 +41,8 @@ type libraryRun struct {
 	leftOut int
 	// log is the update's own log, apart from the window's
 	log []LogLine
+	// seriesURL is the series whose lines the log is taking, set by SeriesStart
+	seriesURL string
 	// panicked is a panic no series owns, set only when no row failed, so the summary counts it
 	panicked *Message
 	// cacheWarned is set by the run's first cache warning, so a cache that can't be saved warns once
@@ -604,6 +606,7 @@ func (e libEvents) SeriesStart(i, n int, entry core.LibraryEntry) {
 	c.mu.Lock()
 	e.run.rows[i].state = libChecking
 	c.libSeries = e.run
+	e.run.seriesURL = entry.URL
 	c.runLogLocked(e.run, LogInfo, fmt.Sprintf("[%d/%d] %s", i+1, n, entry.URL))
 	c.mu.Unlock()
 	c.emit()
@@ -651,13 +654,20 @@ func (e libEvents) SeriesProgress(i, done, total int) {
 func (e libEvents) SeriesDone(i int, r core.SeriesResult) {
 	c, run := e.c, e.run
 	c.mu.Lock()
+	cancelled := r.Err != nil && run.ctx.Err() != nil && errors.Is(r.Err, run.ctx.Err())
+	// the events log the chapters' failures, but a series that never opened, or a
+	// download that returned its error, logs nothing else; it's logged while the
+	// series is still the update's
+	if r.Err != nil && !cancelled && !run.cancelling {
+		text, _ := loadMessage(r.Err)
+		c.logErrorLocked(text, loadReason(r.Err))
+	}
 	c.libSeries = nil
 	row := run.rows[i]
 	row.saved, row.failed, row.existing, row.locked = r.Saved, r.Failed, r.Existing, r.Locked
 	if r.Title != "" {
 		row.title = r.Title
 	}
-	cancelled := r.Err != nil && run.ctx.Err() != nil && errors.Is(r.Err, run.ctx.Err())
 	row.setOutcomeLocked(r, cancelled)
 	c.mu.Unlock()
 	c.emit()

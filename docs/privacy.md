@@ -110,7 +110,7 @@ doesn't load or a chapter fails, and *Report a problem* in Settings. Nothing bel
 happens unless you press one of them.
 
 The button opens the project's bug report form on GitHub in your browser. The text that
-fills the form is in the page's address: the series' link (none from the Library), the app's version with your
+fills the form is in the page's address: a title with the series' host and the last error (when there is one), the series' link (none from the Library), the app's version with your
 operating system and CPU architecture, and lines of the app's log, which can name the
 series you loaded and the folders your files went to. So GitHub receives that text when
 the page opens, before you submit anything, together with your IP address, under

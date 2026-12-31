@@ -712,7 +712,7 @@ func TestOpenURLEncodesTheLinkForTheBrowser(t *testing.T) {
 func TestReportProblemOpensOneBugFormLink(t *testing.T) {
 	a, sink := loadedApp(t, 1)
 	a.ctrl.addLog(LogWarn, "first")
-	a.ctrl.libRun = &libraryRun{log: []LogLine{{LogError, "from the update"}}}
+	a.ctrl.libRun = &libraryRun{log: []LogLine{{Level: LogError, Text: "from the update"}}}
 
 	if err := a.ReportProblem("", false); err != nil {
 		t.Fatalf("ReportProblem = %v, want nil", err)
@@ -734,7 +734,7 @@ func TestReportProblemOpensOneBugFormLink(t *testing.T) {
 
 func TestReportProblemLeavesTheLinkOutForTheLibraryLog(t *testing.T) {
 	a, sink := loadedApp(t, 1)
-	a.ctrl.libRun = &libraryRun{log: []LogLine{{LogError, "from the update"}}}
+	a.ctrl.libRun = &libraryRun{log: []LogLine{{Level: LogError, Text: "from the update"}}}
 
 	if err := a.ReportProblem("", true); err != nil {
 		t.Fatalf("ReportProblem = %v, want nil", err)
@@ -754,7 +754,7 @@ func TestReportProblemLeavesTheLinkOutForTheLibraryLog(t *testing.T) {
 func TestReportProblemUsesTheLibraryLogWhenAsked(t *testing.T) {
 	a, sink, _ := newTestApp(t, 1)
 	a.ctrl.addLog(LogWarn, "series log")
-	a.ctrl.libRun = &libraryRun{log: []LogLine{{LogError, "from the update"}}}
+	a.ctrl.libRun = &libraryRun{log: []LogLine{{Level: LogError, Text: "from the update"}}}
 
 	if err := a.ReportProblem("https://example.com/x", true); err != nil {
 		t.Fatalf("ReportProblem = %v, want nil", err)

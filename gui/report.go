@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -23,7 +24,10 @@ const (
 	reportLimitWindows = 2000
 	reportLineRunes    = 300
 	reportLinkRunes    = 500
-	reportNote         = "(older lines left out; the whole log is on the clipboard)"
+	reportTitleRunes   = 100
+	// reportTitlePrefix is the form's own title, kept when there's nothing to add
+	reportTitlePrefix = "[Bug]: "
+	reportNote        = "(older lines left out; the whole log is on the clipboard)"
 )
 
 // driveHome matches a Windows home folder, which the tests run on any OS
@@ -35,23 +39,30 @@ type report struct {
 	Version string
 	// Home is replaced by "~" in the log; empty or relative means none
 	Home string
-	Log  []LogLine
+	// Library is set for the library update's log, whose errors name their own series
+	Library bool
+	Log     []LogLine
 }
 
 // reportURL is the bug form's link with r's fields, the link and the log cut so
 // the whole link is at most limit characters
 func reportURL(r report, limit int) string {
 	version := strings.ToValidUTF8(r.Version, "\uFFFD")
-	if len(reportQuery("", version, "")) > limit {
+	if len(reportQuery("", "", version, "")) > limit {
 		return reportBare
 	}
-	link := cutRunes(reportLink(strings.ToValidUTF8(r.Link, "\uFFFD")), reportLinkRunes)
-	// half the room at most, so the log always has the rest
-	link = fitRunes(link, func(s string) bool { return len(reportQuery(s, version, "")) <= limit/2 })
+	fullLink := reportLink(strings.ToValidUTF8(r.Link, "\uFFFD"))
+	// half the room at most for the link and the title, so the log always has the rest
+	link := fitRunes(cutRunes(fullLink, reportLinkRunes), func(s string) bool {
+		return len(reportQuery("", s, version, "")) <= limit/2
+	})
+	title := fitTitle(reportTitle(fullLink, r.Library, r.Log, r.Home), func(s string) bool {
+		return len(reportQuery(s, link, version, "")) <= limit/2
+	})
 
 	lines := reportLines(r.Log, r.Home)
-	if whole := strings.Join(lines, "\n"); len(reportQuery(link, version, whole)) <= limit {
-		return reportQuery(link, version, whole)
+	if whole := strings.Join(lines, "\n"); len(reportQuery(title, link, version, whole)) <= limit {
+		return reportQuery(title, link, version, whole)
 	}
 
 	kept := make([]bool, len(lines))
@@ -68,7 +79,7 @@ func reportURL(r report, limit int) string {
 	keep := func(i int, line string) bool {
 		saved, wasKept := lines[i], kept[i]
 		lines[i], kept[i] = line, true
-		if len(reportQuery(link, version, output())) <= limit {
+		if len(reportQuery(title, link, version, output())) <= limit {
 			return true
 		}
 		lines[i], kept[i] = saved, wasKept
@@ -98,19 +109,22 @@ func reportURL(r report, limit int) string {
 
 	for _, k := range kept {
 		if k {
-			return reportQuery(link, version, output())
+			return reportQuery(title, link, version, output())
 		}
 	}
 
 	// without a line kept, the note would only claim lines it doesn't show
-	return reportQuery(link, version, "")
+	return reportQuery(title, link, version, "")
 }
 
-// reportQuery is the bug form's link with the given fields; url and output are
-// left out when empty
-func reportQuery(link, version, output string) string {
+// reportQuery is the bug form's link with the given fields; title, url and output
+// are left out when empty
+func reportQuery(title, link, version, output string) string {
 	values := url.Values{}
 	values.Set("template", reportTemplate)
+	if title != "" {
+		values.Set("title", title)
+	}
 	if link != "" {
 		values.Set("url", link)
 	}
@@ -120,6 +134,95 @@ func reportQuery(link, version, output string) string {
 	}
 
 	return reportBase + "?" + values.Encode()
+}
+
+// reportTitle is the form's title: the newest error's message, after the host of
+// the link when that error is about the link (a library update's line names its
+// own series). Without an error it's the prefix alone.
+func reportTitle(link string, library bool, log []LogLine, home string) string {
+	var newest *LogLine
+	for i := len(log) - 1; i >= 0; i-- {
+		if log[i].Level == LogError {
+			newest = &log[i]
+			break
+		}
+	}
+	if newest == nil {
+		return reportTitlePrefix
+	}
+	message := reportErrorMessage(*newest, home)
+	if message == "" {
+		return reportTitlePrefix
+	}
+
+	host := ""
+	switch {
+	case library && link == "":
+		host = reportHost(newest.series)
+	case link != "" && reportLink(newest.series) == link:
+		host = reportHost(link)
+	}
+	if host == "" {
+		return cutRunes(reportTitlePrefix+message, reportTitleRunes)
+	}
+
+	return cutRunes(reportTitlePrefix+host+": "+message, reportTitleRunes)
+}
+
+// reportErrorMessage is the message of an error line for the title: its reason
+// when it has one, else its whole text, with the home folder written as "~" as in
+// the log, and on one line without control or format characters
+func reportErrorMessage(l LogLine, home string) string {
+	text := l.Text
+	if l.reason != "" {
+		text = l.reason
+	}
+
+	return cleanTitle(homeTilde(strings.ToValidUTF8(text, "\uFFFD"), home))
+}
+
+// cleanTitle is s on one line: control characters become spaces, format characters
+// (zero-width joiners, bidi marks) go, and the runs of spaces collapse
+func cleanTitle(s string) string {
+	s = strings.Map(func(r rune) rune {
+		switch {
+		case unicode.Is(unicode.Cf, r):
+			return -1
+		case unicode.IsControl(r):
+			return ' '
+		}
+
+		return r
+	}, s)
+
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// fitTitle is fitRunes for a title, which keeps its prefix and some text after it,
+// else the bare prefix
+func fitTitle(title string, ok func(string) bool) string {
+	if title == reportTitlePrefix {
+		return title
+	}
+	hasText := func(s string) bool {
+		return strings.HasPrefix(s, reportTitlePrefix) &&
+			utf8.RuneCountInString(strings.TrimSuffix(s, "…")) > utf8.RuneCountInString(reportTitlePrefix)
+	}
+	if fitted := fitRunes(title, func(s string) bool { return hasText(s) && ok(s) }); fitted != "" {
+		return fitted
+	}
+
+	return reportTitlePrefix
+}
+
+// reportHost is the host of link without "www.", or "" when it has none
+func reportHost(link string) string {
+	u, err := url.Parse(reportLink(link))
+	if err != nil {
+		return ""
+	}
+
+	return cleanTitle(strings.TrimPrefix(u.Host, "www."))
 }
 
 // reportLink is link without the user name and password a URL may carry, or ""
@@ -270,6 +373,7 @@ func (a *App) ReportProblem(link string, library bool) error {
 		Link:    link,
 		Version: a.version + " (" + hostOS + "/" + runtime.GOARCH + ")",
 		Home:    home,
+		Library: library,
 		Log:     log,
 	}, limit))
 }
