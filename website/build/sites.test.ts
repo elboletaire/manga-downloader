@@ -33,9 +33,9 @@ Other sites [open an issue](https://github.com/x/issues).
 describe('parseSites', () => {
   it('reads only the supported sites section', () => {
     expect(parseSites(sample)).toEqual([
-      { domain: 'asurascans.com', note: 'Asura Scans, former asuratoon.com', url: 'https://asurascans.com', browser: false, verified: { status: 'ok', date: '2026-10-15' } },
-      { domain: 'comix.to', note: '', url: 'https://comix.to', browser: true, verified: { status: 'unknown' } },
-      { domain: 'baozimh.com', note: '包子漫画', url: 'https://www.baozimh.com', browser: false, verified: { status: 'failing', date: '2026-10-01' } },
+      { domain: 'asurascans.com', note: 'Asura Scans, former asuratoon.com', url: 'https://asurascans.com', browser: false, nsfw: false, verified: { status: 'ok', date: '2026-10-15' } },
+      { domain: 'comix.to', note: '', url: 'https://comix.to', browser: true, nsfw: false, verified: { status: 'unknown' } },
+      { domain: 'baozimh.com', note: '包子漫画', url: 'https://www.baozimh.com', browser: false, nsfw: false, verified: { status: 'failing', date: '2026-10-01' } },
     ])
   })
 
@@ -52,17 +52,35 @@ describe('parseSites', () => {
     expect(sites.length).toBe(stated)
     expect(sites.some((s) => s.browser)).toBe(true)
     expect(sites.find((s) => s.domain === 'mangadex.org')).toMatchObject({ note: 'MangaDex', browser: false })
+    // The notes are written by hand, so a new wording must not escape the filter.
+    const noted = sites.filter((s) => /nsfw/i.test(s.note))
+    expect(noted.length).toBeGreaterThan(0)
+    expect(noted.every((s) => s.nsfw)).toBe(true)
+  })
+
+  it('marks NSFW from the note whatever its form', () => {
+    const notes = ['NSFW', 'mostly NSFW', 'some NSFW', 'has an NSFW section', 'nsfw']
+    const rows = notes.map((note, i) => `| [s${i}.com](https://s${i}.com) | ${note} | — |`).join('\n')
+    const parsed = parseSites(`## Supported sites\n\n${rows}\n| [y.com](https://y.com) | yaoi, doujinshi | — |\n| [z.com](https://z.com) |  | — |\n`)
+    expect(parsed.map((s) => s.nsfw)).toEqual([true, true, true, true, true, false, false])
   })
 })
 
 describe('renderSites', () => {
   it('escapes and marks browser sites', () => {
-    const html = renderSites([{ domain: 'a<b>.com', note: 'x & y', url: 'https://a.com/?q="1"', browser: true, verified: { status: 'unknown' } }])
+    const html = renderSites([{ domain: 'a<b>.com', note: 'x & y', url: 'https://a.com/?q="1"', browser: true, nsfw: false, verified: { status: 'unknown' } }])
     expect(html).toContain('a&lt;b&gt;.com')
     expect(html).toContain('x &amp; y')
     expect(html).toContain('href="https://a.com/?q=&quot;1&quot;"')
     expect(html).toContain('data-browser')
     expect(html).toContain('<span class="visually-hidden">needs a </span>browser</span>')
+  })
+
+  it('marks NSFW sites with data-nsfw, next to data-browser when both apply', () => {
+    const base = { domain: 'a.com', note: 'mostly NSFW', url: 'https://a.com', verified: { status: 'unknown' } as const }
+    const html = renderSites([{ ...base, browser: true, nsfw: true }, { ...base, domain: 'b.com', note: 'English', browser: false, nsfw: false }])
+    expect(html).toContain('<li class="site" data-search="a.com mostly nsfw" data-browser data-nsfw>')
+    expect(html).toContain('<li class="site" data-search="b.com english">')
   })
 })
 
@@ -93,7 +111,7 @@ describe('translateNote', () => {
 
 describe('renderSites notes', () => {
   const es = { English: 'inglés', 'mostly NSFW': 'mayormente NSFW' }
-  const site: Site = { domain: 'a.com', note: 'English, mostly NSFW', url: 'https://a.com', browser: false, verified: { status: 'unknown' } }
+  const site: Site = { domain: 'a.com', note: 'English, mostly NSFW', url: 'https://a.com', browser: false, nsfw: true, verified: { status: 'unknown' } }
 
   it('shows the translated note and keeps the English one searchable', () => {
     const html = renderSites([site], undefined, undefined, 'es', es)
@@ -116,7 +134,7 @@ describe('parseVerified', () => {
 })
 
 describe('renderSites verified', () => {
-  const base = { domain: 'a.com', note: '', url: 'https://a.com', browser: false }
+  const base = { domain: 'a.com', note: '', url: 'https://a.com', browser: false, nsfw: false }
   const line = (verified: Site['verified'], locale?: string) => renderSites([{ ...base, verified }], undefined, undefined, locale)
   it('shows a visible, dated line with a machine-readable time', () => {
     const ok = line({ status: 'ok', date: '2026-10-15' })

@@ -6,7 +6,7 @@ describe('switcher', () => {
     const html = switcher('es', '/')
     expect(html.match(/data-lang=/g)).toHaveLength(8)
     expect(html).toContain('<div class="lang-switch">')
-    expect(html).toContain('<details class="lang-menu">')
+    expect(html).toContain('<details class="lang-menu" name="header-menu">')
   })
 
   it('marks the current language as the page in both the pill and the menu', () => {

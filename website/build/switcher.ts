@@ -12,7 +12,7 @@ export function switcher(lang: Lang, base: string): string {
   const items = LANGS.map((l) => `<li>${link(l, LANG_INFO[l].name)}</li>`).join('')
   return (
     `<div class="lang-switch">${pill}</div>` +
-    `<details class="lang-menu"><summary>${code(lang)}` +
+    `<details class="lang-menu" name="header-menu"><summary>${code(lang)}` +
     '<svg class="lang-menu-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
     `</summary><ul>${items}</ul></details>`
   )

@@ -25,11 +25,13 @@
     "brand": "manga downloader, torna a dalt",
     "main": "Principal",
     "desktop": "App",
+    "downloads": "Descàrregues",
     "library": "Biblioteca",
     "cli": "CLI",
     "sites": "Llocs",
     "faq": "Preguntes",
-    "language": "Idioma"
+    "language": "Idioma",
+    "menu": "Menú"
   },
   "hero": {
     "title": "Descarrega manga <span class=\"arrow\">→</span> <span class=\"accent\">CBZ i EPUB a&nbsp;punt per llegir</span>",
@@ -179,10 +181,15 @@
     "lede": "Des de grans agregadors fins a petits grups de scanlation. Altres llocs fets amb les mateixes plataformes també solen funcionar, encara que no siguin a la llista. Si el teu no funciona, <a href=\"{{repo}}/issues\">obre una incidència</a>.",
     "filterLabel": "Filtra els llocs",
     "filterPlaceholder": "Cerca llocs, p. ex. mangadex o scans",
-    "browserOnly": "Només llocs que necessiten navegador",
-    "legend_one": "El lloc marcat com a <span class=\"site-badge\">navegador</span> ({{count}} en total) necessita Chrome, Chromium, Brave o Edge instal·lat. manga downloader l'obre per tu i només mostra una finestra quan un lloc la necessita.",
-    "legend_other": "Els llocs marcats com a <span class=\"site-badge\">navegador</span> ({{count}} en total) necessiten Chrome, Chromium, Brave o Edge instal·lat. manga downloader l'obre per tu i només mostra una finestra quan un lloc la necessita.",
+    "hideBrowser": "Amaga els llocs que necessiten navegador",
+    "hideBrowserHint": "L'aplicació per al mòbil no els pot fer servir",
+    "hideNsfw": "Amaga els llocs marcats com a NSFW",
+    "hideNsfwHint": "Altres llocs també poden tenir contingut per a adults",
+    "legend_one": "El lloc marcat com a <span class=\"site-badge\">navegador</span> ({{count}} en total) necessita Chrome, Chromium, Brave o Edge instal·lat, així que només funciona a l'escriptori. manga downloader obre el navegador per tu i només mostra una finestra quan un lloc la necessita.",
+    "legend_other": "Els llocs marcats com a <span class=\"site-badge\">navegador</span> ({{count}} en total) necessiten Chrome, Chromium, Brave o Edge instal·lat, així que només funcionen a l'escriptori. manga downloader obre el navegador per tu i només mostra una finestra quan un lloc la necessita.",
     "emptyText": "<strong>Encara no és a la llista.</strong> Prova-ho igualment: els llocs fets amb les mateixes plataformes sovint funcionen sense més. Si no va, <a href=\"{{repo}}/issues/new?template=2-site-request.yml\">demana'l</a>.",
+    "hiddenTitle": "Amagats pels filtres.",
+    "showHidden": "Mostra els llocs amagats",
     "badge": {
       "label": "navegador",
       "srPrefix": "necessita un",
@@ -306,7 +313,9 @@
       "all_one": "{{count}} lloc",
       "all_other": "{{count}} llocs",
       "filtered_one": "{{shown}} de {{count}} lloc",
-      "filtered_other": "{{shown}} de {{count}} llocs"
+      "filtered_other": "{{shown}} de {{count}} llocs",
+      "hidden_one": "{{count}} lloc coincideix, però els filtres de dalt l'amaguen.",
+      "hidden_other": "{{count}} llocs coincideixen, però els filtres de dalt els amaguen."
     }
   },
   "stats": {

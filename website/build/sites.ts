@@ -9,6 +9,8 @@ export interface Site {
   url: string
   /** Marked with `*` in the README: needs a Chromium-based browser. */
   browser: boolean
+  /** The note says NSFW in any form ("NSFW", "mostly NSFW", "has an NSFW section"). */
+  nsfw: boolean
   /** Last smoke-test outcome from the "Last verified" column. */
   verified: Verified
 }
@@ -45,7 +47,8 @@ export function parseSites(readme: string): Site[] {
     const m = ROW.exec(line)
     if (!m) continue
     const [, domain, url, star, note, verified] = m
-    sites.push({ domain, note: note.trim(), url, browser: Boolean(star), verified: parseVerified(verified) })
+    const trimmed = note.trim()
+    sites.push({ domain, note: trimmed, url, browser: Boolean(star), nsfw: /\bnsfw\b/i.test(trimmed), verified: parseVerified(verified) })
   }
   if (sites.length === 0) throw new Error('README\'s "Supported sites" section lists no sites')
   return sites
@@ -97,7 +100,7 @@ export function renderSites(sites: Site[], badge: BadgeLabels = EN_BADGE, verifi
         `<span class="site-verified" data-verified="${v.status}">` +
         `<span class="site-mark" aria-hidden="true">${mark}</span> ${before}${date}${after ?? ''}</span>`
       return (
-        `<li class="site" data-search="${escapeHTML(search)}"${s.browser ? ' data-browser' : ''}>` +
+        `<li class="site" data-search="${escapeHTML(search)}"${s.browser ? ' data-browser' : ''}${s.nsfw ? ' data-nsfw' : ''}>` +
         `<a href="${escapeHTML(s.url)}" rel="nofollow noopener" target="_blank">` +
         `<span class="site-domain">${escapeHTML(s.domain)}</span>${badgeHtml}</a>${noteHtml}${verifiedHtml}</li>`
       )

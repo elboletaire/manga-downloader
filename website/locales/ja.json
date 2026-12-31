@@ -25,11 +25,13 @@
     "brand": "manga downloader、ページ上部へ戻る",
     "main": "メイン",
     "desktop": "アプリ",
+    "downloads": "ダウンロード",
     "library": "ライブラリ",
     "cli": "CLI",
     "sites": "対応サイト",
     "faq": "よくある質問",
-    "language": "言語"
+    "language": "言語",
+    "menu": "メニュー"
   },
   "hero": {
     "title": "漫画をダウンロード <span class=\"arrow\">→</span> <span class=\"accent\">電子書籍リーダー対応のCBZ・EPUB</span>",
@@ -179,10 +181,15 @@
     "lede": "大手のアグリゲーターから小さな翻訳グループまで。同じプラットフォームで作られた他のサイトも、リストにない場合でも動くことが多いです。動かないサイトがあれば、<a href=\"{{repo}}/issues\">issueを作成</a>してください。",
     "filterLabel": "サイトを絞り込む",
     "filterPlaceholder": "サイトを検索（例：mangadex、scans）",
-    "browserOnly": "ブラウザーが必要なサイトのみ",
-    "legend_one": "<span class=\"site-badge\">ブラウザー</span>のタグが付いたサイト（{{count}}件）には、Chrome、Chromium、Brave、Edgeのいずれかのインストールが必要です。manga downloaderが自動で開き、サイトが必要とするときだけウィンドウを表示します。",
-    "legend_other": "<span class=\"site-badge\">ブラウザー</span>のタグが付いたサイト（{{count}}件）には、Chrome、Chromium、Brave、Edgeのいずれかのインストールが必要です。manga downloaderが自動で開き、サイトが必要とするときだけウィンドウを表示します。",
+    "hideBrowser": "ブラウザーが必要なサイトを非表示",
+    "hideBrowserHint": "スマホアプリでは使えません",
+    "hideNsfw": "NSFWと記載のあるサイトを非表示",
+    "hideNsfwHint": "ほかのサイトにも成人向けの内容がある場合があります",
+    "legend_one": "<span class=\"site-badge\">ブラウザー</span>のタグが付いたサイト（{{count}}件）には、Chrome、Chromium、Brave、Edgeのいずれかのインストールが必要なため、デスクトップ版でしか使えません。manga downloaderがブラウザーを自動で開き、サイトが必要とするときだけウィンドウを表示します。",
+    "legend_other": "<span class=\"site-badge\">ブラウザー</span>のタグが付いたサイト（{{count}}件）には、Chrome、Chromium、Brave、Edgeのいずれかのインストールが必要なため、デスクトップ版でしか使えません。manga downloaderがブラウザーを自動で開き、サイトが必要とするときだけウィンドウを表示します。",
     "emptyText": "<strong>まだリストにありません。</strong>ひとまず試してみてください。同じプラットフォームのサイトは、そのまま動くことがよくあります。動かなければ、<a href=\"{{repo}}/issues/new?template=2-site-request.yml\">リクエストしてください</a>。",
+    "hiddenTitle": "フィルターで非表示になっています。",
+    "showHidden": "非表示のサイトを表示",
     "badge": {
       "label": "ブラウザー",
       "srPrefix": "要",
@@ -306,7 +313,9 @@
       "all_one": "{{count}}サイト",
       "all_other": "{{count}}サイト",
       "filtered_one": "{{count}}サイト中{{shown}}件",
-      "filtered_other": "{{count}}サイト中{{shown}}件"
+      "filtered_other": "{{count}}サイト中{{shown}}件",
+      "hidden_one": "{{count}}件のサイトが一致しますが、上のフィルターで隠れています。",
+      "hidden_other": "{{count}}件のサイトが一致しますが、上のフィルターで隠れています。"
     }
   },
   "stats": {
