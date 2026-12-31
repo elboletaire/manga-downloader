@@ -41,7 +41,7 @@ and iOS, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[618 supported sites](#supported-sites)**, from big aggregators to small
+- **[619 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -413,7 +413,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 618 supported sites</b></summary>
+<summary><b>Show all 619 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -839,6 +839,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [octopusmanga.com](https://octopusmanga.com) | English | 2026-12-30 |
 | [omegascans.org](https://omegascans.org) | English, some chapters paid | 2026-12-30 |
 | [omniscientreadersviewpointt.com](https://omniscientreadersviewpointt.com) | English, single series, use a chapter URL | 2026-12-30 |
+| [one.mgkomik.to](https://one.mgkomik.to) | Indonesian | 2026-12-31 |
 | [onemanga.info](https://onemanga.info) | OneManga, English | 2026-12-30 |
 | [onepunchmannmanga.com](https://onepunchmannmanga.com) | English, single series, use a chapter URL | 2026-12-30 |
 | [online.seinagi.org.es](https://online.seinagi.org.es) | Spanish | 2026-12-30 |

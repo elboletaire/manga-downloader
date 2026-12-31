@@ -1858,6 +1858,7 @@ grabber/html: \
 	grabber/manhwaus \
 	grabber/manraku \
 	grabber/merlinshoujo \
+	grabber/mgkomik \
 	grabber/mhscans \
 	grabber/mihentai \
 	grabber/mindafansub \
@@ -2420,6 +2421,8 @@ grabber/manhwahub:
 	go run . https://manhwahub.to/manhwa/someone-stop-her/ 110
 grabber/manhwalist:
 	go run . https://m1.manhwalist.my.id/manga/lookism/ 634
+grabber/mgkomik:
+	go run . https://one.mgkomik.to/komik/pick-me-up/ 120
 grabber/mihentai:
 	go run . https://mihentai.net/manga/wear-student-underwear-and-apologize/ 1
 grabber/mindafansub:

@@ -81,6 +81,16 @@ var plainHTMLSelectors = []SiteSelector{
 		Image:      "img[data-reader-src]",
 		SeriesLink: "a.reader-return-series",
 	},
+	// one.mgkomik.to (Indonesian): the series rows are li[data-slug] in #chList
+	// and the reader's pages sit in #rdPages. Must stay above the #chapters
+	// entries below, which would claim its series page by chance.
+	{
+		Title:      "h1.d-title",
+		Rows:       "#chList li[data-slug] a[href]",
+		Chapter:    ".ch-name",
+		Image:      "#rdPages img",
+		SeriesLink: "a.rd-back-link",
+	},
 	// jjmhw.cc (Chinese, dm5 template): the series page lists every chapter
 	// in #detail-list-select and the reader's pages sit in .comiclist.
 	{
