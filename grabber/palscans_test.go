@@ -4,6 +4,7 @@ package grabber
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/elboletaire/manga-downloader/notice"
 )
 
 // palScansFixture reads a trimmed page of the platform from testdata/linked/palscans
@@ -24,10 +27,10 @@ func palScansFixture(t *testing.T, name string) []byte {
 }
 
 // palScansSeriesHTML wraps a chapter list the way a series page's RSC push
-// carries it, without a language list
-func palScansSeriesHTML(t *testing.T, chapters string) string {
+// carries it, followed by the language props, such as `"language":"en"`
+func palScansSeriesHTML(t *testing.T, chapters, props string) string {
 	t.Helper()
-	push, err := json.Marshal(`1a:["$","$L62",null,{"entitled":true,"chapters":` + chapters + `}]`)
+	push, err := json.Marshal(`1a:["$","$L62",null,{"entitled":true,"chapters":` + chapters + `}]` + "\n" + `1b:{` + props + `}`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,12 +118,28 @@ func TestParsePalScansSeriesPage(t *testing.T) {
 		t.Errorf("Languages = %v, want %v", page.Languages, want)
 	}
 
-	bare, err := parsePalScansSeriesPage(palScansSeriesHTML(t, `[{"number":1,"title":null,"canRead":true,"groups":[]}]`))
-	if err != nil {
-		t.Fatalf("parsePalScansSeriesPage() without languages error = %v", err)
+	if page.Language != "en" {
+		t.Errorf("Language = %q, want en", page.Language)
 	}
-	if want := []string{"en"}; !reflect.DeepEqual(bare.Languages, want) {
-		t.Errorf("Languages without a language list = %v, want %v", bare.Languages, want)
+
+	for name, props := range map[string]string{
+		"no language list":       `"language":"de"`,
+		"a list of codes":        `"languages":["en","de"],"language":"de"`,
+		"objects of other keys":  `"language":"de","languages":[{"code":"en"}]`,
+		"a list read in part":    `"language":"de","languages":[{"language":"en"},{"code":"de"}]`,
+		"the list comes earlier": `"languages":[{"language":"en"},{"code":"de"}],"language":"de"`,
+	} {
+		other, err := parsePalScansSeriesPage(palScansSeriesHTML(t, `[]`, props))
+		if err != nil {
+			t.Fatalf("%s: parsePalScansSeriesPage() error = %v", name, err)
+		}
+		if other.Language != "de" || other.Languages != nil {
+			t.Errorf("%s: Language %q Languages %v, want de and none", name, other.Language, other.Languages)
+		}
+	}
+
+	if _, err := parsePalScansSeriesPage(palScansSeriesHTML(t, `[]`, `"a":1`)); err == nil {
+		t.Error("parsePalScansSeriesPage() with no language should error")
 	}
 
 	if _, err := parsePalScansSeriesPage("no payload here"); err == nil {
@@ -193,7 +212,7 @@ func TestPalScansFetchChaptersListing(t *testing.T) {
 		`{"number":1199,"title":"Early over","groups":[],"canRead":false,"earlyAccessUntil":"2020-01-01T00:00:00Z","pageCount":3},` +
 		`{"number":1198.1,"title":"A side story","groups":[],"canRead":false,"earlyAccessUntil":null,"pageCount":5}` +
 		`]`
-	page := palScansSeriesHTML(t, chapters)
+	page := palScansSeriesHTML(t, chapters, `"language":"en","languages":[{"language":"en"}]`)
 	srv, _ := newCountingServer(t, func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(page))
 	})
@@ -242,48 +261,126 @@ func TestPalScansFetchChaptersListing(t *testing.T) {
 	}
 }
 
-// TestPalScansFetchChaptersLanguages checks an unset language lists every
-// language the series has, each chapter with its language's URL and ID, and a
-// set one lists only its own
+// TestPalScansFetchChaptersLanguages checks which languages are listed, each
+// chapter with its language's URL and ID, for the settings and the pasted link
 func TestPalScansFetchChaptersLanguages(t *testing.T) {
 	srv, _ := newCountingServer(t, palScansLanguageHandler(t))
-	base := srv.URL + "/series/one-piece"
 
-	all := NewPalScans(&Grabber{URL: base, Settings: &Settings{}})
-	listed, errs := all.FetchChapters()
-	if len(errs) > 0 {
-		t.Fatalf("FetchChapters() errors = %v", errs)
+	cases := []struct {
+		name, setting, link string
+		want                map[string]int
+	}{
+		{"default", "", "", map[string]int{"en": 4}},
+		{"default with a German link", "", "/chapter-1203?lang=de", map[string]int{"de": 2}},
+		{"default with a miscased series link", "", "?lang=PT-br", map[string]int{"pt-BR": 1}},
+		{"default with a link to a language it lacks", "", "/chapter-1203?lang=es", map[string]int{"en": 4}},
+		{"all", "all", "/chapter-1203?lang=de", map[string]int{"en": 4, "de": 2, "pt-BR": 1}},
+		{"explicit against the link", "en", "/chapter-1203?lang=de", map[string]int{"en": 4}},
+		{"explicit", "de", "", map[string]int{"de": 2}},
+		{"miscased", "DE", "", map[string]int{"de": 2}},
+		{"miscased region", "pt-br", "", map[string]int{"pt-BR": 1}},
 	}
-	if len(listed) != 7 {
-		t.Fatalf("FetchChapters() unset got %d chapters, want 7 (4 English, 2 German, 1 Portuguese)", len(listed))
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			link := srv.URL + "/series/one-piece" + c.link
+			p := NewPalScans(&Grabber{URL: link, Settings: &Settings{Language: c.setting}, link: link})
+			listed, errs := p.FetchChapters()
+			if len(errs) > 0 {
+				t.Fatalf("FetchChapters() errors = %v", errs)
+			}
+			got := map[string]int{}
+			for _, f := range listed {
+				chapter := f.(*PalScansChapter)
+				got[chapter.Language]++
+				query := ""
+				if chapter.Language != "en" {
+					query = "?lang=" + chapter.Language
+				}
+				id := "/series/one-piece/chapter-" + formatChapterNumber(chapter.Number) + query
+				if chapter.ID != id || chapter.URL != srv.URL+id {
+					t.Errorf("%s chapter ID %q URL %q, want %q", chapter.Language, chapter.ID, chapter.URL, id)
+				}
+			}
+			if !reflect.DeepEqual(got, c.want) {
+				t.Errorf("listed = %v, want %v", got, c.want)
+			}
+			if got, want := p.LanguageOptions().Values, []string{"en", "de", "pt-BR"}; !reflect.DeepEqual(got, want) {
+				t.Errorf("LanguageOptions() = %v, want %v", got, want)
+			}
+		})
 	}
-	if got, want := all.LanguageOptions().Values, []string{"en", "de", "pt-BR"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("LanguageOptions() = %v, want %v", got, want)
-	}
-	de := listed[4].(*PalScansChapter)
-	if de.Language != "de" || de.Number != 1203 || de.ID != "/series/one-piece/chapter-1203?lang=de" {
-		t.Errorf("German chapter = %+v, want its own ID", de.Chapter)
-	}
-	if de.URL != srv.URL+"/series/one-piece/chapter-1203?lang=de" {
-		t.Errorf("German chapter URL = %q, want the lang query", de.URL)
-	}
-	pt := listed[6].(*PalScansChapter)
-	if pt.Language != "pt-BR" || pt.ID != "/series/one-piece/chapter-1199?lang=pt-BR" {
-		t.Errorf("Portuguese chapter = %+v, want its own ID", pt.Chapter)
-	}
+}
 
-	german := NewPalScans(&Grabber{URL: base, Settings: &Settings{Language: "de"}})
-	listed, errs = german.FetchChapters()
-	if len(errs) > 0 {
-		t.Fatalf("FetchChapters() German errors = %v", errs)
+// TestPalScansFetchChaptersUnknownLanguage checks a language the series lacks is
+// refused, rather than listing the English chapters the site answers it with
+func TestPalScansFetchChaptersUnknownLanguage(t *testing.T) {
+	srv, _ := newCountingServer(t, palScansLanguageHandler(t))
+
+	p := NewPalScans(&Grabber{URL: srv.URL + "/series/one-piece", Settings: &Settings{Language: "es"}})
+	listed, errs := p.FetchChapters()
+	var unavailable *UnavailableFilterError
+	if len(listed) != 0 || len(errs) != 1 || !errors.As(errs[0], &unavailable) {
+		t.Fatalf("FetchChapters() = %d chapters, errors %v, want an UnavailableFilterError", len(listed), errs)
 	}
-	if len(listed) != 2 {
-		t.Fatalf("FetchChapters() German got %d chapters, want 2", len(listed))
+	want := UnavailableFilterError{Filter: "language", Value: "es", Available: []string{"en", "de", "pt-BR"}}
+	if !reflect.DeepEqual(*unavailable, want) {
+		t.Errorf("error = %+v, want %+v", *unavailable, want)
 	}
-	for _, c := range listed {
-		if c.(*PalScansChapter).Language != "de" {
-			t.Errorf("German listing has a %q chapter", c.(*PalScansChapter).Language)
-		}
+}
+
+// TestPalScansWithoutEnglish checks a series with no English lists its page's
+// own language, which a link with no lang names
+func TestPalScansWithoutEnglish(t *testing.T) {
+	page := palScansSeriesHTML(t, `[{"number":1,"canRead":true}]`, `"language":"de","languages":[{"language":"de"},{"language":"pt-BR"}]`)
+	srv, _ := newCountingServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(page))
+	})
+
+	link := srv.URL + "/series/x/chapter-1"
+	p := NewPalScans(&Grabber{URL: link, Settings: &Settings{}, link: link})
+	listed, errs := p.FetchChapters()
+	if len(errs) > 0 || len(listed) != 1 {
+		t.Fatalf("FetchChapters() = %d chapters, errors %v, want 1", len(listed), errs)
+	}
+	id := "/series/x/chapter-1?lang=de"
+	if got := listed[0].(*PalScansChapter); got.Language != "de" || got.ID != id {
+		t.Errorf("chapter = %+v, want German %q", got.Chapter, id)
+	}
+	if got := p.LinkedID(); got != id {
+		t.Errorf("LinkedID() = %q, want %q", got, id)
+	}
+}
+
+// TestPalScansWithoutLanguageList checks a page listing no languages gives its
+// own one, with a warning, and refuses any other
+func TestPalScansWithoutLanguageList(t *testing.T) {
+	page := palScansSeriesHTML(t, `[{"number":1,"canRead":true}]`, `"language":"en","languages":["en","de"]`)
+	srv, _ := newCountingServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(page))
+	})
+
+	for _, setting := range []string{"", "all", "de"} {
+		t.Run(setting, func(t *testing.T) {
+			var warnings []string
+			notice.SetHandler(func(_ notice.Level, message string) {
+				warnings = append(warnings, message)
+			})
+			t.Cleanup(func() { notice.SetHandler(nil) })
+
+			p := NewPalScans(&Grabber{URL: srv.URL + "/series/x", Settings: &Settings{Language: setting}})
+			listed, errs := p.FetchChapters()
+			if setting == "de" {
+				var unavailable *UnavailableFilterError
+				if len(errs) != 1 || !errors.As(errs[0], &unavailable) {
+					t.Errorf("errors = %v, want an UnavailableFilterError", errs)
+				}
+			} else if len(errs) > 0 || len(listed) != 1 || listed[0].(*PalScansChapter).Language != "en" {
+				t.Errorf("FetchChapters() = %d chapters, errors %v, want the English one", len(listed), errs)
+			}
+			if len(warnings) != 1 || !strings.Contains(warnings[0], "doesn't list its languages") {
+				t.Errorf("warnings = %q, want one about the language list", warnings)
+			}
+		})
 	}
 }
 
@@ -382,7 +479,7 @@ func TestPalScansResolveSeriesURL(t *testing.T) {
 
 // TestPalScansLinkRoundTrip lands pasted chapter links on their listed chapter.
 // A trailing slash, query or fragment doesn't stop a match, a link keeps its
-// language, and a language that isn't listed names nothing, never the English chapter.
+// language, and a language that isn't listed names nothing, never another's chapter.
 func TestPalScansLinkRoundTrip(t *testing.T) {
 	const (
 		series = "https://palscans.org/series/one-piece"
@@ -396,16 +493,22 @@ func TestPalScansLinkRoundTrip(t *testing.T) {
 		reader + "1203":            "palscans/chapter.html",
 		reader + "1203/":           "palscans/chapter.html",
 		reader + "1203?lang=de":    "palscans/chapter_de.html",
-		reader + "1199":            "palscans/chapter.html",
+		reader + "1203?lang=DE":    "palscans/chapter_de.html",
+		reader + "1203?lang=es":    "palscans/chapter.html",
 		reader + "1199?lang=pt-BR": "palscans/chapter.html",
 	}
 	linkRoundTrip(t, func(g *Grabber) Site { return NewPalScans(g) }, fixtures, []linkCase{
 		{link: reader + "1203", wantID: id + "1203"},
 		{link: reader + "1203/", wantID: id + "1203"},
 		{link: reader + "1203?lang=de", wantID: id + "1203?lang=de"},
+		{link: reader + "1203?lang=DE", wantID: id + "1203?lang=de"},
 		{link: reader + "1203/?lang=de#p", wantID: id + "1203?lang=de"},
 		{link: reader + "1199?lang=pt-BR", wantID: id + "1199?lang=pt-BR"},
+		{link: reader + "1203?lang=es", wantID: ""},
 		{link: reader + "1203?lang=de", wantID: "", settings: &Settings{Language: "en"}},
+		{link: reader + "1203", wantID: "", settings: &Settings{Language: "de"}},
+		{link: reader + "1203", wantID: id + "1203", settings: &Settings{Language: "all"}},
+		{link: reader + "1203?lang=de", wantID: id + "1203?lang=de", settings: &Settings{Language: "all"}},
 		{link: series, wantID: ""},
 	})
 }

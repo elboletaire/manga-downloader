@@ -13,20 +13,20 @@ import (
 	"time"
 
 	"github.com/elboletaire/manga-downloader/http"
+	"github.com/elboletaire/manga-downloader/notice"
 )
 
-// PalScans is the Next.js App Router reader at palscans.org, in English, German
-// and Portuguese (BR). Its chapter lists and reader pages ship in the RSC
-// payload, so plain HTTP gets both. Matched by markup, since nothing but the
-// platform's own payload names it.
+// PalScans is the Next.js App Router reader at palscans.org. Its chapter lists
+// and reader pages ship in the RSC payload, so plain HTTP gets both. Matched by
+// markup, since nothing but the platform's own payload names it.
 type PalScans struct {
 	*Grabber
-	// series caches the series page of each language, by code
-	series map[string]*palScansSeriesPage
-	// languages are the language codes the series lists
+	// languages are the codes the series lists, in the site's spelling
 	languages []string
-	// listed holds the Chapter.ID of every chapter the listing holds
-	listed map[string]bool
+	// defaultLang is the language of the series page with no lang query
+	defaultLang string
+	// listed holds every listed Chapter.ID, listedLangs their languages
+	listed, listedLangs map[string]bool
 }
 
 // palScansDefaultLang is the language whose URLs carry no lang query
@@ -44,6 +44,8 @@ var (
 	palScansSeriesRe  = regexp.MustCompile(`^/series/([^/]+)/?$`)
 	palScansChapterRe = regexp.MustCompile(`^/series/([^/]+)/chapter-[^/]+/?$`)
 	palScansTitleRe   = regexp.MustCompile(`<h1[^>]*>([^<]+)</h1>`)
+	// the language a series page's chapter list is in
+	palScansLanguageRe = regexp.MustCompile(`"language":"([^"]+)"`)
 )
 
 // NewPalScans returns a new PalScans grabber
@@ -88,9 +90,10 @@ func (g *palScansGroups) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// palScansSeriesPage is a series page: its chapter list in one language, and
-// the languages the series has
+// palScansSeriesPage is a series page: its chapter list, the language it's in,
+// and the languages the series has, empty when the page doesn't say
 type palScansSeriesPage struct {
+	Language  string
 	Languages []string
 	Chapters  []palScansChapter
 }
@@ -111,27 +114,37 @@ func (p *PalScans) Test() (bool, error) {
 		pageHasMarkup(p.Grabber, p.URL, palScansReaderMarkers...), nil
 }
 
-// LinkedID returns the chapter a chapter link names: its reader path, with the
-// language's lang query. A link to another language names its chapter only
-// when that language is listed, since the English chapter shares the path.
+// LinkedID returns the chapter a chapter link names, in the link's language (the
+// site's default without a lang query). "" when that language isn't listed, since
+// every language shares the reader path.
 func (p *PalScans) LinkedID() string {
 	u := p.pastedURL()
 	if !palScansChapterRe.MatchString(u.Path) {
 		return ""
 	}
-	u.Path = strings.TrimRight(u.Path, "/")
-	query := u.Query()
-	lang := query.Get("lang")
-	if lang == palScansDefaultLang {
-		query.Del("lang")
+	lang := p.defaultLang
+	if asked := u.Query().Get("lang"); asked != "" {
+		code, ok := p.language(asked)
+		if !ok {
+			return ""
+		}
+		lang = code
 	}
-	u.RawQuery = query.Encode()
 
-	id := chapterURLID(u.String())
-	if lang != "" && lang != palScansDefaultLang && !p.listed[id] {
+	id := strings.TrimRight(u.Path, "/") + palScansLangQuery(lang)
+	// an English ID has no query, so a missing one can't match another language's
+	if !p.listed[id] && (lang != palScansDefaultLang || !p.listedLangs[lang]) {
 		return ""
 	}
 	return id
+}
+
+// palScansLangQuery is the query of a URL in lang, none for English
+func palScansLangQuery(lang string) string {
+	if lang == palScansDefaultLang {
+		return ""
+	}
+	return "?" + url.Values{"lang": {lang}}.Encode()
 }
 
 // resolveSeriesURL turns a chapter URL into its series URL
@@ -158,29 +171,45 @@ func (p *PalScans) FetchTitle() (string, error) {
 	return sanitizeTitle(html.UnescapeString(m[1])), nil
 }
 
-// FetchChapters returns the chapters of the series in each language --language
-// names, or in every language the series has when it's unset or all
+// FetchChapters returns the chapters of the series in the language --language
+// names, else the pasted link's, else English; all lists every language
 func (p *PalScans) FetchChapters() (Filterables, []error) {
 	p.resolveSeriesURL()
-	langs, err := p.languagesToFetch()
-	if err != nil {
-		return nil, []error{err}
-	}
-
 	seriesURL, err := url.Parse(p.URL)
 	if err != nil {
 		return nil, []error{err}
 	}
 	slug := submatch(palScansSeriesRe, seriesURL.Path, 1)
 
+	first, err := p.fetchSeries("")
+	if err != nil {
+		return nil, []error{err}
+	}
+	p.defaultLang = first.Language
+	p.languages = first.Languages
+	if len(p.languages) == 0 {
+		notice.Warn("palscans: the series page doesn't list its languages, so only the %q chapters are available", first.Language)
+		p.languages = []string{first.Language}
+	}
+	langs, err := p.languagesToFetch()
+	if err != nil {
+		return nil, []error{err}
+	}
+
 	now := time.Now()
 	var chapters Filterables
 	var errs []error
-	p.listed = map[string]bool{}
+	p.listed, p.listedLangs = map[string]bool{}, map[string]bool{}
 	for _, lang := range langs {
-		page, err := p.fetchSeries(lang)
-		if err != nil {
-			return nil, []error{err}
+		page := first
+		if lang != first.Language {
+			if page, err = p.fetchSeries(lang); err != nil {
+				return nil, []error{err}
+			}
+			// the site answers a language it lacks with the English list
+			if page.Language != lang {
+				return nil, []error{fmt.Errorf("palscans answered the %q chapter list with the %q one", lang, page.Language)}
+			}
 		}
 		for _, c := range page.Chapters {
 			// reader URLs are keyed by chapter number, so one number is one release
@@ -189,16 +218,14 @@ func (p *PalScans) FetchChapters() (Filterables, []error) {
 				errs = append(errs, err)
 				continue
 			}
-			if lang != palScansDefaultLang {
-				uri += "?lang=" + url.QueryEscape(lang)
-			}
+			uri += palScansLangQuery(page.Language)
 			chapter := &PalScansChapter{
 				Chapter: Chapter{
 					Number:   c.Number,
 					Title:    sanitizeTitle(c.Title),
 					ID:       chapterURLID(uri),
 					Locked:   palScansLocked(c, now),
-					Language: lang,
+					Language: page.Language,
 					Label:    Label{Style: LabelNumbered},
 				},
 				URL:       uri,
@@ -206,6 +233,7 @@ func (p *PalScans) FetchChapters() (Filterables, []error) {
 			}
 			chapter.SetGroups(c.Groups...)
 			p.listed[chapter.ID] = true
+			p.listedLangs[page.Language] = true
 			chapters = append(chapters, chapter)
 		}
 	}
@@ -213,17 +241,33 @@ func (p *PalScans) FetchChapters() (Filterables, []error) {
 	return chapters, errs
 }
 
-// languagesToFetch returns the languages to list: the one --language names, or
-// every language of the series when it's unset or all
+// languagesToFetch returns the languages to list, out of the ones the series has
 func (p *PalScans) languagesToFetch() ([]string, error) {
-	if lang := p.Settings.Language; lang != "" && lang != FilterAll {
-		return []string{lang}, nil
+	switch want := p.Settings.Language; {
+	case want == FilterAll:
+		return p.languages, nil
+	case want != "":
+		if code, ok := p.language(want); ok {
+			return []string{code}, nil
+		}
+		return nil, &UnavailableFilterError{Filter: "language", Value: want, Available: p.LanguageOptions().Values}
 	}
-	page, err := p.fetchSeries(palScansDefaultLang)
-	if err != nil {
-		return nil, err
+	for _, want := range []string{p.pastedURL().Query().Get("lang"), palScansDefaultLang} {
+		if code, ok := p.language(want); ok {
+			return []string{code}, nil
+		}
 	}
-	return page.Languages, nil
+	return []string{p.defaultLang}, nil
+}
+
+// language returns the site's spelling of a language code the series has
+func (p *PalScans) language(code string) (string, bool) {
+	for _, l := range p.languages {
+		if strings.EqualFold(l, code) {
+			return l, true
+		}
+	}
+	return "", false
 }
 
 // LanguageOptions lists the languages the series has, valid once FetchChapters ran
@@ -234,40 +278,23 @@ func (p *PalScans) LanguageOptions() FilterOptions {
 	}
 }
 
-// fetchSeries fetches (and caches) the series page in lang, its chapter list
-// and the languages it lists
+// fetchSeries fetches the series page in lang, "" for the site's default
 func (p *PalScans) fetchSeries(lang string) (*palScansSeriesPage, error) {
-	if cached, ok := p.series[lang]; ok {
-		return cached, nil
+	uri, err := url.Parse(p.URL)
+	if err != nil {
+		return nil, err
+	}
+	uri.RawQuery, uri.Fragment = "", ""
+	if lang != "" {
+		uri.RawQuery = strings.TrimPrefix(palScansLangQuery(lang), "?")
 	}
 
-	uri := p.URL
-	if lang != palScansDefaultLang {
-		parsed, err := url.Parse(p.URL)
-		if err != nil {
-			return nil, err
-		}
-		parsed.RawQuery = url.Values{"lang": {lang}}.Encode()
-		uri = parsed.String()
-	}
-
-	body, err := http.GetText(http.RequestParams{URL: uri, Referer: p.BaseUrl()})
+	body, err := http.GetText(http.RequestParams{URL: uri.String(), Referer: p.BaseUrl()})
 	if err != nil {
 		return nil, err
 	}
 
-	page, err := parsePalScansSeriesPage(body)
-	if err != nil {
-		return nil, err
-	}
-
-	if p.series == nil {
-		p.series = map[string]*palScansSeriesPage{}
-	}
-	p.series[lang] = page
-	p.languages = page.Languages
-
-	return page, nil
+	return parsePalScansSeriesPage(body)
 }
 
 // FetchChapter fetches a chapter's pages, in the order the reader serves them
@@ -328,8 +355,8 @@ func palScansLocked(c palScansChapter, now time.Time) bool {
 	return c.EarlyAccessUntil == nil || c.EarlyAccessUntil.After(now)
 }
 
-// parsePalScansSeriesPage extracts a series page's chapter list and languages
-// out of its RSC payload. A page without a readable language list is English only.
+// parsePalScansSeriesPage extracts a series page's chapter list, its language and
+// the series' languages out of its RSC payload
 func parsePalScansSeriesPage(html string) (*palScansSeriesPage, error) {
 	stream, err := nextFlightStream(html)
 	if err != nil {
@@ -341,29 +368,42 @@ func parsePalScansSeriesPage(html string) (*palScansSeriesPage, error) {
 		return nil, err
 	}
 
-	var chapters []palScansChapter
-	if err := json.Unmarshal([]byte(raw), &chapters); err != nil {
+	page := &palScansSeriesPage{}
+	if err := json.Unmarshal([]byte(raw), &page.Chapters); err != nil {
 		return nil, err
 	}
 
-	page := &palScansSeriesPage{Chapters: chapters}
-	if raw, err := extractBalancedJSON(stream, `"languages":`); err == nil {
-		var languages []struct {
-			Language string `json:"language"`
-		}
-		if json.Unmarshal([]byte(raw), &languages) == nil {
-			for _, l := range languages {
-				if l.Language != "" {
-					page.Languages = append(page.Languages, l.Language)
-				}
-			}
-		}
+	// the page's own "language" is read with both lists cut out, as they may hold the key
+	rest := strings.Replace(stream, raw, "", 1)
+	if raw, err := extractBalancedJSON(rest, `"languages":`); err == nil {
+		rest = strings.Replace(rest, raw, "", 1)
+		page.Languages = palScansLanguages(raw)
 	}
-	if len(page.Languages) == 0 {
-		page.Languages = []string{palScansDefaultLang}
+	page.Language = submatch(palScansLanguageRe, rest, 1)
+	if page.Language == "" {
+		return nil, errors.New("the series page doesn't say which language its chapters are in")
 	}
 
 	return page, nil
+}
+
+// palScansLanguages reads the codes of a [{"language": …}] list, nil on any other
+// shape, so a list is never read in part
+func palScansLanguages(raw string) []string {
+	var list []struct {
+		Language string `json:"language"`
+	}
+	if json.Unmarshal([]byte(raw), &list) != nil {
+		return nil
+	}
+	var codes []string
+	for _, l := range list {
+		if l.Language == "" {
+			return nil
+		}
+		codes = append(codes, l.Language)
+	}
+	return codes
 }
 
 // palScansPages extracts the reader's "pages" array out of a chapter page's
