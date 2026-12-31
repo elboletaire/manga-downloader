@@ -310,3 +310,118 @@ func TestReportURLDropsTheUserinfo(t *testing.T) {
 		t.Errorf("link carries the password: %q", link)
 	}
 }
+
+func TestReportTitle(t *testing.T) {
+	tests := []struct {
+		name, link string
+		log        []LogLine
+		want       string
+	}{
+		{
+			"host and error",
+			"https://one.mgkomik.to/komik/pick-me-up/",
+			[]LogLine{{LogInfo, "Loaded Endless Gacha: 234 chapters"}, {LogInfo, "Downloading 1 chapter of Endless Gacha"}, {LogError, "error downloading Chapter 1: no pages found"}},
+			"[Bug]: one.mgkomik.to: no pages found",
+		},
+		{"www is dropped", "https://www.example.com/x", []LogLine{{LogError, "boom"}}, "[Bug]: example.com: boom"},
+		{"port is kept", "http://127.0.0.1:8080/x", []LogLine{{LogError, "boom"}}, "[Bug]: 127.0.0.1:8080: boom"},
+		{"no error, link", "https://example.com/x", []LogLine{{LogWarn, "slow"}}, "[Bug]: "},
+		{"no log", "", nil, "[Bug]: "},
+		{"error, no link", "", []LogLine{{LogError, "error packing X: disk full"}}, "[Bug]: disk full"},
+		{"newest error wins", "https://example.com/x", []LogLine{{LogError, "first"}, {LogInfo, "x"}, {LogError, "second"}}, "[Bug]: example.com: second"},
+		{"lead without a colon kept", "https://example.com/x", []LogLine{{LogError, "error fetching"}}, "[Bug]: example.com: error fetching"},
+		{"multi-line error on one line", "https://example.com/x", []LogLine{{LogError, "first\n  second"}}, "[Bug]: example.com: first second"},
+		{"unparseable link", "://bad", []LogLine{{LogError, "boom"}}, "[Bug]: boom"},
+		{"userinfo left out", "https://user:secret@example.com/x?token=1", []LogLine{{LogError, "boom"}}, "[Bug]: example.com: boom"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := reportTitle(reportLink(tt.link), tt.log, ""); got != tt.want {
+				t.Errorf("reportTitle() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestReportTitleHidesTheHomeFolder(t *testing.T) {
+	got := reportTitle("", []LogLine{{LogError, "error saving /Users/ana/Manga/x.cbz: denied"}}, "/Users/ana")
+	if want := "[Bug]: denied"; got != want {
+		t.Errorf("title = %q, want %q", got, want)
+	}
+}
+
+func TestReportTitleCutsOnARuneBoundary(t *testing.T) {
+	got := reportTitle("https://example.com", []LogLine{{LogError, strings.Repeat("漫", 200)}}, "")
+
+	if n := utf8.RuneCountInString(got); n != reportTitleRunes {
+		t.Errorf("title has %d runes, want %d", n, reportTitleRunes)
+	}
+	if !utf8.ValidString(got) || !strings.HasSuffix(got, "…") {
+		t.Errorf("title = %q, want valid UTF-8 ending in an ellipsis", got)
+	}
+}
+
+func TestReportURLCarriesTheTitle(t *testing.T) {
+	link := reportURL(report{
+		Link:    "https://one.mgkomik.to/komik/pick-me-up/",
+		Version: "v30.2.0 (android/arm64)",
+		Log: []LogLine{
+			{LogInfo, "Loaded Endless Gacha: 234 chapters"},
+			{LogInfo, "Downloading 1 chapter of Endless Gacha"},
+			{LogError, "error downloading Chapter 1: no pages found"},
+		},
+	}, reportLimit)
+
+	values := reportValues(t, link)
+	if got, want := values.Get("title"), "[Bug]: one.mgkomik.to: no pages found"; got != want {
+		t.Errorf("title = %q, want %q", got, want)
+	}
+	if got := values.Get("url"); got != "https://one.mgkomik.to/komik/pick-me-up/" {
+		t.Errorf("url = %q", got)
+	}
+	if got := values.Get("version"); got != "v30.2.0 (android/arm64)" {
+		t.Errorf("version = %q", got)
+	}
+}
+
+func TestReportURLWithoutAnErrorHasThePrefixAlone(t *testing.T) {
+	values := reportValues(t, reportURL(report{Link: "https://example.com/x", Version: "v1", Log: []LogLine{{LogWarn, "slow"}}}, reportLimit))
+
+	if got := values.Get("title"); got != "[Bug]: " {
+		t.Errorf("title = %q, want the prefix alone", got)
+	}
+}
+
+func TestReportURLKeepsTheTitleWithALongLog(t *testing.T) {
+	for _, limit := range []int{reportLimit, reportLimitWindows} {
+		log := numberedLog(3000)
+		log[10] = LogLine{LogError, "error downloading Chapter 1: " + strings.Repeat("漫", 200)}
+		link := reportURL(report{Link: "https://one.mgkomik.to/x", Version: "v1", Log: log}, limit)
+
+		if n := len(link); n > limit {
+			t.Errorf("limit %d: link is %d characters", limit, n)
+		}
+		title := reportValues(t, link).Get("title")
+		if !strings.HasPrefix(title, "[Bug]: one.mgkomik.to: ") || !strings.HasSuffix(title, "…") {
+			t.Errorf("limit %d: title = %q, want the host and the cut error", limit, title)
+		}
+		if lines := reportOutput(t, link); lines[0] != reportNote {
+			t.Errorf("limit %d: output does not start with the note", limit)
+		}
+	}
+}
+
+func TestReportURLTitleWithUnicodeStaysWithinTheLimit(t *testing.T) {
+	log := []LogLine{{LogError, "error downloading Chapter 1: " + strings.Repeat("漫😀", 150)}}
+	for _, limit := range []int{reportLimit, reportLimitWindows} {
+		link := reportURL(report{Link: "https://例子.com/" + strings.Repeat("ñ", 300), Version: "v1", Log: log}, limit)
+
+		if n := len(link); n > limit {
+			t.Errorf("limit %d: link is %d characters", limit, n)
+		}
+		title := reportValues(t, link).Get("title")
+		if !utf8.ValidString(title) || utf8.RuneCountInString(title) > reportTitleRunes {
+			t.Errorf("limit %d: title = %q, want valid UTF-8 within %d runes", limit, title, reportTitleRunes)
+		}
+	}
+}

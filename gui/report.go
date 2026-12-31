@@ -23,7 +23,10 @@ const (
 	reportLimitWindows = 2000
 	reportLineRunes    = 300
 	reportLinkRunes    = 500
-	reportNote         = "(older lines left out; the whole log is on the clipboard)"
+	reportTitleRunes   = 100
+	// reportTitlePrefix is the form's own title, kept when there's nothing to add
+	reportTitlePrefix = "[Bug]: "
+	reportNote        = "(older lines left out; the whole log is on the clipboard)"
 )
 
 // driveHome matches a Windows home folder, which the tests run on any OS
@@ -42,16 +45,20 @@ type report struct {
 // the whole link is at most limit characters
 func reportURL(r report, limit int) string {
 	version := strings.ToValidUTF8(r.Version, "\uFFFD")
-	if len(reportQuery("", version, "")) > limit {
+	if len(reportQuery("", "", version, "")) > limit {
 		return reportBare
 	}
-	link := cutRunes(reportLink(strings.ToValidUTF8(r.Link, "\uFFFD")), reportLinkRunes)
-	// half the room at most, so the log always has the rest
-	link = fitRunes(link, func(s string) bool { return len(reportQuery(s, version, "")) <= limit/2 })
+	fullLink := reportLink(strings.ToValidUTF8(r.Link, "\uFFFD"))
+	// half the room at most for the title and the link, so the log always has the rest
+	title := fitRunes(reportTitle(fullLink, r.Log, r.Home), func(s string) bool {
+		return len(reportQuery(s, "", version, "")) <= limit/2
+	})
+	link := cutRunes(fullLink, reportLinkRunes)
+	link = fitRunes(link, func(s string) bool { return len(reportQuery(title, s, version, "")) <= limit/2 })
 
 	lines := reportLines(r.Log, r.Home)
-	if whole := strings.Join(lines, "\n"); len(reportQuery(link, version, whole)) <= limit {
-		return reportQuery(link, version, whole)
+	if whole := strings.Join(lines, "\n"); len(reportQuery(title, link, version, whole)) <= limit {
+		return reportQuery(title, link, version, whole)
 	}
 
 	kept := make([]bool, len(lines))
@@ -68,7 +75,7 @@ func reportURL(r report, limit int) string {
 	keep := func(i int, line string) bool {
 		saved, wasKept := lines[i], kept[i]
 		lines[i], kept[i] = line, true
-		if len(reportQuery(link, version, output())) <= limit {
+		if len(reportQuery(title, link, version, output())) <= limit {
 			return true
 		}
 		lines[i], kept[i] = saved, wasKept
@@ -98,19 +105,22 @@ func reportURL(r report, limit int) string {
 
 	for _, k := range kept {
 		if k {
-			return reportQuery(link, version, output())
+			return reportQuery(title, link, version, output())
 		}
 	}
 
 	// without a line kept, the note would only claim lines it doesn't show
-	return reportQuery(link, version, "")
+	return reportQuery(title, link, version, "")
 }
 
-// reportQuery is the bug form's link with the given fields; url and output are
-// left out when empty
-func reportQuery(link, version, output string) string {
+// reportQuery is the bug form's link with the given fields; title, url and output
+// are left out when empty
+func reportQuery(title, link, version, output string) string {
 	values := url.Values{}
 	values.Set("template", reportTemplate)
+	if title != "" {
+		values.Set("title", title)
+	}
 	if link != "" {
 		values.Set("url", link)
 	}
@@ -120,6 +130,49 @@ func reportQuery(link, version, output string) string {
 	}
 
 	return reportBase + "?" + values.Encode()
+}
+
+// reportTitle is the form's title: the link's host and the newest error, each
+// part left out when missing. A title of the host alone would not say what failed.
+func reportTitle(link string, log []LogLine, home string) string {
+	message := ""
+	for i := len(log) - 1; i >= 0; i-- {
+		if log[i].Level == LogError {
+			message = reportErrorMessage(log[i].Text, home)
+			break
+		}
+	}
+	if message == "" {
+		return reportTitlePrefix
+	}
+	host := reportHost(link)
+	if host == "" {
+		return cutRunes(reportTitlePrefix+message, reportTitleRunes)
+	}
+
+	return cutRunes(reportTitlePrefix+host+": "+message, reportTitleRunes)
+}
+
+// reportErrorMessage is an error line's text on one line, without the lead the
+// download puts before it ("error downloading Chapter 1: "), and with the home
+// folder written as "~" as in the log
+func reportErrorMessage(text, home string) string {
+	text = homeTilde(strings.ToValidUTF8(text, "\uFFFD"), home)
+	if _, rest, ok := strings.Cut(text, ": "); ok && strings.HasPrefix(text, "error ") && rest != "" {
+		text = rest
+	}
+
+	return strings.Join(strings.Fields(text), " ")
+}
+
+// reportHost is the host of link without "www.", or "" when it has none
+func reportHost(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return ""
+	}
+
+	return strings.TrimPrefix(u.Host, "www.")
 }
 
 // reportLink is link without the user name and password a URL may carry, or ""

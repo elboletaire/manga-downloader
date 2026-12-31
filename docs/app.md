@@ -599,8 +599,9 @@ filled in. The button is in three places:
 Pressing it does two things:
 
 1. It copies the whole log to the clipboard.
-2. It opens the bug report form on GitHub in your browser, with three fields filled
-   in: the series' link (from the Library, the library update's log and no link), the app's
+2. It opens the bug report form on GitHub in your browser, with the title and three
+   fields filled in. The title is the series' host and the newest error, when the log has
+   one. The fields: the series' link (from the Library, the library update's log and no link), the app's
    version with your system, and the end of the log.
 
 Then pick the dropdowns, write the steps and what happened, and submit the form,
