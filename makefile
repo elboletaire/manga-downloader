@@ -81,7 +81,7 @@ endif
 # helper: `make install/wails3` installs WAILS_VERSION into GOBIN, and WAILS can
 # point at another binary
 WAILS ?= wails3
-WAILS_VERSION = v3.1.0
+WAILS_VERSION = v3.2.0
 # the arch of the windows and linux targets (the release builds amd64 and arm64)
 GOARCH ?= $(shell go env GOARCH)
 # X.Y.Z for the Windows version resource, the installer and the bundle's

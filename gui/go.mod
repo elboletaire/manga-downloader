@@ -6,7 +6,7 @@ replace github.com/elboletaire/manga-downloader => ../
 
 require (
 	github.com/elboletaire/manga-downloader v0.0.0-00010101000000-000000000000
-	github.com/wailsapp/wails/v3 v3.1.0
+	github.com/wailsapp/wails/v3 v3.2.0
 	golang.org/x/sys v0.51.0
 )
 
