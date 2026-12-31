@@ -493,6 +493,7 @@ grabber: \
 	grabber/borutotwobluevortex \
 	grabber/bunmanga \
 	grabber/cafecomyaoi \
+	grabber/capibaracomic \
 	grabber/chainsawman \
 	grabber/chainsawmannmanga \
 	grabber/championcross \
@@ -621,6 +622,7 @@ grabber: \
 	grabber/maidsama \
 	grabber/mangaailand \
 	grabber/mangabang \
+	grabber/mangablaze \
 	grabber/mangacorporation \
 	grabber/mangacrazy \
 	grabber/mangafoxfun \
@@ -636,6 +638,7 @@ grabber: \
 	grabber/mangapandaonl \
 	grabber/mangaparktv \
 	grabber/mangareadersite \
+	grabber/mangascantrad \
 	grabber/mangashelf \
 	grabber/mangaskai \
 	grabber/mangatodayfun \
@@ -732,6 +735,7 @@ grabber: \
 	grabber/rimacomiplus \
 	grabber/rinkocomics \
 	grabber/roliascan \
+	grabber/romanga \
 	grabber/ruahapchanhday2 \
 	grabber/rubycomics \
 	grabber/ruridragon \
@@ -772,6 +776,7 @@ grabber: \
 	grabber/tortugaceviri \
 	grabber/trmangaoku \
 	grabber/truyentranhdammyy \
+	grabber/truyentuoitho \
 	grabber/turkcemanga \
 	grabber/tuttoanimemanga \
 	grabber/tvymanga3 \
@@ -800,6 +805,12 @@ grabber: \
 	grabber/zinmanga \
 	grabber/html
 
+grabber/arventoons:
+	go run . https://arventoons.com/series/damn-reincarnation 100
+
+grabber/capibaracomic:
+	go run . https://capibaracomic.com/manga/uzthuxora/ 3
+
 grabber/desirescans:
 	go run . https://desirescans.com/series/comic/nice-to-see-you 21
 
@@ -812,11 +823,17 @@ grabber/ikuhentai:
 grabber/inmanga:
 	go run . https://inmanga.com/ver/manga/One-Piece/dfc7ecb5-e9b3-4aa5-a61b-a498993cd935 1187
 
+grabber/juinjutsureader:
+	go run . https://www.juinjutsureader.ovh/series/one-piece/ 1199
+
 # plain HTTP first; a visible browser window when cloudflare challenges it.
 # The second run is a chapter link.
 grabber/lavascans:
 	go run . https://lavascans.com/manga/superstar-from-age-0/ 107
 	go run . https://lavascans.com/superstar-from-age-0-chapter-107/
+
+grabber/leerlectovela:
+	go run . https://leer.lectovela.com/manga/condicion-matrimoni4l/ 138
 
 grabber/lolivault:
 	go run . https://lector.lolivault.net/series/a_mi_joven_esposa_y_yo/ 9
@@ -826,6 +843,9 @@ grabber/manga18fx:
 
 grabber/manga18me:
 	go run . https://manga18.me/manga/obey-the-dirty-rules-of-this-neighborhood 20
+
+grabber/mangablaze:
+	go run . https://mangablaze.com/manga/kunon-the-sorcerer-can-see/ 53.1
 
 grabber/mangadass:
 	go run . https://mangadass.com/manga/sweet-ruin-uncensored 10
@@ -869,6 +889,9 @@ grabber/mangago:
 grabber/mangak:
 	go run . https://mangak.io/nano-machine 150
 
+grabber/mangascantrad:
+	go run . https://manga-scantrad.com/manga/reincarnation-of-the-suicidal-battle-god/ 105
+
 grabber/mangashelf:
 	go run . https://mangashelf.co.il/manga/%d7%a0%d7%90%d7%a8%d7%95%d7%98%d7%95/ 600
 
@@ -886,6 +909,9 @@ grabber/manhwaddict:
 
 grabber/manhwagalaxy:
 	go run . https://manhwagalaxy.com/manhwa/dirty-talk-raw/ 70
+
+grabber/manraku:
+	go run . https://manraku.ge/manga/the-eminence-in-shadow-%e1%83%90%e1%83%a6%e1%83%9b%e1%83%90%e1%83%a2%e1%83%94%e1%83%91%e1%83%a3%e1%83%9a%e1%83%98-%e1%83%a9%e1%83%a0%e1%83%93%e1%83%98%e1%83%9a%e1%83%a8%e1%83%98/ 58
 
 grabber/mgeko:
 	go run . https://www.mgeko.cc/manga/solo-leveling-mg1/ 198
@@ -910,6 +936,15 @@ grabber/m440:
 # Any chapter of this series is free; an old one keeps the target stable.
 grabber/mangaplus:
 	go run . https://mangaplus.shueisha.co.jp/titles/100274 67
+
+grabber/moondaisyscans:
+	go run . https://moondaisyscans.xyz/manga/senza-replica/ 78
+
+grabber/nanomanga:
+	go run . https://nano-manga.com/manga/logging-out-is-hard/ 22
+
+grabber/novatoon:
+	go run . https://novatoon.com/manga/even-if-i-keep-spending-money-keeps-piling-up/ 13
 
 grabber/pzykosis:
 	go run . https://lector.pzykosis666hfansub.com/series/monster_musume_no_iru_nichijou/ 54
@@ -979,6 +1014,9 @@ grabber/readsnk:
 
 grabber/readsololeveling:
 	go run . https://ww5.readsololeveling.org/series/OnSYBIWKqQkHjInP8nUAwuy6/solo-leveling-ragnarok-novel 40
+
+grabber/romanga:
+	go run . https://reader.romanga.ro/manga/sanctuarul/ 24
 
 grabber/scaninmortal:
 	go run . https://scan-inmortal.com/mg/en-kunlun-vive-un-dragon/ 18
@@ -1096,6 +1134,9 @@ grabber/chainsawmannmanga:
 
 grabber/jujutsukaisenmanga:
 	go run . https://jujutsukaisenmanga.pro/jujutsu-kaisen-chapter-100/ 100
+
+grabber/truyentuoitho:
+	go run . https://truyentuoitho.com/manga/tieu-hoa-thuong/ 1
 
 grabber/tvymanga3:
 	go run . https://tvymanga3.com/chainsaw-man-100/ 100
@@ -1691,6 +1732,7 @@ grabber/html: \
 	grabber/archiviumbar \
 	grabber/arenascan \
 	grabber/artlapsa \
+	grabber/arventoons \
 	grabber/asialotuss \
 	grabber/asmori \
 	grabber/asterscans \
@@ -1742,6 +1784,7 @@ grabber/html: \
 	grabber/hirayareads \
 	grabber/hotcabaretscan \
 	grabber/inumanga \
+	grabber/juinjutsureader \
 	grabber/kanzenin \
 	grabber/kensscan \
 	grabber/kewnscans \
@@ -1760,6 +1803,7 @@ grabber/html: \
 	grabber/gourmetsupremacy \
 	grabber/lagoonscans \
 	grabber/lectortaurus \
+	grabber/leerlectovela \
 	grabber/leermanhwas \
 	grabber/legionscans \
 	grabber/lelmanga \
@@ -1812,14 +1856,17 @@ grabber/html: \
 	grabber/manhwalist \
 	grabber/manhwaonline \
 	grabber/manhwaus \
+	grabber/manraku \
 	grabber/merlinshoujo \
 	grabber/mhscans \
 	grabber/mihentai \
 	grabber/mindafansub \
 	grabber/mistscans \
+	grabber/moondaisyscans \
 	grabber/mundomanhwa \
 	grabber/myreadingcomic \
 	grabber/nabicix \
+	grabber/nanomanga \
 	grabber/narasininja \
 	grabber/natsuone \
 	grabber/nekoproject \
@@ -1829,6 +1876,7 @@ grabber/html: \
 	grabber/nonafansub \
 	grabber/noranofansub \
 	grabber/noromax02 \
+	grabber/novatoon \
 	grabber/novelcrow \
 	grabber/noxsubs \
 	grabber/ntrmanga \

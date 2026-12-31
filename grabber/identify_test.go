@@ -460,6 +460,91 @@ func TestIdentifySiteOrder(t *testing.T) {
 			rows: `table.table-borderless tbody tr:has(a[href*="/chapter/"])`,
 		},
 		{
+			name:   "arventoons series page",
+			origin: "https://arventoons.com",
+			path:   "/series/damn-reincarnation",
+			routes: map[string]string{
+				"/series/damn-reincarnation": "arventoons_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: `ol li a[href^="/series/"][href*="/chapter-"]`,
+		},
+		{
+			name:   "arventoons chapter page",
+			origin: "https://arventoons.com",
+			path:   "/series/damn-reincarnation/chapter-3",
+			routes: map[string]string{
+				"/series/damn-reincarnation/chapter-3": "arventoons_chapter.html",
+				"/series/damn-reincarnation":           "arventoons_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: `ol li a[href^="/series/"][href*="/chapter-"]`,
+		},
+		{
+			// a WordPress post too: the reader's own series link must win over WordPressCategory
+			name:   "leer lectovela reader page",
+			origin: "https://leer.lectovela.com",
+			path:   "/condicion-matrimoni4l-capitulo-49/",
+			routes: map[string]string{
+				"/condicion-matrimoni4l-capitulo-49/": "leer_chapter.html",
+				"/manga/condicion-matrimoni4l/":       "leer_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: ".eplister li a.lm4-chapter-link[href]",
+		},
+		{
+			name:   "lagoonscans series page",
+			origin: "https://lagoonscans.com",
+			path:   "/manga/crimson-reset/",
+			routes: map[string]string{
+				"/manga/crimson-reset/": "lagoon_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: "ul#cl li:has(span.n):has(a[href])",
+		},
+		{
+			name:   "juinjutsu series page",
+			origin: "https://www.juinjutsureader.ovh",
+			path:   "/series/one-piece/",
+			routes: map[string]string{
+				"/series/one-piece/": "juinjutsu_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: ".list_chapter .element",
+		},
+		{
+			name:   "leer lectovela series page",
+			origin: "https://leer.lectovela.com",
+			path:   "/manga/condicion-matrimoni4l/",
+			routes: map[string]string{
+				"/manga/condicion-matrimoni4l/": "leer_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: ".eplister li a.lm4-chapter-link[href]",
+		},
+		{
+			name:   "mangacatalog chapter page",
+			origin: "https://ww13.readonepiece.com",
+			path:   "/chapter/one-piece-chapter-1190/",
+			routes: map[string]string{
+				"/chapter/one-piece-chapter-1190/": "mangacatalog_chapter.html",
+				"/manga/one-piece/":                "mangacatalog_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: `div.grid-cols-4 a.font-bold.mb-1[href*="/chapter/"]`,
+		},
+		{
+			name:   "readopm chapter page",
+			origin: "https://ww7.readopm.com",
+			path:   "/chapter/one-punch-man-chapter-241/",
+			routes: map[string]string{
+				"/chapter/one-punch-man-chapter-241/": "readopm_chapter.html",
+				"/manga/one-punch-man/":               "readopm_series.html",
+			},
+			want: (*PlainHTML)(nil),
+			rows: `table.table-borderless tbody tr:has(a[href*="/chapter/"])`,
+		},
+		{
 			name:   "fenixproject series page",
 			origin: "https://fenixproject.website",
 			path:   "/manga/em-louvor-a-sua-sobrevivencia/",
