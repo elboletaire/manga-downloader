@@ -711,6 +711,7 @@ grabber: \
 	grabber/oremanga \
 	grabber/orvmanhwa \
 	grabber/ourfeel \
+	grabber/palscans \
 	grabber/paritehaber \
 	grabber/petrotechsociety \
 	grabber/phoenixscans \
@@ -1600,6 +1601,10 @@ grabber/orchisasia:
 	go run . https://www.orchisasia.org/comic/i-declare-vengeance/ 36
 grabber/petrotechsociety:
 	go run . https://www.petrotechsociety.org/manga/a-hellish-arrangement/ 15
+# Next.js RSC reader (chapter list and pages in the payload, matched by markup);
+# 1194 is an older chapter than the newest 10 the site lists
+grabber/palscans:
+	go run . https://palscans.org/series/one-piece 1194
 grabber/paritehaber:
 	go run . https://www.paritehaber.com/manga/devoured-the-serpent-and-the-pomegranate/ 31
 grabber/mangatop:

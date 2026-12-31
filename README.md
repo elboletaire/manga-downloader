@@ -41,7 +41,7 @@ and iOS, and as a **command line tool** for scripts, servers and Docker.
 
 ## Features
 
-- **[605 supported sites](#supported-sites)**, from big aggregators to small
+- **[606 supported sites](#supported-sites)**, from big aggregators to small
   scanlation groups.
 - In the app, **paste a URL and it loads**: the series, its chapters and the
   languages and scanlation groups it offers appear on their own.
@@ -413,7 +413,7 @@ environment variables and the [library](docs/cli.md#library), with its
 ## Supported sites
 
 <details>
-<summary><b>Show all 605 supported sites</b></summary>
+<summary><b>Show all 606 supported sites</b></summary>
 <br>
 
 | Site | Notes | Last verified |
@@ -839,6 +839,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [orion-scans.com](https://orion-scans.com) | English, locked chapters skipped | 2026-12-30 |
 | [orvmanhwa.online](https://orvmanhwa.online) | English, single series, use a chapter URL | 2026-12-30 |
 | [ourfeel.jp](https://ourfeel.jp) | Japanese, Our Feel (GigaViewer) | 2026-12-30 |
+| [palscans.org](https://palscans.org) | English, German, Portuguese (BR) | 2026-12-30 |
 | [paradise-bl.com](https://paradise-bl.com) \* | Arabic | 2026-12-15 |
 | [paritehaber.com](https://www.paritehaber.com) | English, mostly NSFW | 2026-12-30 |
 | [petrotechsociety.org](https://www.petrotechsociety.org) | English, mostly NSFW | ❌ failing since 2026-12-30 (checked 2026-12-30) |
