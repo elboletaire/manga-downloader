@@ -17,7 +17,7 @@ export interface DownloadStrings {
 export interface RuntimeStrings {
   download: DownloadStrings
   copy: { label: string; done: string }
-  /** all_one/all_other ({{count}}), filtered_one/filtered_other ({{shown}}, {{count}}). */
+  /** all_one/all_other ({{count}}), filtered_one/filtered_other ({{shown}}, {{count}}), hidden_one/hidden_other ({{count}}: matches the filters hide). */
   sites: Record<string, string>
 }
 
@@ -37,6 +37,8 @@ export const EN_RUNTIME: RuntimeStrings = {
     all_other: '{{count}} sites',
     filtered_one: '{{shown}} of {{count}} site',
     filtered_other: '{{shown}} of {{count}} sites',
+    hidden_one: '{{count}} site matches, but the filters above hide it.',
+    hidden_other: '{{count}} sites match, but the filters above hide them.',
   },
 }
 

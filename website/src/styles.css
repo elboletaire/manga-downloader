@@ -260,6 +260,7 @@ code {
 
 .brand {
   display: block;
+  flex: none;
   padding: 8px 0;
   border-radius: 8px;
 }
@@ -404,10 +405,163 @@ code {
   }
 }
 
-/* the label overflows its pill below this width, with four languages in the switcher */
-@media (max-width: 490px) {
+/* shown exactly where .nav-optional hides */
+.nav-menu-item {
+  display: none;
+}
+
+@media (max-width: 1040px) {
+  .nav-menu-item {
+    display: block;
+  }
+}
+
+.nav-menu {
+  position: relative;
+}
+
+.nav-menu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.94rem;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.nav-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-menu summary:hover,
+.nav-menu[open] summary {
+  background: var(--accent-soft);
+}
+
+/* the icon says the state too: bars when closed, a cross when open */
+.nav-menu .nav-menu-close,
+.nav-menu[open] .nav-menu-bars {
+  display: none;
+}
+
+.nav-menu[open] .nav-menu-close {
+  display: block;
+}
+
+/* overrides the nav's row layout for this nested list, like .lang-menu ul */
+.site-nav .nav-menu ul {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 11rem;
+  max-height: calc(100dvh - 84px);
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.site-nav .nav-menu a {
+  display: flex;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+/* inside the ring's own box: the panel scrolls, so it would clip an outer ring */
+.site-nav .nav-menu a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* a landscape phone is too short for the six links in one column: two columns fit them */
+@media (max-height: 420px) {
+  .site-nav .nav-menu ul {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 4px;
+  }
+}
+
+/* the three header controls share one height, and the brand never gives way to them */
+.site-nav .nav-github,
+.lang-menu summary,
+.nav-menu summary {
+  min-height: 42px;
+}
+
+/* Labels go visually when the row gets tight (Japanese is the widest); the text stays the accessible name. */
+@media (max-width: 680px) {
+  .nav-menu summary span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 580px) {
   .nav-github span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 400px) {
+  .header-inner {
+    gap: 8px;
+  }
+
+  .site-nav .nav-github,
+  .nav-menu summary {
+    padding-inline: 10px;
+  }
+}
+
+/* the lockup and three controls don't fit under 350px: the mark alone (brand.md allows it) */
+.brand-mark {
+  display: none;
+}
+
+@media (max-width: 349px) {
+  .brand-lockup {
     display: none;
+  }
+
+  .brand-mark {
+    display: block;
+  }
+
+  .brand .brand-mark img {
+    height: 32px;
+  }
+}
+
+/* the manuals' header also holds the two manual links, which the lockup doesn't fit beside below this width */
+@media (max-width: 430px) {
+  .doc-header .brand-lockup {
+    display: none;
+  }
+
+  .doc-header .brand-mark {
+    display: block;
   }
 }
 
@@ -1525,6 +1679,22 @@ code {
   margin-left: auto;
   color: var(--muted);
   font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+/* the sizer (hidden, same cell) reserves the longest count, so the list doesn't move as the count changes */
+.sites-count-text {
+  display: inline-grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.sites-count-text > * {
+  grid-area: 1 / 1;
+}
+
+.sites-count-size {
+  visibility: hidden;
 }
 
 .sites-legend {
@@ -1647,6 +1817,87 @@ code {
 
 .sites-empty strong {
   color: var(--text);
+}
+
+.sites-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.sites-toggles .toggle {
+  align-items: flex-start;
+  line-height: 1.35;
+}
+
+.sites-toggles .toggle input {
+  flex: none;
+  margin: 1px 0 0;
+}
+
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-hint {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 560px) {
+  .sites-toggles {
+    flex-direction: column;
+    flex-basis: 100%;
+  }
+}
+
+.sites-empty-hidden {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sites-empty-hidden[hidden] {
+  display: none;
+}
+
+.button-quiet {
+  padding: 8px 16px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-quiet:hover {
+  background: var(--accent-soft);
+}
+
+.button-quiet:focus-visible {
+  border-radius: 999px;
+}
+
+/* the mascot keeps its size (the <picture> is the flex item, not the <img>), and sits above the text on phones */
+.sites-empty picture {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .sites-empty {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .sites-empty img {
+    width: 56px;
+  }
 }
 
 /* faq ---------------------------------------------------------------- */

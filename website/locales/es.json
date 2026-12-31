@@ -25,11 +25,13 @@
     "brand": "manga downloader, volver arriba",
     "main": "Principal",
     "desktop": "App",
+    "downloads": "Descargas",
     "library": "Biblioteca",
     "cli": "CLI",
     "sites": "Sitios",
     "faq": "Preguntas",
-    "language": "Idioma"
+    "language": "Idioma",
+    "menu": "Menú"
   },
   "hero": {
     "title": "Descarga manga <span class=\"arrow\">→</span> <span class=\"accent\">CBZ y EPUB listos para leer</span>",
@@ -179,10 +181,15 @@
     "lede": "Desde grandes agregadores hasta pequeños grupos de scanlation. Otros sitios hechos con las mismas plataformas suelen funcionar también, aunque no estén en la lista. Si el tuyo no funciona, <a href=\"{{repo}}/issues\">abre una incidencia</a>.",
     "filterLabel": "Filtrar sitios",
     "filterPlaceholder": "Busca sitios, p. ej. mangadex o scans",
-    "browserOnly": "Solo sitios que necesitan navegador",
-    "legend_one": "El sitio marcado como <span class=\"site-badge\">navegador</span> ({{count}} en total) necesita Chrome, Chromium, Brave o Edge instalado. manga downloader lo abre por ti y solo muestra una ventana cuando un sitio la necesita.",
-    "legend_other": "Los sitios marcados como <span class=\"site-badge\">navegador</span> ({{count}} en total) necesitan Chrome, Chromium, Brave o Edge instalado. manga downloader lo abre por ti y solo muestra una ventana cuando un sitio la necesita.",
+    "hideBrowser": "Ocultar sitios que necesitan navegador",
+    "hideBrowserHint": "La app para móvil no puede usarlos",
+    "hideNsfw": "Ocultar sitios marcados como NSFW",
+    "hideNsfwHint": "Otros sitios también pueden tener contenido para adultos",
+    "legend_one": "El sitio marcado como <span class=\"site-badge\">navegador</span> ({{count}} en total) necesita Chrome, Chromium, Brave o Edge instalado, así que solo funciona en el escritorio. manga downloader abre el navegador por ti y solo muestra una ventana cuando un sitio la necesita.",
+    "legend_other": "Los sitios marcados como <span class=\"site-badge\">navegador</span> ({{count}} en total) necesitan Chrome, Chromium, Brave o Edge instalado, así que solo funcionan en el escritorio. manga downloader abre el navegador por ti y solo muestra una ventana cuando un sitio la necesita.",
     "emptyText": "<strong>Aún no está en la lista.</strong> Pruébalo de todos modos: los sitios hechos con las mismas plataformas suelen funcionar sin más. Si no va, <a href=\"{{repo}}/issues/new?template=2-site-request.yml\">pídelo</a>.",
+    "hiddenTitle": "Ocultos por los filtros.",
+    "showHidden": "Mostrar los sitios ocultos",
     "badge": {
       "label": "navegador",
       "srPrefix": "necesita un",
@@ -306,7 +313,9 @@
       "all_one": "{{count}} sitio",
       "all_other": "{{count}} sitios",
       "filtered_one": "{{shown}} de {{count}} sitio",
-      "filtered_other": "{{shown}} de {{count}} sitios"
+      "filtered_other": "{{shown}} de {{count}} sitios",
+      "hidden_one": "{{count}} sitio coincide, pero los filtros de arriba lo ocultan.",
+      "hidden_other": "{{count}} sitios coinciden, pero los filtros de arriba los ocultan."
     }
   },
   "stats": {

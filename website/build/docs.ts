@@ -158,8 +158,8 @@ export function renderMarkdown(markdown: string): string {
   return marked.parse(markdown, { async: false })
 }
 
-const brandPicture = (light: string, dark: string, width: number, height: number, alt: string, lazy: boolean) =>
-  `<picture>\n<source srcset="${dark}" media="(prefers-color-scheme: dark)" />\n` +
+const brandPicture = (light: string, dark: string, width: number, height: number, alt: string, lazy: boolean, className = '') =>
+  `<picture${className ? ` class="${className}"` : ''}>\n<source srcset="${dark}" media="(prefers-color-scheme: dark)" />\n` +
   `<img src="${light}" alt="${alt}" width="${width}" height="${height}"${lazy ? ' loading="lazy"' : ''} />\n</picture>`
 
 export interface PageOptions {
@@ -171,6 +171,8 @@ export interface PageOptions {
   stylesheet: string
   /** The brand lockup, light and dark, as URLs. */
   brand: { light: string; dark: string }
+  /** The mark that replaces the lockup on phones, light and dark, as URLs. */
+  mark: { light: string; dark: string }
   /** Where a repo asset is served from; defaults to its copy under docs/media/. */
   media?: (repoPath: string) => string
 }
@@ -195,7 +197,7 @@ function schemeScript(): string {
 
 /** Renders one manual to its full page. `assets` are the repo files its pages reference. */
 export function buildManual(manual: Manual, markdown: string, options: PageOptions): { html: string; assets: string[] } {
-  const { base, siteURL, stylesheet, brand, media } = options
+  const { base, siteURL, stylesheet, brand, mark, media } = options
   const lang = manual.lang ?? 'en'
   const { html: body, assets } = rewriteLinks(renderMarkdown(markdown), manual.source, base, media)
   const url = siteURL + manual.path
@@ -244,10 +246,11 @@ export function buildManual(manual: Manual, markdown: string, options: PageOptio
   <body>
     <a class="skip-link" href="#main"${chrome}>Skip to content</a>
 
-    <header class="site-header"${chrome}>
+    <header class="site-header doc-header"${chrome}>
       <div class="container header-inner">
         <a class="brand" href="${home}" aria-label="manga downloader home">
-          ${brandPicture(brand.light, brand.dark, 199, 32, '', false)}
+          ${brandPicture(brand.light, brand.dark, 199, 32, '', false, 'brand-lockup')}
+          ${brandPicture(mark.light, mark.dark, 32, 32, '', false, 'brand-mark')}
         </a>
         <nav class="site-nav doc-nav" aria-label="Manuals">
           <ul>

@@ -6,6 +6,7 @@ const options = {
   siteURL: 'https://mangadownloader.cat/',
   stylesheet: '/assets/main.css',
   brand: { light: '/assets/lockup.svg', dark: '/assets/lockup-dark.svg' },
+  mark: { light: '/assets/mark.svg', dark: '/assets/mark-dark.svg' },
 }
 
 describe('slugify', () => {
@@ -129,10 +130,10 @@ describe('the privacy policy pages', () => {
 
   it('marks the English header and footer of a translated page', () => {
     const ja = MANUALS.find((m) => m.path === 'ja/privacy/')!
-    expect(buildManual(ja, '# プライバシーポリシー\n', options).html).toContain('<header class="site-header" lang="en">')
+    expect(buildManual(ja, '# プライバシーポリシー\n', options).html).toContain('<header class="site-header doc-header" lang="en">')
     expect(buildManual(ja, '# プライバシーポリシー\n', options).html).toContain('<footer class="site-footer" lang="en">')
     const en = MANUALS.find((m) => m.path === 'en/privacy/')!
-    expect(buildManual(en, '# Privacy policy\n', options).html).toContain('<header class="site-header">')
+    expect(buildManual(en, '# Privacy policy\n', options).html).toContain('<header class="site-header doc-header">')
   })
 
   it('links the footer to the policy in the page\'s language', () => {
@@ -150,6 +151,15 @@ describe('the privacy policy pages', () => {
 })
 
 describe('buildManual', () => {
+  it('gives the header the lockup and the mark, which the stylesheet swaps on phones', () => {
+    const cli = MANUALS.find((m) => m.source === 'docs/cli.md')!
+    const { html } = buildManual(cli, '# Command line guide\n', options)
+    expect(html).toContain('<picture class="brand-lockup">')
+    expect(html).toContain('<img src="/assets/mark.svg" alt="" width="32" height="32" />')
+    expect(html).toContain('<source srcset="/assets/mark-dark.svg" media="(prefers-color-scheme: dark)" />')
+    expect(html).toContain('<header class="site-header doc-header">')
+  })
+
   it('applies the stored theme to the light/dark sources at the end of the body', () => {
     const cli = MANUALS.find((m) => m.source === 'docs/cli.md')!
     const { html } = buildManual(cli, '# Command line guide\n', options)

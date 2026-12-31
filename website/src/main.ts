@@ -5,6 +5,7 @@ import './styles.css'
 import { EN_RUNTIME, plural, type RuntimeStrings } from './i18n'
 import { langCookie, type Lang, withHash } from './lang'
 import { forcedTheme, parseTheme, schemeMedia, THEME_KEY, type Theme } from './theme'
+import { matchSite } from './sites'
 import {
   LATEST_RELEASE_API,
   chooseDownload,
@@ -198,31 +199,61 @@ function enhanceCopy(): void {
 function enhanceSites(): void {
   const tools = document.querySelector<HTMLElement>('[data-sites-tools]')
   const input = document.querySelector<HTMLInputElement>('[data-sites-filter]')
-  const browserOnly = document.querySelector<HTMLInputElement>('[data-sites-browser]')
+  const hideBrowser = document.querySelector<HTMLInputElement>('[data-sites-hide-browser]')
+  const hideNsfw = document.querySelector<HTMLInputElement>('[data-sites-hide-nsfw]')
   const count = document.querySelector<HTMLElement>('[data-sites-count]')
+  const countSize = document.querySelector<HTMLElement>('[data-sites-count-size]')
+  const countNote = document.querySelector<HTMLElement>('[data-sites-count-note]')
+  const legend = document.querySelector<HTMLElement>('[data-sites-legend]')
   const empty = document.querySelector<HTMLElement>('[data-sites-empty]')
+  const emptyNone = document.querySelector<HTMLElement>('[data-sites-empty-none]')
+  const emptyHidden = document.querySelector<HTMLElement>('[data-sites-empty-hidden]')
+  const hiddenText = document.querySelector<HTMLElement>('[data-sites-hidden-text]')
+  const showHidden = document.querySelector<HTMLButtonElement>('[data-sites-show-hidden]')
   const items = [...document.querySelectorAll<HTMLLIElement>('[data-sites] > li')]
-  if (!tools || !input || !browserOnly || !count || !empty || items.length === 0) return
+  if (
+    !tools || !input || !hideBrowser || !hideNsfw || !count || !countSize || !countNote || !legend ||
+    !empty || !emptyNone || !emptyHidden || !hiddenText || !showHidden || items.length === 0
+  )
+    return
 
   const update = () => {
     const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean)
+    const hide = { browser: hideBrowser.checked, nsfw: hideNsfw.checked }
     let shown = 0
+    let hidden = 0
     for (const li of items) {
-      const haystack = li.dataset.search ?? ''
-      const match =
-        terms.every((t) => haystack.includes(t)) && (!browserOnly.checked || li.hasAttribute('data-browser'))
-      li.hidden = !match
-      if (match) shown++
+      const site = { search: li.dataset.search ?? '', browser: li.hasAttribute('data-browser'), nsfw: li.hasAttribute('data-nsfw') }
+      const match = matchSite(site, terms, hide)
+      li.hidden = match !== 'shown'
+      if (match === 'shown') shown++
+      else if (match === 'hidden') hidden++
     }
     count.textContent =
       shown === items.length
         ? plural(STRINGS.sites, 'all', items.length, LANG)
         : plural(STRINGS.sites, 'filtered', items.length, LANG, { shown })
+    // The live region reads why the list is empty; the visible box shows the same sentence.
+    const why = shown === 0 && hidden > 0 ? plural(STRINGS.sites, 'hidden', hidden, LANG) : ''
+    countNote.textContent = why ? ` ${why}` : ''
+    hiddenText.textContent = why
+    legend.hidden = shown === 0
     empty.hidden = shown > 0
+    emptyNone.hidden = hidden > 0
+    emptyHidden.hidden = hidden === 0
   }
 
   input.addEventListener('input', update)
-  browserOnly.addEventListener('change', update)
+  hideBrowser.addEventListener('change', update)
+  hideNsfw.addEventListener('change', update)
+  showHidden.addEventListener('click', () => {
+    hideBrowser.checked = false
+    hideNsfw.checked = false
+    update()
+    input.focus()
+  })
+  // The widest count with the same digits, in the same cell as the count, so the row keeps its width.
+  countSize.textContent = plural(STRINGS.sites, 'filtered', items.length, LANG, { shown: items.length })
   tools.hidden = false
   update()
 }
@@ -243,26 +274,33 @@ function syncLanguageLinks(): void {
   }
 }
 
-/** Closes the narrow-screen language menu on Escape, an outside click or focus leaving it; without JS its summary still toggles it. */
-function enhanceLanguageMenu(): void {
-  const menu = document.querySelector<HTMLDetailsElement>('.lang-menu')
-  if (!menu) return
-  const summary = menu.querySelector('summary')!
+/** Closes the header's menus (language and sections) on Escape, an outside click, focus leaving one, or a jump to a section; without JS each summary still toggles its menu. */
+function enhanceHeaderMenus(): void {
+  const menus = [...document.querySelectorAll<HTMLDetailsElement>('.site-nav details')]
   document.addEventListener('click', (event) => {
-    if (menu.open && !menu.contains(event.target as Node)) menu.open = false
-  })
-  menu.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && menu.open) {
-      menu.open = false
-      summary.focus()
+    for (const menu of menus) {
+      if (menu.open && !menu.contains(event.target as Node)) menu.open = false
     }
   })
-  // A null relatedTarget (a click on inert page, or the window losing focus) is left to the click handler,
-  // so Safari's summary click doesn't close the menu on focusout and reopen it.
-  menu.addEventListener('focusout', (event) => {
-    const next = event.relatedTarget as Node | null
-    if (menu.open && next && !menu.contains(next)) menu.open = false
-  })
+  for (const menu of menus) {
+    const summary = menu.querySelector('summary')!
+    // Closes on a jump without moving focus, so the next Tab starts from the section reached.
+    menu.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a[href^="#"]')) menu.open = false
+    })
+    menu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false
+        summary.focus()
+      }
+    })
+    // A null relatedTarget (a click on inert page, or the window losing focus) is left to the click handler,
+    // so Safari's summary click doesn't close the menu on focusout and reopen it.
+    menu.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget as Node | null
+      if (menu.open && next && !menu.contains(next)) menu.open = false
+    })
+  }
 }
 
 /** Opens the FAQ entry a link or the URL points at; the browser only expands ancestors. */
@@ -336,5 +374,5 @@ window.addEventListener('hashchange', openTargetedDetails)
 rememberLanguage()
 syncLanguageLinks()
 window.addEventListener('hashchange', syncLanguageLinks)
-enhanceLanguageMenu()
+enhanceHeaderMenus()
 void enhanceDownload()

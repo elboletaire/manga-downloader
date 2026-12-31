@@ -11,8 +11,8 @@ dispatch stays up until the next release replaces it.
 
 One static page per language (English at `/en/`, Spanish at `/es/`, Catalan at `/ca/`, Japanese at `/ja/`; `/` redirects to the visitor's, see [Languages](#languages)): Vite and TypeScript, no UI framework. Everything is in
 the built HTML, so it works and indexes without JavaScript; the script only
-picks the right download for the visitor's OS, filters the sites list and adds
-copy buttons. The page text is translated at build time with i18next.
+picks the right download for the visitor's OS, filters the sites list, opens the
+header's menus on narrow screens and adds copy buttons. The page text is translated at build time with i18next.
 
 ## Develop
 
@@ -34,6 +34,8 @@ pnpm preview   # serve dist/
   (`sites.verified.*` in the locales; the date is formatted per language at build
   time, and `—` rows read "not checked"). Its test
   checks the parsed count against the README's "Show all N supported sites" line.
+  A note that says NSFW in any form gets `data-nsfw`, which the "Hide sites
+  marked NSFW" box reads; the filter's per-site rule is `matchSite` (`src/sites.ts`).
 - **Download button**: `src/release.ts` (pure, tested) detects the OS and
   matches it against the assets of the latest GitHub release. If the API fails
   or the release has no matching desktop app file, it links to the releases

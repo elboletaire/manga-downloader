@@ -107,9 +107,13 @@
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="#top" aria-label="{{a:nav.brand}}">
-          <picture>
+          <picture class="brand-lockup">
             <source srcset="/src/assets/brand/lockup-line-dark.svg" media="(prefers-color-scheme: dark)" />
             <img src="/src/assets/brand/lockup-line.svg" alt="" width="199" height="32" />
+          </picture>
+          <picture class="brand-mark">
+            <source srcset="/src/assets/brand/soft-mark-small-dark.svg" media="(prefers-color-scheme: dark)" />
+            <img src="/src/assets/brand/soft-mark-small.svg" alt="" width="32" height="32" />
           </picture>
         </a>
         <nav class="site-nav" aria-label="{{a:nav.main}}">
@@ -127,6 +131,23 @@
                 <svg class="icon" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
                 <span>GitHub</span>
               </a>
+            </li>
+            <li class="nav-menu-item">
+              <details class="nav-menu" name="header-menu">
+                <summary>
+                  <svg class="icon nav-menu-bars" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <svg class="icon nav-menu-close" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <span>{{t:nav.menu}}</span>
+                </summary>
+                <ul>
+                  <li><a href="#desktop">{{t:nav.desktop}}</a></li>
+                  <li><a href="#downloads">{{t:nav.downloads}}</a></li>
+                  <li><a href="#library">{{t:nav.library}}</a></li>
+                  <li><a href="#cli">{{t:nav.cli}}</a></li>
+                  <li><a href="#sites">{{t:nav.sites}}</a></li>
+                  <li><a href="#faq">{{t:nav.faq}}</a></li>
+                </ul>
+              </details>
             </li>
           </ul>
         </nav>
@@ -701,14 +722,20 @@ series:
               <svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               <input type="search" placeholder="{{a:sites.filterPlaceholder}}" autocomplete="off" spellcheck="false" data-sites-filter />
             </label>
-            <label class="toggle">
-              <input type="checkbox" data-sites-browser />
-              <span>{{t:sites.browserOnly}}</span>
-            </label>
-            <p class="sites-count" data-sites-count aria-live="polite"></p>
+            <div class="sites-toggles">
+              <label class="toggle">
+                <input type="checkbox" data-sites-hide-browser />
+                <span class="toggle-text">{{t:sites.hideBrowser}}<span class="toggle-hint">{{t:sites.hideBrowserHint}}</span></span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" data-sites-hide-nsfw />
+                <span class="toggle-text">{{t:sites.hideNsfw}}<span class="toggle-hint">{{t:sites.hideNsfwHint}}</span></span>
+              </label>
+            </div>
+            <p class="sites-count" aria-live="polite"><span class="sites-count-text"><span data-sites-count></span><span class="sites-count-size" aria-hidden="true" data-sites-count-size></span></span><span class="visually-hidden" data-sites-count-note></span></p>
           </div>
 
-          <p class="sites-legend">{{t:sites.legend:browsers}}</p>
+          <p class="sites-legend" data-sites-legend>{{t:sites.legend:browsers}}</p>
 
           <ul class="sites" data-sites>
 <!-- sites:list -->
@@ -718,7 +745,11 @@ series:
               <source srcset="/src/assets/brand/happy-mark-dark.svg" media="(prefers-color-scheme: dark)" />
               <img src="/src/assets/brand/happy-mark.svg" alt="" width="72" height="72" loading="lazy" />
             </picture>
-            <p>{{t:sites.emptyText}}</p>
+            <p data-sites-empty-none>{{t:sites.emptyText}}</p>
+            <div class="sites-empty-hidden" data-sites-empty-hidden hidden>
+              <p><strong>{{t:sites.hiddenTitle}}</strong> <span data-sites-hidden-text></span></p>
+              <button type="button" class="button button-quiet" data-sites-show-hidden>{{t:sites.showHidden}}</button>
+            </div>
           </div>
         </div>
       </section>

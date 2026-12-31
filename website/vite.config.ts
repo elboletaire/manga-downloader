@@ -216,7 +216,7 @@ function siteData(): Plugin[] {
           if (manual) {
             const markdown = readFileSync(path.join(repoRoot, manual.source), 'utf8')
             const brand = (name: string) => `${base}src/assets/brand/${name}`
-            const page = buildManual(manual, markdown, { base, siteURL, stylesheet: `${base}src/styles.css`, brand: { light: brand('lockup-line.svg'), dark: brand('lockup-line-dark.svg') } })
+            const page = buildManual(manual, markdown, { base, siteURL, stylesheet: `${base}src/styles.css`, brand: { light: brand('lockup-line.svg'), dark: brand('lockup-line-dark.svg') }, mark: { light: brand('soft-mark-small.svg'), dark: brand('soft-mark-small-dark.svg') } })
             res.setHeader('Content-Type', 'text/html; charset=utf-8')
             res.end(page.html)
             return
@@ -251,7 +251,7 @@ function siteData(): Plugin[] {
         const copied = new Set<string>()
         for (const manual of MANUALS) {
           const markdown = readFileSync(path.join(repoRoot, manual.source), 'utf8')
-          const page = buildManual(manual, markdown, { base, siteURL, stylesheet: base + stylesheet, brand: { light: brand('lockup-line.svg'), dark: brand('lockup-line-dark.svg') }, media })
+          const page = buildManual(manual, markdown, { base, siteURL, stylesheet: base + stylesheet, brand: { light: brand('lockup-line.svg'), dark: brand('lockup-line-dark.svg') }, mark: { light: brand('soft-mark-small.svg'), dark: brand('soft-mark-small-dark.svg') }, media })
           this.emitFile({ type: 'asset', fileName: `${manual.path}index.html`, source: page.html })
           page.assets.filter((asset) => !hashed(asset)).forEach((asset) => copied.add(asset))
         }
