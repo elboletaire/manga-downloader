@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "date": "2026-12-31",
-  "takenAt": "2026-12-31T20:41:04.726Z",
+  "takenAt": "2026-12-31T22:50:14.775Z",
   "repo": {
     "stars": 1054,
     "forks": 96,
@@ -10,7 +10,7 @@
   },
   "docker": {
     "image": "elboletaire/manga-downloader",
-    "pulls": 70176
+    "pulls": 70222
   },
   "releases": [
     {
@@ -20,7 +20,7 @@
       "assets": [
         {
           "name": "manga-downloader-android-v30.3.0-arm64.apk",
-          "downloads": 67
+          "downloads": 77
         },
         {
           "name": "manga-downloader-android-v30.3.0-certificate.txt",
@@ -28,19 +28,19 @@
         },
         {
           "name": "manga-downloader-android-v30.3.0-x86_64.apk",
-          "downloads": 4
+          "downloads": 7
         },
         {
           "name": "manga-downloader-gui-v30.3.0-darwin-universal.dmg",
-          "downloads": 29
+          "downloads": 35
         },
         {
           "name": "manga-downloader-gui-v30.3.0-darwin-universal.zip",
-          "downloads": 12
+          "downloads": 14
         },
         {
           "name": "manga-downloader-gui-v30.3.0-linux-amd64.tar.gz",
-          "downloads": 23
+          "downloads": 29
         },
         {
           "name": "manga-downloader-gui-v30.3.0-linux-arm64.tar.gz",
@@ -48,15 +48,15 @@
         },
         {
           "name": "manga-downloader-gui-v30.3.0-SHA256SUMS.txt",
-          "downloads": 20
+          "downloads": 22
         },
         {
           "name": "manga-downloader-gui-v30.3.0-windows-amd64-installer.exe",
-          "downloads": 62
+          "downloads": 74
         },
         {
           "name": "manga-downloader-gui-v30.3.0-windows-amd64.zip",
-          "downloads": 29
+          "downloads": 30
         },
         {
           "name": "manga-downloader-gui-v30.3.0-windows-arm64-installer.exe",
@@ -76,7 +76,7 @@
         },
         {
           "name": "manga-downloader-v30.3.0-darwin-amd64.tar.gz",
-          "downloads": 11
+          "downloads": 12
         },
         {
           "name": "manga-downloader-v30.3.0-darwin-amd64.tar.gz.md5",
@@ -84,7 +84,7 @@
         },
         {
           "name": "manga-downloader-v30.3.0-darwin-arm64.tar.gz",
-          "downloads": 16
+          "downloads": 17
         },
         {
           "name": "manga-downloader-v30.3.0-darwin-arm64.tar.gz.md5",
@@ -100,7 +100,7 @@
         },
         {
           "name": "manga-downloader-v30.3.0-linux-amd64.tar.gz",
-          "downloads": 18
+          "downloads": 19
         },
         {
           "name": "manga-downloader-v30.3.0-linux-amd64.tar.gz.md5",
