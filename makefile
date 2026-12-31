@@ -2404,8 +2404,6 @@ grabber/linkmanga:
 	go run . https://linkmanga.com/manga/ultimate-shut-in/ 100
 grabber/mangalc:
 	go run . https://manga-lc.net/manga/asha-of-the-borderlands/ 13
-grabber/mgkomik:
-	go run . https://one.mgkomik.to/komik/pick-me-up/ 1
 grabber/mangakimi:
 	go run . https://www.mangakimi.com/manga/whats-wrong-with-being-the-villainess/ 44
 grabber/mangastep:
@@ -2423,6 +2421,8 @@ grabber/manhwahub:
 	go run . https://manhwahub.to/manhwa/someone-stop-her/ 110
 grabber/manhwalist:
 	go run . https://m1.manhwalist.my.id/manga/lookism/ 634
+grabber/mgkomik:
+	go run . https://one.mgkomik.to/komik/pick-me-up/ 120
 grabber/mihentai:
 	go run . https://mihentai.net/manga/wear-student-underwear-and-apologize/ 1
 grabber/mindafansub:

@@ -839,7 +839,7 @@ environment variables and the [library](docs/cli.md#library), with its
 | [octopusmanga.com](https://octopusmanga.com) | English | 2026-12-30 |
 | [omegascans.org](https://omegascans.org) | English, some chapters paid | 2026-12-30 |
 | [omniscientreadersviewpointt.com](https://omniscientreadersviewpointt.com) | English, single series, use a chapter URL | 2026-12-30 |
-| [one.mgkomik.to](https://one.mgkomik.to) | MGKomik, Indonesian | 2026-12-31 |
+| [one.mgkomik.to](https://one.mgkomik.to) | Indonesian | 2026-12-31 |
 | [onemanga.info](https://onemanga.info) | OneManga, English | 2026-12-30 |
 | [onepunchmannmanga.com](https://onepunchmannmanga.com) | English, single series, use a chapter URL | 2026-12-30 |
 | [online.seinagi.org.es](https://online.seinagi.org.es) | Spanish | 2026-12-30 |
