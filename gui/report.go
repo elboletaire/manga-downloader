@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -38,7 +39,9 @@ type report struct {
 	Version string
 	// Home is replaced by "~" in the log; empty or relative means none
 	Home string
-	Log  []LogLine
+	// Library is set for the library update's log, whose errors name their own series
+	Library bool
+	Log     []LogLine
 }
 
 // reportURL is the bug form's link with r's fields, the link and the log cut so
@@ -49,12 +52,13 @@ func reportURL(r report, limit int) string {
 		return reportBare
 	}
 	fullLink := reportLink(strings.ToValidUTF8(r.Link, "\uFFFD"))
-	// half the room at most for the title and the link, so the log always has the rest
-	title := fitRunes(reportTitle(fullLink, r.Log, r.Home), func(s string) bool {
-		return len(reportQuery(s, "", version, "")) <= limit/2
+	// half the room at most for the link and the title, so the log always has the rest
+	link := fitRunes(cutRunes(fullLink, reportLinkRunes), func(s string) bool {
+		return len(reportQuery("", s, version, "")) <= limit/2
 	})
-	link := cutRunes(fullLink, reportLinkRunes)
-	link = fitRunes(link, func(s string) bool { return len(reportQuery(title, s, version, "")) <= limit/2 })
+	title := fitTitle(reportTitle(fullLink, r.Library, r.Log, r.Home), func(s string) bool {
+		return len(reportQuery(s, link, version, "")) <= limit/2
+	})
 
 	lines := reportLines(r.Log, r.Home)
 	if whole := strings.Join(lines, "\n"); len(reportQuery(title, link, version, whole)) <= limit {
@@ -132,20 +136,32 @@ func reportQuery(title, link, version, output string) string {
 	return reportBase + "?" + values.Encode()
 }
 
-// reportTitle is the form's title: the link's host and the newest error, each
-// part left out when missing. A title of the host alone would not say what failed.
-func reportTitle(link string, log []LogLine, home string) string {
-	message := ""
+// reportTitle is the form's title: the newest error's message, after the host of
+// the link when that error is about the link (a library update's line names its
+// own series). Without an error it's the prefix alone.
+func reportTitle(link string, library bool, log []LogLine, home string) string {
+	var newest *LogLine
 	for i := len(log) - 1; i >= 0; i-- {
 		if log[i].Level == LogError {
-			message = reportErrorMessage(log[i].Text, home)
+			newest = &log[i]
 			break
 		}
 	}
+	if newest == nil {
+		return reportTitlePrefix
+	}
+	message := reportErrorMessage(*newest, home)
 	if message == "" {
 		return reportTitlePrefix
 	}
-	host := reportHost(link)
+
+	host := ""
+	switch {
+	case library && link == "":
+		host = reportHost(newest.series)
+	case link != "" && reportLink(newest.series) == link:
+		host = reportHost(link)
+	}
 	if host == "" {
 		return cutRunes(reportTitlePrefix+message, reportTitleRunes)
 	}
@@ -153,26 +169,60 @@ func reportTitle(link string, log []LogLine, home string) string {
 	return cutRunes(reportTitlePrefix+host+": "+message, reportTitleRunes)
 }
 
-// reportErrorMessage is an error line's text on one line, without the lead the
-// download puts before it ("error downloading Chapter 1: "), and with the home
-// folder written as "~" as in the log
-func reportErrorMessage(text, home string) string {
-	text = homeTilde(strings.ToValidUTF8(text, "\uFFFD"), home)
-	if _, rest, ok := strings.Cut(text, ": "); ok && strings.HasPrefix(text, "error ") && rest != "" {
-		text = rest
+// reportErrorMessage is the message of an error line for the title: its reason
+// when it has one, else its whole text, with the home folder written as "~" as in
+// the log, and on one line without control or format characters
+func reportErrorMessage(l LogLine, home string) string {
+	text := l.Text
+	if l.reason != "" {
+		text = l.reason
 	}
 
-	return strings.Join(strings.Fields(text), " ")
+	return cleanTitle(homeTilde(strings.ToValidUTF8(text, "\uFFFD"), home))
+}
+
+// cleanTitle is s on one line: control characters become spaces, format characters
+// (zero-width joiners, bidi marks) go, and the runs of spaces collapse
+func cleanTitle(s string) string {
+	s = strings.Map(func(r rune) rune {
+		switch {
+		case unicode.Is(unicode.Cf, r):
+			return -1
+		case unicode.IsControl(r):
+			return ' '
+		}
+
+		return r
+	}, s)
+
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// fitTitle is fitRunes for a title, which keeps its prefix and some text after it,
+// else the bare prefix
+func fitTitle(title string, ok func(string) bool) string {
+	if title == reportTitlePrefix {
+		return title
+	}
+	hasText := func(s string) bool {
+		return strings.HasPrefix(s, reportTitlePrefix) &&
+			utf8.RuneCountInString(strings.TrimSuffix(s, "…")) > utf8.RuneCountInString(reportTitlePrefix)
+	}
+	if fitted := fitRunes(title, func(s string) bool { return hasText(s) && ok(s) }); fitted != "" {
+		return fitted
+	}
+
+	return reportTitlePrefix
 }
 
 // reportHost is the host of link without "www.", or "" when it has none
 func reportHost(link string) string {
-	u, err := url.Parse(link)
+	u, err := url.Parse(reportLink(link))
 	if err != nil {
 		return ""
 	}
 
-	return strings.TrimPrefix(u.Host, "www.")
+	return cleanTitle(strings.TrimPrefix(u.Host, "www."))
 }
 
 // reportLink is link without the user name and password a URL may carry, or ""
@@ -323,6 +373,7 @@ func (a *App) ReportProblem(link string, library bool) error {
 		Link:    link,
 		Version: a.version + " (" + hostOS + "/" + runtime.GOARCH + ")",
 		Home:    home,
+		Library: library,
 		Log:     log,
 	}, limit))
 }

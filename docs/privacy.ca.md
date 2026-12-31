@@ -112,7 +112,7 @@ una sèrie no es carrega o falla un capítol, i *Informa d'un problema* a Config
 prems cap, no passa res del que segueix.
 
 El botó obre al teu navegador el formulari d'errors del projecte a GitHub. El text que omple
-el formulari va a l'adreça de la pàgina: l'enllaç de la sèrie (cap des de la Biblioteca), la versió de l'app amb el teu
+el formulari va a l'adreça de la pàgina: un títol amb el domini de la sèrie i l'últim error (quan n'hi ha), l'enllaç de la sèrie (cap des de la Biblioteca), la versió de l'app amb el teu
 sistema operatiu i l'arquitectura del processador, i línies del registre de l'app, que poden
 anomenar les sèries que has carregat i les carpetes on s'han desat els teus fitxers. Per
 això GitHub rep aquest text quan s'obre la pàgina, abans que enviïs res, juntament amb la

@@ -41,6 +41,8 @@ type libraryRun struct {
 	leftOut int
 	// log is the update's own log, apart from the window's
 	log []LogLine
+	// seriesURL is the series whose lines the log is taking, set by SeriesStart
+	seriesURL string
 	// panicked is a panic no series owns, set only when no row failed, so the summary counts it
 	panicked *Message
 	// cacheWarned is set by the run's first cache warning, so a cache that can't be saved warns once
@@ -604,6 +606,7 @@ func (e libEvents) SeriesStart(i, n int, entry core.LibraryEntry) {
 	c.mu.Lock()
 	e.run.rows[i].state = libChecking
 	c.libSeries = e.run
+	e.run.seriesURL = entry.URL
 	c.runLogLocked(e.run, LogInfo, fmt.Sprintf("[%d/%d] %s", i+1, n, entry.URL))
 	c.mu.Unlock()
 	c.emit()

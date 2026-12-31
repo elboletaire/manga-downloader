@@ -38,10 +38,15 @@ const (
 	LogError
 )
 
-// LogLine is one entry of the log, in English as the CLI's output is
+// LogLine is one entry of the log, in English as the CLI's output is. The
+// fields after Text are kept for the bug report only, not sent to the window.
 type LogLine struct {
 	Level LogLevel
 	Text  string
+	// reason is an error's own message, without the lead Text puts before it
+	reason string
+	// series is the URL of the series the line is about, when it has one
+	series string
 }
 
 // JobState is where a chapter's download is
@@ -479,6 +484,16 @@ func (c *Controller) appendLogLocked(level LogLevel, text string) {
 	c.appendLineLocked(LogLine{Level: level, Text: text})
 }
 
+// logErrorLocked logs a failed step with its error alone as reason, and the
+// series it's about, so the bug report can name them without the lead
+func (c *Controller) logErrorLocked(text, reason string) {
+	series := c.url
+	if c.libSeries != nil {
+		series = c.libSeries.seriesURL
+	}
+	c.appendLineLocked(LogLine{Level: LogError, Text: text, reason: reason, series: series})
+}
+
 // appendLineLocked adds a line to the log of the library series being worked
 // on, else to the window's log
 func (c *Controller) appendLineLocked(line LogLine) {
@@ -618,7 +633,7 @@ func (c *Controller) logLoadErrLocked(err error) {
 		return
 	}
 	text, _ := loadMessage(err)
-	c.appendWindowLocked(LogLine{Level: LogError, Text: text})
+	c.logErrorLocked(text, err.Error())
 }
 
 // FinishLoad does the work BeginLoad started. Call it exactly once after a
@@ -1616,14 +1631,14 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 			m = msg("log.seriesFolderFailed", args)
 		}
 		s.Failures = append(s.Failures, windowFailure("", m))
-		c.appendLogLocked(LogError, m.Text)
+		c.logErrorLocked(m.Text, serr.Err.Error())
 	case err != nil && r.runinfo.Volumes && !errors.Is(err, context.Canceled):
 		// a volume run's Download fails only on its setting checks (--volumes,
 		// the volume filename template), before anything is fetched
 		s.Err = err
 		m := msg("log.volumesFailed", map[string]any{"reason": err.Error()})
 		s.Failures = append(s.Failures, windowFailure("", m))
-		c.appendLogLocked(LogError, m.Text)
+		c.logErrorLocked(m.Text, err.Error())
 	case errors.Is(err, context.Canceled):
 		// a cancelled bundle is never packed: the chapters it never started
 		// would be silently missing from it
@@ -1642,14 +1657,14 @@ func (c *Controller) run(ctx context.Context, r *runState, series *core.Series, 
 		s.Err = err
 		m := msg("log.packingBundle", map[string]any{"reason": err.Error()})
 		s.Failures = append(s.Failures, windowFailure("", m))
-		c.appendLogLocked(LogError, m.Text)
+		c.logErrorLocked(m.Text, err.Error())
 	case r.bundle != nil && r.stats.saved == 0:
 		// core still packs an empty bundle when every chapter failed (as the
 		// CLI does), so the file it leaves behind is not a result
 		s.Err = uiErr("errors.noChapterDownloaded", nil, nil)
 		m := msg("log.bundleEmpty", nil)
 		s.Failures = append(s.Failures, windowFailure("", m))
-		c.appendLogLocked(LogError, m.Text)
+		c.logErrorLocked(m.Text, "")
 	default:
 		s.Bundle = file
 		if file != "" {
@@ -1866,7 +1881,7 @@ func (e events) FetchFailed(listed grabber.Filterable, err error) {
 		j.setReasonErr(err)
 		r.jobs = append(r.jobs, j)
 	}
-	c.appendLogLocked(LogError, fmt.Sprintf("error fetching %s: %s", r.releaseLabel(listed), err))
+	c.logErrorLocked(fmt.Sprintf("error fetching %s: %s", r.releaseLabel(listed), err), err.Error())
 	c.mu.Unlock()
 	c.emit()
 }
@@ -1921,7 +1936,7 @@ func (e events) FilenameFailed(ch *grabber.Chapter, err error) {
 	if r.bundle == nil {
 		r.endRow(ch, JobFailed, reason)
 	}
-	c.appendLogLocked(LogError, fmt.Sprintf("error creating filename for %s: filename: %s", r.releaseLabel(ch), err))
+	c.logErrorLocked(fmt.Sprintf("error creating filename for %s: filename: %s", r.releaseLabel(ch), err), err.Error())
 	c.mu.Unlock()
 	c.emit()
 }
@@ -1954,7 +1969,7 @@ func (e events) Page(ch *grabber.Chapter, idx int, err error) {
 	c, r := e.c, e.r
 	c.mu.Lock()
 	if err != nil {
-		c.appendLogLocked(LogError, fmt.Sprintf("error downloading page %d of %s: %s", idx+1, r.releaseLabel(ch), err))
+		c.logErrorLocked(fmt.Sprintf("error downloading page %d of %s: %s", idx+1, r.releaseLabel(ch), err), err.Error())
 	} else if j := r.jobFor(ch); j != nil && !j.Volume && r.live(ch) {
 		// a volume's row moves with VolumeProgress instead
 		j.Done += core.DownloadWeight
@@ -1979,7 +1994,7 @@ func (e events) DownloadFailed(ch *grabber.Chapter, err error) {
 		j.setReason(reason)
 		j.clearStatus()
 	}
-	c.appendLogLocked(LogError, fmt.Sprintf("error downloading %s: %s", r.releaseLabel(ch), err))
+	c.logErrorLocked(fmt.Sprintf("error downloading %s: %s", r.releaseLabel(ch), err), err.Error())
 	c.mu.Unlock()
 	c.emit()
 }
@@ -2006,7 +2021,7 @@ func (e events) Packed(ch *grabber.Chapter, name string, err error) {
 			j.State = JobFailed
 			j.setReason(reason)
 		}
-		c.appendLogLocked(LogError, fmt.Sprintf("%s: packing: %s", r.releaseLabel(ch), err))
+		c.logErrorLocked(fmt.Sprintf("%s: packing: %s", r.releaseLabel(ch), err), err.Error())
 	} else {
 		r.stats.saved++
 		r.stats.files = append(r.stats.files, name)
@@ -2158,7 +2173,7 @@ func (e events) VolumePacked(v *core.Volume, name string, err error) {
 			j.State = JobFailed
 			j.setReasonErr(err)
 		}
-		c.appendLogLocked(LogError, fmt.Sprintf("error packing %s: %s", label, err))
+		c.logErrorLocked(fmt.Sprintf("error packing %s: %s", label, err), err.Error())
 	default:
 		r.stats.volumes++
 		r.stats.files = append(r.stats.files, name)
