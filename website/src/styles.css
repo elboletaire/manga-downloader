@@ -563,6 +563,10 @@ code {
   .doc-header .brand-mark {
     display: block;
   }
+
+  .doc-header .brand-mark img {
+    height: 32px;
+  }
 }
 
 @media (max-width: 400px) {
