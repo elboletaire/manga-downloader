@@ -654,13 +654,20 @@ func (e libEvents) SeriesProgress(i, done, total int) {
 func (e libEvents) SeriesDone(i int, r core.SeriesResult) {
 	c, run := e.c, e.run
 	c.mu.Lock()
+	cancelled := r.Err != nil && run.ctx.Err() != nil && errors.Is(r.Err, run.ctx.Err())
+	// the events log the chapters' failures, but a series that never opened, or a
+	// download that returned its error, logs nothing else; it's logged while the
+	// series is still the update's
+	if r.Err != nil && !cancelled && !run.cancelling {
+		text, _ := loadMessage(r.Err)
+		c.logErrorLocked(text, loadReason(r.Err))
+	}
 	c.libSeries = nil
 	row := run.rows[i]
 	row.saved, row.failed, row.existing, row.locked = r.Saved, r.Failed, r.Existing, r.Locked
 	if r.Title != "" {
 		row.title = r.Title
 	}
-	cancelled := r.Err != nil && run.ctx.Err() != nil && errors.Is(r.Err, run.ctx.Err())
 	row.setOutcomeLocked(r, cancelled)
 	c.mu.Unlock()
 	c.emit()

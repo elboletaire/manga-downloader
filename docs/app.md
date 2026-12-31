@@ -601,7 +601,7 @@ Pressing it does two things:
 1. It copies the whole log to the clipboard.
 2. It opens the bug report form on GitHub in your browser, with the title and three
    fields filled in. The title is the newest error's message, after the series' host when
-   that error came from the series; without an error it's empty. The fields: the series'
+   that error came from the series; without an error it's the form's own "[Bug]: ". The fields: the series'
    link (from the Library, the library update's log and no link), the app's version with
    your system, and the end of the log.
 

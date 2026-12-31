@@ -3,7 +3,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -784,5 +786,71 @@ func TestLibraryPlanPinsTheCachedSource(t *testing.T) {
 	}
 	if got := plan.entries[0]; got.Source != "#aaa111" || got.SourceScanlator != "Alpha Scans" {
 		t.Errorf("planned source %q under %q, want #aaa111 under Alpha Scans", got.Source, got.SourceScanlator)
+	}
+}
+
+// libraryErrors is the number of error lines in the update's log
+func libraryErrors(c *Controller) int {
+	n := 0
+	for _, l := range c.libraryLog() {
+		if l.Level == LogError {
+			n++
+		}
+	}
+
+	return n
+}
+
+// seriesRun starts one series of a run, as UpdateSeries does before its events
+func seriesRun(t *testing.T, ctx context.Context) (*Controller, libEvents, string) {
+	t.Helper()
+	const series = "https://example.com/manga/lib"
+	c := NewController(&grabber.Settings{}, nil)
+	c.lib.path = filepath.Join(t.TempDir(), "series.yaml")
+	run := &libraryRun{running: true, ctx: ctx, rows: []*libraryRowState{{id: 1, url: series, lang: "en"}}}
+	c.mu.Lock()
+	c.libRun = run
+	c.mu.Unlock()
+	ev := libEvents{c: c, run: run}
+	ev.SeriesStart(0, 1, core.LibraryEntry{URL: series})
+
+	return c, ev, series
+}
+
+func TestLibrarySeriesThatFailsToOpenIsLogged(t *testing.T) {
+	c, ev, series := seriesRun(t, context.Background())
+	ev.SeriesDone(0, core.SeriesResult{URL: series, Err: errors.New("no chapters listed")})
+
+	if n := libraryErrors(c); n != 1 {
+		t.Fatalf("error lines = %d, want the failed series' one", n)
+	}
+	if got := reportTitle("", true, c.libraryLog(), ""); got != "[Bug]: example.com: no chapters listed" {
+		t.Errorf("title = %q, want the series named", got)
+	}
+	if got := c.Log(); len(got) != 0 {
+		t.Errorf("window log = %v, want the update's line only", got)
+	}
+}
+
+func TestLibrarySeriesFailureIsLoggedOnce(t *testing.T) {
+	c, ev, series := seriesRun(t, context.Background())
+	c.mu.Lock()
+	c.logErrorLocked("error downloading Chapter 1: no pages found", "no pages found")
+	c.mu.Unlock()
+	ev.SeriesDone(0, core.SeriesResult{URL: series, Failed: 1})
+
+	if n := libraryErrors(c); n != 1 {
+		t.Errorf("error lines = %d, want the chapter's line alone", n)
+	}
+}
+
+func TestLibraryCancelledSeriesLogsNothing(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	c, ev, series := seriesRun(t, ctx)
+	ev.SeriesDone(0, core.SeriesResult{URL: series, Err: context.Canceled})
+
+	if n := libraryErrors(c); n != 0 {
+		t.Errorf("error lines = %d, want none for a cancelled series", n)
 	}
 }

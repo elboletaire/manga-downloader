@@ -633,7 +633,7 @@ func (c *Controller) logLoadErrLocked(err error) {
 		return
 	}
 	text, _ := loadMessage(err)
-	c.logErrorLocked(text, err.Error())
+	c.logErrorLocked(text, loadReason(err))
 }
 
 // FinishLoad does the work BeginLoad started. Call it exactly once after a

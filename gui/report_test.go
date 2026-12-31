@@ -12,6 +12,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/elboletaire/manga-downloader/browser"
 	"github.com/elboletaire/manga-downloader/grabber"
 )
 
@@ -550,5 +551,26 @@ func TestLogErrorRecordsTheSeriesOfTheUpdate(t *testing.T) {
 	}
 	if got := c.Log(); len(got) != 0 {
 		t.Errorf("window log = %v, want the update's line only", got)
+	}
+}
+
+func TestReportTitleOfAFailedLoadNamesTheWindowsText(t *testing.T) {
+	const desktopOnly = "https://example.org/manga/desktop-only"
+	c, _, _ := newTestController(t, false, nil, chapters(1, 1)...)
+	identify := c.identify
+	c.identify = func(url string, s *grabber.Settings) (grabber.Site, []error) {
+		if url == desktopOnly {
+			return nil, []error{fmt.Errorf("site check: %w", browser.ErrMobileNoBrowser)}
+		}
+		return identify(url, s)
+	}
+
+	loadErr := c.Load(desktopOnly)
+	if loadErr == nil {
+		t.Fatal("Load of the desktop-only site succeeded")
+	}
+	text, _ := loadMessage(loadErr)
+	if got, want := reportTitleOf(t, c), "[Bug]: example.org: "+cleanTitle(text); got != want {
+		t.Errorf("title = %q, want %q: the text the window shows", got, want)
 	}
 }

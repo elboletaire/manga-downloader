@@ -1047,6 +1047,18 @@ func loadMessage(err error) (string, *Message) {
 	return err.Error(), nil
 }
 
+// loadReason is the bug report's reason for a failed load: the window's text when
+// that text stands alone (a uiError, a site that needs a desktop browser), else the error
+func loadReason(err error) string {
+	var ue *uiError
+	if errors.As(err, &ue) || errors.Is(err, browser.ErrMobileNoBrowser) {
+		text, _ := loadMessage(err)
+		return text
+	}
+
+	return err.Error()
+}
+
 // updateDTO converts an available update, nil when there's none
 func updateDTO(u *Update, installed bool) *UpdateDTO {
 	if u == nil {
