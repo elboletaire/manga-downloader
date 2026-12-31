@@ -28,6 +28,30 @@ import (
 // This list is used by both Test() (to identify sites on series pages) and
 // resolveSeriesURL() (to test chapter URLs and find working series pages).
 var plainHTMLSelectors = []SiteSelector{
+	// leer.lectovela.com (Spanish, themesia with lm4- classes): extras have no
+	// number. The reader keeps its images in <noscript>, so its series box guards
+	// the series link instead.
+	{
+		Title:          "h1.entry-title",
+		Rows:           ".eplister li a.lm4-chapter-link[href]",
+		Chapter:        ".lm4-chapter-subtitle",
+		ChapterTitle:   ".lm4-chapter-name",
+		Image:          "#readerarea img",
+		SeriesLink:     "a.lm-reader-topbar-btn.is-primary",
+		RewriteGuard:   ".lm-reader-page-series",
+		KeepUnnumbered: true,
+	},
+	// juinjutsureader.ovh (Italian, FoOlSlide with its own markup)
+	{
+		Title:        "#container_comic_content > .title_high:nth-of-type(1)",
+		Rows:         ".list_chapter .element",
+		Link:         ".title_chapter a",
+		Chapter:      ".title_chapter a",
+		ChapterTitle: ".title_chapter a",
+		Image:        "img.open_image",
+		NumberRe:     `/read/[^/]+/[^/]+/\d+/(\d+)(?:/(\d+))?/?$`,
+		SeriesLink:   `p.inline_element a[href*="/series/"]`,
+	},
 	// montetaiscanlator.xyz (Portuguese): chapter rows are mtv-chapter links, and
 	// the list runs over two pages (mt_chapter_page).
 	{
@@ -392,6 +416,16 @@ var plainHTMLSelectors = []SiteSelector{
 		// a bare text-gold colour class on another theme from flagging a row
 		Locked: "span.text-gold svg",
 	},
+	// lagoonscans.com's rebuilt series page (Dec 2026): no .chapternum, its
+	// chapters are the li rows of ul#cl, each named by span.n ("Chapter 74")
+	{
+		Title:        "h1",
+		Rows:         "ul#cl li:has(span.n):has(a[href])",
+		Chapter:      "span.n",
+		ChapterTitle: "span.n",
+		Link:         "a",
+		Image:        "#readerarea img",
+	},
 	// furyosociety.com: French scanlation site on the FoOlSlide engine.
 	// Each chapter is listed twice (a desktop <div> and a mobile <a>);
 	// only the mobile <a> is itself the reader link, so scoping Rows to
@@ -692,14 +726,19 @@ var plainHTMLSelectors = []SiteSelector{
 		FollowSeriesLink: true,
 	},
 	// mangacatalog network (readonepiece, readsnk, ...): grid rows of
-	// a.font-bold links, and reader pages as img.js-page
+	// a.font-bold links, and reader pages as img.js-page. The reader has no link
+	// back, so a chapter's series is its slug without the "-chapter-N" suffix.
 	{
-		Title: "h1.my-3",
-		Rows:  `div.grid-cols-4 a.font-bold.mb-1[href*="/chapter/"]`,
-		Image: "img.js-page",
+		Title:        "h1.my-3",
+		Rows:         `div.grid-cols-4 a.font-bold.mb-1[href*="/chapter/"]`,
+		Image:        "img.js-page",
+		ChapterPath:  `^/chapter/(.+)-chapter-[^/]+/?$`,
+		SeriesPath:   "/manga/$1/",
+		RewriteGuard: "img.js-page",
 	},
 	// the network's table theme (readopm, readberserk): the number is in the
-	// row's first cell
+	// row's first cell, and the reader has no link back, so ChapterPath
+	// rewrites it to the series as in the grid theme above
 	{
 		Title:        "h2 > span",
 		Rows:         `table.table-borderless tbody tr:has(a[href*="/chapter/"])`,
@@ -707,6 +746,9 @@ var plainHTMLSelectors = []SiteSelector{
 		ChapterTitle: "td:first-child",
 		Link:         "a",
 		Image:        `img[alt*=" Page "]`,
+		ChapterPath:  `^/chapter/(.+)-chapter-[^/]+/?$`,
+		SeriesPath:   "/manga/$1/",
+		RewriteGuard: `img[src*="/file/mangap/"], img[data-src*="/file/mangap/"]`,
 	},
 	// yiimadara and yiimanga themes (manga18fx, mangadna, manhwa18tx, ...): rows
 	// are a.chapter-name (manhwa18tx: li.item links) with a date after the number
@@ -758,6 +800,14 @@ var plainHTMLSelectors = []SiteSelector{
 		Locked:            `[href^="/auth/login"]`,
 		Paginated:         true,
 		ChaptersPath:      "/chapters",
+	},
+	// arventoons.com (English): its rows are relative /series/{slug}/chapter-N
+	// links, which keeps the entry from matching another site's chapter list
+	{
+		Title:      "h1",
+		Rows:       `ol li a[href^="/series/"][href*="/chapter-"]`,
+		Image:      `img[src*="/media/chapters/"]`,
+		SeriesLink: `a[href^="/series/"]:not([href*="/chapter-"])`,
 	},
 }
 
@@ -833,9 +883,9 @@ type SiteSelector struct {
 	// slug, and SeriesPath's $1 is replaced by it (e.g. /read/{slug}/{n} to /series/{slug}).
 	ChapterPath string
 	SeriesPath  string
-	// RewriteGuard is a CSS selector that must match the page for its ChapterPath
-	// rewrite to apply, as Image guards SeriesLink. It isn't Image itself: that
-	// also selects the page images, so a paid chapter's logo would be packed.
+	// RewriteGuard is a selector the page must match for its ChapterPath rewrite and,
+	// when set, for its SeriesLink in place of Image (readers without static images).
+	// It isn't Image itself, which would pack a paid chapter's logo.
 	RewriteGuard string
 	// Locked is a CSS selector matched by each row, or searched inside it: a
 	// match means the listing marks the chapter as paid (Chapter.Locked)
@@ -1292,16 +1342,18 @@ func seriesURLCandidates(doc *goquery.Document, pageURL, servedURL string, selec
 		}
 	}
 
-	// SeriesLink selectors: when a selector has an Image field, only apply
-	// its SeriesLink if that Image selector also matches the page, confirming
-	// the page belongs to that site. Without this guard, a site's SeriesLink
-	// can fire on another site's page (e.g. tcb's a[href*="/mangas/"]
-	// matching mangapill's navigation links and exhausting the fetch cap).
+	// A SeriesLink applies only when its entry's RewriteGuard, or else its Image, matches
+	// the page: tcb's a[href*="/mangas/"] would fire on mangapill's navigation links
+	// and use up the fetches.
 	for _, selector := range selectors {
 		if selector.SeriesLink == "" {
 			continue
 		}
-		if selector.Image != "" && doc.Find(selector.Image).Length() == 0 {
+		guard := selector.Image
+		if selector.RewriteGuard != "" {
+			guard = selector.RewriteGuard
+		}
+		if guard != "" && doc.Find(guard).Length() == 0 {
 			continue
 		}
 		doc.Find(selector.SeriesLink).Each(func(i int, s *goquery.Selection) {

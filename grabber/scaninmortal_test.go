@@ -63,7 +63,7 @@ func TestScaninmortalToggleDeclined(t *testing.T) {
 }
 
 // TestScaninmortalPremiumRowLocked locks the paid row of scan-inmortal.com and
-// leaves the free ones open, and reads the class on that host only
+// leaves the free ones open. The coin plugin's markup locks it on any host.
 func TestScaninmortalPremiumRowLocked(t *testing.T) {
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(scaninmortalAjaxRowsHTML))
 	if err != nil {
@@ -80,7 +80,27 @@ func TestScaninmortalPremiumRowLocked(t *testing.T) {
 
 	tcb.URL = "https://example.com/mg/en-kunlun-vive-un-dragon/"
 	chapters, _ = tcb.FetchChapters()
-	if LockedOf(chapters[0]) {
-		t.Error("premium-block locked a chapter on another host")
+	if !LockedOf(chapters[0]) || LockedOf(chapters[1]) {
+		t.Error("the premium row was not locked by its markup on another host")
+	}
+}
+
+// TestTcbPremiumRowByMarkup checks the coin plugin's rows: a premium-block row
+// with a "#" link is locked, and one with a real link (free now) is not.
+func TestTcbPremiumRowByMarkup(t *testing.T) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(`<ul>
+<li class="wp-manga-chapter premium coin-50 data-chapter-8980 premium-block"><a href="#">Chapter 10.2 <i class="fas fa-lock"></i></a></li>
+<li class="wp-manga-chapter premium coin-50 data-chapter-8979 premium-block"><a href="https://example.com/manga/x/chapter-10-1/">Chapter 10.1</a></li>
+<li class="wp-manga-chapter free-chap"><a href="https://example.com/manga/x/chapter-9-2/">Chapter 9.2</a></li></ul>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tcb := Tcb{Grabber: &Grabber{URL: "https://example.com/manga/x/"}, series: "https://example.com/manga/x/", chaps: doc.Find("li.wp-manga-chapter")}
+	chapters, errs := tcb.FetchChapters()
+	if len(errs) != 0 || len(chapters) != 3 {
+		t.Fatalf("FetchChapters() = %d chapters, errs %v", len(chapters), errs)
+	}
+	if !LockedOf(chapters[0]) || LockedOf(chapters[1]) || LockedOf(chapters[2]) {
+		t.Errorf("locked = [%v %v %v], want [true false false]", LockedOf(chapters[0]), LockedOf(chapters[1]), LockedOf(chapters[2]))
 	}
 }

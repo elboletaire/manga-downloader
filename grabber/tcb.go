@@ -367,8 +367,9 @@ func (t Tcb) FetchChapters() (chapters Filterables, errs []error) {
 		if strings.Contains(t.URL, "://webtoonia.fun/") {
 			title, locked = strings.CutSuffix(title, tcbLockedSuffix)
 		}
-		// scan-inmortal.com marks its paid rows premium-block (free ones carry free-chap)
-		if strings.Contains(t.URL, "scan-inmortal.com/") && s.HasClass("premium-block") {
+		// the WP-Manga coin plugin marks a paid row premium-block with a "#" link
+		// (a free chapter that is open now keeps its real link)
+		if s.HasClass("premium-block") && link.AttrOr("href", "") == "#" {
 			locked = true
 		}
 		href := tcbUndoubledHref(link.AttrOr("href", ""), t.series)
@@ -606,13 +607,13 @@ func tcbHasProse(doc *goquery.Document) bool {
 
 // tcbPageSelector matches a reader's page elements: its images, the canvases some
 // themes paint pages on (URL in data-page-url), and the asura theme's stream (cocomic.co), which has no .reading-content.
-const tcbPageSelector = "div.reading-content img, div.reading-content canvas[data-page-url], div.asura-stream-images img"
+const tcbPageSelector = "div.reading-content img, div.reading-content canvas[data-page-url], div.asura-stream-images img, main#reader div.pages img"
 
 // tcbImageURL returns a reader image's URL from the first lazy-load attribute
 // that holds one. src comes last, since lazy-loading plugins leave a data:
 // placeholder there (arthurscan's lzl plugin keeps the real URL in data-lzl-src).
 func tcbImageURL(s *goquery.Selection) string {
-	for _, attr := range []string{"data-src", "data-lazy-src", "data-lzl-src", "src", "data-page-url"} {
+	for _, attr := range []string{"data-mst-reader-src", "data-src", "data-lazy-src", "data-lzl-src", "src", "data-page-url"} {
 		if u := strings.TrimSpace(s.AttrOr(attr, "")); u != "" && !strings.HasPrefix(u, "data:") {
 			return u
 		}

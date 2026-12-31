@@ -2059,3 +2059,43 @@ func TestCanonicalOrigin(t *testing.T) {
 		}
 	}
 }
+
+// TestFetchChaptersLeerNumbers covers leer.lectovela.com, whose rows name the
+// number in their subtitle, not their title: an extra with no number stays unnumbered.
+func TestFetchChaptersLeerNumbers(t *testing.T) {
+	var site SiteSelector
+	for _, s := range plainHTMLSelectors {
+		if strings.Contains(s.Rows, "lm4-chapter-link") {
+			site = s
+			break
+		}
+	}
+	if site.Rows == "" {
+		t.Fatal("no leer.lectovela.com selector in plainHTMLSelectors")
+	}
+	html := `<html><body><h1 class="entry-title">Condicion Matrimonial</h1><div class="eplister"><ul>
+		<li><a href="https://leer.lectovela.com/condicion-matrimoni4l-capitulo-95/" class="lm4-chapter-link">
+			<div class="lm4-chapter-name">Fin de la historia principal</div><div class="lm4-chapter-subtitle">Capítulo 95</div></a></li>
+		<li><a href="https://leer.lectovela.com/condicion-matrimoni4l-extra/" class="lm4-chapter-link">
+			<div class="lm4-chapter-name">Extra</div></a></li>
+	</ul></div></body></html>`
+
+	m := PlainHTML{doc: docFromHTML(t, html), site: site}
+	m.rows = m.doc.Find(m.site.Rows)
+	chapters, errs := m.FetchChapters()
+	if len(errs) != 0 {
+		t.Fatalf("unexpected errors: %v", errs)
+	}
+	if len(chapters) != 2 {
+		t.Fatalf("got %d chapters, want 2", len(chapters))
+	}
+	if n := chapters[0].GetNumber(); n != 95 {
+		t.Errorf("numbered chapter = %v, want 95", n)
+	}
+	if got := chapters[0].GetTitle(); got != "Fin de la historia principal" {
+		t.Errorf("numbered chapter title = %q", got)
+	}
+	if got := chapters[1].(*PlainHTMLChapter).Label.Style; got != LabelUnnumbered {
+		t.Errorf("extra label style = %v, want LabelUnnumbered", got)
+	}
+}

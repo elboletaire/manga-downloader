@@ -648,12 +648,13 @@ func TestTcbFetchChaptersStrayMixed(t *testing.T) {
 func TestTcbImageURL(t *testing.T) {
 	const placeholder = "data:image/png;base64,iVBORw0KGgo="
 	tests := map[string]struct{ img, want string }{
-		"plain src":          {`<img src="https://x.com/1.jpg">`, "https://x.com/1.jpg"},
-		"data-src first":     {`<img src="` + placeholder + `" data-src="https://x.com/2.jpg">`, "https://x.com/2.jpg"},
-		"data-lzl-src":       {`<img src="` + placeholder + `" data-lzl-src="https://x.com/3.jpg">`, "https://x.com/3.jpg"},
-		"data-lazy-src":      {`<img src="` + placeholder + `" data-lazy-src="https://x.com/4.jpg">`, "https://x.com/4.jpg"},
-		"only a placeholder": {`<img src="` + placeholder + `">`, ""},
-		"canvas page":        {`<canvas class="protected-chapter-canvas" data-page-url="https://x.com/5.webp">`, "https://x.com/5.webp"},
+		"plain src":           {`<img src="https://x.com/1.jpg">`, "https://x.com/1.jpg"},
+		"data-src first":      {`<img src="` + placeholder + `" data-src="https://x.com/2.jpg">`, "https://x.com/2.jpg"},
+		"data-lzl-src":        {`<img src="` + placeholder + `" data-lzl-src="https://x.com/3.jpg">`, "https://x.com/3.jpg"},
+		"data-lazy-src":       {`<img src="` + placeholder + `" data-lazy-src="https://x.com/4.jpg">`, "https://x.com/4.jpg"},
+		"only a placeholder":  {`<img src="` + placeholder + `">`, ""},
+		"canvas page":         {`<canvas class="protected-chapter-canvas" data-page-url="https://x.com/5.webp">`, "https://x.com/5.webp"},
+		"data-mst-reader-src": {`<img src="https://x.com/placeholder.jpg" data-mst-reader-src="https://x.com/6.webp">`, "https://x.com/6.webp"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -832,5 +833,28 @@ func TestTcbReaderPageImagesAsuraStream(t *testing.T) {
 		if p.URL != want[i] {
 			t.Errorf("page %d = %q, want %q", i, p.URL, want[i])
 		}
+	}
+}
+
+// mangablaze keeps its reader's pages in main#reader, outside .reading-content,
+// and a main without that id is not a reader.
+func TestTcbPageSelectorMainReader(t *testing.T) {
+	tests := map[string]struct {
+		html string
+		want int
+	}{
+		"mangablaze reader": {`<main id="reader"><div class="pages"><img src="https://x.com/001.webp"></div></main>`, 1},
+		"other main":        {`<main><div class="pages"><img src="https://x.com/001.webp"></div></main>`, 0},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			doc, err := goquery.NewDocumentFromReader(strings.NewReader(tt.html))
+			if err != nil {
+				t.Fatalf("failed to parse fixture: %s", err)
+			}
+			if got := doc.Find(tcbPageSelector).Length(); got != tt.want {
+				t.Errorf("tcbPageSelector matched %d images, want %d", got, tt.want)
+			}
+		})
 	}
 }
