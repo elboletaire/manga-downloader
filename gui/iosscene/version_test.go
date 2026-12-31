@@ -8,10 +8,9 @@ import (
 	"testing"
 )
 
-// scene_ios.m subclasses Wails 3.2.0's scene and app delegates, build/ios/main.m names
-// the app delegate, and webview_ios.m wraps its viewDidLayoutSubviews and
-// viewSafeAreaInsetsDidChange. This test fails on a Wails upgrade until all of them are
-// checked against it.
+// scene_ios.m subclasses Wails 3.2.0's scene and app delegates (build/ios/main.m names ours)
+// and webview_ios.m wraps two WailsViewController methods. This test fails on a Wails
+// upgrade until they are re-checked.
 func TestWailsVersionCheckedForSceneDelegate(t *testing.T) {
 	mod, err := os.ReadFile("../go.mod")
 	if err != nil {
