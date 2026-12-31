@@ -86,6 +86,8 @@ public class MainActivity extends AppCompatActivity {
     // network/screen broadcasts don't wake the app.
     private boolean systemReceiversRegistered = false;
     private WebViewAssetLoader assetLoader;
+    // Runtime core to run on page load when DOCUMENT_START_SCRIPT is not supported
+    private String fallbackRuntimeScript;
 
     // The script that sets the window insets on the page, and its registration for new documents
     // Set by the first page load, which lets the splash screen go
@@ -290,6 +292,18 @@ public class MainActivity extends AppCompatActivity {
         webView.setBackgroundColor(getColor(R.color.wails_background));
         bridge.setWebView(webView);
 
+        // Inject the runtime core (window._wails.environment etc.) before page
+        // scripts run, as the desktop backends do.
+        String runtimeScript = bridge.getRuntimeScript();
+        if (runtimeScript != null) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                WebViewCompat.addDocumentStartJavaScript(webView, runtimeScript,
+                        java.util.Collections.singleton("*"));
+            } else {
+                fallbackRuntimeScript = runtimeScript;
+            }
+        }
+
         // Configure WebView settings
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -420,6 +434,9 @@ public class MainActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 if (DEBUG) Log.d(TAG, "Page loaded: " + url);
+                if (fallbackRuntimeScript != null) {
+                    view.evaluateJavascript(fallbackRuntimeScript, null);
+                }
                 bridge.onPageFinished(url);
                 pageLoaded = true;
                 if (pendingShare != null) {
