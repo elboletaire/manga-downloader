@@ -19,34 +19,18 @@ static void MDHandleOpenURL(NSURL *url) {
     }
 }
 
-// Wails 3.1.0 creates its window in didFinishLaunching, with no scene, and the iOS 27 SDK
-// kills such apps (wailsapp/wails#6377). This delegate adopts that window into the scene and
-// forwards the scene lifecycle to the app delegate, so Wails' app events still fire.
-@interface MangaDownloaderSceneDelegate : UIResponder <UIWindowSceneDelegate>
-@property (strong, nonatomic) UIWindow *window;
+// Wails 3.2 owns the scene lifecycle (WailsSceneDelegate creates the window, starts Go and emits
+// the app events), but it takes no links. This subclass adds them and leaves the rest to Wails.
+@interface WailsSceneDelegate : UIResponder <UIWindowSceneDelegate>
+@end
+
+@interface MangaDownloaderSceneDelegate : WailsSceneDelegate
 @end
 
 @implementation MangaDownloaderSceneDelegate
 
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions {
-    if (![scene isKindOfClass:[UIWindowScene class]]) {
-        return;
-    }
-    UIWindowScene *windowScene = (UIWindowScene *)scene;
-    id appDelegate = [UIApplication sharedApplication].delegate;
-    UIWindow *window = [appDelegate respondsToSelector:@selector(window)] ? [appDelegate window] : nil;
-    if (window == nil) {
-        window = [[UIWindow alloc] initWithWindowScene:windowScene];
-        window.backgroundColor = [UIColor systemBackgroundColor];
-        window.rootViewController = [[UIViewController alloc] init];
-        if ([appDelegate respondsToSelector:@selector(setWindow:)]) {
-            [appDelegate setWindow:window];
-        }
-    }
-    window.windowScene = windowScene;
-    window.frame = windowScene.coordinateSpace.bounds;
-    self.window = window;
-    [window makeKeyAndVisible];
+    [super scene:scene willConnectToSession:session options:connectionOptions];
     for (UIOpenURLContext *context in connectionOptions.URLContexts) {
         MDHandleOpenURL(context.URL);
     }
@@ -59,36 +43,22 @@ static void MDHandleOpenURL(NSURL *url) {
     }
 }
 
-- (void)sceneDidBecomeActive:(UIScene *)scene {
-    id app = [UIApplication sharedApplication];
-    id delegate = [app delegate];
-    if ([delegate respondsToSelector:@selector(applicationDidBecomeActive:)]) {
-        [delegate applicationDidBecomeActive:app];
-    }
-}
+@end
 
-- (void)sceneWillResignActive:(UIScene *)scene {
-    id app = [UIApplication sharedApplication];
-    id delegate = [app delegate];
-    if ([delegate respondsToSelector:@selector(applicationWillResignActive:)]) {
-        [delegate applicationWillResignActive:app];
-    }
-}
+// Wails' app delegate names WailsSceneDelegate for every new scene, whatever Info.plist says,
+// so this one (named in build/ios/main.m) names ours.
+@interface WailsAppDelegate : UIResponder <UIApplicationDelegate>
+@end
 
-- (void)sceneWillEnterForeground:(UIScene *)scene {
-    id app = [UIApplication sharedApplication];
-    id delegate = [app delegate];
-    if ([delegate respondsToSelector:@selector(applicationWillEnterForeground:)]) {
-        [delegate applicationWillEnterForeground:app];
-    }
-}
+@interface MangaDownloaderAppDelegate : WailsAppDelegate
+@end
 
-- (void)sceneDidEnterBackground:(UIScene *)scene {
-    id app = [UIApplication sharedApplication];
-    id delegate = [app delegate];
-    if ([delegate respondsToSelector:@selector(applicationDidEnterBackground:)]) {
-        [delegate applicationDidEnterBackground:app];
-    }
+@implementation MangaDownloaderAppDelegate
+
+- (UISceneConfiguration *)application:(UIApplication *)application configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession options:(UISceneConnectionOptions *)options {
+    UISceneConfiguration *config = [[UISceneConfiguration alloc] initWithName:@"Default Configuration" sessionRole:connectingSceneSession.role];
+    config.delegateClass = [MangaDownloaderSceneDelegate class];
+    return config;
 }
 
 @end

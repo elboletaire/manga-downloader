@@ -90,8 +90,8 @@ func main() {
 	})
 
 	err := wapp.Run()
-	// Closing the window on Windows posts a quit message and skips OnShutdown,
-	// so shut down here too; shutdown is idempotent
+	// Run can return without OnShutdown having run, as when a Linux session ends
+	// (wailsapp/wails#6774), so shut down here too; shutdown is idempotent
 	app.shutdown()
 	browser.Close()
 	if err != nil {

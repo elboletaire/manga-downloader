@@ -4,9 +4,8 @@
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
 
-// Wails 3.1.0 insets its web view by the safe area, which leaves bands of the window's colour
-// around the page. The page pads itself with the safe area (styles.css), so the web view takes
-// the whole screen and the page's own surfaces reach the edges.
+// Wails 3.2 gives its web view the whole screen: the page pads itself with the safe area
+// (styles.css), so the page's own surfaces reach the edges. We only add the insets and colours.
 @interface WailsViewController : UIViewController
 @property (nonatomic, strong) WKWebView *webView;
 @end
@@ -19,33 +18,29 @@
 // the document-start script that holds the insets, and its source
 static char mdInsetsScriptKey;
 
-// Replaces Wails 3.1.0's viewDidLayoutSubviews, which also lays out the native tab bar the app
-// doesn't use, and wraps its viewSafeAreaInsetsDidChange. A category can't override a method
-// its class defines, so +load swaps them in; version_test.go pins the Wails version checked.
-@implementation WailsViewController (MangaDownloaderFullScreen)
-
-+ (void)load {
-    // Only this class's own method tables are written: were Wails to drop an override, swapping
-    // the inherited method would change UIViewController's, for every view controller.
-    Method layout = class_getInstanceMethod(self, @selector(md_viewDidLayoutSubviews));
-    class_replaceMethod(self, @selector(viewDidLayoutSubviews), method_getImplementation(layout),
-                        method_getTypeEncoding(layout));
-    SEL insets = @selector(viewSafeAreaInsetsDidChange);
-    SEL wrapper = @selector(md_viewSafeAreaInsetsDidChange);
-    Method original = class_getInstanceMethod(self, insets);
-    Method wrapped = class_getInstanceMethod(self, wrapper);
-    // the wrapper calls the original under its own name: Wails' (it emits common:safeArea), or
-    // UIViewController's when the class has none
-    if (class_addMethod(self, insets, method_getImplementation(wrapped), method_getTypeEncoding(wrapped))) {
-        class_replaceMethod(self, wrapper, method_getImplementation(original), method_getTypeEncoding(original));
+// Puts wrapper in front of cls's own method: afterwards the wrapper's selector calls the original,
+// Wails' or UIViewController's when the class has none. Only cls's method table is written.
+static void mdWrap(Class cls, SEL sel, SEL wrapper) {
+    Method original = class_getInstanceMethod(cls, sel);
+    Method wrapped = class_getInstanceMethod(cls, wrapper);
+    if (class_addMethod(cls, sel, method_getImplementation(wrapped), method_getTypeEncoding(wrapped))) {
+        class_replaceMethod(cls, wrapper, method_getImplementation(original), method_getTypeEncoding(original));
     } else {
         method_exchangeImplementations(original, wrapped);
     }
 }
 
+// A category can't override a method its class defines, so +load wraps them instead;
+// version_test.go pins the Wails version checked.
+@implementation WailsViewController (MangaDownloaderFullScreen)
+
++ (void)load {
+    mdWrap(self, @selector(viewDidLayoutSubviews), @selector(md_viewDidLayoutSubviews));
+    mdWrap(self, @selector(viewSafeAreaInsetsDidChange), @selector(md_viewSafeAreaInsetsDidChange));
+}
+
 - (void)md_viewDidLayoutSubviews {
-    [super viewDidLayoutSubviews];
-    self.webView.frame = self.view.bounds;
+    [self md_viewDidLayoutSubviews]; // the original, after +load
     [self md_applyInsets];
     // Wails colours these once, at startup. The launch screen's colour follows the appearance,
     // so what shows behind the page (the edge under the status bar) is never the other scheme's.

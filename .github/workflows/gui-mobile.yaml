@@ -101,8 +101,5 @@ jobs:
         node-version: 22
         cache: pnpm
         cache-dependency-path: gui/frontend/pnpm-lock.yaml
-    # build/gui/ios runs `wails3 ios xcode:gen`, so the CLI comes first
-    - name: Install the Wails CLI
-      run: make install/wails3
     - name: Build the iOS app
       run: make build/gui/ios

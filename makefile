@@ -81,7 +81,7 @@ endif
 # helper: `make install/wails3` installs WAILS_VERSION into GOBIN, and WAILS can
 # point at another binary
 WAILS ?= wails3
-WAILS_VERSION = v3.1.0
+WAILS_VERSION = v3.2.0
 # the arch of the windows and linux targets (the release builds amd64 and arm64)
 GOARCH ?= $(shell go env GOARCH)
 # X.Y.Z for the Windows version resource, the installer and the bundle's
@@ -254,12 +254,11 @@ check/gui/ios:
 		echo "IOS_SHARE_PROFILE: no such file: $(IOS_SHARE_PROFILE_PATH)" >&2; exit 1; fi
 
 # gui/build/bin/ios/Manga Downloader.app (macOS only). go build and clang, not
-# wails3 build: its overlay would declare WailsIOSMain again. xcode:gen gives main.m.
+# wails3 build: its overlay would declare WailsIOSMain again. build/ios/main.m is the UIKit entry point.
 build/gui/ios: check/gui/ios build/gui/frontend
 	cd gui && tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
 	app="build/bin/ios/Manga Downloader.app" && rm -rf "$$app" build/bin/ios/manga-downloader.ipa && mkdir -p "$$app" && \
 	sdk=$$(xcrun --sdk $(IOS_SDK) --show-sdk-path) && \
-	$(WAILS) ios xcode:gen -outdir "$$tmp/xcode" -config build/config.yml -icon build/ios/appicon.png >/dev/null && \
 	GOOS=ios GOARCH=arm64 CGO_ENABLED=1 \
 	CGO_CFLAGS="-isysroot $$sdk -target $(IOS_TARGET) $(IOS_VERSION_FLAG)" \
 	CGO_LDFLAGS="-isysroot $$sdk -target $(IOS_TARGET)" \
@@ -270,7 +269,7 @@ build/gui/ios: check/gui/ios build/gui/frontend
 	-framework CoreFoundation -framework UniformTypeIdentifiers -framework LocalAuthentication \
 	-framework UserNotifications -framework AVFoundation -framework CoreLocation \
 	-framework CoreMotion -framework SystemConfiguration -lresolv \
-	-o "$$app/manga-downloader-gui" "$$tmp/xcode/main/main.m" -Wl,-force_load,"$$tmp/manga-downloader-gui.a" && \
+	-o "$$app/manga-downloader-gui" build/ios/main.m -Wl,-force_load,"$$tmp/manga-downloader-gui.a" && \
 	appex="$$app/PlugIns/MangaDownloaderShare.appex" && mkdir -p "$$appex" && \
 	xcrun -sdk $(IOS_SDK) clang -target $(IOS_TARGET) -isysroot "$$sdk" -fobjc-arc -fapplication-extension \
 	-e _NSExtensionMain -framework Foundation -framework UIKit -framework UniformTypeIdentifiers \
