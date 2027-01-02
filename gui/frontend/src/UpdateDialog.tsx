@@ -1,10 +1,9 @@
-// The prompt behind the status bar's "!" and the report button's offer. On desktop it
-// installs a one-click update, or links the release page; on a phone it says how that
-// install updates, since the app can't install there. It's a native modal with the
-// browser alert's look. The backend logs a failure too, and it is shown here so the
-// user doesn't have to open the log.
+// The prompt behind the status bar's "!" and the report button's offer: a native modal at the app's root, so it sits
+// over Settings and inherits nothing from the opener. On desktop it installs a one-click update or links the release
+// page; on a phone it says how that install updates. The backend logs a failure too, and it is shown here.
 
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { T } from './i18n';
 import { errorMessage } from './format';
 import { useI18n } from './i18n/react';
@@ -78,7 +77,16 @@ function keepTabInside(e: KeyboardEvent<HTMLElement>) {
   }
 }
 
+/** The prompt, portalled into the app's root (see UpdatePrompt) */
 export function UpdateDialog(props: Props) {
+  // Static renders have no document to portal into; they get the markup in place.
+  const [host] = useState(() => (typeof document === 'undefined' ? null : (document.querySelector('.app') ?? document.body)));
+  if (host === null) return <UpdatePrompt {...props} />;
+  return createPortal(<UpdatePrompt {...props} />, host);
+}
+
+/** The prompt's markup, rendered in place; UpdateDialog portals it */
+export function UpdatePrompt(props: Props) {
   const { latest, current, onReleaseNotes, onClose } = props;
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
@@ -192,8 +200,7 @@ export function UpdateDialog(props: Props) {
         if (e.key === 'Tab') keepTabInside(e);
       }}
     >
-      {/* the card takes the focus while an update runs, so its buttons being disabled doesn't drop it */}
-      <section className="browser-alert update-dialog" ref={section} tabIndex={busy ? -1 : undefined} style={{ outline: 'none' }}>
+      <section className="browser-alert update-dialog" ref={section} tabIndex={busy ? -1 : undefined}>
         <h2 id="update-dialog-title">
           <AlertIcon size={18} /> {t('update.title')}
         </h2>

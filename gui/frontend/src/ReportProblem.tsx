@@ -1,6 +1,5 @@
-// The bug report's button. A press copies the log to the clipboard, then opens the bug form prefilled with the
-// link and the log's end; a site no grabber recognises gets the site request form, with nothing copied. When a
-// newer release is known, the press opens the update prompt first, and its Report it anyway does the press.
+// The bug report's button: a press copies the log, then opens the bug form (or the site request form, with nothing
+// copied). With a newer release known, the press opens the update prompt first, and its Report it anyway does the press.
 // Nothing is posted until the person submits the form.
 
 import { useEffect, useId, useRef, useState } from 'react';

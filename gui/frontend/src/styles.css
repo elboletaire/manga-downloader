@@ -2709,7 +2709,8 @@ a.version:hover {
   color: var(--danger);
 }
 
-/* the update prompt is a native modal with the backdrop's look: a full-window box with the card centred in it */
+/* the update prompt is a native modal with the backdrop's look: a full-window box with the card centred in it.
+   It sits at the app's root, so it pins the text the status bar's "!" inherited (12px, 1.45) */
 dialog.update-modal {
   box-sizing: border-box;
   inset: 0;
@@ -2721,7 +2722,12 @@ dialog.update-modal {
   padding: 24px;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.45;
+  text-align: start;
 }
 
 dialog.update-modal[open] {
@@ -2737,8 +2743,8 @@ dialog.update-modal::backdrop {
 .update-dialog.browser-alert {
   max-height: 100%;
   overflow-y: auto;
+  outline: none;
 }
-
 
 /* opened by a report press: why this came up instead of the form */
 .update-dialog p.update-reason {
