@@ -28,7 +28,10 @@
 // (&epub is &format=epub), &prompt (with update) makes the update one-click
 // and opens its prompt on load (a phone's update is never one-click: it says how
 // the install updates, the release's APK on android, AltStore or SideStore on ios,
-// AltStore PAL with &pal, and an Android release with no APK attached with &noapk), &shot
+// AltStore PAL with &pal, and an Android release with no APK attached with &noapk), &outdated
+// (any scenario) makes a newer release known, so a report press opens the update prompt first:
+// the desktop form with no one-click, or one-click with &outdated=oneclick (phones as above), and
+// error&unknown fails the load as a site no grabber recognises, so its report is a site request, &shot
 // uses production release versions and a macOS output path (for screenshots),
 // &nohistory empties the URL box's history, which otherwise lists ten past series,
 // &brokenhistory makes it unreadable,
@@ -219,6 +222,10 @@ export interface MockSetup {
   pal: boolean;
   /** With the update scenario on Android: the release has no APK attached (&noapk) */
   noApk: boolean;
+  /** A newer release is known whatever the scenario (&outdated); 'oneclick' makes the desktop one one-click */
+  outdated: 'off' | 'on' | 'oneclick';
+  /** With error, the load fails as a site no grabber recognises (&unknown) */
+  unknownSite: boolean;
   /** The simpleStart pref: an empty window opens on the simple view (off with &nosimple) */
   simpleStart: boolean;
   /** The startOnLibrary pref: a fresh launch opens on the Library (on with &startlibrary) */
@@ -372,12 +379,20 @@ export function mockSetupFrom(search: string): MockSetup {
     prompt: params.has('prompt'),
     pal: params.has('pal'),
     noApk: params.has('noapk'),
+    outdated: outdatedFrom(params),
+    unknownSite: params.has('unknown'),
     simpleStart: !params.has('nosimple'),
     startOnLibrary: params.has('startlibrary'),
     uiLanguage: uiLanguageFrom(search),
     platform: platformFrom(search),
     shared: params.get('shared') ?? '',
   };
+}
+
+/** &outdated is a newer release known; &outdated=oneclick makes it a desktop one-click update */
+function outdatedFrom(params: URLSearchParams): MockSetup['outdated'] {
+  if (!params.has('outdated')) return 'off';
+  return params.get('outdated') === 'oneclick' ? 'oneclick' : 'on';
 }
 
 const FORMATS: readonly Options['format'][] = ['cbz', 'cbr', 'raw', 'epub', 'pdf'];
@@ -564,6 +579,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     prompt,
     pal,
     noApk,
+    outdated,
+    unknownSite,
     simpleStart,
     startOnLibrary,
     uiLanguage,
@@ -590,6 +607,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     prompt: false,
     pal: false,
     noApk: false,
+    outdated: 'off' as MockSetup['outdated'],
+    unknownSite: false,
     simpleStart: true,
     startOnLibrary: false,
     uiLanguage: 'en' as LangPref,
@@ -673,6 +692,8 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   let sharedSeq = shared !== '' ? 1 : 0;
   let loading = false;
   let loadError: Message | undefined;
+  // the last failed load was a site no grabber recognises (State.siteUnknown)
+  let siteUnknown = false;
   let loaded = false;
   let title = '';
   let chapters: Chapter[] = [];
@@ -765,10 +786,10 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
   // a phone says how its install updates (LogPanel's dialog); the APK is the release's, as the backend picks it
   const phoneInstall = (): Exclude<Update['install'], ''> =>
     platform === 'android' ? 'apk' : pal ? 'pal' : 'sideload';
-  // update stands for a release build, and so does every scenario with &shot,
-  // which reports a release version: the status bar links it to its release
-  const isReleaseBuild = (sc: Scenario) => sc === 'update';
-  const reportsRelease = shot || isReleaseBuild(scenario);
+  // update stands for a release build, and so does every scenario with &shot or &outdated,
+  // which report a release version: the status bar links it to its release
+  const offersUpdate = scenario === 'update' || outdated !== 'off';
+  const reportsRelease = shot || offersUpdate;
 
   const snapshot = (): State => ({
     url,
@@ -776,6 +797,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     loaded,
     loadError: loadError?.text ?? '',
     loadErrorMsg: loadError,
+    siteUnknown,
     title,
     chapterCount: chapters.length,
     hasDuplicates: chapters.some((c) => c.language !== ''),
@@ -800,11 +822,13 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     releaseURL: reportsRelease ? `${REPO}/releases/tag/${releaseVersion}` : '',
     // off hides the update; on brings it back
     update:
-      isReleaseBuild(scenario) && prefs.checkUpdates
+      offersUpdate && prefs.checkUpdates
         ? {
             latest: shot ? UPDATE_VERSION_SHOT : UPDATE_VERSION_DEV,
             url: `${REPO}/releases/latest`,
-            oneClick: platform === 'desktop' && (!shot || prompt),
+            oneClick:
+              platform === 'desktop' &&
+              (scenario === 'update' ? !shot || prompt : outdated === 'oneclick'),
             install: platform === 'desktop' ? '' : phoneInstall(),
             download:
               platform === 'android' && !noApk
@@ -958,14 +982,17 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     push();
   }
 
-  function failLoad(): void {
+  function failLoad(unknown = false): void {
     loading = false;
     loaded = false;
     identified = true;
     applied = { language: options.language, scanlator: options.scanlator };
     chapters = [];
     selected = new Set<number>();
-    loadError = msgOf('errors.loadChapters', { reason: 'unexpected status 403 Forbidden' });
+    siteUnknown = unknown;
+    loadError = unknown
+      ? msgOf('errors.siteUnknown')
+      : msgOf('errors.loadChapters', { reason: 'unexpected status 403 Forbidden' });
     pushLog('error', loadError.text);
     chaptersBus.emit([]);
     selectionBus.emit([]);
@@ -1341,7 +1368,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     }
   } else if (scenario === 'error') {
     url = 'https://unknown.example.org/manga/some-series';
-    failLoad();
+    failLoad(unknownSite);
     log = [];
     pushLog('info', `Loading ${url}`);
     if (loadError !== undefined) pushLog('error', loadError.text);
@@ -1438,6 +1465,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     }
     url = trimmed;
     loadError = undefined;
+    siteUnknown = false;
     loading = true;
     browserAuto = trimmed.includes('check');
     browserAlert = browserAuto ? MOCK_ALERT : undefined;
@@ -1445,7 +1473,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     await new Promise((resolve) => setTimeout(resolve, browserAuto ? 3000 : 400));
     browserAlert = undefined;
     if (trimmed.includes('unknown')) {
-      failLoad();
+      failLoad(unknownSite);
       return;
     }
     finishLoad();
@@ -1486,6 +1514,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
       url = '';
       loaded = false;
       loadError = undefined;
+      siteUnknown = false;
       identified = false;
       browserAuto = false;
       browserAlert = undefined;

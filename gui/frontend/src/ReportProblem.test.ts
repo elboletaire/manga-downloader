@@ -2,8 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider } from './i18n/react';
-import { ReportProblem, reportPress } from './ReportProblem';
-import type { LogLine } from './types';
+import { buttonPress, directPress, promptForm, ReportProblem, reportPress } from './ReportProblem';
+import type { LogLine, Update } from './types';
 
 const log: LogLine[] = [
   { level: 'info', text: 'Loaded Naruto: 2 chapters' },
@@ -78,5 +78,65 @@ describe('ReportProblem', () => {
     const html = render({}, 'es');
     expect(html).toContain('Informar de este problema');
     expect(html).toContain('No se publica nada hasta que lo envíes.');
+  });
+});
+
+describe('ReportProblem with a site no grabber recognises', () => {
+  it('is labelled for the site request, with a note that promises no log', () => {
+    const html = render({ site: true });
+    expect(html).toContain('Request this site');
+    expect(html).not.toContain('Report this problem');
+    expect(html).toMatch(/<p id="[^"]+" class="report-note" role="status">Opens a public GitHub form in your browser with the link\. Nothing is posted until you submit it\.<\/p>/);
+    expect(html).not.toContain('and the log');
+  });
+
+  it('keeps the About link labelled as it is, with no note before a press', () => {
+    const html = render({ site: true, about: true });
+    expect(html).toContain('Report a problem');
+    expect(html).not.toContain('Request this site');
+    expect(html).toMatch(/<p id="[^"]+" class="report-note" role="status"><\/p>/);
+  });
+});
+
+describe('the press on a report button', () => {
+  it('opens the update prompt with an offer, and copies and reports nothing then', () => {
+    expect(buttonPress(true, false)).toEqual({ prompt: true, copies: false });
+    expect(buttonPress(true, true)).toEqual({ prompt: true, copies: false });
+  });
+
+  it('copies and reports with no offer', () => {
+    expect(buttonPress(false, false)).toEqual({ prompt: false, copies: true });
+  });
+
+  it('copies nothing for a site request, as no log goes in its form', () => {
+    expect(buttonPress(false, true)).toEqual({ prompt: false, copies: false });
+    expect(directPress(true).copies).toBe(false);
+  });
+
+  it("report it anyway is the direct press: it copies and reports once, whatever the offer", async () => {
+    const calls: string[] = [];
+    const notice = await reportPress(
+      directPress(false).copies ? log : [],
+      'https://example.com/naruto',
+      false,
+      async () => (calls.push('copy'), true),
+      () => calls.push('report'),
+    );
+    expect(calls).toEqual(['copy', 'report']);
+    expect(notice).toBe('copied');
+  });
+});
+
+describe('promptForm', () => {
+  const base: Update = { latest: 'v1.13.0', url: 'https://example.com/r', oneClick: false, install: '', download: '' };
+
+  it('picks the one-click form, the manual download, or a phone install', () => {
+    expect(promptForm({ ...base, oneClick: true })).toEqual({ form: 'oneClick' });
+    expect(promptForm(base)).toEqual({ form: 'manual' });
+    expect(promptForm({ ...base, install: 'apk', download: 'https://example.com/a.apk' })).toEqual({
+      form: 'phone',
+      install: 'apk',
+    });
+    expect(promptForm({ ...base, install: 'pal' })).toEqual({ form: 'phone', install: 'pal' });
   });
 });

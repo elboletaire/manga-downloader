@@ -132,6 +132,8 @@ export interface State {
   loadError: string;
   /** loadError as a message, when the GUI wrote it */
   loadErrorMsg?: Message;
+  /** The load failed because no grabber recognises the site: a report of it is a site request */
+  siteUnknown: boolean;
   title: string;
   chapterCount: number;
   hasDuplicates: boolean;

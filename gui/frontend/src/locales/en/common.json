@@ -7,7 +7,9 @@
   "none": "None",
   "report": {
     "button": "Report this problem",
+    "site": "Request this site",
     "note": "Opens a public GitHub form in your browser with the link and the log. Nothing is posted until you submit it.",
+    "siteNote": "Opens a public GitHub form in your browser with the link. Nothing is posted until you submit it.",
     "copied": "Log copied. If the form opened empty, paste it into its Log box.",
     "copyFailed": "If the form opened empty, open the Log here, press Copy and paste it into the form's Log box."
   }

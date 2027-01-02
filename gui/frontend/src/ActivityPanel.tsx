@@ -11,7 +11,7 @@ import { isMobile } from './platform';
 import { savePlace } from './savePlace';
 import { canAddRowToBooks, canOpenFiles, canShare, type BooksControl, type ShareControl } from './share';
 import { FilesButton } from './FilesButton';
-import { ReportProblem } from './ReportProblem';
+import { ReportProblem, type UpdateOffer } from './ReportProblem';
 import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
 import type { Job, LogLine, State, Summary } from './types';
@@ -31,9 +31,11 @@ interface Props {
   /** The Series' log, copied and filed with the bug report a failed run offers */
   log: LogLine[];
   onReport: (url: string, library: boolean) => void;
+  /** Set when a newer release is known: the report opens the update prompt first */
+  offer?: UpdateOffer;
 }
 
-export function ActivityPanel({ state, onOpenFolder, files, share, books, log, onReport }: Props) {
+export function ActivityPanel({ state, onOpenFolder, files, share, books, log, onReport, offer }: Props) {
   const { t } = useI18n();
   const summary = state.running ? null : state.summary;
   const place = isMobile(state)
@@ -41,7 +43,9 @@ export function ActivityPanel({ state, onOpenFolder, files, share, books, log, o
     : undefined;
   // a cancelled run without failures has nothing to report, and a failed load since then would send its own link with this run's log
   const failed = summary !== null && (summary.failures.length > 0 || summary.error !== '') && !state.loadError;
-  const report = failed ? <ReportProblem log={log} url={state.url} onReport={onReport} small /> : undefined;
+  const report = failed ? (
+    <ReportProblem log={log} url={state.url} onReport={onReport} offer={offer} small />
+  ) : undefined;
 
   if (state.jobs.length === 0 && summary === null) {
     return (

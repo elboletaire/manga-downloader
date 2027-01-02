@@ -109,6 +109,10 @@ The desktop and mobile apps have a *Report this problem* button, shown when a se
 doesn't load or a chapter fails, and *Report a problem* in Settings. Nothing below
 happens unless you press one of them.
 
+When the app already knows of a newer version, the button shows the update notice first.
+Showing it makes no request and copies nothing: what follows happens when you press
+*Report it anyway* there.
+
 The button opens the project's bug report form on GitHub in your browser. The text that
 fills the form is in the page's address: a title with the series' host and the last error (when there is one), the series' link (none from the Library), the app's version with your
 operating system and CPU architecture, and lines of the app's log, which can name the
@@ -118,7 +122,13 @@ the page opens, before you submit anything, together with your IP address, under
 In that text your home folder is written as `~`, and a user name or password in the link
 is left out.
 
-The button also copies the whole log to your clipboard, to paste if the form opens
+When the app read the page and no supported site matched it, the button opens the
+project's *New site request* form instead. Its address carries a title and a site name,
+both the host of the series' link, that link without any user name or password, and the
+app's version with your operating system and CPU architecture. GitHub receives that text
+the same way. This form gets no log, and nothing is copied to your clipboard.
+
+With the bug report form, the button also copies the whole log to your clipboard, to paste if the form opens
 empty. That copy is the log as it is, with your home folder's real path. It goes nowhere
 unless you paste it.
 

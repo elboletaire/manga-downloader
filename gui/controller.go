@@ -816,7 +816,12 @@ func (c *Controller) listingFor(url string, s *grabber.Settings, reuse grabber.S
 			if err := errors.Join(siteErrs...); errors.Is(err, browser.ErrMobileNoBrowser) {
 				return nil, nil, browser.ErrMobileNoBrowser
 			}
-			return nil, nil, uiErr("errors.siteUnknown", nil, nil)
+			// only when every grabber read the page and declined: a failed read could be the site
+			var cause error
+			if len(siteErrs) == 0 {
+				cause = core.ErrSiteNotRecognised
+			}
+			return nil, nil, uiErr("errors.siteUnknown", nil, cause)
 		}
 	}
 
@@ -1133,6 +1138,14 @@ func (c *Controller) filtersChanged() bool {
 	}
 
 	return c.settings.Language != c.loadedLanguage || scanlator(c.settings.Scanlator) != scanlator(c.loadedScanlator)
+}
+
+// reportsUnknownSite reports whether link is the last load's URL and that load
+// failed because no grabber recognised the site, so a report is a site request
+func (c *Controller) reportsUnknownSite(link string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return !c.loading && link == c.url && errors.Is(c.loadErr, core.ErrSiteNotRecognised)
 }
 
 // URL is the last URL passed to Load

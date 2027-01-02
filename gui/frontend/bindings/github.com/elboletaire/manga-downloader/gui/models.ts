@@ -457,6 +457,12 @@ export interface State {
     "loaded": boolean;
     "loadError": string;
     "loadErrorMsg"?: Message | null;
+
+    /**
+     * SiteUnknown is set when the load failed because no grabber recognises the
+     * site: a report of it is a site request (see App.ReportProblem)
+     */
+    "siteUnknown": boolean;
     "title": string;
     "chapterCount": number;
     "hasDuplicates": boolean;

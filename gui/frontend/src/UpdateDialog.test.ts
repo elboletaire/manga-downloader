@@ -2,12 +2,12 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider } from './i18n/react';
-import { hasPrimaryAction, UpdateDialog } from './UpdateDialog';
+import { hasPrimaryAction, UpdatePrompt } from './UpdateDialog';
 
 describe('UpdateDialog', () => {
   it('names both versions and offers the three choices', () => {
     const html = renderToStaticMarkup(
-      createElement(UpdateDialog, {
+      createElement(UpdatePrompt, {
         latest: 'v1.13.0',
         current: 'v1.12.0',
         onUpdate: () => Promise.resolve(),
@@ -25,7 +25,7 @@ describe('UpdateDialog', () => {
   it('tells a phone how its install updates, with no Update now', () => {
     const phone = (install: 'apk' | 'sideload' | 'pal', download = '') =>
       renderToStaticMarkup(
-        createElement(UpdateDialog, {
+        createElement(UpdatePrompt, {
           latest: 'v31.0.0',
           current: 'v30.0.1',
           install,
@@ -64,21 +64,21 @@ describe('UpdateDialog phone layout', () => {
 
   it('reads a phone primary first, then Release notes, then Later', () => {
     const html = renderToStaticMarkup(
-      createElement(UpdateDialog, { ...props, install: 'apk', download: 'https://example.com/a.apk', onDownload: () => undefined }),
+      createElement(UpdatePrompt, { ...props, install: 'apk', download: 'https://example.com/a.apk', onDownload: () => undefined }),
     );
     expect(html.indexOf('Download APK')).toBeLessThan(html.indexOf('Release notes'));
     expect(html.indexOf('Release notes')).toBeLessThan(html.indexOf('>Later<'));
   });
 
   it('keeps the desktop order: Later, Release notes, then Update now', () => {
-    const html = renderToStaticMarkup(createElement(UpdateDialog, { ...props, onUpdate: () => Promise.resolve() }));
+    const html = renderToStaticMarkup(createElement(UpdatePrompt, { ...props, onUpdate: () => Promise.resolve() }));
     expect(html.indexOf('>Later<')).toBeLessThan(html.indexOf('Release notes'));
     expect(html.indexOf('Release notes')).toBeLessThan(html.indexOf('Update now'));
   });
 
   it('says where the APK is when the release has none, with no download button', () => {
     const html = renderToStaticMarkup(
-      createElement(UpdateDialog, { ...props, install: 'apk', download: '', onDownload: () => undefined }),
+      createElement(UpdatePrompt, { ...props, install: 'apk', download: '', onDownload: () => undefined }),
     );
     expect(html).toContain('The new version has no APK');
     expect(html).not.toContain('Download the APK');
@@ -91,10 +91,57 @@ describe('UpdateDialog phone layout', () => {
         createElement(
           I18nProvider,
           { pref, persist: async () => undefined, systemLanguages: ['en'] },
-          createElement(UpdateDialog, { ...props, install: 'sideload', download: '', onDownload: () => undefined }),
+          createElement(UpdatePrompt, { ...props, install: 'sideload', download: '', onDownload: () => undefined }),
         ),
       );
     expect(render('es')).toContain('Actualízala desde AltStore o SideStore, la que usaste para instalarla.');
     expect(render('ca')).toContain('Actualitza-la des d&#x27;AltStore o SideStore, la que vas fer servir per instal·lar-la.');
+  });
+});
+
+describe('UpdateDialog manual install', () => {
+  const html = (extra: Record<string, unknown> = {}) =>
+    renderToStaticMarkup(
+      createElement(UpdatePrompt, {
+        latest: 'v1.18.0',
+        current: 'v1.17.0',
+        install: '',
+        onOpenRelease: () => undefined,
+        onReleaseNotes: () => undefined,
+        onClose: () => undefined,
+        ...extra,
+      } as Parameters<typeof UpdatePrompt>[0]),
+    );
+
+  it('says to download it from the release page, with Open release page as the primary', () => {
+    const markup = html();
+    expect(markup).toContain('Download it from the release page, or update it the way you installed it.');
+    expect(markup).toContain('Open release page');
+    expect(markup).not.toContain('Update now');
+    expect(markup).not.toContain('Release notes');
+    expect(markup.indexOf('>Later<')).toBeLessThan(markup.indexOf('Open release page'));
+  });
+});
+
+describe('UpdateDialog report mode', () => {
+  const props = { latest: 'v1.18.0', current: 'v1.17.0', onReleaseNotes: () => undefined, onClose: () => undefined };
+
+  it('leads with the reason and ends with Report it anyway, after the actions', () => {
+    const markup = renderToStaticMarkup(
+      createElement(UpdatePrompt, { ...props, install: '', onOpenRelease: () => undefined, onReportAnyway: () => undefined }),
+    );
+    expect(markup).toContain('update-reason');
+    expect(markup).toContain('may already fix this.');
+    expect(markup).toContain('aria-describedby="update-dialog-reason update-dialog-text"');
+    expect(markup.indexOf('id="update-dialog-reason"')).toBeLessThan(markup.indexOf('id="update-dialog-text"'));
+    expect(markup.indexOf('>Later<')).toBeLessThan(markup.indexOf('Report it anyway'));
+    expect(markup.indexOf('Open release page')).toBeLessThan(markup.indexOf('Report it anyway'));
+  });
+
+  it('is the plain dialog without onReportAnyway', () => {
+    const markup = renderToStaticMarkup(createElement(UpdatePrompt, { ...props, onUpdate: () => Promise.resolve() }));
+    expect(markup).not.toContain('update-reason');
+    expect(markup).not.toContain('Report it anyway');
+    expect(markup).toContain('aria-describedby="update-dialog-text"');
   });
 });

@@ -10,6 +10,7 @@ import { ActivityPanel } from './ActivityPanel';
 import type { Api } from './api';
 import { BrowserAlert } from './BrowserAlert';
 import { ChapterPanel } from './ChapterPanel';
+import type { UpdateOffer } from './ReportProblem';
 import { DownloadDock } from './DownloadDock';
 import { glideMs, measure, play, prefersReducedMotion, stop, type Box, type FlipMode } from './flip';
 import { errorMessage } from './format';
@@ -204,7 +205,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     const onKey = (e: KeyboardEvent) => {
       // holding the keys repeats the keydown; only the first one toggles
       if (e.repeat) return;
-      if (!shouldToggleSettings(e, isMac(), document.querySelector('.browser-alert-backdrop') !== null)) {
+      if (!shouldToggleSettings(e, isMac(), document.querySelector('.browser-alert-backdrop, .update-modal[open]') !== null)) {
         return;
       }
       e.preventDefault();
@@ -393,6 +394,15 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     setOptionError('');
     await api.chooseFolder(t('options.folder.dialogTitle'));
   };
+  // a newer release known turns a report press into the update prompt (see ReportProblem)
+  const offer: UpdateOffer | undefined = state.update
+    ? {
+        update: state.update,
+        current: state.version,
+        onUpdate: () => api.update(),
+        onOpenURL: (url) => api.openURL(url),
+      }
+    : undefined;
   const chapterPanel = (
     <ChapterPanel
       state={state}
@@ -410,6 +420,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       onError={setActionError}
       log={log}
       onReport={(url, library) => api.reportProblem(url, library)}
+      offer={offer}
     />
   );
   const dock = (
@@ -531,6 +542,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
                   books={books}
                   log={log}
                   onReport={(url, library) => api.reportProblem(url, library)}
+                  offer={offer}
                 />
               </section>
               {dock}
@@ -579,6 +591,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
                     onOpenFolder={openFolder}
                     log={log}
                     onReport={(url, library) => api.reportProblem(url, library)}
+                    offer={offer}
                   />
                 </div>
 
@@ -663,6 +676,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           log={shownLog}
           library={section === 'library'}
           onReport={(url, library) => api.reportProblem(url, library)}
+          offer={offer}
         />
       )}
       {logOpen && (

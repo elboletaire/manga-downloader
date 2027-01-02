@@ -9,7 +9,7 @@ import { SelectField, Switch } from './fields';
 import { KofiIcon, XIcon } from './icons';
 import { KOFI_URL, LICENSE_URL, linkClick } from './links';
 import { isMobile } from './platform';
-import { ReportProblem } from './ReportProblem';
+import { ReportProblem, type UpdateOffer } from './ReportProblem';
 import type { LogLine, State } from './types';
 
 interface Props {
@@ -24,6 +24,8 @@ interface Props {
   log: LogLine[];
   library: boolean;
   onReport: (url: string, library: boolean) => void;
+  /** Set when a newer release is known: the report opens the update prompt first */
+  offer?: UpdateOffer;
 }
 
 const LICENSE = 'AGPL-3.0';
@@ -55,6 +57,7 @@ export function SettingsDialog({
   log,
   library,
   onReport,
+  offer,
 }: Props) {
   const { t, pref, systemLang, lang, setLanguage } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -98,8 +101,15 @@ export function SettingsDialog({
       className={`settings-dialog${mobile ? ' sheet' : ''}`}
       aria-labelledby="settings-title"
       onCancel={(e) => {
+        // a nested dialog's own close request (the update prompt) isn't this one's
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         onClose();
+      }}
+      onClose={(e) => {
+        // a close the browser forced reaches the state, so the gear can open it again; one queued before
+        // a remount that reopened the dialog (StrictMode) is stale
+        if (e.target === e.currentTarget && !e.currentTarget.open) onClose();
       }}
       onMouseDown={onBackdropDown}
       onClick={onBackdrop}
@@ -171,7 +181,15 @@ export function SettingsDialog({
             {t('settings.about.privacy')}
           </a>
           {/* the Library's report has no link: the form is for the update's log, not one series */}
-          <ReportProblem log={log} url={library ? '' : state.url} library={library} onReport={onReport} about />
+          <ReportProblem
+            log={log}
+            url={library ? '' : state.url}
+            library={library}
+            onReport={onReport}
+            offer={offer}
+            site={state.siteUnknown && !library}
+            about
+          />
           <a className="kofi" href={KOFI_URL} onClick={link(KOFI_URL)}>
             <KofiIcon size={16} />
             {t('settings.about.kofi')}

@@ -7,7 +7,9 @@
   "none": "Ninguno",
   "report": {
     "button": "Informar de este problema",
+    "site": "Pedir este sitio",
     "note": "Abre un formulario público de GitHub en el navegador con el enlace y el registro. No se publica nada hasta que lo envíes.",
+    "siteNote": "Abre un formulario público de GitHub en el navegador con el enlace. No se publica nada hasta que lo envíes.",
     "copied": "Registro copiado. Si el formulario se ha abierto vacío, pégalo en su casilla Log.",
     "copyFailed": "Si el formulario se ha abierto vacío, abre aquí el Registro, pulsa Copiar y pégalo en su casilla Log."
   }

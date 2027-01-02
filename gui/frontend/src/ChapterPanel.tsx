@@ -9,7 +9,7 @@ import type { T as Translator } from './i18n';
 import { T, useI18n } from './i18n/react';
 import { AlertIcon, ChevronIcon, LibraryIcon, LinkIcon, LockIcon, RefreshIcon } from './icons';
 import { Mascot } from './Mascot';
-import { ReportProblem } from './ReportProblem';
+import { ReportProblem, type UpdateOffer } from './ReportProblem';
 import { extendsSpan, moveActive, pickable, spanIndices } from './listKeys';
 import { addLanguageOf, checkedLanguage, lockedAttrs, seriesInLibrary, unlessLocked } from './library';
 import { hostOf, isBusy } from './run';
@@ -58,6 +58,8 @@ interface Props {
   /** The Series' log, copied and filed with a failed load's bug report */
   log: LogLine[];
   onReport: (url: string, library: boolean) => void;
+  /** Set when a newer release is known: the report opens the update prompt first */
+  offer?: UpdateOffer;
 }
 
 export function ChapterPanel(props: Props) {
@@ -67,7 +69,15 @@ export function ChapterPanel(props: Props) {
     return <LoadingState url={state.url} />;
   }
   if (!state.loaded && state.loadError !== '') {
-    return <FailedState state={state} log={props.log} onRetry={props.onReload} onReport={props.onReport} />;
+    return (
+      <FailedState
+        state={state}
+        log={props.log}
+        onRetry={props.onReload}
+        onReport={props.onReport}
+        offer={props.offer}
+      />
+    );
   }
   if (!state.loaded) {
     return <EmptyState />;
@@ -120,11 +130,13 @@ function FailedState({
   log,
   onRetry,
   onReport,
+  offer,
 }: {
   state: State;
   log: LogLine[];
   onRetry: () => void;
   onReport: (url: string, library: boolean) => void;
+  offer?: UpdateOffer;
 }) {
   const { t } = useI18n();
   const titleId = useId();
@@ -159,7 +171,9 @@ function FailedState({
         <button type="button" className="btn" disabled={isBusy(state)} onClick={onRetry}>
           <RefreshIcon /> {t('chapters.failed.retry')}
         </button>
-        {!mobileBrowser && <ReportProblem log={log} url={state.url} onReport={onReport} />}
+        {!mobileBrowser && (
+          <ReportProblem log={log} url={state.url} onReport={onReport} offer={offer} site={state.siteUnknown} />
+        )}
       </div>
     </section>
   );

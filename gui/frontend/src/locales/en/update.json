@@ -9,7 +9,13 @@
     "apk": "Download the APK and open it to install it over this version. Obtainium can do it for you.",
     "sideload": "Update it in AltStore or SideStore, whichever you installed it with.",
     "pal": "Update it in AltStore PAL.",
-    "apkless": "The new version has no APK for this phone yet. The release notes may say why."
+    "apkless": "The new version has no APK for this phone yet. The release notes may say why.",
+    "manual": "Download it from the release page, or update it the way you installed it."
   },
-  "download": "Download APK"
+  "release": "Open release page",
+  "download": "Download APK",
+  "report": {
+    "reason": "There's a newer version, and it may already fix this.",
+    "anyway": "Report it anyway"
+  }
 }
