@@ -28,6 +28,11 @@ const (
 	// reportTitlePrefix is the form's own title, kept when there's nothing to add
 	reportTitlePrefix = "[Bug]: "
 	reportNote        = "(older lines left out; the whole log is on the clipboard)"
+	// siteTemplate is the New site request form, for a site no grabber recognises
+	siteTemplate = "2-site-request.yml"
+	// siteTitlePrefix is the form's own title, which the host follows
+	siteTitlePrefix = "[Site request]: "
+	siteBare        = reportBase + "?template=" + siteTemplate
 )
 
 // driveHome matches a Windows home folder, which the tests run on any OS
@@ -348,13 +353,60 @@ func fitRunes(s string, ok func(string) bool) string {
 	return ""
 }
 
+// siteRequestURL is the site request form's link for an unrecognised site: its
+// host, the series link and the app's version. Over limit it drops the notes, then
+// cuts the link, then falls back to the bare form.
+func siteRequestURL(link, version string, limit int) string {
+	host := reportHost(link)
+	series := cutRunes(reportLink(strings.ToValidUTF8(link, "\uFFFD")), reportLinkRunes)
+	query := func(series, notes string) string {
+		values := url.Values{}
+		values.Set("template", siteTemplate)
+		values.Set("title", siteTitlePrefix+host)
+		if host != "" {
+			values.Set("site-name", host)
+		}
+		if series != "" {
+			values.Set("series-url", series)
+		}
+		if notes != "" {
+			values.Set("notes", notes)
+		}
+
+		return reportBase + "?" + values.Encode()
+	}
+
+	notes := "App version: " + version
+	if full := query(series, notes); len(full) <= limit {
+		return full
+	}
+	if short := query(series, ""); len(short) <= limit {
+		return short
+	}
+	fitted := fitRunes(series, func(s string) bool { return len(query(s, "")) <= limit })
+	if fitted == "" {
+		return siteBare
+	}
+
+	return query(fitted, "")
+}
+
 // ReportProblem opens the bug form prefilled with the link, the version and the
 // log's end. An empty link is the Series view's URL, unless library picks the
-// library update's log, which has no link. Nothing is posted until the person
+// library update's log, which has no link. A Series link no grabber recognises
+// opens the site request form instead. Nothing is posted until the person
 // submits the form.
 func (a *App) ReportProblem(link string, library bool) error {
 	if link == "" && !library {
 		link = a.ctrl.URL()
+	}
+	version := a.version + " (" + hostOS + "/" + runtime.GOARCH + ")"
+	limit := reportLimit
+	if hostOS == "windows" {
+		limit = reportLimitWindows
+	}
+	if !library && a.ctrl.reportsUnknownSite(link) {
+		return a.sink.OpenURL(siteRequestURL(link, version, limit))
 	}
 	log := a.ctrl.Log()
 	if library {
@@ -364,14 +416,10 @@ func (a *App) ReportProblem(link string, library bool) error {
 	if err != nil {
 		home = ""
 	}
-	limit := reportLimit
-	if hostOS == "windows" {
-		limit = reportLimitWindows
-	}
 
 	return a.sink.OpenURL(reportURL(report{
 		Link:    link,
-		Version: a.version + " (" + hostOS + "/" + runtime.GOARCH + ")",
+		Version: version,
 		Home:    home,
 		Library: library,
 		Log:     log,

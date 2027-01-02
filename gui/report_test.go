@@ -574,3 +574,103 @@ func TestReportTitleOfAFailedLoadNamesTheWindowsText(t *testing.T) {
 		t.Errorf("title = %q, want %q: the text the window shows", got, want)
 	}
 }
+
+// the form's id for each field the site request prefills, as text fields
+var siteTemplateFields = regexp.MustCompile(`(?m)^  - type: (input|textarea)\n    id: (site-name|series-url|notes)$`)
+
+func TestSiteTemplateHasThePrefilledFields(t *testing.T) {
+	body, err := os.ReadFile("../.github/ISSUE_TEMPLATE/2-site-request.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	found := map[string]bool{}
+	for _, m := range siteTemplateFields.FindAllStringSubmatch(string(body), -1) {
+		found[m[2]] = true
+	}
+	for _, id := range []string{"site-name", "series-url", "notes"} {
+		if !found[id] {
+			t.Errorf("site request form has no field with id %q, which the request prefills", id)
+		}
+	}
+}
+
+// siteRequestValues is the site request form's link parsed into its fields
+func siteRequestValues(t *testing.T, link string) url.Values {
+	t.Helper()
+	if !strings.HasPrefix(link, reportBase+"?") {
+		t.Fatalf("link = %q, want the new issue form's base", link)
+	}
+	values, err := url.ParseQuery(strings.TrimPrefix(link, reportBase+"?"))
+	if err != nil {
+		t.Fatalf("ParseQuery(%q) = %v", link, err)
+	}
+
+	return values
+}
+
+func TestSiteRequestURLPrefillsTheHost(t *testing.T) {
+	values := siteRequestValues(t, siteRequestURL("https://user:pw@www.example.com/manga/x", "v1 (linux/amd64)", reportLimit))
+	want := map[string]string{
+		"template":   siteTemplate,
+		"title":      "[Site request]: example.com",
+		"site-name":  "example.com",
+		"series-url": "https://www.example.com/manga/x",
+		"notes":      "App version: v1 (linux/amd64)",
+	}
+	for key, w := range want {
+		if got := values.Get(key); got != w {
+			t.Errorf("%s = %q, want %q", key, got, w)
+		}
+	}
+	for _, key := range []string{"url", "output", "version"} {
+		if values.Has(key) {
+			t.Errorf("%s = %q, want none on the site request", key, values.Get(key))
+		}
+	}
+}
+
+func TestSiteRequestURLWithoutAHostLeavesTheSiteNameOut(t *testing.T) {
+	values := siteRequestValues(t, siteRequestURL("not a link", "v1", reportLimit))
+	if values.Has("site-name") {
+		t.Errorf("site-name = %q, want none", values.Get("site-name"))
+	}
+	if got := values.Get("title"); got != siteTitlePrefix {
+		t.Errorf("title = %q, want the bare prefix", got)
+	}
+}
+
+func TestSiteRequestURLDropsTheNotesFirst(t *testing.T) {
+	link := "https://example.com/" + strings.Repeat("a", 300)
+	full := siteRequestURL(link, "v1", reportLimit)
+	if !siteRequestValues(t, full).Has("notes") {
+		t.Fatalf("link = %q, want the notes with the room there is", full)
+	}
+
+	short := siteRequestURL(link, "v1", len(full)-1)
+	values := siteRequestValues(t, short)
+	if values.Has("notes") {
+		t.Errorf("notes = %q, want them dropped first", values.Get("notes"))
+	}
+	if !values.Has("series-url") {
+		t.Errorf("series-url is missing, want the link kept: %q", short)
+	}
+}
+
+func TestSiteRequestURLStaysWithinTheLimit(t *testing.T) {
+	link := "https://example.com/" + strings.Repeat("ab/", 200)
+	for limit := len(siteBare); limit <= reportLimit; limit += 7 {
+		if got := siteRequestURL(link, "v1 (windows/amd64)", limit); len(got) > limit {
+			t.Fatalf("limit %d: link is %d characters", limit, len(got))
+		}
+	}
+}
+
+func TestSiteRequestURLFallsBackToTheBareForm(t *testing.T) {
+	if got := siteRequestURL("https://example.com/x", "v1", len(siteBare)); got != siteBare {
+		t.Errorf("link = %q, want the bare form %q", got, siteBare)
+	}
+	if !strings.Contains(siteBare, "template="+siteTemplate) {
+		t.Errorf("bare form = %q, want it to pick the site request template", siteBare)
+	}
+}

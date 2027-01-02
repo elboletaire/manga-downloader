@@ -98,3 +98,50 @@ describe('UpdateDialog phone layout', () => {
     expect(render('ca')).toContain('Actualitza-la des d&#x27;AltStore o SideStore, la que vas fer servir per instal·lar-la.');
   });
 });
+
+describe('UpdateDialog manual install', () => {
+  const html = (extra: Record<string, unknown> = {}) =>
+    renderToStaticMarkup(
+      createElement(UpdateDialog, {
+        latest: 'v1.18.0',
+        current: 'v1.17.0',
+        install: '',
+        onOpenRelease: () => undefined,
+        onReleaseNotes: () => undefined,
+        onClose: () => undefined,
+        ...extra,
+      } as Parameters<typeof UpdateDialog>[0]),
+    );
+
+  it('says to download it from the release page, with Open release page as the primary', () => {
+    const markup = html();
+    expect(markup).toContain('Download it from the release page, or update it the way you installed it.');
+    expect(markup).toContain('Open release page');
+    expect(markup).not.toContain('Update now');
+    expect(markup).not.toContain('Release notes');
+    expect(markup.indexOf('>Later<')).toBeLessThan(markup.indexOf('Open release page'));
+  });
+});
+
+describe('UpdateDialog report mode', () => {
+  const props = { latest: 'v1.18.0', current: 'v1.17.0', onReleaseNotes: () => undefined, onClose: () => undefined };
+
+  it('leads with the reason and ends with Report it anyway, after the actions', () => {
+    const markup = renderToStaticMarkup(
+      createElement(UpdateDialog, { ...props, install: '', onOpenRelease: () => undefined, onReportAnyway: () => undefined }),
+    );
+    expect(markup).toContain('update-reason');
+    expect(markup).toContain('may already fix this.');
+    expect(markup).toContain('aria-describedby="update-dialog-reason update-dialog-text"');
+    expect(markup.indexOf('id="update-dialog-reason"')).toBeLessThan(markup.indexOf('id="update-dialog-text"'));
+    expect(markup.indexOf('>Later<')).toBeLessThan(markup.indexOf('Report it anyway'));
+    expect(markup.indexOf('Open release page')).toBeLessThan(markup.indexOf('Report it anyway'));
+  });
+
+  it('is the plain dialog without onReportAnyway', () => {
+    const markup = renderToStaticMarkup(createElement(UpdateDialog, { ...props, onUpdate: () => Promise.resolve() }));
+    expect(markup).not.toContain('update-reason');
+    expect(markup).not.toContain('Report it anyway');
+    expect(markup).toContain('aria-describedby="update-dialog-text"');
+  });
+});

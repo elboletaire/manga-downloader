@@ -585,6 +585,12 @@ describe('the mock shared link', () => {
 });
 
 describe('mockSetupFrom', () => {
+  it('reads the update and unknown-site flags', () => {
+    expect(mockSetupFrom('?scenario=error&outdated').outdated).toBe('on');
+    expect(mockSetupFrom('?scenario=error&outdated=oneclick').outdated).toBe('oneclick');
+    expect(mockSetupFrom('?scenario=error&unknown').unknownSite).toBe(true);
+  });
+
   it('reads the flags and the chapter count', () => {
     expect(mockSetupFrom('?scenario=bundle&freeze&dupes&chapters=50')).toEqual({
       scenario: 'bundle',
@@ -607,6 +613,8 @@ describe('mockSetupFrom', () => {
       prompt: false,
       pal: false,
       noApk: false,
+      outdated: 'off',
+      unknownSite: false,
       simpleStart: true,
       startOnLibrary: false,
       uiLanguage: 'en',

@@ -80,3 +80,11 @@ describe('ReportProblem', () => {
     expect(html).toContain('No se publica nada hasta que lo envíes.');
   });
 });
+
+describe('ReportProblem with a site no grabber recognises', () => {
+  it('has no note that promises a copied log', () => {
+    const html = render({ site: true });
+    expect(html).toMatch(/<p id="[^"]+" class="report-note" role="status"><\/p>/);
+    expect(html).not.toContain('Opens a public GitHub form');
+  });
+});

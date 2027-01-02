@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -787,5 +788,125 @@ func TestFailedLoadIsLoggedOnce(t *testing.T) {
 	}
 	if want := []string{"site not recognised"}; !reflect.DeepEqual(errs, want) {
 		t.Errorf("error lines = %q, want %q", errs, want)
+	}
+}
+
+// loadUnknownApp loads a URL the grabbers decline, the way a site no grabber
+// recognises fails; the errs are what identify reports along with that
+func loadUnknownApp(t *testing.T, errs ...error) (*App, *fakeSink) {
+	t.Helper()
+	a, sink, _ := newTestApp(t, 1)
+	a.ctrl.identify = func(string, *grabber.Settings) (grabber.Site, []error) { return nil, errs }
+	if err := a.Load("https://example.com/unknown"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the load", func() bool { return !a.State().Loading })
+
+	return a, sink
+}
+
+func TestUnknownSiteKeepsItsMessageAndIsFlagged(t *testing.T) {
+	a, _ := loadUnknownApp(t)
+	st := a.State()
+	if st.LoadError != "site not recognised" || st.LoadErrorMsg == nil || st.LoadErrorMsg.Key != "errors.siteUnknown" {
+		t.Errorf("LoadError = %q (%+v), want the site not recognised message", st.LoadError, st.LoadErrorMsg)
+	}
+	if !st.SiteUnknown {
+		t.Errorf("SiteUnknown = false, want true")
+	}
+}
+
+func TestUnknownSiteWithErrorsIsNotFlagged(t *testing.T) {
+	a, _ := loadUnknownApp(t, errors.New("refused GET"))
+	st := a.State()
+	if st.LoadError != "site not recognised" {
+		t.Errorf("LoadError = %q, want the same message", st.LoadError)
+	}
+	if st.SiteUnknown {
+		t.Errorf("SiteUnknown = true, want false when a grabber failed to read the page")
+	}
+}
+
+func TestReportProblemOpensTheSiteRequestForAnUnknownSite(t *testing.T) {
+	a, sink := loadUnknownApp(t)
+
+	if err := a.ReportProblem("", false); err != nil {
+		t.Fatalf("ReportProblem = %v, want nil", err)
+	}
+	if len(sink.opened) != 1 {
+		t.Fatalf("opened %d links, want 1: %q", len(sink.opened), sink.opened)
+	}
+	values := siteRequestValues(t, sink.opened[0])
+	if got := values.Get("template"); got != siteTemplate {
+		t.Errorf("template = %q, want %q", got, siteTemplate)
+	}
+	if got := values.Get("series-url"); got != "https://example.com/unknown" {
+		t.Errorf("series-url = %q, want the loaded link", got)
+	}
+}
+
+func TestReportProblemOpensTheBugFormWhenTheSiteIsKnownToFail(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(t *testing.T) (*App, *fakeSink)
+		link string
+		lib  bool
+	}{
+		{"errors from a grabber", func(t *testing.T) (*App, *fakeSink) {
+			return loadUnknownApp(t, errors.New("refused GET"))
+		}, "", false},
+		{"a browser-only site on a phone", func(t *testing.T) (*App, *fakeSink) {
+			return loadUnknownApp(t, fmt.Errorf("site check: %w", browser.ErrMobileNoBrowser))
+		}, "", false},
+		{"the library's log", func(t *testing.T) (*App, *fakeSink) {
+			return loadUnknownApp(t)
+		}, "", true},
+		{"another link", func(t *testing.T) (*App, *fakeSink) {
+			return loadUnknownApp(t)
+		}, "https://example.com/other", false},
+		{"after Clear", func(t *testing.T) (*App, *fakeSink) {
+			a, sink := loadUnknownApp(t)
+			if err := a.Clear(); err != nil {
+				t.Fatal(err)
+			}
+			return a, sink
+		}, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a, sink := tt.run(t)
+			if err := a.ReportProblem(tt.link, tt.lib); err != nil {
+				t.Fatalf("ReportProblem = %v, want nil", err)
+			}
+			if len(sink.opened) != 1 {
+				t.Fatalf("opened %d links, want 1: %q", len(sink.opened), sink.opened)
+			}
+			if got := reportValues(t, sink.opened[0]).Get("template"); got != reportTemplate {
+				t.Errorf("template = %q, want the bug form %q", got, reportTemplate)
+			}
+		})
+	}
+}
+
+func TestReportProblemOpensTheBugFormAfterAGoodLoad(t *testing.T) {
+	a, sink, _ := newTestApp(t, 1)
+	identify := a.ctrl.identify
+	a.ctrl.identify = func(string, *grabber.Settings) (grabber.Site, []error) { return nil, nil }
+	if err := a.Load("https://example.com/unknown"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the load", func() bool { return !a.State().Loading })
+
+	a.ctrl.identify = identify
+	if err := a.Load("https://example.com/manga/test"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the load", func() bool { return !a.State().Loading })
+
+	if err := a.ReportProblem("", false); err != nil {
+		t.Fatalf("ReportProblem = %v, want nil", err)
+	}
+	if got := reportValues(t, sink.opened[0]).Get("template"); got != reportTemplate {
+		t.Errorf("template = %q, want the bug form after a good load", got)
 	}
 }

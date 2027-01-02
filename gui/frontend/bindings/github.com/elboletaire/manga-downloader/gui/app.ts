@@ -309,7 +309,8 @@ export function RemoveLibraryEntry(id: number): $CancellablePromise<$models.Libr
 /**
  * ReportProblem opens the bug form prefilled with the link, the version and the
  * log's end. An empty link is the Series view's URL, unless library picks the
- * library update's log, which has no link. Nothing is posted until the person
+ * library update's log, which has no link. A Series link no grabber recognises
+ * opens the site request form instead. Nothing is posted until the person
  * submits the form.
  */
 export function ReportProblem(link: string, library: boolean): $CancellablePromise<void> {

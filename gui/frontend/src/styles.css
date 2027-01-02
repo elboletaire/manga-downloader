@@ -2709,6 +2709,27 @@ a.version:hover {
   color: var(--danger);
 }
 
+/* opened by a report press: why this came up instead of the form */
+.update-dialog p.update-reason {
+  margin-bottom: 6px;
+  color: var(--text);
+  font-weight: 550;
+}
+
+/* the way past the update, under the actions and away from the primary */
+.update-report {
+  display: flex;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.update-dialog .report-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* ---------- settings dialog ---------- */
 .settings-dialog {
   width: min(460px, 100vw - 48px);
@@ -3679,7 +3700,8 @@ a.version:hover {
 }
 
 /* Settings' About: the report as one of the footer's links, the notice after them all */
-.settings-about .report-link {
+.settings-about .report-link,
+.update-dialog .report-link {
   padding: 0;
   border: 0;
   background: none;
@@ -3689,7 +3711,8 @@ a.version:hover {
   cursor: pointer;
 }
 
-.settings-about .report-link:hover {
+.settings-about .report-link:hover,
+.update-dialog .report-link:hover:not(:disabled) {
   color: var(--text);
 }
 
@@ -4279,6 +4302,34 @@ a.version:hover {
 .app.mobile .update-dialog p {
   line-break: strict;
   text-wrap: pretty;
+}
+
+/* the report link: a 44px target, centred under the stacked buttons on a narrow screen */
+.app.mobile .update-report {
+  padding-top: 0;
+  font-size: inherit;
+}
+
+.app.mobile .update-dialog .report-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.app.mobile .update-dialog:has(.update-report) {
+  padding-bottom: 8px;
+}
+
+@media (max-width: 499px) {
+  .app.mobile .update-report {
+    justify-content: center;
+    margin-top: 8px;
+    border-top: 0;
+  }
+
+  .app.mobile .update-dialog .report-link {
+    padding: 0 12px;
+  }
 }
 
 .app.mobile .settings-about a {

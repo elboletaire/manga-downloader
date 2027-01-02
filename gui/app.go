@@ -288,14 +288,17 @@ func (a *App) shutdown() {
 // State is everything the window shows except the chapter list, the
 // selection and the log, which have their own calls and events
 type State struct {
-	URL           string   `json:"url"`
-	Loading       bool     `json:"loading"`
-	Loaded        bool     `json:"loaded"`
-	LoadError     string   `json:"loadError"`
-	LoadErrorMsg  *Message `json:"loadErrorMsg,omitempty"`
-	Title         string   `json:"title"`
-	ChapterCount  int      `json:"chapterCount"`
-	HasDuplicates bool     `json:"hasDuplicates"`
+	URL          string   `json:"url"`
+	Loading      bool     `json:"loading"`
+	Loaded       bool     `json:"loaded"`
+	LoadError    string   `json:"loadError"`
+	LoadErrorMsg *Message `json:"loadErrorMsg,omitempty"`
+	// SiteUnknown is set when the load failed because no grabber recognises the
+	// site: a report of it is a site request (see App.ReportProblem)
+	SiteUnknown   bool   `json:"siteUnknown"`
+	Title         string `json:"title"`
+	ChapterCount  int    `json:"chapterCount"`
+	HasDuplicates bool   `json:"hasDuplicates"`
 	// HasGroupDuplicates is set when the list repeats a chapter number in one
 	// language with the groups telling the copies apart (see ChapterDTO.Group)
 	HasGroupDuplicates bool `json:"hasGroupDuplicates"`
@@ -527,6 +530,7 @@ func (a *App) State() State {
 	st.Languages, st.Scanlators = filterDTO(language), filterDTO(scanlator)
 	if err := c.LoadError(); err != nil {
 		st.LoadError, st.LoadErrorMsg = loadMessage(err)
+		st.SiteUnknown = c.reportsUnknownSite(c.URL())
 	}
 	if alert := c.BrowserAlert(); alert != nil {
 		st.BrowserAlert, st.BrowserAlertMsg = alert.Text, alert
