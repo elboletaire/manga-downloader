@@ -111,6 +111,10 @@ Les apps d'escriptori i mòbils tenen un botó *Informa d'aquest problema*, que 
 una sèrie no es carrega o falla un capítol, i *Informa d'un problema* a Configuració. Si no en
 prems cap, no passa res del que segueix.
 
+Quan l'app ja sap que hi ha una versió nova, el botó mostra abans l'avís d'actualització.
+Mostrar-lo no fa cap petició ni copia res: el que segueix passa quan hi prems
+*Informa'n igualment*.
+
 El botó obre al teu navegador el formulari d'errors del projecte a GitHub. El text que omple
 el formulari va a l'adreça de la pàgina: un títol amb el domini de la sèrie i l'últim error (quan n'hi ha), l'enllaç de la sèrie (cap des de la Biblioteca), la versió de l'app amb el teu
 sistema operatiu i l'arquitectura del processador, i línies del registre de l'app, que poden
@@ -121,7 +125,14 @@ teva adreça IP, segons la
 En aquest text la teva carpeta personal hi surt com a `~`, i s'hi ometen l'usuari i la
 contrasenya que pugui portar l'enllaç.
 
-El botó també copia el registre sencer al porta-retalls, per enganxar-lo si el formulari
+Quan l'app ha llegit la pàgina i cap lloc compatible hi coincideix, el botó obre en lloc
+seu el formulari *New site request* del projecte. La seva adreça porta un títol i un nom de
+lloc, tots dos el domini de l'enllaç de la sèrie, aquest enllaç sense usuari ni contrasenya,
+i la versió de l'app amb el teu sistema operatiu i l'arquitectura del processador. GitHub
+rep aquest text de la mateixa manera. Aquest formulari no rep el registre, i no es copia res
+al porta-retalls.
+
+Amb el formulari d'errors, el botó també copia el registre sencer al porta-retalls, per enganxar-lo si el formulari
 s'obre buit. Aquesta còpia és el registre tal com és, amb el camí real de la teva carpeta
 personal. No surt del teu dispositiu si no l'enganxes.
 

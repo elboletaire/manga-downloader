@@ -111,6 +111,10 @@ Las apps de escritorio y móviles tienen un botón *Informar de este problema*, 
 cuando una serie no carga o falla un capítulo, e *Informar de un problema* en Ajustes. Nada
 de lo que sigue ocurre si no pulsas uno de ellos.
 
+Cuando la app ya sabe que hay una versión nueva, el botón muestra antes el aviso de
+actualización. Mostrarlo no hace ninguna petición ni copia nada: lo que sigue ocurre cuando
+pulsas *Informar igualmente* en él.
+
 El botón abre en tu navegador el formulario de errores del proyecto en GitHub. El texto que
 rellena el formulario va en la dirección de la página: un título con el dominio de la serie y el último error (cuando lo hay), el enlace de la serie (ninguno desde la Biblioteca), la versión de
 la app con tu sistema operativo y la arquitectura de tu procesador, y líneas del registro de
@@ -121,7 +125,14 @@ junto con tu dirección IP, según la
 En ese texto tu carpeta personal aparece como `~`, y se omiten el usuario y la contraseña que
 pueda llevar el enlace.
 
-El botón también copia el registro entero al portapapeles, para pegarlo si el formulario se
+Cuando la app ha leído la página y ningún sitio compatible coincide con ella, el botón abre
+en su lugar el formulario *New site request* del proyecto. Su dirección lleva un título y un
+nombre de sitio, ambos el dominio del enlace de la serie, ese enlace sin usuario ni
+contraseña, y la versión de la app con tu sistema operativo y la arquitectura de tu
+procesador. GitHub recibe ese texto de la misma manera. Este formulario no recibe el
+registro, y no se copia nada al portapapeles.
+
+Con el formulario de errores, el botón también copia el registro entero al portapapeles, para pegarlo si el formulario se
 abre vacío. Esa copia es el registro tal cual, con la ruta real de tu carpeta personal. No
 sale de tu dispositivo si no la pegas.
 

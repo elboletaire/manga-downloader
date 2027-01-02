@@ -596,7 +596,12 @@ filled in. The button is in three places:
   an error.
 - at the end of *Settings*, as *Report a problem*, whatever the app is doing.
 
-Pressing it does two things:
+When the app knows of a newer version, the button opens the
+[update notice](#settings-and-the-update-check) first, saying that the newer version
+may already fix the problem. Update as it says, or press *Report it anyway* to go on to
+the form. Closing the notice reports nothing.
+
+Pressing the button, or *Report it anyway*, does two things:
 
 1. It copies the whole log to the clipboard.
 2. It opens the bug report form on GitHub in your browser, with the title and three
@@ -608,6 +613,14 @@ Pressing it does two things:
 Then pick the dropdowns, write the steps and what happened, and submit the form,
 which needs a GitHub account. Nothing is posted until you submit it, and the issue is
 public once you do.
+
+When the app read the page and no supported site matched it ("site not
+recognised"), the button opens the *New site request* form instead, since that's a
+site to add and not a bug. The form has its title, the site name (the link's host),
+the series link (without a user name or password) and, under additional context, the app's version with your system
+filled in. It gets no log, and nothing is copied to the clipboard. The bug report form
+stays for a page the app couldn't load, even when the message is the same, for a site
+that needs a desktop browser on a phone (reported from *Settings*), and for the Library.
 
 If the form opens empty, as it can in GitHub's own app on a phone, paste the log into
 the form's *Log or output* box: it's already on the clipboard. If the app couldn't
@@ -640,7 +653,9 @@ links to it. If the app was installed by the Windows installer or the Linux
 `install.sh`, or on macOS sits in a folder you can write to, the *!* opens a
 dialog instead that updates the app in one click, after checking the download
 against the release's checksums. The Homebrew cask's copy keeps the link, since
-`brew upgrade` updates it. If the new version needs a newer macOS than yours,
+`brew upgrade` updates it. A copy that keeps the link still gets the dialog when
+you [report a problem](#reporting-a-problem), with *Open release page* in place of
+the update. If the new version needs a newer macOS than yours,
 the update stops before anything is replaced, says which macOS it needs, and the
 current app stays installed.
 
