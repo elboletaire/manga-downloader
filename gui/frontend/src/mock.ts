@@ -1473,7 +1473,7 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
     await new Promise((resolve) => setTimeout(resolve, browserAuto ? 3000 : 400));
     browserAlert = undefined;
     if (trimmed.includes('unknown')) {
-      failLoad(true);
+      failLoad(unknownSite);
       return;
     }
     finishLoad();

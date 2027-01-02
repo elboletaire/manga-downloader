@@ -910,3 +910,29 @@ func TestReportProblemOpensTheBugFormAfterAGoodLoad(t *testing.T) {
 		t.Errorf("template = %q, want the bug form after a good load", got)
 	}
 }
+
+func TestReportProblemDuringANewLoadOpensTheBugForm(t *testing.T) {
+	a, sink := loadUnknownApp(t)
+	release := make(chan struct{})
+	a.ctrl.identify = func(string, *grabber.Settings) (grabber.Site, []error) {
+		<-release
+		return nil, nil
+	}
+	if err := a.Load("https://example.com/manga/next"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, "the load to start", func() bool { return a.State().Loading })
+
+	if err := a.ReportProblem("", false); err != nil {
+		t.Fatalf("ReportProblem = %v, want nil", err)
+	}
+	close(release)
+	waitUntil(t, "the load", func() bool { return !a.State().Loading })
+
+	if len(sink.opened) != 1 {
+		t.Fatalf("opened %d links, want 1: %q", len(sink.opened), sink.opened)
+	}
+	if got := reportValues(t, sink.opened[0]).Get("template"); got != reportTemplate {
+		t.Errorf("template = %q, want the bug form while a load runs", got)
+	}
+}

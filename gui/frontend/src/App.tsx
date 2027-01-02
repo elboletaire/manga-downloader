@@ -205,7 +205,7 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
     const onKey = (e: KeyboardEvent) => {
       // holding the keys repeats the keydown; only the first one toggles
       if (e.repeat) return;
-      if (!shouldToggleSettings(e, isMac(), document.querySelector('.browser-alert-backdrop') !== null)) {
+      if (!shouldToggleSettings(e, isMac(), document.querySelector('.browser-alert-backdrop, .update-modal[open]') !== null)) {
         return;
       }
       e.preventDefault();

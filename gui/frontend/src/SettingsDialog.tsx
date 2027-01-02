@@ -101,10 +101,15 @@ export function SettingsDialog({
       className={`settings-dialog${mobile ? ' sheet' : ''}`}
       aria-labelledby="settings-title"
       onCancel={(e) => {
+        // a nested dialog's own close request (the update prompt) isn't this one's
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
-        // the update prompt a report opened from here takes its Escape, as some WebViews send it anyway
-        if (dialog.current?.querySelector('.update-dialog')) return;
         onClose();
+      }}
+      onClose={(e) => {
+        // a close the browser forced reaches the state, so the gear can open it again; one queued before
+        // a remount that reopened the dialog (StrictMode) is stale
+        if (e.target === e.currentTarget && !e.currentTarget.open) onClose();
       }}
       onMouseDown={onBackdropDown}
       onClick={onBackdrop}

@@ -1,9 +1,10 @@
-// The prompt behind the status bar's "!". On desktop it installs a one-click
-// update; on a phone it says how that install updates, since the app can't
-// install there. It reuses the browser alert's look; the backend logs a failure
-// too, and it is shown here so the user doesn't have to open the log.
+// The prompt behind the status bar's "!" and the report button's offer. On desktop it
+// installs a one-click update, or links the release page; on a phone it says how that
+// install updates, since the app can't install there. It's a native modal with the
+// browser alert's look. The backend logs a failure too, and it is shown here so the
+// user doesn't have to open the log.
 
-import { useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { T } from './i18n';
 import { errorMessage } from './format';
 import { useI18n } from './i18n/react';
@@ -11,7 +12,7 @@ import { AlertIcon } from './icons';
 import type { Update } from './types';
 
 /** How a phone installs the update, the one kind of install the dialog names */
-type PhoneInstall = Exclude<Update['install'], ''>;
+export type PhoneInstall = Exclude<Update['install'], ''>;
 
 interface Common {
   latest: string;
@@ -60,11 +61,30 @@ function howText(install: PhoneInstall, download: string, t: T): string {
   }
 }
 
+/** Keeps Tab inside the dialog's enabled buttons, as a modal's focus would go to the page after the last one */
+function keepTabInside(e: KeyboardEvent<HTMLElement>) {
+  const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+  if (items.length === 0) {
+    e.preventDefault();
+    return;
+  }
+  const at = items.indexOf(document.activeElement as HTMLButtonElement);
+  if (e.shiftKey && at <= 0) {
+    e.preventDefault();
+    items[items.length - 1].focus();
+  } else if (!e.shiftKey && at === items.length - 1) {
+    e.preventDefault();
+    items[0].focus();
+  }
+}
+
 export function UpdateDialog(props: Props) {
   const { latest, current, onReleaseNotes, onClose } = props;
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const section = useRef<HTMLElement>(null);
   // the first action takes the focus: the primary, or Later when there is none
   const focus = useRef<HTMLButtonElement>(null);
   const phone = !!props.install;
@@ -72,9 +92,26 @@ export function UpdateDialog(props: Props) {
   const primaryAction = hasPrimaryAction(props.install, download);
   const reporting = props.onReportAnyway !== undefined;
 
+  // a native modal, as Settings is: the top layer sits over it and the rest of the page is inert
   useEffect(() => {
+    const el = dialog.current;
+    const opener = document.activeElement;
+    if (el && !el.open) el.showModal();
     focus.current?.focus();
+    // closing on unmount hands focus back to the element that opened the dialog, which the browser
+    // may not do once the dialog is gone
+    return () => {
+      if (el?.open) el.close();
+      if (opener instanceof HTMLElement) opener.focus();
+    };
   }, []);
+
+  // the buttons go disabled while an update runs, which would drop the focus to the page: the card keeps it
+  // then, and the primary takes it back when the update ends
+  useEffect(() => {
+    if (busy) section.current?.focus();
+    else focus.current?.focus();
+  }, [busy]);
 
   const close = () => {
     if (!busy) {
@@ -124,33 +161,47 @@ export function UpdateDialog(props: Props) {
   );
 
   return (
-    <div
-      className="browser-alert-backdrop"
+    <dialog
+      ref={dialog}
+      className="update-modal"
+      role="alertdialog"
+      aria-labelledby="update-dialog-title"
+      aria-describedby={reporting ? 'update-dialog-reason update-dialog-text' : 'update-dialog-text'}
+      // Escape, and anything else that asks to close, comes here; a nested dialog's own events don't
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        close();
+      }}
+      onClose={(e) => {
+        // a close queued before a remount that reopened the dialog (StrictMode) is stale
+        if (e.target !== e.currentTarget || e.currentTarget.open) return;
+        // a close the browser forces during an update reopens it, so its outcome is seen
+        if (busy && dialog.current) {
+          dialog.current.showModal();
+          return;
+        }
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           close();
         }
       }}
+      onKeyDown={(e) => {
+        if (e.key === 'Tab') keepTabInside(e);
+      }}
     >
-      <section
-        className="browser-alert update-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="update-dialog-title"
-        aria-describedby={reporting ? 'update-dialog-reason update-dialog-text' : 'update-dialog-text'}
-        onKeyDown={(e) => {
-          // Escape is this dialog's alone, so a Settings dialog under it stays open
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            close();
-          }
-        }}
-      >
+      {/* the card takes the focus while an update runs, so its buttons being disabled doesn't drop it */}
+      <section className="browser-alert update-dialog" ref={section} tabIndex={busy ? -1 : undefined} style={{ outline: 'none' }}>
         <h2 id="update-dialog-title">
           <AlertIcon size={18} /> {t('update.title')}
         </h2>
-        {reporting && <p id="update-dialog-reason" className="update-reason">{t('update.report.reason')}</p>}
+        {reporting && (
+          <p id="update-dialog-reason" className="update-reason">
+            {t('update.report.reason')}
+          </p>
+        )}
         <p id="update-dialog-text">{t('update.body', { brand: 'Manga Downloader', latest, current })}</p>
         {props.install !== undefined && (
           <p>{props.install === '' ? t('update.how.manual') : howText(props.install, download, t)}</p>
@@ -184,6 +235,6 @@ export function UpdateDialog(props: Props) {
           </div>
         )}
       </section>
-    </div>
+    </dialog>
   );
 }
