@@ -82,10 +82,19 @@ describe('ReportProblem', () => {
 });
 
 describe('ReportProblem with a site no grabber recognises', () => {
-  it('has no note that promises a copied log', () => {
+  it('is labelled for the site request, with a note that promises no log', () => {
     const html = render({ site: true });
+    expect(html).toContain('Request this site');
+    expect(html).not.toContain('Report this problem');
+    expect(html).toMatch(/<p id="[^"]+" class="report-note" role="status">Opens a public GitHub form in your browser with the link\. Nothing is posted until you submit it\.<\/p>/);
+    expect(html).not.toContain('and the log');
+  });
+
+  it('keeps the About link labelled as it is, with no note before a press', () => {
+    const html = render({ site: true, about: true });
+    expect(html).toContain('Report a problem');
+    expect(html).not.toContain('Request this site');
     expect(html).toMatch(/<p id="[^"]+" class="report-note" role="status"><\/p>/);
-    expect(html).not.toContain('Opens a public GitHub form');
   });
 });
 

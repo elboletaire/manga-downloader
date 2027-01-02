@@ -615,8 +615,8 @@ which needs a GitHub account. Nothing is posted until you submit it, and the iss
 public once you do.
 
 When the app read the page and no supported site matched it ("site not
-recognised"), the button opens the *New site request* form instead, since that's a
-site to add and not a bug. The form has its title, the site name (the link's host),
+recognised"), the button is labelled *Request this site* and opens the *New site
+request* form instead, since that's a site to add and not a bug. The form has its title, the site name (the link's host),
 the series link (without a user name or password) and, under additional context, the app's version with your system
 filled in. It gets no log, and nothing is copied to the clipboard. The bug report form
 stays for a page the app couldn't load, even when the message is the same, for a site

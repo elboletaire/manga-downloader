@@ -120,8 +120,7 @@ export function ReportProblem({
     }
   }, [notice]);
   const done = notice !== '';
-  // the status is mounted before the press, so a screen reader announces its text when it changes;
-  // a site request's note doesn't promise a log either, as nothing is copied into its form
+  // the status is mounted before the press, so a screen reader announces its text when it changes
   const status = (
     <p ref={statusRef} id={noteId} className={done ? 'report-note done' : 'report-note'} role="status">
       {notice === 'copied' && <CheckIcon size={14} />}
@@ -129,9 +128,11 @@ export function ReportProblem({
         ? t('common.report.copied')
         : notice === 'failed'
           ? t('common.report.copyFailed')
-          : about || site
+          : about
             ? ''
-            : t('common.report.note')}
+            : site
+              ? t('common.report.siteNote')
+              : t('common.report.note')}
     </p>
   );
   const onClick = () => {
@@ -175,7 +176,7 @@ export function ReportProblem({
         aria-describedby={noteId}
         onClick={onClick}
       >
-        <ReportIcon size={small ? 14 : 16} /> {t('common.report.button')}
+        <ReportIcon size={small ? 14 : 16} /> {site ? t('common.report.site') : t('common.report.button')}
       </button>
       {status}
       {prompt}
