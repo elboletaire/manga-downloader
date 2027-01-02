@@ -122,8 +122,8 @@ the page opens, before you submit anything, together with your IP address, under
 In that text your home folder is written as `~`, and a user name or password in the link
 is left out.
 
-When the app read the page and no supported site matched it, the button, labelled
-*Request this site*, opens the project's *New site request* form instead. Its address carries a title and a site name,
+When the app read the page and no supported site matched it, the button opens the
+project's *New site request* form instead. Its address carries a title and a site name,
 both the host of the series' link, that link without any user name or password, and the
 app's version with your operating system and CPU architecture. GitHub receives that text
 the same way. This form gets no log, and nothing is copied to your clipboard.
