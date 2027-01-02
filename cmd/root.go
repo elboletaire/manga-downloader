@@ -115,6 +115,12 @@ func Run(cmd *cobra.Command, args []string) {
 		chosen := chapters[linked]
 		// the tags tell which release it is when its number has several
 		label := core.ReleaseLabel(chosen, core.HasDuplicateChapterNumbers(chapters), core.HasGroupDuplicates(chapters))
+		if volume := linkedVolume(chapters, linked, &settings); volume != nil {
+			color.Blue("Downloading %s, the volume the link's chapter is in (give a range, or \"all\", for others)", volume.Label())
+			rngs, settings.Range = volumeRanges(volume)
+			chapters = volume.Chapters
+			break
+		}
 		color.Blue("Downloading %s, the one the link names (give a range, or \"all\", for others)", label)
 		if note := linkedChapterAlone(chosen, &settings); note != "" {
 			yellow("%s", note)
@@ -518,11 +524,46 @@ func truncateString(input string, maxLength int) string {
 	return truncated[:truncationPoint] + "..."
 }
 
+// linkedVolume is the volume a chapter link's chapter is in, when --volumes
+// is set and that chapter belongs to one. The settings stay as given, so the
+// volume is packed as asked. A chapter in no volume, --bundle, and a volume
+// link return nil: those keep the chapter (or the volume) as before.
+func linkedVolume(chapters grabber.Filterables, linked int, s *grabber.Settings) *core.Volume {
+	if s.Bundle || strings.TrimSpace(s.Volumes) == "" || grabber.WholeVolume(chapters[linked]) {
+		return nil
+	}
+	spec, err := core.ParseVolumes(s.Volumes)
+	if err != nil || spec == nil {
+		return nil
+	}
+	volumes, _, err := core.GroupVolumes(chapters, spec)
+	if err != nil {
+		return nil
+	}
+	chosen := chapters[linked]
+	for _, volume := range volumes {
+		for _, chapter := range volume.Chapters {
+			if chapter == chosen {
+				return volume
+			}
+		}
+	}
+	return nil
+}
+
+// volumeRanges is the range covering a volume's chapters, which names the file
+// as a typed range of them would
+func volumeRanges(volume *core.Volume) ([]ranges.Range, string) {
+	rngs := []ranges.Range{{Begin: volume.FirstNumber(), End: volume.LastNumber()}}
+	return rngs, rngs[0].String()
+}
+
 // linkedChapterAlone turns --bundle and --volumes off for the chapter a chapter
 // link names, returning the line saying so: they pack several chapters into one
 // file, which would read as the whole volume or bundle while holding only it.
 // A release holding a whole volume (a volume link's, or a row naming only its
-// volume) is packed as asked.
+// volume) is packed as asked. --volumes that names a volume the chapter is in
+// is left on: linkedVolume packs that volume.
 func linkedChapterAlone(chosen grabber.Filterable, s *grabber.Settings) string {
 	if grabber.WholeVolume(chosen) {
 		return ""

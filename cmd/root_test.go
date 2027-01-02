@@ -783,6 +783,52 @@ func TestLinkedRanges(t *testing.T) {
 	}
 }
 
+// --volumes with a chapter link packs the volume that chapter is in
+func TestLinkedVolume(t *testing.T) {
+	chapters := grabber.Filterables{
+		&grabber.Chapter{Number: 1, Volume: 1},
+		&grabber.Chapter{Number: 2, Volume: 1},
+		&grabber.Chapter{Number: 8, Volume: 2},
+	}
+	volumeLink := &grabber.Chapter{Number: 3, Volume: 3, Label: grabber.Label{Style: grabber.LabelVolume}}
+
+	got := linkedVolume(chapters, 1, &grabber.Settings{Volumes: "auto"})
+	if got == nil || got.Number != 1 || len(got.Chapters) != 2 {
+		t.Fatalf("auto = %+v, want volume 1 with chapters 1 and 2", got)
+	}
+	rngs, text := volumeRanges(got)
+	if len(rngs) != 1 || rngs[0].Begin != 1 || rngs[0].End != 2 || text != "1-2" {
+		t.Errorf("volumeRanges = %v, %q; want [1-2], \"1-2\"", rngs, text)
+	}
+
+	ranged := linkedVolume(chapters, 2, &grabber.Settings{Volumes: "1-7/8-16"})
+	if ranged == nil || ranged.Number != 2 || len(ranged.Chapters) != 1 {
+		t.Fatalf("ranges = %+v, want volume 2 holding chapter 8", ranged)
+	}
+
+	parts := grabber.Filterables{
+		&grabber.Chapter{Number: 19, Title: "19-1"},
+		&grabber.Chapter{Number: 19, Title: "19-2"},
+	}
+	if got := linkedVolume(parts, 0, &grabber.Settings{Volumes: "parts"}); got == nil || !got.Parts || len(got.Chapters) != 2 {
+		t.Fatalf("parts = %+v, want both parts of chapter 19", got)
+	}
+
+	settings := grabber.Settings{Volumes: "auto"}
+	if linkedVolume(chapters, 1, &settings) == nil || settings.Volumes != "auto" {
+		t.Error("linkedVolume changed the settings, or found no volume")
+	}
+	if linkedVolume(grabber.Filterables{&grabber.Chapter{Number: 5}}, 0, &grabber.Settings{Volumes: "auto"}) != nil {
+		t.Error("a chapter in no volume should stay a chapter")
+	}
+	if linkedVolume(chapters, 1, &grabber.Settings{Bundle: true, Volumes: "auto"}) != nil {
+		t.Error("--bundle should not expand to a volume")
+	}
+	if linkedVolume(grabber.Filterables{volumeLink}, 0, &grabber.Settings{Volumes: "auto"}) != nil {
+		t.Error("a volume link is already the volume")
+	}
+}
+
 // a chapter link's chapter is saved as a chapter file, never as a volume or
 // bundle holding only it; a volume link's volume is packed as asked (#505)
 func TestLinkedChapterAlone(t *testing.T) {

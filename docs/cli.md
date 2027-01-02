@@ -24,9 +24,11 @@ manga-downloader [flags] [url] [chapters]
   its URL, so when several groups or languages released that chapter, only
   the linked one is downloaded. If it isn't in the listing (another language
   or group, or locked), the tool says so and asks about the whole series.
-  With `--volumes` or `--bundle`, the linked chapter is saved as a chapter
-  file of its own, as a volume or bundle holding only it would look whole;
-  give a range to pack several. On mangafire.to a volume link lists its
+  With `--volumes` and no range, the volume that chapter is in is downloaded
+  (`auto` uses the volume the site files it under, a range spec the group its
+  number falls in, and `parts` the parts of that chapter). A chapter in no
+  volume is saved as a chapter file, as before, and so is `--bundle`, which
+  has no volume to expand to; give a range to pack other volumes. On mangafire.to a volume link lists its
   volume's language and a chapter link its chapter's, unless `--language` is
   given; `--language all` lists every language.
 
