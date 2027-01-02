@@ -14,7 +14,7 @@ import { FilesButton } from './FilesButton';
 import { ReportProblem } from './ReportProblem';
 import { ShareButton } from './ShareButton';
 import { overallProgress, summaryTone } from './run';
-import type { Job, LogLine, State, Summary } from './types';
+import type { Job, LogLine, State, Summary, Update } from './types';
 import { useVirtualList } from './virtual';
 
 const JOB_HEIGHT = 50;
@@ -31,9 +31,26 @@ interface Props {
   /** The Series' log, copied and filed with the bug report a failed run offers */
   log: LogLine[];
   onReport: (url: string, library: boolean) => void;
+  /** A newer release, so a report offers the update first */
+  update?: Update | null;
+  version?: string;
+  onUpdate?: () => Promise<void>;
+  onOpenURL?: (url: string) => void;
 }
 
-export function ActivityPanel({ state, onOpenFolder, files, share, books, log, onReport }: Props) {
+export function ActivityPanel({
+  state,
+  onOpenFolder,
+  files,
+  share,
+  books,
+  log,
+  onReport,
+  update = null,
+  version = '',
+  onUpdate,
+  onOpenURL,
+}: Props) {
   const { t } = useI18n();
   const summary = state.running ? null : state.summary;
   const place = isMobile(state)
@@ -41,7 +58,18 @@ export function ActivityPanel({ state, onOpenFolder, files, share, books, log, o
     : undefined;
   // a cancelled run without failures has nothing to report, and a failed load since then would send its own link with this run's log
   const failed = summary !== null && (summary.failures.length > 0 || summary.error !== '') && !state.loadError;
-  const report = failed ? <ReportProblem log={log} url={state.url} onReport={onReport} small /> : undefined;
+  const report = failed ? (
+    <ReportProblem
+      log={log}
+      url={state.url}
+      onReport={onReport}
+      small
+      update={update}
+      version={version}
+      onUpdate={onUpdate}
+      onOpenURL={onOpenURL}
+    />
+  ) : undefined;
 
   if (state.jobs.length === 0 && summary === null) {
     return (

@@ -709,6 +709,24 @@ func TestOpenURLEncodesTheLinkForTheBrowser(t *testing.T) {
 	}
 }
 
+func TestReportSiteOpensTheSiteFormWithTheSeriesLink(t *testing.T) {
+	a, sink := loadedApp(t, 1)
+
+	if err := a.ReportSite(""); err != nil {
+		t.Fatalf("ReportSite = %v, want nil", err)
+	}
+	if len(sink.opened) != 1 {
+		t.Fatalf("opened %d links, want 1: %q", len(sink.opened), sink.opened)
+	}
+	values := reportValues(t, sink.opened[0])
+	if got := values.Get("template"); got != siteRequestTemplate {
+		t.Errorf("template = %q, want the New site request form", got)
+	}
+	if got := values.Get("series-url"); got != "https://example.com/manga/test" {
+		t.Errorf("series-url = %q, want the Series view's URL", got)
+	}
+}
+
 func TestReportProblemOpensOneBugFormLink(t *testing.T) {
 	a, sink := loadedApp(t, 1)
 	a.ctrl.addLog(LogWarn, "first")

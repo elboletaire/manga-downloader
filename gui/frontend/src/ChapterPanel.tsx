@@ -13,7 +13,7 @@ import { ReportProblem } from './ReportProblem';
 import { extendsSpan, moveActive, pickable, spanIndices } from './listKeys';
 import { addLanguageOf, checkedLanguage, lockedAttrs, seriesInLibrary, unlessLocked } from './library';
 import { hostOf, isBusy } from './run';
-import type { Chapter, Library, LogLine, State } from './types';
+import type { Chapter, Library, LogLine, State, Update } from './types';
 import { isMobile } from './platform';
 import { useVirtualList } from './virtual';
 import {
@@ -58,6 +58,14 @@ interface Props {
   /** The Series' log, copied and filed with a failed load's bug report */
   log: LogLine[];
   onReport: (url: string, library: boolean) => void;
+  /** A newer release, so a report offers the update first */
+  update?: Update | null;
+  version?: string;
+  onUpdate?: () => Promise<void>;
+  onOpenURL?: (url: string) => void;
+  /** The load failed because the site isn't recognised */
+  siteUnknown?: boolean;
+  onReportSite?: (url: string) => void;
 }
 
 export function ChapterPanel(props: Props) {
@@ -67,7 +75,20 @@ export function ChapterPanel(props: Props) {
     return <LoadingState url={state.url} />;
   }
   if (!state.loaded && state.loadError !== '') {
-    return <FailedState state={state} log={props.log} onRetry={props.onReload} onReport={props.onReport} />;
+    return (
+      <FailedState
+        state={state}
+        log={props.log}
+        onRetry={props.onReload}
+        onReport={props.onReport}
+        update={props.update}
+        version={props.version}
+        onUpdate={props.onUpdate}
+        onOpenURL={props.onOpenURL}
+        siteUnknown={props.siteUnknown}
+        onReportSite={props.onReportSite}
+      />
+    );
   }
   if (!state.loaded) {
     return <EmptyState />;
@@ -120,11 +141,23 @@ function FailedState({
   log,
   onRetry,
   onReport,
+  update = null,
+  version = '',
+  onUpdate,
+  onOpenURL,
+  siteUnknown = false,
+  onReportSite,
 }: {
   state: State;
   log: LogLine[];
   onRetry: () => void;
   onReport: (url: string, library: boolean) => void;
+  update?: Update | null;
+  version?: string;
+  onUpdate?: () => Promise<void>;
+  onOpenURL?: (url: string) => void;
+  siteUnknown?: boolean;
+  onReportSite?: (url: string) => void;
 }) {
   const { t } = useI18n();
   const titleId = useId();
@@ -159,7 +192,19 @@ function FailedState({
         <button type="button" className="btn" disabled={isBusy(state)} onClick={onRetry}>
           <RefreshIcon /> {t('chapters.failed.retry')}
         </button>
-        {!mobileBrowser && <ReportProblem log={log} url={state.url} onReport={onReport} />}
+        {!mobileBrowser && (
+          <ReportProblem
+            log={log}
+            url={state.url}
+            onReport={onReport}
+            update={update}
+            version={version}
+            onUpdate={onUpdate}
+            onOpenURL={onOpenURL}
+            siteUnknown={siteUnknown}
+            onReportSite={onReportSite}
+          />
+        )}
       </div>
     </section>
   );

@@ -108,8 +108,12 @@ des d'AltStore PAL només rep l'avís d'una versió quan AltStore PAL ja la té.
 ## Informar d'un problema
 
 Les apps d'escriptori i mòbils tenen un botó *Informa d'aquest problema*, que apareix quan
-una sèrie no es carrega o falla un capítol, i *Informa d'un problema* a Configuració. Si no en
-prems cap, no passa res del que segueix.
+una sèrie no es carrega o falla un capítol, i *Informa d'un problema* a Configuració. Si
+l'app ja sap que hi ha una versió més nova, el botó obre primer l'avís d'actualització.
+*Informa'n igualment* és el que obre el formulari de sota. Una sèrie que no es carrega
+perquè el lloc no es reconeix obre, en comptes d'això, el formulari de petició d'un lloc
+nou, amb l'enllaç omplert i sense res del registre. Si no en prems cap, no passa res del
+que segueix.
 
 El botó obre al teu navegador el formulari d'errors del projecte a GitHub. El text que omple
 el formulari va a l'adreça de la pàgina: un títol amb el domini de la sèrie i l'últim error (quan n'hi ha), l'enllaç de la sèrie (cap des de la Biblioteca), la versió de l'app amb el teu

@@ -2,8 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider } from './i18n/react';
-import { ReportProblem, reportPress } from './ReportProblem';
-import type { LogLine } from './types';
+import { ReportProblem, reportChoice, reportPress } from './ReportProblem';
+import type { LogLine, Update } from './types';
 
 const log: LogLine[] = [
   { level: 'info', text: 'Loaded Naruto: 2 chapters' },
@@ -78,5 +78,22 @@ describe('ReportProblem', () => {
     const html = render({}, 'es');
     expect(html).toContain('Informar de este problema');
     expect(html).toContain('No se publica nada hasta que lo envíes.');
+  });
+
+  it('asks for the site when the load says the site is not recognised', () => {
+    expect(render({ siteUnknown: true })).toContain('Request this site');
+    expect(render({ siteUnknown: true })).not.toContain('Report this problem');
+  });
+});
+
+describe('reportChoice', () => {
+  it('offers the update when a newer release is known, and the form otherwise', () => {
+    expect(reportChoice(false, true)).toBe('update');
+    expect(reportChoice(false, false)).toBe('form');
+  });
+
+  it('asks for the site even when a newer release is known', () => {
+    expect(reportChoice(true, true)).toBe('site');
+    expect(reportChoice(true, false)).toBe('site');
   });
 });

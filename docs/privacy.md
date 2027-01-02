@@ -106,8 +106,11 @@ PAL is told of a version only once AltStore PAL has it.
 ## Reporting a problem
 
 The desktop and mobile apps have a *Report this problem* button, shown when a series
-doesn't load or a chapter fails, and *Report a problem* in Settings. Nothing below
-happens unless you press one of them.
+doesn't load or a chapter fails, and *Report a problem* in Settings. When the app
+already knows a newer release is out, the button opens the update prompt first.
+*Report it anyway* is what opens the form below. A series that doesn't load because
+the site isn't recognised opens the New site request form instead, with the link
+filled in and none of the log. Nothing below happens unless you press one of them.
 
 The button opens the project's bug report form on GitHub in your browser. The text that
 fills the form is in the page's address: a title with the series' host and the last error (when there is one), the series' link (none from the Library), the app's version with your

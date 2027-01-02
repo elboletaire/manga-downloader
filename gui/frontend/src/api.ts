@@ -50,6 +50,8 @@ export interface Api {
   openURL(url: string): void;
   /** Opens the bug form prefilled with the link and the log's end; library picks the library update's log */
   reportProblem(link: string, library: boolean): void;
+  /** Opens the New site request form with the series link filled in */
+  reportSite(link: string): void;
   /** The clipboard's text, for the Paste button; rejects when the runtime isn't there */
   readClipboard(): Promise<string>;
   start(): Promise<void>;
@@ -235,6 +237,11 @@ export function createWailsApi(): Api {
     reportProblem: (link, library) => {
       call(app.ReportProblem(link, library)).catch((err: unknown) =>
         console.error('could not open the bug report:', err),
+      );
+    },
+    reportSite: (link) => {
+      call(app.ReportSite(link)).catch((err: unknown) =>
+        console.error('could not open the site request:', err),
       );
     },
     // async, so a missing runtime rejects rather than throwing into the click

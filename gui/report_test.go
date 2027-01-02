@@ -221,6 +221,36 @@ func TestReportLinesHideTheHomeFolder(t *testing.T) {
 // the form's id for each field the report prefills, as text fields
 var reportTemplateFields = regexp.MustCompile(`(?m)^  - type: (input|textarea)\n    id: (url|version|output)$`)
 
+func TestSiteRequestURLFillsTheSeriesLink(t *testing.T) {
+	values := reportValues(t, siteRequestURL("https://user:secret@example.com/manga?x=1"))
+
+	if got := values.Get("template"); got != siteRequestTemplate {
+		t.Errorf("template = %q, want the New site request form", got)
+	}
+	if got := values.Get("series-url"); got != "https://example.com/manga?x=1" {
+		t.Errorf("series-url = %q, want the link without its user info", got)
+	}
+}
+
+func TestSiteRequestURLLeavesAnEmptyOrBadLinkOut(t *testing.T) {
+	for _, link := range []string{"", "://"} {
+		values := reportValues(t, siteRequestURL(link))
+		if values.Has("series-url") {
+			t.Errorf("siteRequestURL(%q) series-url = %q, want it left out", link, values.Get("series-url"))
+		}
+	}
+}
+
+func TestSiteTemplateHasTheSeriesLinkField(t *testing.T) {
+	body, err := os.ReadFile("../.github/ISSUE_TEMPLATE/2-site-request.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), "id: series-url") {
+		t.Error("New site request form has no series-url field, which the report prefills")
+	}
+}
+
 func TestBugTemplateHasThePrefilledFields(t *testing.T) {
 	body, err := os.ReadFile("../.github/ISSUE_TEMPLATE/1-bug-report.yml")
 	if err != nil {

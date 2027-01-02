@@ -410,6 +410,12 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
       onError={setActionError}
       log={log}
       onReport={(url, library) => api.reportProblem(url, library)}
+      update={state.update}
+      version={state.version}
+      onUpdate={() => api.update()}
+      onOpenURL={(url) => api.openURL(url)}
+      siteUnknown={state.loadErrorMsg?.key === 'errors.siteUnknown'}
+      onReportSite={(url) => api.reportSite(url)}
     />
   );
   const dock = (
@@ -531,6 +537,10 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
                   books={books}
                   log={log}
                   onReport={(url, library) => api.reportProblem(url, library)}
+                  update={state.update}
+                  version={state.version}
+                  onUpdate={() => api.update()}
+                  onOpenURL={(url) => api.openURL(url)}
                 />
               </section>
               {dock}
@@ -579,6 +589,10 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
                     onOpenFolder={openFolder}
                     log={log}
                     onReport={(url, library) => api.reportProblem(url, library)}
+                    update={state.update}
+                    version={state.version}
+                    onUpdate={() => api.update()}
+                    onOpenURL={(url) => api.openURL(url)}
                   />
                 </div>
 
@@ -663,6 +677,8 @@ export function App({ api, initial }: { api: Api; initial?: State }) {
           log={shownLog}
           library={section === 'library'}
           onReport={(url, library) => api.reportProblem(url, library)}
+          update={state.update}
+          onUpdate={() => api.update()}
         />
       )}
       {logOpen && (

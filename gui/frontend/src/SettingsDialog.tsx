@@ -24,6 +24,9 @@ interface Props {
   log: LogLine[];
   library: boolean;
   onReport: (url: string, library: boolean) => void;
+  /** A newer release, so the report offers the update first; unset when the check is off, failed or up to date */
+  update: State['update'];
+  onUpdate: () => Promise<void>;
 }
 
 const LICENSE = 'AGPL-3.0';
@@ -55,6 +58,8 @@ export function SettingsDialog({
   log,
   library,
   onReport,
+  update,
+  onUpdate,
 }: Props) {
   const { t, pref, systemLang, lang, setLanguage } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -171,7 +176,17 @@ export function SettingsDialog({
             {t('settings.about.privacy')}
           </a>
           {/* the Library's report has no link: the form is for the update's log, not one series */}
-          <ReportProblem log={log} url={library ? '' : state.url} library={library} onReport={onReport} about />
+          <ReportProblem
+            log={log}
+            url={library ? '' : state.url}
+            library={library}
+            onReport={onReport}
+            about
+            update={update}
+            version={state.version}
+            onUpdate={onUpdate}
+            onOpenURL={onOpenURL}
+          />
           <a className="kofi" href={KOFI_URL} onClick={link(KOFI_URL)}>
             <KofiIcon size={16} />
             {t('settings.about.kofi')}

@@ -1655,6 +1655,14 @@ export function createMockApi(setup: Scenario | Partial<MockSetup> = 'empty'): A
         'noopener',
       );
     },
+    reportSite(link) {
+      const series = encodeURIComponent(link);
+      window.open(
+        `https://github.com/elboletaire/manga-downloader/issues/new?template=2-site-request.yml&series-url=${series}`,
+        '_blank',
+        'noopener',
+      );
+    },
     async readClipboard() {
       return 'https://example.com/manga/one-piece';
     },

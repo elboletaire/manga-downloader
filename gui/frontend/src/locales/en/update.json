@@ -9,7 +9,12 @@
     "apk": "Download the APK and open it to install it over this version. Obtainium can do it for you.",
     "sideload": "Update it in AltStore or SideStore, whichever you installed it with.",
     "pal": "Update it in AltStore PAL.",
-    "apkless": "The new version has no APK for this phone yet. The release notes may say why."
+    "apkless": "The new version has no APK for this phone yet. The release notes may say why.",
+    "link": "This copy updates from the release: the Windows and macOS zips, and the Homebrew cask."
   },
-  "download": "Download APK"
+  "download": "Download APK",
+  "report": {
+    "body": "{{brand}} {{latest}} is out (you have {{current}}), and this problem may already be fixed there.",
+    "anyway": "Report it anyway"
+  }
 }

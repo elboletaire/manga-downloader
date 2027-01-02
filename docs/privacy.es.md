@@ -108,8 +108,12 @@ AltStore PAL solo recibe el aviso de una versión cuando AltStore PAL ya la tien
 ## Informar de un problema
 
 Las apps de escritorio y móviles tienen un botón *Informar de este problema*, que aparece
-cuando una serie no carga o falla un capítulo, e *Informar de un problema* en Ajustes. Nada
-de lo que sigue ocurre si no pulsas uno de ellos.
+cuando una serie no carga o falla un capítulo, e *Informar de un problema* en Ajustes. Si la
+app ya sabe que hay una versión más nueva, el botón abre primero el aviso de actualización.
+*Informar de todos modos* es lo que abre el formulario de abajo. Una serie que no carga
+porque el sitio no se reconoce abre en su lugar el formulario de petición de un sitio nuevo,
+con el enlace relleno y sin nada del registro. Nada de lo que sigue ocurre si no pulsas uno
+de ellos.
 
 El botón abre en tu navegador el formulario de errores del proyecto en GitHub. El texto que
 rellena el formulario va en la dirección de la página: un título con el dominio de la serie y el último error (cuando lo hay), el enlace de la serie (ninguno desde la Biblioteca), la versión de

@@ -317,6 +317,14 @@ export function ReportProblem(link: string, library: boolean): $CancellablePromi
 }
 
 /**
+ * ReportSite opens the New site request form with the link filled in. An empty
+ * link is the Series view's URL. Nothing is posted until the person submits the form.
+ */
+export function ReportSite(link: string): $CancellablePromise<void> {
+    return $Call.ByID(656548616, link);
+}
+
+/**
  * Resumed is called when the window comes back to the front. A phone checks again
  * once its last check started a day or more ago, as a kept-in-memory app would
  * otherwise miss releases. Desktop, and a phone before its first check, do nothing.

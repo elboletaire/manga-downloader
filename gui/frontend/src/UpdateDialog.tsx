@@ -18,6 +18,12 @@ interface Common {
   current: string;
   onReleaseNotes: () => void;
   onClose: () => void;
+  /**
+   * Opened from a report button while a newer release is known: the problem may already be fixed there.
+   * A discreet "Report it anyway" still opens the form.
+   */
+  fromReport?: boolean;
+  onReportAnyway?: () => void;
 }
 
 interface OneClick extends Common {
@@ -33,10 +39,15 @@ interface Phone extends Common {
   onDownload: () => void;
 }
 
-type Props = OneClick | Phone;
+/** A desktop copy with no one-click update (a zip, or the Homebrew cask): the release's link, as the status bar shows it */
+interface ReleaseLink extends Common {
+  install: 'link';
+}
+
+type Props = OneClick | Phone | ReleaseLink;
 
 /** Whether the dialog has a primary button: a desktop install, or an APK to download */
-export function hasPrimaryAction(install: Update['install'] | undefined, download: string): boolean {
+export function hasPrimaryAction(install: Update['install'] | 'link' | undefined, download: string): boolean {
   return install === undefined || (install === 'apk' && download !== '');
 }
 
@@ -53,14 +64,14 @@ function howText(install: PhoneInstall, download: string, t: T): string {
 }
 
 export function UpdateDialog(props: Props) {
-  const { latest, current, onReleaseNotes, onClose } = props;
+  const { latest, current, onReleaseNotes, onClose, fromReport = false, onReportAnyway } = props;
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // the first action takes the focus: the primary, or Later when there is none
   const focus = useRef<HTMLButtonElement>(null);
-  const phone = props.install !== undefined;
-  const download = props.install === undefined ? '' : props.download;
+  const phone = props.install !== undefined && props.install !== 'link';
+  const download = props.install === undefined || props.install === 'link' ? '' : props.download;
   const primaryAction = hasPrimaryAction(props.install, download);
 
   useEffect(() => {
@@ -133,11 +144,23 @@ export function UpdateDialog(props: Props) {
         <h2 id="update-dialog-title">
           <AlertIcon size={18} /> {t('update.title')}
         </h2>
-        <p id="update-dialog-text">{t('update.body', { brand: 'Manga Downloader', latest, current })}</p>
-        {props.install !== undefined && <p>{howText(props.install, props.download, t)}</p>}
+        <p id="update-dialog-text">
+          {fromReport
+            ? t('update.report.body', { brand: 'Manga Downloader', latest, current })
+            : t('update.body', { brand: 'Manga Downloader', latest, current })}
+        </p>
+        {props.install === 'link' && <p>{t('update.how.link')}</p>}
+        {props.install !== undefined && props.install !== 'link' && <p>{howText(props.install, props.download, t)}</p>}
         {error !== '' && (
           <p className="update-error" role="alert">
             {error}
+          </p>
+        )}
+        {fromReport && onReportAnyway && (
+          <p className="update-report-anyway">
+            <button type="button" className="report-link" onClick={onReportAnyway} disabled={busy}>
+              {t('update.report.anyway')}
+            </button>
           </p>
         )}
         <div className="browser-alert-actions update-dialog-actions">

@@ -398,6 +398,8 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       name: 'SettingsDialog',
       element: createElement(SettingsDialog, {
         log: [], library: false, onReport: () => undefined, state,
+        update: state.update,
+        onUpdate: later,
         onClose: noop,
         onCheckUpdates: noop,
         onSimpleStart: noop,
@@ -411,6 +413,8 @@ function components({ state, chapters, selected, log, library, keys, run }: Snap
       name: 'SettingsDialog without updates',
       element: createElement(SettingsDialog, {
         log: [], library: false, onReport: () => undefined, state: { ...state, releaseURL: '' },
+        update: null,
+        onUpdate: later,
         onClose: noop,
         onCheckUpdates: noop,
         onSimpleStart: noop,

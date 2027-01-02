@@ -15,6 +15,8 @@ import (
 const (
 	reportBase     = "https://github.com/elboletaire/manga-downloader/issues/new"
 	reportTemplate = "1-bug-report.yml"
+	// siteRequestTemplate is the form for a site the app doesn't recognise
+	siteRequestTemplate = "2-site-request.yml"
 	// reportBare is the form with nothing prefilled, for when not even the version fits
 	reportBare = reportBase + "?template=" + reportTemplate
 	// reportLimit is the longest prefilled link: GitHub drops the prefill
@@ -346,6 +348,28 @@ func fitRunes(s string, ok func(string) bool) string {
 	}
 
 	return ""
+}
+
+// siteRequestURL is the New site request form with the series link filled in, or
+// the form alone when the link is empty or doesn't parse
+func siteRequestURL(link string) string {
+	values := url.Values{}
+	values.Set("template", siteRequestTemplate)
+	if cleaned := reportLink(strings.ToValidUTF8(link, "\uFFFD")); cleaned != "" {
+		values.Set("series-url", cleaned)
+	}
+
+	return reportBase + "?" + values.Encode()
+}
+
+// ReportSite opens the New site request form with the link filled in. An empty
+// link is the Series view's URL. Nothing is posted until the person submits the form.
+func (a *App) ReportSite(link string) error {
+	if link == "" {
+		link = a.ctrl.URL()
+	}
+
+	return a.sink.OpenURL(siteRequestURL(link))
 }
 
 // ReportProblem opens the bug form prefilled with the link, the version and the

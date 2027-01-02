@@ -588,7 +588,20 @@ this repository built the file.
 ## Reporting a problem
 
 *Report this problem* opens the project's bug report form with part of it already
-filled in. The button is in three places:
+filled in. When the app already knows a newer release is out, the button opens
+the update prompt first and says the problem may already be fixed there. *Report
+it anyway*, under that text, still opens the form. A copy that updates from the
+release itself (the Windows and macOS zips, and the Homebrew cask) gets the same
+prompt with the release's link, since it has no one-click update. An AltStore PAL
+copy needs nothing of its own: it only hears of a release once PAL can install it.
+With the check turned off, up to date, or a check that failed, the button opens
+the form as before.
+
+When a series doesn't load because the site isn't recognised, the button is
+*Request this site* and opens the New site request form with the link filled in,
+not the bug form.
+
+The button is in three places:
 
 - under the message of a series that doesn't load, after *Try again*. A site that
   needs a desktop browser, loaded on a phone, gets no button: that's a known limit.

@@ -76,6 +76,22 @@ describe('UpdateDialog phone layout', () => {
     expect(html.indexOf('Release notes')).toBeLessThan(html.indexOf('Update now'));
   });
 
+  it('tells a zip or Homebrew copy to use the release, with no Update now', () => {
+    const html = renderToStaticMarkup(
+      createElement(UpdateDialog, {
+        ...props,
+        install: 'link',
+        fromReport: true,
+        onReportAnyway: () => undefined,
+      }),
+    );
+    expect(html).toContain('This copy updates from the release');
+    expect(html).toContain('may already be fixed there');
+    expect(html).toContain('Report it anyway');
+    expect(html).not.toContain('Update now');
+    expect(html).toContain('Release notes');
+  });
+
   it('says where the APK is when the release has none, with no download button', () => {
     const html = renderToStaticMarkup(
       createElement(UpdateDialog, { ...props, install: 'apk', download: '', onDownload: () => undefined }),
