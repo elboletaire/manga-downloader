@@ -4336,6 +4336,11 @@ dialog.update-modal::backdrop {
   }
 }
 
+/* a phone's text size, as its status bar's */
+.app.mobile dialog.update-modal {
+  font-size: 13px;
+}
+
 .app.mobile .update-dialog p {
   line-break: strict;
   text-wrap: pretty;
